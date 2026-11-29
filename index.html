@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cotizador de muebles</title>
 <style>
-:root{--bg:#f5f4f0;--card:#fff;--ink:#1f2328;--muted:#6b6f76;--line:#e2dfd8;--acc:#2f6f5e;--acc2:#e6f0ec;--danger:#a33b2f;--warn:#9a5b00}
+:root{--bg:#f5f4f0;--card:#fff;--ink:#1f2328;--muted:#6b6f76;--line:#e2dfd8;--acc:#2f6f5e;--acc2:#f3ede4;--danger:#a33b2f;--warn:#9a5b00}
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
 header{background:#1f2a27;color:#fff;padding:10px 20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
@@ -26,7 +26,7 @@ h3{font-size:14px;margin:16px 0 8px;color:var(--muted);text-transform:uppercase;
 .f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .f.wide{grid-column:span 2}
 input,select,textarea{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;width:100%}
-input[readonly]{background:#eef5f1;border-color:#cfe1da;color:#1d4a3e;font-weight:600}
+input[readonly]{background:#f6f0e6;border-color:#e3d6c3;color:#5c4424;font-weight:600}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--acc2);border-color:var(--acc)}
 textarea{min-height:90px;resize:vertical}
 .chk{display:flex;gap:6px;align-items:center;font-size:13px;align-self:end;padding-bottom:6px}
@@ -34,16 +34,16 @@ textarea{min-height:90px;resize:vertical}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 11px;color:var(--ink)}
 button:hover{border-color:#bdb8ad}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
-button.pri:hover{background:#275d4f}
+button.pri:hover{background:#000}
 button.danger{color:var(--danger)}
 .bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.addbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#f7faf8;border:1px solid #e1ece7;border-radius:8px;padding:8px}
-.addbar button{background:#fff;border-color:#cfe1da;color:#1d4a3e;padding:4px 9px;font-size:13px}
+.addbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:#faf7f2;border:1px solid #ece4d8;border-radius:8px;padding:8px}
+.addbar button{background:#fff;border-color:#e3d6c3;color:#5c4424;padding:4px 9px;font-size:13px}
 .addbar button:hover{background:var(--acc2)}
 .addbar select{width:auto;padding:3px 6px;font-size:13px}
 .add-grupos{flex-direction:column;align-items:stretch;gap:6px}
 .add-cab,.add-gr{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.add-gr{border-top:1px solid #e1ece7;padding-top:6px}
+.add-gr{border-top:1px solid #ece4d8;padding-top:6px}
 .add-tit{font-size:12px;font-weight:700;color:var(--muted);min-width:104px;text-transform:uppercase;letter-spacing:.3px}
 .mod-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .mod-h .nombre{flex:1;min-width:160px;font-weight:600}
@@ -53,10 +53,10 @@ button.danger{color:var(--danger)}
 @media (max-width:600px){.mod-b{flex-direction:column}}
 .vista{flex:none;width:170px;min-height:110px;display:flex;align-items:center;justify-content:center;background:#faf9f6;border:1px dashed var(--line);border-radius:8px;padding:6px}
 .mod-b .grid{flex:1}
-.ajuste{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 10px;background:#f7faf8;border:1px solid #e1ece7;border-radius:8px;padding:8px}
+.ajuste{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 10px;background:#faf7f2;border:1px solid #ece4d8;border-radius:8px;padding:8px}
 .mod-s{margin-top:10px;font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;display:flex;gap:14px;flex-wrap:wrap}
 .mod-s b{color:var(--ink)}
-.tag{font-size:11px;border-radius:10px;padding:1px 8px;background:var(--acc2);color:#1d4a3e;white-space:nowrap}
+.tag{font-size:11px;border-radius:10px;padding:1px 8px;background:var(--acc2);color:#5c4424;white-space:nowrap}
 .tag.fijo{background:#fbeedd;color:#7a4a00}
 .tag.gris{background:#eeece8;color:#555}
 .err{color:var(--danger)}
@@ -101,18 +101,18 @@ button.danger{color:var(--danger)}
 .tf-r textarea{resize:vertical;min-height:0}
 .tf-lista{flex:1;display:flex;gap:6px;min-width:0;align-items:flex-start}
 .tf-lista textarea{flex:1}
-.tf-add{flex:0 0 150px !important;width:150px;border-style:solid !important;background:#f7faf8 !important;color:#1d4a3e;font-size:12.5px}
-.tf-esp select{font-weight:600;border-style:solid;background:#f7faf8}
+.tf-add{flex:0 0 150px !important;width:150px;border-style:solid !important;background:#faf7f2 !important;color:#5c4424;font-size:12.5px}
+.tf-esp select{font-weight:600;border-style:solid;background:#faf7f2}
 @media (max-width:560px){.tf-lista{flex-direction:column;align-items:stretch}.tf-add{flex:none !important;width:100%}}
 .tf-r:has(textarea){align-items:flex-start}.tf-r:has(textarea) b{padding-top:7px}
 .tf-r input:focus,.tf-r select:focus,.tf-r textarea:focus{border-style:solid;background:#fff}
 .tf-sub{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin:8px 0 0 200px}
 .tf.libre .tf-coc{display:none}
 @media (max-width:560px){.tf-r{flex-direction:column;align-items:stretch;gap:2px}.tf-r b{flex:none;text-align:left}.tf-sub{margin-left:0}}
-.txt-ayuda{font-size:12.5px;color:var(--muted);background:#f7faf8;border:1px solid #e1ece7;border-radius:8px;padding:10px 12px}
+.txt-ayuda{font-size:12.5px;color:var(--muted);background:#faf7f2;border:1px solid #ece4d8;border-radius:8px;padding:10px 12px}
 .txt-ayuda ul{margin:6px 0 10px;padding-left:18px}.txt-ayuda li{margin:3px 0}
-.txt-ayuda code{background:#fff;border:1px solid #e1ece7;border-radius:4px;padding:0 4px;color:var(--ink)}
-#textoRes{margin-top:10px;font-size:13px}#textoRes .ok{color:#1d6b4f}#textoRes p{margin:4px 0}
+.txt-ayuda code{background:#fff;border:1px solid #ece4d8;border-radius:4px;padding:0 4px;color:var(--ink)}
+#textoRes{margin-top:10px;font-size:13px}#textoRes .ok{color:#5c4424}#textoRes p{margin:4px 0}
 .plg-h{display:flex;align-items:center;gap:10px}
 .plg-h h2{flex:1;margin-bottom:12px}
 .plg-b{font-size:12.5px;padding:4px 10px;white-space:nowrap;margin-bottom:12px}
@@ -123,11 +123,11 @@ button.danger{color:var(--danger)}
 .g-sec{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
 .mlist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .mrow{border:1px solid var(--line);border-radius:8px;background:#fff}
-.mrow.abierto{border-color:#bfd6cc;box-shadow:0 2px 10px #0000000f}
+.mrow.abierto{border-color:#d9c6a8;box-shadow:0 2px 10px #0000000f}
 .mrow.flash{animation:flash 1.2s}
-@keyframes flash{0%{background:#e6f0ec}100%{background:#fff}}
+@keyframes flash{0%{background:#f3ede4}100%{background:#fff}}
 .mrow-h{display:flex;gap:10px;align-items:center;padding:6px 10px;cursor:pointer;flex-wrap:wrap}
-.mrow-h:hover{background:#f7faf8}
+.mrow-h:hover{background:#faf7f2}
 .mrow-h .mini{width:48px;height:38px;display:flex;align-items:center;justify-content:center;flex:none}
 .mrow-h .nm{flex:1;min-width:150px}
 .mrow-h .pr{font-weight:600;white-space:nowrap}
@@ -139,7 +139,7 @@ button.danger{color:var(--danger)}
 .rs tr.t td{font-weight:600;border-top:1px solid var(--line)}
 .rs tr.big td{font-size:18px;font-weight:700;color:var(--acc);border:0;padding-top:8px}
 .rs tr.sec td{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:#8a6a3e;padding-top:14px;border-bottom:1.5px solid #e3d6c3}
-.rs tr.ut td{background:#f3f8f5}
+.rs tr.ut td{background:#f8f3ea}
 .rs tr.ut .muted{font-size:11.5px;font-weight:400}
 .rs tr.val td{font-weight:700}
 .muted{color:var(--muted);font-size:12px}
@@ -151,13 +151,13 @@ table.tb td.n,table.tb th.n{text-align:right}
 .hojas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .hoja{border:1px solid var(--line);border-radius:8px;padding:8px;background:#fff}
 .hoja svg{width:100%;height:auto;display:block}
-.pill{display:inline-block;background:var(--acc2);color:#1d4a3e;border-radius:20px;padding:2px 10px;font-size:12px;margin-right:6px}
+.pill{display:inline-block;background:var(--acc2);color:#5c4424;border-radius:20px;padding:2px 10px;font-size:12px;margin-right:6px}
 .modal{position:fixed;inset:0;background:#0006;z-index:30;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto}
 .modal[hidden]{display:none}
 .modal-c{background:#fff;border-radius:12px;max-width:860px;width:100%;padding:16px;box-shadow:0 10px 40px #0004}
 .mm-lista{max-height:58vh;overflow:auto;border:1px solid var(--line);border-radius:8px}
 .mm-row{display:flex;gap:10px;align-items:center;padding:8px 10px;border-bottom:1px solid #f0eee9;cursor:pointer}
-.mm-row:hover{background:#f4f8f6}
+.mm-row:hover{background:#faf6ef}
 .mm-row.sel{background:var(--acc2)}
 .mm-row .nm{flex:1;min-width:0}
 .mm-row .nm b{display:block}
@@ -257,11 +257,217 @@ table.tb td.n,table.tb th.n{text-align:right}
 .pp-pie .pp-emp{color:#fff;font-size:22px}
 .pp-pie .pp-lema{color:#bbb;margin:2px 0 0 auto}
 #print .p-dtit{margin:0 0 10px;font-size:13px;letter-spacing:.5px;color:#b08a5a;text-transform:uppercase}
+/* ===== Estilo Armoniza, limpio y visual (29-11-2026, inspirado en MonAi) ===== */
+:root{--bg:#f6f4ef;--ink:#1c1c1c;--muted:#76716a;--line:#ebe6dd;--acc:#1c1c1c;--acc2:#f3ede4;--oro:#b08a5a;
+  --am:#faeeda;--am2:#854f0b;--ro:#fbeaf0;--ro2:#993556;--ve:#e1f5ee;--ve2:#0f6e56;--li:#eeedfe;--li2:#534ab7}
+body{font-size:15px;line-height:1.5;font-family:system-ui,"Segoe UI",Roboto,sans-serif}
+header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);padding:10px 20px;gap:22px}
+header h1{font-family:Georgia,'Times New Roman',serif;font-size:21px;font-weight:400;letter-spacing:.3px}
+header h1 small{font-family:system-ui,"Segoe UI",sans-serif;font-size:12px;color:var(--muted);margin-left:8px;letter-spacing:0}
+nav{gap:6px}
+nav button{color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 16px;background:#fff}
+nav button:hover{color:var(--ink);border-color:#d6cfc3}
+nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+main{padding:22px 16px 110px}
+.card{border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 2px #0000000a}
+h2{font-size:18px;font-weight:600}
+h3{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600}
+input,select,textarea{border-radius:10px;padding:8px 10px;border-color:#e3ddd2}
+input:focus,select:focus,textarea:focus{outline:3px solid #b08a5a33;border-color:var(--oro)}
+input[readonly]{background:#f6f0e6;border-color:#e3d6c3;color:#5c4424}
+.f{font-size:12.5px}
+button{border-radius:999px;padding:7px 14px;border-color:#e3ddd2}
+button.pri{background:var(--ink);border-color:var(--ink)}
+button.pri:hover{background:#000}
+.addbar{border-radius:14px;padding:10px 12px}
+.addbar button{border-radius:999px;padding:5px 12px}
+.tag{border-radius:999px;padding:2px 9px}
+.g-nom{font-size:18px;font-weight:600}
+.mlist{gap:0;border-top:1px solid var(--line);margin-top:10px}
+.mrow{border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent}
+.mrow.abierto{box-shadow:none;background:#fdfbf8;border-radius:14px;border:1px solid #e3d6c3;margin:6px 0}
+.mrow-h{padding:10px 6px;gap:12px}
+.mrow-h:hover{background:#faf7f2;border-radius:12px}
+.mrow-h .mini{width:52px;height:46px;border-radius:14px;background:var(--am)}
+.mrow-h .mini.f-arriba{background:var(--li)}
+.mrow-h .mini.f-completo{background:var(--ve)}
+.mrow-h .nm b{font-weight:600}
+.mrow-h .pr{font-size:15.5px}
+.mrow-h .tag{font-size:10.5px}
+.rs tr.big td{color:var(--ink)}
+.rs tr.sec td{color:var(--oro)}
+.prev-caja{border-radius:14px}
+#toast{background:var(--ink);border-radius:14px}
+/* Total grande arriba, con barras por parte */
+.hero{padding:20px 22px 18px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hero-cli{font-size:13.5px;color:var(--muted)}
+.hero-util{font-size:12px;background:var(--ve);color:var(--ve2);padding:3px 11px;border-radius:999px;white-space:nowrap}
+.hero-lbl{text-align:center;font-size:13px;color:var(--muted);margin-top:14px}
+.hero-tot{text-align:center;font-size:44px;font-weight:600;letter-spacing:-1.5px;line-height:1.1;margin:2px 0 4px}
+.hero-iva{text-align:center;font-size:12px;color:var(--muted)}
+.hero-bars{display:flex;gap:12px;align-items:flex-end;height:150px;margin-top:16px}
+.hero-bar{flex:1;height:100%;display:flex;align-items:flex-end}
+.hero-bar div{width:100%;border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end;min-height:58px;transition:height .35s}
+.hero-bar b{font-size:16px;font-weight:600}
+.hero-bar span{font-size:12px}
+.hb-am div{background:var(--am);color:var(--am2)}
+.hb-ro div{background:var(--ro);color:var(--ro2)}
+.hb-ve div{background:var(--ve);color:var(--ve2)}
+.hero-vacio{text-align:center;color:var(--muted);font-size:14px;margin:14px 0 4px}
+/* Botón redondo para agregar */
+#fab{position:fixed;right:26px;bottom:26px;width:62px;height:62px;border-radius:50%;background:#d85a30;border:0;color:#fff;font-size:34px;line-height:1;padding:0;box-shadow:0 6px 20px #d85a3055;z-index:15;display:flex;align-items:center;justify-content:center}
+#fab:hover{background:#c24e27}
+body:not(.en-cot) #fab{display:none}
+.addbar.resalta{animation:resalta 1.4s}
+@keyframes resalta{0%,40%{box-shadow:0 0 0 4px #d85a3066;background:#fff4ef}100%{box-shadow:none}}
+/* Lectura más fácil: letra más grande, etiquetas más oscuras, avisos como banners de color (29-11-2026) */
+.muted{font-size:13.5px;color:#68635b;line-height:1.5}
+.f{font-size:13.5px;gap:5px}
+.f>span{color:#4f4a43;font-weight:500}
+.grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px 14px}
+.ajuste{grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:12px 14px;border-radius:14px;padding:12px}
+h2{font-size:19px;margin-bottom:14px}
+h3{font-size:15.5px;color:var(--ink);margin:20px 0 8px}
+.chk{font-size:14.5px;gap:8px}
+.chk input{width:17px;height:17px;accent-color:var(--ink)}
+input[type=radio]{accent-color:var(--ink)}
+.tag{font-size:12px}
+.mrow-h .tag{font-size:11.5px}
+.mrow-h .nm .muted{font-size:13px}
+.g-sum{font-size:14px;color:#5c574f}
+.g-sec{padding-top:14px;margin-top:14px}
+.elev-t{font-size:13.5px;font-weight:500;color:#4f4a43}
+.add-tit{font-size:12.5px;color:var(--oro)}
+.addbar button{font-size:14px}
+.rs{font-size:14px}
+.rs td{padding:7px 0}
+.rs tr.sec td{text-align:left;font-size:12.5px;padding-top:18px}
+.rs tr.big td{font-size:22px}
+.rs tr.ut .muted{font-size:12px}
+table.tb{font-size:14px}
+table.tb th{font-size:12.5px}
+table.tb td{padding:8px 6px}
+.co-row{padding:10px 0;gap:8px 14px}
+.co-row .muted{font-size:13.5px}
+.pill{font-size:13px;padding:4px 12px;background:#f3ede4;color:#5c4424}
+.txt-ayuda{font-size:14px;line-height:1.55;border-radius:14px;padding:14px 16px}
+.tf-r b{font-size:14px}
+#toast{font-size:14.5px;padding:12px 16px}
+/* Avisos: cada uno en su propio banner de color */
+.esp-st{display:flex;flex-direction:column;gap:8px;margin:14px 0 6px;font-size:14.5px}
+.esp-st>div,.esp-st>span,#resumen p.err,#textoRes p,.aviso{display:block;border-radius:12px;padding:11px 14px;line-height:1.45;margin:0}
+.esp-st>div::first-letter{text-transform:uppercase}
+.esp-st .ok,#textoRes .ok{background:var(--ve);color:#085041;font-weight:500}
+.esp-st .err,#resumen p.err,#textoRes .err{background:#fcebeb !important;color:#791f1f;font-weight:500;padding:11px 14px !important;border-radius:12px !important;margin:0 !important}
+.esp-st .muted{background:#f3efe8;color:#5c574f;font-size:14px}
+#resumen p.err{margin-top:8px !important;font-size:13.5px}
+#resumen>p.muted{margin:10px 0 0}
+#textoRes{display:flex;flex-direction:column;gap:6px}
+.aviso{background:#fdf3e1;color:#633806;border:1px solid #f2dfba;font-size:14.5px}
+.card.aviso{margin-bottom:16px;padding:14px 18px}
+.mod-s{font-size:13.5px;gap:8px 16px}
+.mod-s .err{display:block;width:100%;background:#fcebeb;border-radius:10px;padding:8px 12px}
+/* ===== Todo estilo MonAi (29-11-2026): campos suaves sin borde, interruptores, opciones en píldora, bloques ===== */
+input,select,textarea{background:#f4f1ec;border:1.5px solid transparent;border-radius:14px;padding:10px 14px;min-height:44px;font-size:15px;transition:background .15s,border-color .15s}
+textarea{min-height:90px}
+input:hover,select:hover,textarea:hover{background:#efebe4}
+input:focus,select:focus,textarea:focus{background:#fff;border-color:var(--oro);outline:3px solid #b08a5a22}
+input[readonly]{background:#f6f0e6;border-color:transparent}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2376716a' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center}
+.f>span{font-size:13px;color:#68635b;font-weight:500}
+.hint{font-size:12.5px;color:#9a948a;font-weight:400;line-height:1.35}
+/* Bloques de ajustes: tarjetita suave con título pequeño */
+.g-blq{background:#faf8f4;border:0;border-radius:18px;padding:16px 18px;margin-top:12px}
+.g-tit{font-size:12px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:#9a948a;margin:0 0 12px}
+.g-blq .grid{gap:14px 16px}
+.g-lados{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.g-lado{background:#fff;border-radius:14px;padding:12px 14px 10px}
+.g-lado>span{color:var(--ink);font-weight:600}
+.g-blq .g-lado input,.g-blq .g-lado select{background-color:#f4f1ec}
+.m-lado{display:flex;align-items:baseline;gap:10px;padding:16px 6px 8px;border-bottom:1px solid var(--line)}
+.m-lado b{font-size:15px}
+.m-lado span{font-size:13px;color:#9a948a}
+.mlist .m-lado:first-child{padding-top:6px}
+/* Panel de módulos (rayos X) al lado del dibujo de la pared */
+.alz.con-pal{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:16px;align-items:start}
+@media (max-width:760px){.alz.con-pal{grid-template-columns:1fr}}
+.alz-izq{min-width:0}
+.paleta{background:#faf8f4;border-radius:18px;padding:12px;margin-top:14px;max-height:640px;overflow:auto;position:sticky;top:70px}
+.pal-cab{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.pal-cab b{font-size:15px}
+.pal-cab select{background-color:#fff}
+.pal-ley{font-size:12px;color:#9a948a;display:flex;align-items:center;gap:6px}
+.pal-ley i{display:inline-block;width:18px;height:0;border-top:2px dashed #a07a4a}
+.pal-ley i.pal-l2{border-top:3px solid #d85a30;border-radius:2px;margin-left:6px}
+.pal-tit{font-size:11.5px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:#9a948a;margin:12px 2px 6px}
+.pal-gr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pal-mod{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:8px 6px 9px;border-radius:14px;background:#fff;border:1.5px solid transparent;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:12px;font-weight:500;line-height:1.2;text-align:center}
+.pal-mod:hover{border-color:var(--oro);background:#fff}
+.pal-mod:active{cursor:grabbing}
+.pal-img{height:86px;display:flex;align-items:center;justify-content:center}
+.pal-fantasma{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-60%) scale(1.25);background:#fff;border-radius:14px;padding:8px;box-shadow:0 10px 30px #0003}
+body.arrastrando,body.arrastrando *{cursor:grabbing !important}
+.alz-vacio{border:2px dashed #e3d6c3;border-radius:18px;min-height:240px;display:flex;align-items:center;justify-content:center;color:#9a948a;margin-top:14px;font-size:15px;text-align:center;padding:20px}
+.elev svg{overflow:visible}
+.planta{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.planta svg{display:block;max-width:100%;height:auto}
+.elev text.emed{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
+.elev text.emed:hover{fill:#d85a30}
+.emed-in{position:absolute;z-index:45;width:90px;min-height:40px;padding:6px 10px;font-size:17px;font-weight:600;text-align:center;background:#fff !important;border:2px solid #d85a30 !important;border-radius:12px;box-shadow:0 6px 18px #0002}
+.elev g.emod.quitar rect{fill:#fcebeb !important;stroke:#a32d2d !important}
+.elev.quitando::after{content:'Suelta para quitar este módulo';display:block;text-align:center;font-size:14px;font-weight:600;color:#a32d2d;background:#fcebeb;border-radius:12px;padding:8px;margin-top:6px}
+.elev.soltar,.alz-vacio.soltar,.alz-izq.soltar{outline:3px dashed #d85a30;outline-offset:4px;border-radius:12px;background:#fff4ef}
+.addbar select{width:auto;min-width:160px;min-height:36px;padding:6px 34px 6px 12px;background-color:#fff;font-size:14px}
+.g-blq input,.g-blq select,.g-blq textarea,.g-blq .matbtn{background:#fff}
+.g-blq input:hover,.g-blq select:hover{background:#fff;border-color:#e6dfd3}
+/* Interruptores tipo celular en vez de casillas */
+.chk input[type=checkbox],.co-row input[type=checkbox]{appearance:none;-webkit-appearance:none;width:42px;height:24px;min-height:0;padding:0;border:0;border-radius:999px;background:#ddd7cd;position:relative;cursor:pointer;flex:none;transition:background .2s;outline:0}
+.chk input[type=checkbox]::after,.co-row input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}
+.chk input[type=checkbox]:checked,.co-row input[type=checkbox]:checked{background:var(--ink)}
+.chk input[type=checkbox]:checked::after,.co-row input[type=checkbox]:checked::after{left:21px}
+.chk{gap:10px}
+/* Opciones de elegir una (radios) como píldoras */
+.bar:has(>.chk>input[type=radio]){gap:6px}
+.chk:has(>input[type=radio]){border:1.5px solid #e6dfd3;background:#fff;border-radius:999px;padding:8px 16px !important;cursor:pointer;font-size:14px}
+.chk:has(>input[type=radio]:checked){background:var(--ink);color:#fff;border-color:var(--ink)}
+.chk>input[type=radio]{position:absolute;opacity:0;width:0;height:0}
+/* Botón de material como campo suave */
+.matbtn{background:#f4f1ec;border:1.5px solid transparent;border-radius:14px;min-height:44px;padding:8px 14px}
+.ajuste::before{content:'UBICACIÓN';grid-column:1/-1;font-size:12px;font-weight:600;letter-spacing:.8px;color:#9a948a}
+.ajuste{background:#faf8f4;border:0;border-radius:16px;padding:14px}
+.mrow-b .vista{background:#faf8f4;border:0;border-radius:16px;width:190px;min-height:170px}
+.mod-s{border-top:0;gap:6px 8px;margin-top:14px}
+.mod-s>span{background:#f4f1ec;border-radius:999px;padding:4px 12px}
+.mod-s>span.err{background:#fcebeb}
+.matblk{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));align-items:start;gap:14px 16px}
+.matblk .bar{flex-wrap:nowrap}
+.matbtn:hover{border-color:#e6dfd3}
+/* Botones secundarios más limpios */
+button{background:#fff;border:1.5px solid #e6dfd3;font-weight:500}
+button:hover{border-color:#cfc6b8;background:#faf8f4}
+button.pri{color:#fff}
+button.danger{border-color:#f3d3cf}
+.chev{border:0 !important;background:none !important}
+/* Tarjetas sin borde, solo sombra suave (como MonAi) */
+.card{border:0;box-shadow:0 1px 3px #0000000d,0 8px 24px #0000000a}
+.addbar{background:#faf8f4;border:0}
+.addbar button{background:#fff;border:1.5px solid #ece5da;color:var(--ink)}
+.addbar button:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.add-gr{border-top:1px solid #efe9df}
+.add-tit{color:#9a948a;letter-spacing:.8px}
+.tag{background:#f3efe8;color:#5c574f}
+.tag.fijo{background:var(--am);color:var(--am2)}
+.g-nom{border-radius:12px;background:transparent;min-height:0}
+.g-nom:hover,.g-nom:focus{background:#f4f1ec}
+@media (max-width:600px){.hero-tot{font-size:34px}.hero-bars{height:120px;gap:8px}.hero-bar b{font-size:14px}#fab{right:16px;bottom:16px}}
 </style>
 </head>
-<body>
+<body class="en-cot">
 <header>
-  <h1>Cotizador de muebles</h1>
+  <h1>Armoniza<small>Cotizador de muebles</small></h1>
   <nav id="nav">
     <button data-t="cot" class="on">Cotización</button>
     <button data-t="desp">Despiece y corte</button>
@@ -270,12 +476,14 @@ table.tb td.n,table.tb th.n{text-align:right}
     <button data-t="proy">Proyectos</button>
   </nav>
 </header>
+<button id="fab" title="Agregar un mueble" aria-label="Agregar un mueble">+</button>
 
 <main>
 <!-- COTIZACIÓN -->
 <section class="tab on" id="t-cot">
   <div class="layout">
     <div>
+      <div class="card hero" id="hero"></div>
       <div class="card">
         <div class="grid" id="datos">
           <label class="f"><span>N.º cotización</span><input data-p="numero" type="text"></label>
@@ -420,7 +628,7 @@ table.tb td.n,table.tb th.n{text-align:right}
 
 <!-- PRECIOS -->
 <section class="tab" id="t-precios">
-  <div class="card" style="border-color:#ecd9b5;background:#fffaf0">
+  <div class="card aviso">
     <b>Importante:</b> los precios que vienen cargados son <b>de ejemplo</b>. Pon los de tu proveedor y tus tarifas reales; se guardan en este equipo.
   </div>
   <div id="cfgForm"></div>
@@ -434,9 +642,11 @@ table.tb td.n,table.tb th.n{text-align:right}
       <div class="bar">
         <label class="f" style="min-width:200px"><span>Espacio</span><select id="v3dEsp"></select></label>
         <div class="f"><span>Vista</span><div class="bar">
-          <button data-cam="frente" class="pri">Frontal</button><button data-cam="izq">Izquierda</button><button data-cam="der">Derecha</button></div></div>
+          <button data-cam="arriba" class="pri">Desde arriba</button><button data-cam="frente">Frontal</button><button data-cam="izq">Izquierda</button><button data-cam="der">Derecha</button></div></div>
         <label class="chk"><input type="checkbox" id="v3dMeson" checked> Mostrar mesón</label>
+        <label class="chk"><input type="checkbox" id="v3dBordes" checked> Bordes negros (como SketchUp)</label>
         <label class="f"><span>Ambiente</span><select id="v3dFondo">
+          <option value="sketchup" selected>Como SketchUp (blanco y claro)</option>
           <option value="calido">Pared blanca, piso de madera</option>
           <option value="porcelanato">Pared blanca, piso porcelanato</option>
           <option value="gris">Pared gris claro, piso de madera</option>
@@ -679,7 +889,7 @@ function mesonInfo(id){
   const propio = +(cfg.preciosMeson || {})[id] || 0;
   return {...c, precio: propio > 0 ? propio : +((cfg.mesones || {})[c.tipo]?.precio || 0)};
 }
-const FRENTES = new Set(['Puerta', 'Frente de cajón', 'Frente', 'Frente ciego', 'Frente ciego unión', 'Retorno ciego','Panel trasero isla', 'Costado visto isla', 'Forro frente',
+const FRENTES = new Set(['Puerta', 'Frente de cajón', 'Frente', 'Frente ciego', 'Frente ciego unión', 'Retorno ciego','Panel trasero isla', 'Costado visto isla', 'Forro frente', 'Dilatación',
   'Tapa gaveta', 'Tapa fija horno', 'Puerta de arriba', 'Puerta provisional horno', 'Puerta provisional microondas',
   'Puerta hoja arriba', 'Puerta hoja abajo', 'Tapa cubiertero']);   // van en el material de las puertas
 // De dónde sale el material de un mueble, del más específico al más general:
@@ -784,6 +994,12 @@ const MIS_MODULOS = {
   // Columna y antepecho: no son muebles, son partes de la obra que ocupan su lugar en la pared; se cotiza solo el forro
   // del frente en melamina (material de las puertas). Columna: de piso a techo (abajo y arriba, los muebles le dan la vuelta);
   // antepecho: muro bajo (solo en la fila de abajo). "Profundidad" = cuánto sale de la pared.
+  // Dilatación: tabla de melamina (material de las puertas) que llena el espacio, sobre todo en las esquinas. 2 cm de entrada, editable.
+  // Espacio libre: no es mueble, no se cotiza. "Se ajusta" y toma lo que sobra de la pared; se arrastra para ver dónde queda el hueco.
+  hueco:    {label:'Espacio libre abajo', d:{tipo:'hueco', nombre:'Espacio libre', categoria:'columna', fila:'abajo', ancho:100, alto:900, prof:585, zocalo:0, ajusta:true, min:0, max:9000}},
+  huecoSup: {label:'Espacio libre arriba', d:{tipo:'huecoSup', nombre:'Espacio libre', categoria:'columna', fila:'arriba', ancho:100, alto:720, prof:350, zocalo:0, ajusta:true, min:0, max:9000}},
+  dilatacion:    {label:'Dilatación abajo', d:{tipo:'dilatacion', nombre:'Dilatación', categoria:'cocina_inf', fila:'abajo', ancho:20, alto:900, prof:20, zocalo:100, ajusta:false, min:5, max:300}},
+  dilatacionSup: {label:'Dilatación arriba', d:{tipo:'dilatacionSup', nombre:'Dilatación superior', categoria:'cocina_sup', fila:'arriba', ancho:20, alto:720, prof:20, zocalo:0, ajusta:false, min:5, max:300}},
   columna:     {label:'Columna (forro)', d:{tipo:'columna', nombre:'Columna', categoria:'columna', fila:'completo', ancho:400, alto:2220, prof:300, zocalo:0, ajusta:false, min:50, max:3000}},
   antepecho:   {label:'Antepecho (forro)', d:{tipo:'antepecho', nombre:'Antepecho', categoria:'columna', fila:'abajo', ancho:300, alto:1000, prof:300, zocalo:0, ajusta:false, min:50, max:5000}},
   torreHornos: {label:'Torre de hornos', d:{tipo:'torreHornos', nombre:'Torre de hornos', categoria:'torre', ancho:600, alto:2220, prof:650, zocalo:100, hornoGas:false, microondas:false, ajusta:false, min:500, max:1000}}
@@ -801,7 +1017,9 @@ function cajaArribaGavCub(m){
 const esGola = m => m.tipo === 'condGola' || m.tipo === 'basurero' || esGavetero(m) ||m.tipo === 'bajoPuertas' || m.tipo === 'esqGola' || dosCajones(m);
 // Esquinero inferior: frente ciego + L de unión fijos; la puerta es lo que queda del ancho
 const CIEGO_ESQ = 435, UNION_ESQ = 65, RETORNO_ESQ = 50;
-const puertaEsq = m => (+m.ancho || 0) - CIEGO_ESQ - UNION_ESQ - GAP;
+// Frente ciego del esquinero: 43,5 + lo que haga falta para cubrir el fondo del mueble de enfrente (el esquinero va pegado a la pared)
+const ciegoDe = m => Math.max(100, CIEGO_ESQ + (+m._ciegoExtra || 0));   // puede crecer (bajo de 58,5 enfrente) o achicarse (superior de 35 enfrente)
+const puertaEsq = m => (+m.ancho || 0) - ciegoDe(m) - UNION_ESQ - GAP;
 const magicaEsq = m => m.interior === 'magica';
 // Lado del frente ciego visto de frente: el que eligió el usuario (m.ladoCiego) o, en automático, hacia la esquina
 const ciegoIzqEsq = m => m.ladoCiego === 'izq' || m.ladoCiego === 'der' ? m.ladoCiego === 'izq' : m._ciegoLado === 'izq';
@@ -814,12 +1032,14 @@ const ciegoIzqEsq = m => m.ladoCiego === 'izq' || m.ladoCiego === 'der' ? m.lado
 const TIPO_ESQ = {abajo:'esqGola', arriba:'esqSup'};
 const esEsqTaller = m => m.tipo === 'esqGola' || m.tipo === 'esqSup';
 function esquinaFila(p, e, l, fila){
-  const pared = paredDe(e, l), tipo = TIPO_ESQ[fila], enF = m => fila === 'arriba' ? filaDe(m) === 'arriba' : filaDe(m) !== 'arriba';
+  // las dilataciones no cuentan para saber quién está en la esquina (el esquinero sigue siendo el de la esquina y su ciego no cambia)
+  const pared = paredDe(e, l), tipo = TIPO_ESQ[fila], enF = m => !esDilat(m) && !esHueco(m) && (fila === 'arriba' ? filaDe(m) === 'arriba' : filaDe(m) !== 'arriba');
   const ab1 = modsDe(p, e, 1).filter(enF), abL = modsDe(p, e, l).filter(enF);
   const m1 = pared === 'izq' ? ab1[0] : ab1[ab1.length - 1], mL = abL[0];
-  const sepDe = otro => otro ? Math.max(0, (+otro.prof || 0) + T - CIEGO_ESQ - UNION_ESQ) : 0;
-  if (mL && mL.tipo === tipo && !(m1 && m1.tipo === tipo)) return {dueno:l, m:mL, sep:sepDe(m1), pared, reserva:(+mL.prof || 0) + T};
-  if (m1 && m1.tipo === tipo) return {dueno:1, m:m1, sep:sepDe(mL), pared, reserva:0};
+  const sepDe = otro => otro ? (+otro.prof || 0) + T - CIEGO_ESQ - UNION_ESQ : fila === 'arriba' ? 350 + T - CIEGO_ESQ - UNION_ESQ : 0;   // arriba sin mueble enfrente: superior normal de 35   // lo que le falta (+) o le sobra (−) al ciego para cubrir el fondo + frente del de enfrente
+  // El esquinero va pegado a la pared: lo que antes era separación ahora lo cubre su frente ciego (_ciegoExtra)
+  if (mL && mL.tipo === tipo && !(m1 && m1.tipo === tipo)){ mL._ciegoExtra = sepDe(m1); return {dueno:l, m:mL, sep:0, pared, reserva:(+mL.prof || 0) + T}; }
+  if (m1 && m1.tipo === tipo){ m1._ciegoExtra = sepDe(mL); return {dueno:1, m:m1, sep:0, pared, reserva:0}; }
   return {dueno:1, m:null, sep:0, pared, reserva:0};
 }
 const esquinaAbajo = (p, e, l) => esquinaFila(p, e, l, 'abajo');
@@ -829,7 +1049,7 @@ const esquinasAbajo = (p, e) => esquinasFila(p, e, 'abajo');
 // hay esquina a la derecha y no hay otro esquinero ocupando la esquina izquierda (en una U con los dos, manda la izquierda).
 function alDerEsq(p, e, fila){
   if (!e || !e.id || !varios(e) || libreEsp(e)) return false;
-  const tipo = TIPO_ESQ[fila], enF = m => fila === 'arriba' ? filaDe(m) === 'arriba' : filaDe(m) !== 'arriba';
+  const tipo = TIPO_ESQ[fila], enF = m => !esDilat(m) && !esHueco(m) && (fila === 'arriba' ? filaDe(m) === 'arriba' : filaDe(m) !== 'arriba');
   const ms = modsDe(p, e, 1).filter(enF); if (!ms.length) return false;
   const paredes = ladosDe(e).filter(l => l > 1).map(l => paredDe(e, l));
   return paredes.includes('der') && ms[ms.length - 1].tipo === tipo && !(paredes.includes('izq') && ms[0].tipo === tipo);
@@ -860,7 +1080,13 @@ const puertasBajo = m => Math.floor(+m.puertas || 0) > 0 ? Math.floor(+m.puertas
 const esAltoMP = m => m.tipo === 'condAlto' || m.tipo === 'platillero' || m.tipo === 'utilElev' || m.tipo === 'campana';
 const esAlacena = m => m.tipo === 'alacena' || m.tipo === 'alacenaRiel';                              // alacenas de piso a techo (MBA001)
 const puertasAlacena = m => m.tipo === 'alacena' && (+m.ancho || 0) > 700 ? 2 : 1;                    // 1 puerta; 2 si pasa de 70 cm (con riel siempre 1)
-const esForro = m => m.tipo === 'columna' || m.tipo === 'antepecho';                                  // partes de la obra forradas en melamina
+const esForro = m => m.tipo === 'columna' || m.tipo === 'antepecho';
+const esDilat = m => m.tipo === 'dilatacion' || m.tipo === 'dilatacionSup';
+// la dilatación es una tablita de 2 cm de fondo: va al frente, al ras de las puertas de su fila
+const frenteDilat = m => m.tipo === 'dilatacionSup' ? 350 : 585;
+const esHueco = m => m.tipo === 'hueco' || m.tipo === 'huecoSup';   // espacio libre (no se cotiza)
+// alto de la tabla: abajo, del zócalo al mesón; arriba, como las puertas (2 cm más abajo de la caja)
+const altoDilat = m => m.tipo === 'dilatacionSup' ? (+m.alto || 0) + Math.max(0, +m.bajaPuerta || 20) : (+m.alto || 0) - Math.max(0, +m.zocalo || 0);                                  // partes de la obra forradas en melamina
 const usaAltoAuto = m => esAlacena(m) || m.tipo === 'nevera' || m.tipo === 'torreHornos';
 // Torre de hornos: alturas fijas de los frentes desde abajo (mm). Gola entre frentes = 30 (perfil C hecho en melamina).
 // Puertas de un hueco (torre de hornos y mueble nevera): hacia arriba con gato normal, o abatibles de 1 o 2 puertas
@@ -1191,9 +1417,19 @@ function disposicion(p, e, lado = 1){
   tramosArriba(p, e, lado, e.id ? ocup.concat(ocupEsqArriba(p, e, lado)) : ocup, xb0).forEach(t => {
     let xb = t.ini;
     // el tramo que termina en la esquina y lleva el esquinero superior al final: se acomoda desde la esquina
-    if (derArriba && t.ultimo && t.mods.length && esEsqTaller(t.mods[t.mods.length - 1]))
+    const reales = t.mods.filter(m => !esDilat(m) && !esHueco(m));   // la dilatación o el espacio libre al final no cambian quién está en la esquina
+    if (derArriba && t.ultimo && reales.length && esEsqTaller(reales[reales.length - 1]))
       xb = Math.max(t.ini, t.fin - sum(t.mods, m => (+m.ancho || 0) * qty(m)));
+    const n0 = out.length;
     t.mods.forEach(m => { for (let i = 0; i < qty(m); i++){ out.push({m, x:xb, z0:hA, f:'arriba', lado}); xb += +m.ancho || 0; } });
+    // La campana va siempre encima de la cubierta (pedido del usuario): se corre con el espacio que sobra en el tramo
+    const its = out.slice(n0), kc = its.findIndex(o => o.m.tipo === 'campana'), cub = out.find(o => o.f === 'abajo' && esCubierta(o.m));
+    if (kc >= 0 && cub && its.length){
+      const wC = +its[kc].m.ancho || 0, quiere = cub.x + (+cub.m.ancho || 0) / 2 - wC / 2, d = quiere - its[kc].x;
+      const antes = its[0].x - t.ini, despues = t.fin - (its[its.length - 1].x + (+its[its.length - 1].m.ancho || 0));
+      if (d > 0.5){ const k = Math.min(d, despues); its.slice(kc).forEach(o => o.x += k); }
+      else if (d < -0.5){ const k = Math.min(-d, antes); its.slice(0, kc + 1).forEach(o => o.x -= k); }
+    }
   });
   return out;
 }
@@ -1239,7 +1475,7 @@ function PV(nombre, mat, alto, ancho, cant, cAlto, cAncho){
 // Piezas horizontales de la caja: la veta va a lo ancho del mueble (de lado a lado)
 const VETA_ANCHO = new Set(['Base', 'Techo', 'Repisa', 'Entrepaño', 'Amarre', 'Amarre gola', 'Piso de arriba', 'Repisa del horno',
   'Entrepaño del microondas', 'Base cajón', 'Repisa fija (encima de la torre)', 'Repisa fija', 'Piso', 'Travesaño']);
-const FRENTES_VETA = new Set(['Puerta', 'Frente de cajón', 'Frente', 'Frente ciego', 'Frente ciego unión', 'Retorno ciego','Panel trasero isla', 'Costado visto isla', 'Forro frente',
+const FRENTES_VETA = new Set(['Puerta', 'Frente de cajón', 'Frente', 'Frente ciego', 'Frente ciego unión', 'Retorno ciego','Panel trasero isla', 'Costado visto isla', 'Forro frente', 'Dilatación',
   'Tapa gaveta', 'Tapa fija horno', 'Puerta de arriba', 'Puerta provisional horno', 'Puerta provisional microondas',
   'Puerta hoja arriba', 'Puerta hoja abajo', 'Tapa cubiertero']);
 const altoCaja = m => (+m.alto || 0) - (m.tipo === 'escritorio' ? 0 : Math.max(0, +m.zocalo || 0));
@@ -1294,6 +1530,11 @@ function generarPiezas(m){
     return {pz, hj, avisos};
   }
   const W = +m.ancho || 0, Ht = +m.alto || 0, D = +m.prof || 0;
+  if (esHueco(m)) return {pz, hj, avisos};   // espacio libre: no lleva piezas
+  if (esDilat(m)){   // dilatación: una tabla en el material de las puertas, veta vertical, canto en los 4 lados
+    if (W > 0 && altoDilat(m) > 0) pz.push(PV('Dilatación', 'M15', altoDilat(m), W, 1, 2, 2));
+    return {pz, hj, avisos};
+  }
   if (esForro(m)){   // columna / antepecho: solo el forro del frente en melamina (material de las puertas)
     if (W > 0 && Ht > 0) pz.push(PV('Forro frente', 'M15', Ht, W, 1, 2, 2));
     return {pz, hj, avisos};
@@ -1323,9 +1564,9 @@ function generarPiezas(m){
     pz.push(P('Amarre', 'M15', Wi, 100, 2, 1, 0));
     pz.push(P('Listón', 'M15', H, 20, 1, 1, 0));                        // PInt1 80 × 2
     pz.push(P('Listón', 'M15', H - 16, 20, 1, 1, 0));                   // PInt1 78,4 × 2
-    pz.push(P('Listón', 'M15', W - CIEGO_ESQ - UNION_ESQ, 20, 1, 1, 0)); // PanelCE01 40 × 2 (a lo ancho de la puerta)
+    pz.push(P('Listón', 'M15', W - ciegoDe(m) - UNION_ESQ, 20, 1, 1, 0)); // PanelCE01 40 × 2 (a lo ancho de la puerta)
     pz.push(P('Parante', 'M15', H - 30, 70, 1, 1, 0));                 // Amarre vertical 77 × 7
-    pz.push(PV('Frente ciego', 'M15', hF, CIEGO_ESQ, 1, 2, 2));
+    pz.push(PV('Frente ciego', 'M15', hF, ciegoDe(m), 1, 2, 2));
     pz.push(PV('Frente ciego unión', 'M15', hF, UNION_ESQ, 1, 2, 2));
     pz.push(PV('Retorno ciego', 'M15', hF, RETORNO_ESQ, 1, 2, 2));
     pz.push(PV('Puerta', 'M15', hF, wp, 1, 2, 2));
@@ -1495,7 +1736,7 @@ function generarPiezas(m){
     } else if (m.tipo === 'esqGola'){
       // MBAJ1CIEGO001 con gola: frente ciego (tapa fija) + L de unión + 1 puerta, todo de (alto − 3) bajo la gola
       const wp = puertaEsq(m), ne = magicaEsq(m) ? 0 : Math.max(0, Math.floor(+m.entrepanos || 0));
-      pz.push(PV('Frente ciego', 'M15', H - 30, CIEGO_ESQ, 1, 2, 2));       // Tapa_fija 43,5
+      pz.push(PV('Frente ciego', 'M15', H - 30, ciegoDe(m), 1, 2, 2));       // Tapa_fija 43,5
       pz.push(PV('Frente ciego unión', 'M15', H - 30, UNION_ESQ, 1, 2, 2)); // Tapa_fija 6,5
       pz.push(PV('Retorno ciego', 'M15', H - 30, RETORNO_ESQ, 1, 2, 2));    // Tapa_fija 5 (la L)
       pz.push(PV('Puerta', 'M15', H - 30, wp, 1, 2, 2));
@@ -1705,6 +1946,7 @@ function optimizar(piezas, hoja, rotar){
 const redondear = v => { const r = +cfg.redondeo || 1; return Math.ceil(v / r) * r; };
 function calcular(p){
   const esp = ajustarEspacios(p);
+  (p.modulos || []).forEach(m => { if (esEsqTaller(m)) m._ciegoExtra = 0; if (esDilat(m)) m.prof = 20; });   // la dilatación siempre es de 2 cm de fondo   // se vuelve a calcular en revisarEsquinas
   const esquinas = revisarEsquinas(p);
   const mg = (+cfg.margen || 0) / 100, mgEsp = (+cfg.margenEsp || 0) / 100, mgMes = (+cfg.margenMeson || 0) / 100;
   // Paneles de cada isla (trasero si es barra, y los dos costados vistos) como un "mueble" más de la cotización
@@ -1783,8 +2025,8 @@ function calcular(p){
   const hjTot = {}; mods.forEach(x => { for (const k in x.hj) hjTot[k] = (hjTot[k] || 0) + x.hj[k]; });
   // Cobros del proyecto (van tal cual, sin margen). Instalación y transporte: si se escribió "otro valor", manda ese.
   const co = p.cobros || {}, pc = k => +((cfg.cobros || {})[k] || {}).p || 0, nc = k => ((cfg.cobros || {})[k] || {}).n || k;
-  const mlMods = sum(mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m)), x => x.ml);
-  const mlSup = sum(mods.filter(x => !esForro(x.m) && filaDe(x.m) === 'arriba'), x => x.ml);
+  const mlMods = sum(mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m) && !esHueco(x.m)), x => x.ml);
+  const mlSup = sum(mods.filter(x => !esForro(x.m) && !esHueco(x.m) && filaDe(x.m) === 'arriba'), x => x.ml);
   const tramosLed = Math.ceil(mlSup / 3 - 1e-9), dias = Math.max(0, +co.ayudante || 0);
   const cobros = [
     co.instalacion && {k:'instalacion', n:nc('instalacion'), det:+p.instalacion > 0 ? 'valor escrito a mano' : `${num(mlMods, 2)} ml × ${fmt(pc('instalacion'))}`,
@@ -1863,14 +2105,27 @@ const linea = (x1, y1, x2, y2, color = '#3a4a45', w = 2) => `<line x1="${x1}" y1
 function dibujo(m){
   if (m.tipo === 'panelesIsla') return null;
   const W = +m.ancho || 0, TH = +m.alto || 0;
+  if (esHueco(m)){   // espacio libre: rayado suave
+    if (W <= 0 || TH <= 0) return null;
+    let g = `<rect x="0" y="0" width="${W}" height="${TH}" fill="#fff4ef" stroke="#d85a30" stroke-width="1.4" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/>`;
+    for (let k = -TH; k < W; k += 120) g += `<line x1="${Math.max(0, k)}" y1="${k < 0 ? -k : 0}" x2="${Math.min(W, k + TH)}" y2="${Math.min(TH, W - k)}" stroke="#f0c4ae" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    return {g, W, TH};
+  }
+  if (esDilat(m)){   // dilatación: tabla angosta en el material de las puertas (con su zócalo abajo)
+    if (W <= 0 || TH <= 0) return null;
+    const z = Math.max(0, +m.zocalo || 0), h = altoDilat(m);
+    let g = `<rect x="0" y="0" width="${W}" height="${h}" fill="#f2b552" stroke="#8a5a12" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+    if (m.tipo === 'dilatacion' && z > 0) g += `<rect x="0" y="${h}" width="${W}" height="${z}" fill="#d9d3c7" ${ST}/>`;
+    return {g, W, TH};   // arriba la tabla baja 2 cm como las puertas, sin cambiar el alto del mueble
+  }
   if (W < 50 || TH < 150) return null;
   let g = '';
   if (m.tipo === 'esqSup'){   // esquinero superior: frente ciego + L hacia la esquina, puerta al otro lado; los frentes bajan 2 cm
     const izq = ciegoIzqEsq(m), baja = Math.max(0, +m.bajaPuerta || 0), hF = TH - 2 + baja;
-    const xc = izq ? 0 : W - CIEGO_ESQ, xu = izq ? CIEGO_ESQ : W - CIEGO_ESQ - UNION_ESQ, xp = izq ? CIEGO_ESQ + UNION_ESQ + GAP/2 : GAP/2;
+    const xc = izq ? 0 : W - ciegoDe(m), xu = izq ? ciegoDe(m) : W - ciegoDe(m) - UNION_ESQ, xp = izq ? ciegoDe(m) + UNION_ESQ + GAP/2 : GAP/2;
     g += `<rect x="0" y="0" width="${W}" height="${TH}" fill="#f3efe7" ${ST}/>`;
-    g += `<rect x="${xc}" y="2" width="${CIEGO_ESQ}" height="${hF}" fill="#e6e1d7" ${ST}/>`;
-    g += `<text x="${xc + CIEGO_ESQ/2}" y="${TH/2}" font-size="70" text-anchor="middle" fill="#8a857c">ciego</text>`;
+    g += `<rect x="${xc}" y="2" width="${ciegoDe(m)}" height="${hF}" fill="#e6e1d7" ${ST}/>`;
+    g += `<text x="${xc + ciegoDe(m)/2}" y="${TH/2}" font-size="70" text-anchor="middle" fill="#8a857c">ciego ${cm(ciegoDe(m))}</text>`;
     g += `<rect x="${xu}" y="2" width="${UNION_ESQ}" height="${hF}" fill="#e6e1d7" ${ST}/>`;
     g += `<rect x="${xp}" y="2" width="${puertaEsq(m)}" height="${hF}" fill="#fff" ${ST}/>`;
     return {g, W, TH};
@@ -1952,10 +2207,10 @@ function dibujo(m){
       return {g, W, TH};
     }
     if (m.tipo === 'esqGola'){   // frente ciego (gris) + L de unión hacia la esquina, puerta al otro lado
-      const izq = ciegoIzqEsq(m), xc = izq ? 0 : W - CIEGO_ESQ, xu = izq ? CIEGO_ESQ : W - CIEGO_ESQ - UNION_ESQ;
-      const xp = izq ? CIEGO_ESQ + UNION_ESQ + GAP/2 : GAP/2;
-      g += `<rect x="${xc}" y="30" width="${CIEGO_ESQ}" height="${H - 30}" fill="#e6e1d7" ${ST}/>`;
-      g += `<text x="${xc + CIEGO_ESQ/2}" y="${H/2}" font-size="70" text-anchor="middle" fill="#8a857c">ciego</text>`;
+      const izq = ciegoIzqEsq(m), xc = izq ? 0 : W - ciegoDe(m), xu = izq ? ciegoDe(m) : W - ciegoDe(m) - UNION_ESQ;
+      const xp = izq ? ciegoDe(m) + UNION_ESQ + GAP/2 : GAP/2;
+      g += `<rect x="${xc}" y="30" width="${ciegoDe(m)}" height="${H - 30}" fill="#e6e1d7" ${ST}/>`;
+      g += `<text x="${xc + ciegoDe(m)/2}" y="${H/2}" font-size="70" text-anchor="middle" fill="#8a857c">ciego ${cm(ciegoDe(m))}</text>`;
       g += `<rect x="${xu}" y="30" width="${UNION_ESQ}" height="${H - 30}" fill="#e6e1d7" ${ST}/>`;
       g += `<rect x="${xp}" y="30" width="${puertaEsq(m)}" height="${H - 30}" fill="#fff" ${ST}/>`;
       if (magicaEsq(m)) g += `<text x="${xp + puertaEsq(m)/2}" y="${H/2}" font-size="60" text-anchor="middle" fill="#8a857c">mágica</text>`;
@@ -2001,7 +2256,7 @@ function dibujo(m){
   if (fr.esq){   // esquinero: puerta + frente ciego (gris) del lado de la esquina
     const xc = fr.ciegoIzq ? 0 : W - fr.ciego, xp = fr.ciegoIzq ? fr.ciego + GAP/2 : GAP/2, hx = Math.max(W, H) * 0.02;
     g += `<rect x="${xc}" y="${GAP/2}" width="${fr.ciego}" height="${fr.hP}" fill="#e6e1d7" ${ST}/>`;
-    g += `<text x="${xc + fr.ciego/2}" y="${fr.hP/2}" font-size="${Math.min(70, fr.ciego/4)}" text-anchor="middle" fill="#8a857c">ciego</text>`;
+    g += `<text x="${xc + fr.ciego/2}" y="${fr.hP/2}" font-size="${Math.min(70, fr.ciego/4)}" text-anchor="middle" fill="#8a857c">ciego ${cm(ciegoDe(m))}</text>`;
     g += `<rect x="${xp}" y="${GAP/2}" width="${fr.wp}" height="${fr.hP}" fill="#fff" ${ST}/>`;
     const hxp = fr.ciegoIzq ? xp + fr.wp - hx*2 : xp + hx*2, hy = m.categoria === 'cocina_sup' ? fr.hP*0.8 : Math.min(fr.hP*0.2, 120);
     g += linea(hxp, hy, hxp, hy + Math.min(fr.hP*0.15, 160));
@@ -2037,6 +2292,186 @@ function vistaFrontal(m, maxW = 156, maxH = 100){
   const s = Math.min(maxW / d.W, maxH / d.TH);
   return `<svg width="${Math.round(d.W*s)}" height="${Math.round(d.TH*s)}" viewBox="-2 -2 ${d.W + 4} ${d.TH + 4}" role="img" aria-label="Vista frontal">${d.g}</svg>`;
 }
+// Rayos X: el mueble con los frentes casi transparentes y lo de adentro a la vista
+// (cajones, gaveta del cubiertero, rieles en naranja, canastas, repisas, nevera). Solo dibujo: no cambia piezas ni precios.
+function rayosX(m, maxW = 92, maxH = 84){
+  if (esDilat(m)){   // la tabla real es muy angosta: en el panel se dibuja más ancha, con su medida
+    const h = m.tipo === 'dilatacion' ? 70 : 60;
+    return `<svg width="70" height="84" viewBox="0 0 70 84" role="img" aria-label="Dilatación"><rect x="27" y="${(84 - h) / 2}" width="16" height="${h}" rx="2" fill="#f2b552" stroke="#8a5a12" stroke-width="1.5"/>
+      <path d="M6 42 H22 M48 42 H64 M10 38 L6 42 L10 46 M60 38 L64 42 L60 46" fill="none" stroke="#8a5a12" stroke-width="1.5"/><text x="35" y="${(84 - h) / 2 - 3}" font-size="11" text-anchor="middle" fill="#8a5a12" font-weight="700">${cm(m.ancho)} cm</text></svg>`;
+  }
+  const d = dibujo(m); if (!d) return '';
+  const s = Math.min(maxW / d.W, maxH / d.TH);
+  return `<svg width="${Math.round(d.W*s)}" height="${Math.round(d.TH*s)}" viewBox="-20 -20 ${d.W + 40} ${d.TH + 40}" role="img" aria-label="Rayos X de ${esc(m.nombre || '')}">${rxMueble(m, d)}</svg>`;
+}
+// Lo que va encima del mueble, solo de referencia en el dibujo de la pared (no se cotiza):
+// la llave del lavaplatos sobre la poceta y la cubierta (estufa) sobre el mueble cubierta. y = 0 es el tope del mueble.
+function sobreMueble(m, W){
+  const ACERO = 'fill="#c9ccd0" stroke="#6b7076" stroke-width="1.4" vector-effect="non-scaling-stroke"';
+  if (m.tipo === 'poceta'){
+    const cx = W / 2;
+    return `<g class="sobre">
+      <rect x="${W * 0.18}" y="-34" width="${W * 0.64}" height="34" rx="6" fill="#e4e6e9" stroke="#6b7076" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+      <rect x="${cx - 40}" y="-70" width="80" height="36" rx="10" ${ACERO}/>
+      <path d="M${cx - 16} -70 V-300 Q${cx - 16} -360 ${cx + 50} -360 H${cx + 150} Q${cx + 175} -360 ${cx + 175} -335 V-290 H${cx + 143} V-328 H${cx + 50} Q${cx + 16} -328 ${cx + 16} -300 V-70 Z" ${ACERO}/>
+      <rect x="${cx - 75}" y="-235" width="60" height="22" rx="8" ${ACERO}/>
+      <text x="${cx}" y="-385" font-size="70" text-anchor="middle" fill="#6b7076">lavaplatos</text></g>`;
+  }
+  if (esCubierta(m)){
+    const n = W >= 750 ? 5 : 4, x0 = W * 0.06, w = W * 0.88, bw = w / n;
+    let q = '';
+    for (let k = 0; k < n; k++){ const cx = x0 + bw * (k + 0.5);
+      q += `<path d="M${cx - bw * 0.32} -42 V-70 H${cx + bw * 0.32} V-42" fill="none" stroke="#2b2b2b" stroke-width="2" vector-effect="non-scaling-stroke"/>
+        <rect x="${cx - bw * 0.14}" y="-62" width="${bw * 0.28}" height="20" rx="6" fill="#2b2b2b"/>`; }
+    return `<g class="sobre"><rect x="${x0}" y="-42" width="${w}" height="42" rx="6" fill="#3a3a3a"/>${q}
+      <text x="${W / 2}" y="-105" font-size="70" text-anchor="middle" fill="#6b7076">cubierta</text></g>`;
+  }
+  return '';
+}
+// Nombre del módulo dentro de su dibujo en la pared (y su alto debajo). Si el mueble es angosto, el nombre va de pie.
+function nombrePared(m, d, fs){
+  const f = fs * 0.9, W = d.W, TH = d.TH, cw = f * 0.58;   // cw ≈ ancho de una letra
+  const nom = String(m.nombre || '').replace(/^Mueble /, '').replace(/^\w/, c => c.toUpperCase());
+  const partir = max => { const ls = []; nom.split(' ').forEach(p => { const u = ls[ls.length - 1];
+    if (u && (u + ' ' + p).length <= max) ls[ls.length - 1] = u + ' ' + p; else ls.push(p); }); return ls; };
+  const deP = Math.max(...nom.split(" ").map(p => p.length)) * cw > W * 0.92;   // si la palabra más larga no cabe a lo ancho, va de pie
+  const ls = partir(Math.max(4, Math.floor((deP ? TH * 0.8 : W * 0.9) / cw)));
+  const BL = `fill="#1c1c1c" font-weight="600" stroke="#fff" stroke-width="${f * 0.28}" paint-order="stroke" stroke-linejoin="round"`;
+  const lh = f * 1.15, cx = W / 2, cy = TH * (TH > 1500 ? 0.4 : 0.5);
+  const tx = ls.map((l, i) => `<tspan x="${cx}" dy="${i ? lh : -(ls.length - 1) * lh / 2}">${esc(l)}</tspan>`).join('');
+  const alto = `<text x="${cx}" y="${Math.min(TH - f * 0.4, (deP ? TH * 0.92 : cy + ls.length * lh / 2 + f * 1.1))}" font-size="${f * 0.8}" text-anchor="middle" fill="#7a746b" stroke="#fff" stroke-width="${f * 0.22}" paint-order="stroke">↕ ${cm(TH)}</text>`;
+  const al = TH > 1500 ? alto : '';   // el alto solo en las torres (el de las filas ya está en las cotas de la derecha)
+  return deP ? `<text font-size="${f}" text-anchor="middle" ${BL} transform="rotate(-90 ${cx} ${cy})" y="${cy + f * 0.35}">${tx}</text>` + al
+    : `<text font-size="${f}" text-anchor="middle" ${BL} y="${cy + f * 0.35}">${tx}</text>` + al;
+}
+// El mueble en rayos X (frentes transparentes + lo de adentro). Lo usan el panel de módulos y el dibujo de la pared.
+const rxMueble = (m, d) => esDilat(m) || esHueco(m) ? d.g : `<g opacity=".32">${d.g.replace(/<text[\s\S]*?<\/text>/g, '')}</g>${rxInterior(m, d)}`;
+function rxInterior(m, d){
+  const W = d.W, TH = d.TH, Z = Math.max(0, +m.zocalo || 0);
+  const IN = 'fill="none" stroke="#a07a4a" stroke-width="1.6" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"';
+  const RIEL = 'stroke="#d85a30" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"';
+  const caja = (x, y, w, h, extra = '') => `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" rx="8" ${IN} ${extra}/>`;
+  const riel = (x1, y, x2) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" ${RIEL}/>`;
+  const rieles = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x1}" y2="${y2}" ${RIEL}/><line x1="${x2}" y1="${y1}" x2="${x2}" y2="${y2}" ${RIEL}/>`;
+  const repisas = (n, y0, y1) => { let s = ''; for (let i = 1; i <= n; i++){ const y = y0 + i * (y1 - y0) / (n + 1); s += `<line x1="${T}" y1="${y}" x2="${W - T}" y2="${y}" ${IN}/>`; } return s; };
+  let g = '';
+  const cajon = (y0, hf, opc = {}) => {   // caja del cajón detrás de su frente, con su riel debajo
+    const bh = Math.max(60, Math.min(opc.alto || 150, hf - 40)), y = y0 + hf - bh - 25, x = T + 25, w = W - 2*T - 50;
+    if (opc.u){ const a = w * 0.3, b = bh * 0.55;   // poceta: cajón en U para el desagüe
+      g += `<path d="M${x} ${y} H${x + a} V${y + b} H${x + w - a} V${y} H${x + w} V${y + bh} H${x} Z" ${IN}/>`;
+    } else g += caja(x, y, w, bh);
+    g += riel(x - 10, y + bh + 10, x + w + 10);
+    return y;
+  };
+  const cubiertero = yTop => { const h = 80, y = yTop - h - 14; g += caja(T + 60, y, W - 2*T - 120, h, 'stroke="#d85a30"'); g += riel(T + 45, y + h + 5, W - T - 45); };
+  const H = esGola(m) ? altoCaja(m) : TH - Z;
+  if (m.tipo === 'torreHornos'){ let y = H; for (let k = 0; k < 2; k++){ y -= TH_GAV; cajon(y, TH_GAV); y -= TH_GOLA; } }
+  else if (esGola(m) && esGavetero(m)){ const n = gavetasDe(m), hf = tapaGav(m);
+    for (let k = 0; k < n; k++){ const yb = cajon(30 + k * (hf + 30), hf); if (k === 0 && m.tipo === 'gavCub') cubiertero(yb); } }
+  else if (esGola(m) && dosCajones(m)){ const hf = (H - 60) / 2, yb = cajon(30, hf, {u:m.tipo === 'poceta'}); if (m.tipo === 'cubiertaCub') cubiertero(yb); cajon(60 + hf, hf); }
+  else if (m.tipo === 'condGola'){   // canasta extraíble con 3 bandejas y su riel
+    const x = T + 18, w = W - 2*T - 36, y0 = 70, y1 = H - 40;
+    g += caja(x, y0, w, y1 - y0);
+    for (let i = 1; i <= 3; i++){ const y = y0 + i * (y1 - y0) / 3.4; g += `<line x1="${x}" y1="${y}" x2="${x + w}" y2="${y}" stroke="#a07a4a" stroke-width="2" vector-effect="non-scaling-stroke"/>`; }
+    g += riel(x - 8, y1 + 14, x + w + 8);
+  }
+  else if (m.tipo === 'basurero'){ const yb = cajon(30, H - 30, {alto:H - 140}), w = (W - 2*T - 90) / 2;
+    for (let j = 0; j < 2; j++) g += caja(T + 35 + j * (w + 20), yb + 40, w, H - 140 - 60, 'stroke-dasharray="0" rx="20"'); }
+  else if (m.tipo === 'esqGola'){
+    if (magicaEsq(m)){ const xp = ciegoIzqEsq(m) ? W * 0.45 : W * 0.1; for (let j = 0; j < 2; j++) g += `<ellipse cx="${xp + W * 0.22}" cy="${H * (0.38 + j * 0.3)}" rx="${W * 0.2}" ry="${H * 0.09}" ${IN}/>`; }
+    else g += repisas(Math.max(0, +m.entrepanos || 0), 30, H);
+  }
+  else if (esGola(m)) g += repisas(Math.max(0, +m.entrepanos || 0), 30, H);
+  else if (esAlacena(m)){
+    if (m.tipo === 'alacenaRiel'){ const x = T + 30, w = W - 2*T - 60, y0 = 120, y1 = H - 60, n = 5, hc = (y1 - y0) / n;
+      for (let k = 0; k < n; k++) g += caja(x, y0 + k * hc + 20, w, hc - 40);
+      g += rieles(x - 8, y0, x + w + 8, y1); }
+    else g += repisas(Math.max(0, +m.entrepanos || 0), T, H - T);
+  }
+  else if (m.tipo === 'nevera'){ const hu = Math.max(0, +m.hueco || 0);
+    g += `<rect x="${T + 40}" y="${TH - hu + 40}" width="${W - 2*T - 80}" height="${hu - 40}" rx="30" fill="none" stroke="#a07a4a" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+    g += `<line x1="${T + 110}" y1="${TH - hu + 200}" x2="${T + 110}" y2="${TH - hu + 700}" ${RIEL}/>`; }
+  else if (esAltoMP(m) || m.tipo === 'esqSup'){ const hu = huecoCampana(m), Hc = TH - hu;
+    g += repisas(Math.max(0, +m.entrepanos || 0), T, Hc - T);
+    if (m.tipo === 'platillero'){ const y = Hc * 0.62; for (let x = T + 40; x < W - T - 30; x += 45) g += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y - 140}" stroke="#a07a4a" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`;
+      g += riel(T + 20, y + 8, W - T - 20); }
+    if (m.tipo !== 'esqSup' && puertaSup(m) !== 'abatible') g += `<line x1="${T + 10}" y1="${Hc * 0.85}" x2="${W * 0.4}" y2="${Hc * 0.35}" ${RIEL}/>`;   // gato
+  }
+  if (esEsqTaller(m)){   // medida del frente ciego, bien visible (cambia según el fondo del mueble de enfrente)
+    const cw = ciegoDe(m), xc = ciegoIzqEsq(m) ? 0 : W - cw, yt = m.tipo === 'esqSup' ? TH * 0.2 : 140;
+    g += `<rect x="${xc + 20}" y="${yt - 70}" width="${cw - 40}" height="100" rx="20" fill="#fff4ef" stroke="#d85a30" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`
+      + `<text x="${xc + cw / 2}" y="${yt}" font-size="${Math.min(72, cw / 6.5)}" text-anchor="middle" fill="#a0401c" font-weight="700">ciego ${cm(cw)}</text>`;
+    const pw = puertaEsq(m), xp = ciegoIzqEsq(m) ? cw + UNION_ESQ + GAP / 2 : GAP / 2, chica = pw < 300;   // lo que queda de puerta
+    g += `<rect x="${xp + 20}" y="${yt - 70}" width="${Math.max(0, pw - 40)}" height="100" rx="20" fill="${chica ? '#fcebeb' : '#eef6f2'}" stroke="${chica ? '#a32d2d' : '#0f6e56'}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`
+      + `<text x="${xp + pw / 2}" y="${yt}" font-size="${Math.min(72, Math.max(40, pw / 6.5))}" text-anchor="middle" fill="${chica ? '#a32d2d' : '#085041'}" font-weight="700">puerta ${cm(pw)}</text>`;
+  }
+  return g;
+}
+// Panel de módulos al lado del dibujo de la pared: se arrastran a la pared o se tocan para agregar al final
+const RX_CACHE = {};
+function paletaHTML(eid, e){
+  const propio = v => libreEsp(e) && v.d.categoria === tipoEsp(e);
+  const lista = Object.entries(PLANTILLAS).filter(([, v]) => libreEsp(e) ? (propio(v) || cfg.mostrarGenericos) : (!v.oculto || cfg.mostrarGenericos));
+  const GR = ['Inferiores', 'Superiores', 'De piso a techo', 'Otros'];
+  const grupoDe = v => ({cocina_inf:0, cocina_sup:1, torre:2}[v.d.categoria] ?? 3);
+  const img = k => RX_CACHE[k] || (RX_CACHE[k] = rayosX(nuevoModulo(k)) || '<span class="muted">—</span>');
+  return `<aside class="paleta" data-pal="${eid}">
+    <div class="pal-cab"><b>Módulos</b><span class="hint">Arrástralos a la pared o tócalos para ponerlos al final</span>
+      ${conLados(e) ? `<label class="f"><span>Si los tocas, van en</span><select data-addlado="${eid}">${ladosTodos(e).map(l => `<option value="${l}">${nombreLado(e, l)}</option>`).join('')}</select></label>` : ''}
+      <span class="pal-ley"><i class="pal-l1"></i>por dentro <i class="pal-l2"></i>rieles</span></div>
+    ${GR.map((t, n) => { const bs = lista.filter(([, v]) => grupoDe(v) === n); return bs.length ? `<div class="pal-tit">${t}</div><div class="pal-gr">${bs.map(([k, v]) =>
+      `<button type="button" class="pal-mod" data-add="${k}" data-eid="${eid}" title="${esc(v.label)}"><span class="pal-img">${img(k)}</span><span class="pal-nom">${esc(v.label)}</span></button>`).join('')}</div>` : ''; }).join('')}
+  </aside>`;
+}
+// Plano de planta (visto desde arriba): paredes, muebles de abajo y torres llenos, los de arriba punteados, isla. En mm.
+function plantaSVG(e, p = pr){
+  const L1 = Math.max(largoLado(e, 1), 1), rs = [], paredes = [];
+  const lugar = (lado, x, W, D) => {   // dónde queda en la planta un mueble del lado: x = distancia desde el comienzo del lado
+    if (lado === 1) return {x, y:0, w:W, h:D};
+    const pa = paredDe(e, lado);
+    if (pa === 'der') return {x:L1 - D, y:x, w:D, h:W};
+    if (pa === 'izq') return {x:0, y:x, w:D, h:W};
+    if (lado >= 4){ const ig = islaGeo(p, e); return lado === 4 ? {x:ig.xi + x, y:ig.yA, w:W, h:D} : {x:ig.xi + x, y:ig.yW + T, w:W, h:D}; }
+    return null;
+  };
+  ladosTodos(e).forEach(l => {
+    disposicion(p, e, l).forEach(it => { const dil = esDilat(it.m), r = lugar(l, it.x, +it.m.ancho || 0, dil ? frenteDilat(it.m) : +it.m.prof || 0); if (!r) return;
+      if (dil){ const pa = l === 1 ? 'fondo' : paredDe(e, l);   // solo la tablita de 2 cm, al frente
+        if (pa === 'fondo' || l >= 4){ r.y += r.h - 20; r.h = 20; } else if (pa === 'der') r.w = 20; else { r.x += r.w - 20; r.w = 20; } }
+      rs.push({...r, f:it.f, m:it.m}); });
+    if (l > 1 && l < 4) paredes.push({pa:paredDe(e, l), L:largoLado(e, l)});
+  });
+  let isla = null; if (tieneIsla(e)){ const ig = islaGeo(p, e); isla = {x:ig.xi, y:ig.yA - 20, w:ig.largo, h:ig.fondoMeson}; }
+  const Ymax = Math.max(700, ...rs.map(r => r.y + r.h), ...paredes.map(w => w.L), isla ? isla.y + isla.h : 0);
+  const fs = Math.max(45, Math.max(L1, Ymax) / 40), GW = 100;   // GW: grueso de la pared en el dibujo
+  let g = `<rect x="${-GW}" y="${-GW}" width="${L1 + 2 * GW}" height="${GW}" fill="#cfc9bf"/>`;   // pared del fondo (lado 1)
+  paredes.forEach(w => { g += `<rect x="${w.pa === 'der' ? L1 : -GW}" y="${-GW}" width="${GW}" height="${w.L + GW}" fill="#cfc9bf"/>`; });
+  const COL = {abajo:['#faeeda', '#854f0b'], completo:['#e1f5ee', '#0f6e56'], arriba:['none', '#534ab7']};
+  const corto = m => String(m.nombre || '').replace(/^Mueble /, '').replace(/^Superior /, 'Sup. ');
+  const caja = r => { if (esHueco(r.m)) return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="#fff4ef" stroke="#d85a30" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>`;
+    const [f, st] = esDilat(r.m) ? ['#f2b552', '#8a5a12'] : COL[r.f] || COL.abajo, arr = r.f === 'arriba' && !esDilat(r.m);
+    let t = `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${f}" stroke="${st}" stroke-width="${arr ? 1.4 : 1.2}" ${arr ? 'stroke-dasharray="6 4"' : ''} vector-effect="non-scaling-stroke"/>`;
+    if (!arr){ const de = r.h > r.w * 1.3, largo = de ? r.h : r.w, n = corto(r.m), f2 = Math.min(fs * 0.75, largo * 0.9 / Math.max(4, n.length) / 0.56, (de ? r.w : r.h) * 0.45);
+      const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+      t += `<text x="${cx}" y="${cy + f2 * 0.35}" font-size="${f2}" text-anchor="middle" fill="${st}" font-weight="600"${de ? ` transform="rotate(-90 ${cx} ${cy})"` : ''}>${esc(n)}</text>`; }
+    return t; };
+  rs.filter(r => r.f !== 'arriba').forEach(r => g += caja(r));
+  if (isla) g += `<rect x="${isla.x}" y="${isla.y}" width="${isla.w}" height="${isla.h}" fill="none" stroke="#6b6f76" stroke-width="1.4" stroke-dasharray="10 5" vector-effect="non-scaling-stroke"/>
+    <text x="${isla.x + isla.w / 2}" y="${isla.y + isla.h + fs * 1.1}" font-size="${fs * 0.8}" text-anchor="middle" fill="#6b6f76">isla</text>`;
+  rs.filter(r => r.f === 'arriba').forEach(r => g += caja(r));
+  // cotas de las paredes
+  const C = '#6b6f76';
+  g += linea(0, -GW - fs * 0.9, L1, -GW - fs * 0.9, C, 1) + `<text x="${L1 / 2}" y="${-GW - fs * 1.3}" font-size="${fs}" text-anchor="middle" fill="${C}">${nombreLado(e, 1)}: ${cm(L1)} cm</text>`;
+  paredes.forEach((w, i) => { const xw = w.pa === 'der' ? L1 + GW + fs * 0.9 : -GW - fs * 0.9, my = w.L / 2;
+    g += linea(xw, 0, xw, w.L, C, 1) + `<text x="${xw + (w.pa === 'der' ? fs * 0.5 : -fs * 0.5)}" y="${my}" font-size="${fs}" text-anchor="middle" fill="${C}" transform="rotate(${w.pa === 'der' ? 90 : -90} ${xw + (w.pa === 'der' ? fs * 0.5 : -fs * 0.5)} ${my})">${nombreLado(e, paredes.length > 1 ? (w.pa === 'der' ? 2 : 3) : 2)}: ${cm(w.L)} cm</text>`; });
+  const ley = Ymax + fs * 1.6;
+  g += `<rect x="0" y="${ley - fs * 0.7}" width="${fs}" height="${fs * 0.7}" fill="#faeeda" stroke="#854f0b" vector-effect="non-scaling-stroke"/><text x="${fs * 1.3}" y="${ley}" font-size="${fs * 0.7}" fill="${C}">abajo</text>
+    <rect x="${fs * 4.6}" y="${ley - fs * 0.7}" width="${fs}" height="${fs * 0.7}" fill="#e1f5ee" stroke="#0f6e56" vector-effect="non-scaling-stroke"/><text x="${fs * 5.9}" y="${ley}" font-size="${fs * 0.7}" fill="${C}">piso a techo</text>
+    <rect x="${fs * 11.2}" y="${ley - fs * 0.7}" width="${fs}" height="${fs * 0.7}" fill="none" stroke="#534ab7" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/><text x="${fs * 12.5}" y="${ley}" font-size="${fs * 0.7}" fill="${C}">arriba</text>
+    <rect x="${fs * 15.8}" y="${ley - fs * 0.7}" width="${fs * 0.35}" height="${fs * 0.7}" fill="#f2b552" stroke="#8a5a12" vector-effect="non-scaling-stroke"/><text x="${fs * 16.5}" y="${ley}" font-size="${fs * 0.7}" fill="${C}">dilatación</text>`;
+  const x0 = -GW - fs * 3, y0 = -GW - fs * 2.6, VW = L1 + 2 * GW + fs * 6, VH = ley + fs - y0;
+  return `<svg viewBox="${x0} ${y0} ${VW} ${VH}" width="${Math.min(560, VW / 4.5)}" role="img" aria-label="Plano de planta de ${esc(e.nombre)}">${g}</svg>`;
+}
 // Alzado de un lado de la pared, a escala real: muebles arrastrables, anchos abajo/arriba, alturas a la derecha.
 // En una L con la esquina a la izquierda, el lado 2 se ve con la esquina a la derecha (espejo).
 function elevacion(e, lado = 1, p = pr, interactivo = true){
@@ -2062,13 +2497,58 @@ function elevacion(e, lado = 1, p = pr, interactivo = true){
     const rs = reservaEsquinas(p, e); if (rs.izq) zonaEsq(0, rs.izq, 0, Math.min(Hmax, +e.alturaAltos || 1500)); if (rs.der) zonaEsq(L - rs.der, rs.der, 0, Math.min(Hmax, +e.alturaAltos || 1500));
     ocupEsqArriba(p, e, 1).forEach(([a, b]) => zonaEsq(a, b - a, Math.min(Hmax, +e.alturaAltos || 1500)));   // esquina de arriba del otro lado
   }
+  const dilN = {};
   items.forEach((it, k) => {
     const x = dx(it), y = Hmax - it.z0 - it.d.TH, col = it.m.ajusta && it.m.espacio ? '#1d4a3e' : '#7a4a00';
-    g += `<g class="emod" data-mid="${it.m.id}" data-x="${x}" data-y="${y}" transform="translate(${x},${y})">${it.d.g}
-      <text x="${it.d.W/2}" y="${it.d.TH/2}" font-size="${fs*0.62}" text-anchor="middle" fill="#9a958c">↕ ${cm(it.d.TH)}</text></g>`;
+    g += `<g class="emod" data-mid="${it.m.id}" data-x="${x}" data-y="${y}" transform="translate(${x},${y})">${interactivo ? rxMueble(it.m, it.d) + sobreMueble(it.m, it.d.W) + (esDilat(it.m) || esHueco(it.m) ? '' : nombrePared(it.m, it.d, fs)) : it.d.g + `
+      <text x="${it.d.W/2}" y="${it.d.TH/2}" font-size="${fs*0.62}" text-anchor="middle" fill="#9a958c">↕ ${cm(it.d.TH)}</text>`}</g>`;
+    if (esDilat(it.m)){   // dilatación: su medida en una etiqueta propia, para que no se pierda entre las otras
+      const nD = (dilN[it.f] = (dilN[it.f] || 0) + 1), off = (nD % 2 ? 0 : fs * 1.25);
+      const yb = it.f === 'arriba' ? y - fs * 1.6 - off : Hmax + fs * 2.6 + off, wE = fs * 2.3, cx0 = x + it.d.W / 2, cx = Math.min(Math.max(cx0, wE / 2), anchoTot - wE / 2);   // la etiqueta no se sale del dibujo
+      g += linea(cx0, it.f === 'arriba' ? y : Hmax, cx, yb + (it.f === 'arriba' ? fs * 0.3 : -fs * 0.85), '#8a5a12', 1.2)
+        + `<rect x="${cx - wE / 2}" y="${yb - fs * 0.85}" width="${wE}" height="${fs * 1.15}" rx="${fs * 0.3}" fill="#fdf0d9" stroke="#8a5a12" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`
+        + `<text x="${cx}" y="${yb}" font-size="${fs * 0.8}" text-anchor="middle" fill="#8a5a12" font-weight="700"${interactivo ? ` class="emed" data-mid="${it.m.id}"` : ''}>${cm(it.d.W)}</text>`;
+      return;
+    }
     const ty = it.f === 'arriba' ? y - fs * 0.4 : Hmax + fs * 1.3;
-    g += `<text x="${x + it.d.W/2}" y="${ty}" font-size="${fs}" text-anchor="middle" fill="${col}" font-weight="600">${cm(it.d.W)}</text>`;
+    if (esHueco(it.m)){ g += `<text x="${x + it.d.W/2}" y="${ty}" font-size="${fs * 0.9}" text-anchor="middle" fill="#d85a30" font-weight="700">libre ${cm(it.d.W)}</text>`
+      + `<text x="${x + it.d.W/2}" y="${y + it.d.TH/2}" font-size="${Math.min(fs * 0.8, it.d.W / 4)}" text-anchor="middle" fill="#a0401c" font-weight="600" pointer-events="none">${it.d.W >= fs * 3 ? 'arrástralo' : ''}</text>`; return; }
+    g += `<text x="${x + it.d.W/2}" y="${ty}" font-size="${fs}" text-anchor="middle" fill="${col}" font-weight="600"${interactivo ? ` class="emed" data-mid="${it.m.id}"` : ''}>${cm(it.d.W)}</text>`;
   });
+  if (interactivo && e.id){   // cotas de lo que sobra (o falta) de pared en cada fila, para saber cuánto cambiar
+    const zonas = []; if (ini > 0) zonas.push([0, ini, 'ambas']);
+    if (lado === 1){ const rs = reservaEsquinas(p, e); if (rs.izq) zonas.push([0, rs.izq, 'abajo']); if (rs.der) zonas.push([L - rs.der, L, 'abajo']);
+      ocupEsqArriba(p, e, 1).forEach(([a, b]) => zonas.push([a, b, 'arriba']));
+      // separación del esquinero contra la pared de la esquina: NO es espacio que sobra (es para que la puerta no pegue)
+      const se = sepEsquinas(p, e); if (se.izq) zonas.push([0, se.izq, 'abajo', 'sep']); if (se.der) zonas.push([L - se.der, L, 'abajo', 'sep']); }
+    const hA = +e.alturaAltos || 1500, C = '#d85a30', R = '#a32d2d', GR = '#8a847b';
+    const cotaH = (a, b, y, txt, col) => { const xa = mir ? anchoTot - b : a, xb = mir ? anchoTot - a : b;
+      return `<g class="hueco">${linea(xa, y, xb, y, col, 1.5)}${linea(xa, y - fs*0.45, xa, y + fs*0.45, col, 1.5)}${linea(xb, y - fs*0.45, xb, y + fs*0.45, col, 1.5)}
+        <text x="${xa < fs * 3 ? xa + fs * 0.2 : xb > anchoTot - fs * 3 ? xb - fs * 0.2 : (xa + xb) / 2}" y="${xb - xa < fs * 3 ? y + fs * 1.15 : y - fs*0.6}" font-size="${fs*0.85}" text-anchor="${xa < fs * 3 ? "start" : xb > anchoTot - fs * 3 ? "end" : "middle"}" fill="${col}" font-weight="700" stroke="#fff" stroke-width="${fs*0.22}" paint-order="stroke">${txt}</text></g>`; };
+    [['abajo'], ['arriba']].forEach(([fila]) => {
+      const its = items.filter(it => it.f === fila || it.f === 'completo');
+      if (!its.some(it => it.f === fila)) return;   // fila sin muebles: no se acota
+      const occ = [...its.map(it => [it.x, it.x + it.d.W]), ...zonas.filter(z => z[2] === 'ambas' || z[2] === fila).map(z => [z[0], z[1]])].sort((a, b) => a[0] - b[0]);
+      let cur = 0; const huecos = [];
+      occ.forEach(([a, b]) => { if (a - cur > 5) huecos.push([cur, Math.min(a, L)]); cur = Math.max(cur, b); });
+      if (L - cur > 5) huecos.push([cur, L]);
+      const yTop = Hmax - Math.max(0, ...its.filter(it => it.f === fila).map(it => it.z0 + it.d.TH));
+      const y = fila === 'abajo' ? Hmax + fs * 1.6 : yTop - fs * 0.2;   // en la misma franja de las medidas de los muebles
+      huecos.filter(([a, b]) => b - a > 5).forEach(([a, b]) => { g += cotaH(a, b, y, `sobran ${cm(b - a)}`, C); });
+      zonas.filter(z => z[3] === 'sep' && z[2] === fila).forEach(([a, b]) => { g += cotaH(a, b, y, `separación ${cm(b - a)}`, GR); });
+      if (cur > L + 5) g += cotaH(L, cur, y, `faltan ${cm(cur - L)}`, R);
+    });
+  }
+  if (interactivo){   // guía: la campana debe quedar encima de la cubierta
+    const cub = items.find(o => o.f === 'abajo' && esCubierta(o.m)), cam = items.find(o => o.m.tipo === 'campana');
+    if (cub && cam){
+      const xc = dx(cub) + cub.d.W / 2, xk = dx(cam) + cam.d.W / 2, dif = Math.round(xk - xc), yk = Hmax - cam.z0;
+      if (Math.abs(dif) > 10){
+        g += `<line x1="${xc}" y1="${Hmax - cub.d.TH}" x2="${xc}" y2="${yk - cam.d.TH}" stroke="#d85a30" stroke-width="1.6" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"/>`
+          + `<text x="${xc}" y="${yk + fs * 1.1}" font-size="${fs * 0.75}" text-anchor="middle" fill="#a0401c" font-weight="700" stroke="#fff" stroke-width="${fs * 0.2}" paint-order="stroke">la campana va aquí: está corrida ${cm(Math.abs(dif))} cm</text>`;
+      }
+    }
+  }
   g += linea(0, Hmax, anchoTot, Hmax, '#9a958c', 1);
   // cotas de altura a la derecha
   const xr = anchoTot + fs * 0.9, cota = (z1, z2, txt) => {
@@ -2090,11 +2570,12 @@ function elevacion(e, lado = 1, p = pr, interactivo = true){
     g += `<text x="${anchoTot - fs*0.3}" y="${yt - fs*0.35}" font-size="${fs*0.75}" text-anchor="end" fill="#b5562b">techo · ${cm(techo)} cm</text>`;
     if (top && techo > top) g += cota(top, techo, cm(techo - top));
   }
-  const yc = Hmax + fs * 2.6;
+  const dAb = items.some(i => esDilat(i.m) && i.f !== 'arriba'), dAr = items.some(i => esDilat(i.m) && i.f === 'arriba');
+  const yc = Hmax + fs * (dAb ? 4.9 : 2.6);
   g += linea(0, yc, L, yc, '#6b6f76', 1) + linea(0, yc - fs*0.5, 0, yc + fs*0.5, '#6b6f76', 1) + linea(L, yc - fs*0.5, L, yc + fs*0.5, '#6b6f76', 1);
   g += `<text x="${L/2}" y="${yc + fs*1.4}" font-size="${fs}" text-anchor="middle" fill="#6b6f76">${esc(e.nombre)}${conLados(e) ? ` – ${nombreLado(e, lado).toLowerCase()}` : ''}: ${cm(L)} cm</text>`;
   g += `<rect x="0" y="0" width="${anchoTot}" height="${Hmax}" fill="none" stroke="#c9c4b9" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>`;
-  const VH = yc + fs * 1.8, top = -fs * 1.6, VW = anchoTot + fs * 3.5;
+  const VH = yc + fs * 1.8, top = -fs * (dAr ? 4.2 : 1.6), VW = anchoTot + fs * 3.5;
   return `<svg viewBox="-10 ${top - 10} ${VW + 20} ${VH - top + 20}" width="${Math.min(780, (VW + 20) / 3.2)}" role="img" aria-label="Alzado de ${esc(e.nombre)}"
     data-eid="${e.id}" data-lado="${lado}" data-mir="${mir ? 1 : 0}" ${interactivo ? '' : 'data-estatico="1"'}>${g}</svg>`;
 }
@@ -2103,6 +2584,8 @@ function descripcion(m, mm){
   if (m.tipo === 'panelesIsla') return `${m._isla.trasero ? 'Panel trasero y costados vistos' : 'Costados vistos'} de la isla (${cm(m.ancho)} × ${cm(m.alto)} cm)${mm ? `, en ${descMat(mm.fre)}` : ''}.`;
   const d = [];
   const pl = (n, s, p) => `${n} ${n == 1 ? s : p}`;
+  if (esHueco(m)) return `Espacio libre de ${cm(m.ancho)} cm (no se cotiza).`;
+  if (esDilat(m)) return `Dilatación en melamina de ${cm(m.ancho)} cm de ancho × ${cm(altoDilat(m))} cm de alto, en el material de las puertas.`;
   if (esForro(m)){
     return `Forro en melamina del frente ${m.tipo === 'columna' ? 'de la columna' : 'del antepecho'} (${cm(m.ancho)} × ${cm(m.alto)} cm).`;
   }
@@ -2184,10 +2667,10 @@ function bloqueMat(o, owner, base = 'Elegir material…'){
     id ? `<span>${esc(matLabel(matInfo(id)))}</span>${vt(id)}` : `<span class="muted">${esc(vacio)}</span><span>▾</span>`}</button>`;
   const mismo = o.mismoFrente !== false;
   return `<div class="matblk">
-    <div class="f"><span>Material de estructura (cajones, costados, entrepaños)</span>${btn('matEstructura', o.matEstructura, base)}</div>
-    <div class="f"><span>¿Puertas y frentes en el mismo material?</span><div class="bar">
-      <label class="chk" style="padding:6px 0"><input type="radio" name="mf-${owner}" data-owner="${owner}" data-mf="1" ${mismo ? 'checked' : ''}> Sí</label>
-      <label class="chk" style="padding:6px 0"><input type="radio" name="mf-${owner}" data-owner="${owner}" data-mf="0" ${mismo ? '' : 'checked'}> No, otro material</label></div></div>
+    <div class="f"><span>Estructura</span>${btn('matEstructura', o.matEstructura, base)}<small class="hint">Cajones, costados y entrepaños</small></div>
+    <div class="f"><span>Puertas y frentes</span><div class="bar">
+      <label class="chk" style="padding:6px 0"><input type="radio" name="mf-${owner}" data-owner="${owner}" data-mf="1" ${mismo ? 'checked' : ''}> Igual a la estructura</label>
+      <label class="chk" style="padding:6px 0"><input type="radio" name="mf-${owner}" data-owner="${owner}" data-mf="0" ${mismo ? '' : 'checked'}> Otro material</label></div></div>
     ${mismo ? '' : `<div class="f"><span>Material de puertas y frentes</span>${btn('matFrente', o.matFrente, 'Elegir material…')}</div>`}
   </div>`;
 }
@@ -2284,6 +2767,7 @@ function editorHTML(m){
   const esps = '<option value="">Sin espacio</option>' + pr.espacios.map(x => `<option value="${x.id}" ${m.espacio === x.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
   let campos;
   if (m.tipo === 'escritorio') campos = campo(m, 'entrepanos', 'Entrepaños');
+  else if (esDilat(m)) campos = `<span class="hint" style="grid-column:1/-1">Tabla de melamina (material de las puertas) para llenar el espacio, sobre todo en las esquinas. Cambia el ancho (normal 2 cm) y el alto aquí.</span>`;
   else if (esForro(m)) campos = `<span class="muted" style="grid-column:span 3;padding-bottom:6px">${m.tipo === 'columna'
       ? 'Columna de la obra: ocupa su lugar abajo y arriba (los muebles se acomodan a los lados).' : 'Antepecho (muro bajo): ocupa su lugar en la fila de abajo.'}
       Se cotiza solo el forro del frente en melamina (material de las puertas). "Profundidad" = cuánto sale de la pared.</span>
@@ -2398,7 +2882,7 @@ function editorHTML(m){
         <label class="f wide"><span>Mano de obra (metro lineal)</span><select data-f="categoria">${cats}</select></label>
         <div style="grid-column:1/-1">
           <label class="chk" style="padding:0"><input type="checkbox" data-f="matPropio" ${m.matPropio ? 'checked' : ''}> Material diferente para este mueble</label>
-          ${m.matPropio ? `<div style="margin-top:6px;padding:8px;background:#f7faf8;border:1px solid #e1ece7;border-radius:8px">${bloqueMat(m, 'm:' + m.id, 'Igual que su espacio')}</div>` : ''}
+          ${m.matPropio ? `<div style="margin-top:6px;padding:8px;background:#faf7f2;border:1px solid #ece4d8;border-radius:8px">${bloqueMat(m, 'm:' + m.id, 'Igual que su espacio')}</div>` : ''}
         </div>
       </div>
     </div>
@@ -2408,10 +2892,9 @@ function filaHTML(m){
   const ab = abiertos.has(m.id), e = pr.espacios.find(x => x.id === m.espacio);
   return `<div class="mrow ${ab ? 'abierto' : ''}" data-id="${m.id}">
     <div class="mrow-h" data-toggle>
-      <span class="mini" data-mini>${vistaFrontal(m, 46, 36)}</span>
+      <span class="mini f-${filaDe(m)}" data-mini>${vistaFrontal(m, 46, 36)}</span>
       <span class="nm"><b>${esc(m.nombre)}</b>${qty(m) > 1 ? ` <span class="muted">× ${qty(m)}</span>` : ''}<br>
         <span class="muted" data-dims>${cm(m.ancho)} × ${cm(m.alto)} × ${cm(m.prof)} cm</span></span>
-      ${conLados(e) ? `<span class="tag gris">${nombreLado(e, ladoDe(e, m))}</span>` : ''}
       <span class="tag gris">${FILAS[filaDe(m)]}</span>
       ${m.espacio ? (m.ajusta ? '<span class="tag">Se ajusta</span>' : '<span class="tag fijo">Medida fija</span>') : ''}
       ${m.matPropio ? '<span class="tag veta">Material propio</span>' : ''}
@@ -2455,35 +2938,42 @@ function grupoHTML(e){
       ${suelto ? '' : '<button data-ea="del" class="danger">Eliminar</button>'}
     </div>
     <div ${abierto ? '' : 'hidden'}>
-      ${suelto ? `<p class="muted" style="margin:6px 0 0">Estos muebles no están en ningún espacio. Pásalos a uno desde cada mueble (campo "Espacio").</p>` : libreEsp(e) ? `<div class="grid g-sec" style="border:0;margin-top:6px">
+      ${suelto ? `<p class="muted" style="margin:6px 0 0">Estos muebles no están en ningún espacio. Pásalos a uno desde cada mueble (campo "Espacio").</p>` : libreEsp(e) ? `<div class="g-sec g-blq"><div class="g-tit">Medidas</div><div class="grid">
         <label class="f"><span>Tipo de espacio</span><select data-e="tipoEsp">${Object.entries(TIPOS_ESP).map(([k, v]) => `<option value="${k}" ${tipoEsp(e) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-        <label class="f"><span>Medida de la pared (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho" value="${cmVal(e.ancho)}"></label>
+        <label class="f"><span>Pared (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho" value="${cmVal(e.ancho)}"></label>
         <label class="f"><span>Los muebles van</span><select data-e="alinear">
           <option value="izq" ${e.alinear === 'izq' ? 'selected' : ''}>A la izquierda</option>
           <option value="centro" ${!e.alinear || e.alinear === 'centro' ? 'selected' : ''}>Al centro</option>
           <option value="der" ${e.alinear === 'der' ? 'selected' : ''}>A la derecha</option></select></label>
-        ${tipoEsp(e) === 'closet' ? '' : `<label class="f"><span>Altura donde empiezan los muebles de arriba (repisas, aéreos) (cm desde el piso)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"></label>`}
-      </div>` : `<div class="grid g-sec" style="border:0;margin-top:6px">
+        ${tipoEsp(e) === 'closet' ? '' : `<label class="f"><span>Arriba empiezan a (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"><small class="hint">Repisas y aéreos, medido desde el piso</small></label>`}
+      </div></div>` : `<div class="g-sec g-blq"><div class="g-tit">Paredes</div><div class="grid">
         <label class="f"><span>Tipo de espacio</span><select data-e="tipoEsp">${Object.entries(TIPOS_ESP).map(([k, v]) => `<option value="${k}" ${tipoEsp(e) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label class="f"><span>Forma</span><select data-e="forma">
           <option value="recta" ${!varios(e) ? 'selected' : ''}>Recta (una pared)</option>
           <option value="L" ${esL(e) ? 'selected' : ''}>En L (dos paredes)</option>
           <option value="U" ${esU(e) ? 'selected' : ''}>En U (tres paredes)</option></select></label>
-        <label class="f"><span>${varios(e) ? nombreLado(e, 1) : 'Medida de la pared'} (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho" value="${cmVal(e.ancho)}"></label>
-        ${varios(e) ? `<label class="f"><span>${nombreLado(e, 2)} (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho2" value="${cmVal(e.ancho2)}"></label>` : ''}
-        ${esU(e) ? `<label class="f"><span>${nombreLado(e, 3)} (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho3" value="${cmVal(e.ancho3 || 2000)}"></label>` : ''}
-        ${esL(e) ? `<label class="f"><span>Esquina</span><select data-e="esquina"><option value="der" ${e.esquina !== 'izq' ? 'selected' : ''}>A la derecha</option><option value="izq" ${e.esquina === 'izq' ? 'selected' : ''}>A la izquierda</option></select></label>` : ''}
-        <label class="f"><span>Altura total de la pared, del piso al techo (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="altoPared" value="${+e.altoPared ? cmVal(e.altoPared) : ''}" placeholder="Ej: 240"></label>
-        <label class="f"><span>Altura donde empiezan los muebles de arriba (cm desde el piso; normal 150 = bajo de 90 + 60 libres)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"></label>
-        <label class="f wide"><span>Mesón</span><select data-e="meson">${mesonOps}</select></label>
-        ${e.meson ? `<label class="f"><span>Salpicadero</span><select data-e="salpicadero">
-          <option value="normal" ${e.salpicadero !== 'alto' ? 'selected' : ''}>Normal de 7 cm (ya incluido)</option>
-          <option value="alto" ${e.salpicadero === 'alto' ? 'selected' : ''}>Alto de 60 cm (se cobran sus metros)</option></select></label>` : ''}
+        ${varios(e) ? '' : `<label class="f"><span>Pared (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho" value="${cmVal(e.ancho)}"></label>`}
       </div>
-      <div class="g-sec">
+      ${varios(e) ? `<div class="g-lados">
+        <label class="f g-lado"><span>${nombreLado(e, 1)}</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho" value="${cmVal(e.ancho)}"><small class="hint">cm</small></label>
+        <label class="f g-lado"><span>${nombreLado(e, 2)}</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho2" value="${cmVal(e.ancho2)}"><small class="hint">cm</small></label>
+        ${esU(e) ? `<label class="f g-lado"><span>${nombreLado(e, 3)}</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho3" value="${cmVal(e.ancho3 || 2000)}"><small class="hint">cm</small></label>` : ''}
+        ${esL(e) ? `<label class="f g-lado"><span>Esquina</span><select data-e="esquina"><option value="der" ${e.esquina !== 'izq' ? 'selected' : ''}>A la derecha</option><option value="izq" ${e.esquina === 'izq' ? 'selected' : ''}>A la izquierda</option></select><small class="hint">Vista de frente al lado 1</small></label>` : ''}
+      </div>` : ''}</div>
+      <div class="g-sec g-blq"><div class="g-tit">Alturas</div><div class="grid">
+        <label class="f"><span>Techo (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="altoPared" value="${+e.altoPared ? cmVal(e.altoPared) : ''}" placeholder="Ej: 240"><small class="hint">Del piso al techo. Opcional</small></label>
+        <label class="f"><span>Arriba empiezan a (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"><small class="hint">Normal 150: bajo de 90 + 60 libres</small></label>
+      </div></div>
+      <div class="g-sec g-blq"><div class="g-tit">Mesón</div><div class="grid">
+        <label class="f wide"><span>Material del mesón</span><select data-e="meson">${mesonOps}</select></label>
+        ${e.meson ? `<label class="f"><span>Salpicadero</span><select data-e="salpicadero">
+          <option value="normal" ${e.salpicadero !== 'alto' ? 'selected' : ''}>Normal, 7 cm (incluido)</option>
+          <option value="alto" ${e.salpicadero === 'alto' ? 'selected' : ''}>Alto, 60 cm (se cobra)</option></select></label>` : ''}
+      </div></div>
+      <div class="g-sec g-blq"><div class="g-tit">Isla</div>
         <label class="chk" style="padding:0"><input type="checkbox" data-isla="activa" ${tieneIsla(e) ? 'checked' : ''}> <b>Lleva isla</b></label>
         ${tieneIsla(e) ? (() => { const ig = islaGeo(pr, e), is = e.isla;
-          return `<div class="grid" style="margin-top:8px;padding:8px;background:#f7faf8;border:1px solid #e1ece7;border-radius:8px">
+          return `<div class="grid" style="margin-top:8px;padding:8px;background:#faf7f2;border:1px solid #ece4d8;border-radius:8px">
           <label class="f"><span>Largo de la isla (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-isla="largo" value="${cmVal(is.largo)}"></label>
           <label class="f"><span>Fondo del mesón (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-isla="fondo" value="${cmVal(is.fondo)}"></label>
           <label class="f"><span>Pasillo hasta los muebles del fondo (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-isla="pasillo" value="${cmVal(is.pasillo)}"></label>
@@ -2495,18 +2985,26 @@ function grupoHTML(e){
           <p class="muted" style="grid-column:1/-1;margin:0">${is.tipo === 'doble' ? 'Lleva muebles por los dos lados' : `Voladizo para sillas: <b>${cm(ig.voladizo)} cm</b> · panel trasero`} y costados vistos en el material de las puertas. Agrega sus muebles eligiendo "en: Isla" abajo.</p>
         </div>`; })() : ''}
       </div>`}
-      <div class="g-sec">${suelto ? bloqueMat(pr, 'sueltos') : bloqueMat(e, 'e:' + e.id)}
+      <div class="g-sec g-blq"><div class="g-tit">Materiales</div>${suelto ? bloqueMat(pr, 'sueltos') : bloqueMat(e, 'e:' + e.id)}
         ${suelto ? '' : ['arriba', 'completo'].map(f => { const fm = (e.filaMat || filaMatVacia())[f];
           return `<div style="margin-top:8px"><label class="chk" style="padding:0"><input type="checkbox" data-fm="${f}" data-eid="${e.id}" ${fm.activo ? 'checked' : ''}>
-            Los muebles ${f === 'arriba' ? 'de arriba' : 'de piso a techo (torres)'} van en otro material</label>
-            ${fm.activo ? `<div style="margin:6px 0 0 22px;padding:8px;background:#f7faf8;border:1px solid #e1ece7;border-radius:8px">${bloqueMat(fm, `f:${e.id}:${f}`,
+            ${f === 'arriba' ? 'Muebles de arriba' : 'Torres (piso a techo)'} en otro material</label>
+            ${fm.activo ? `<div style="margin:6px 0 0 22px;padding:8px;background:#faf7f2;border:1px solid #ece4d8;border-radius:8px">${bloqueMat(fm, `f:${e.id}:${f}`,
               `Igual que el espacio (${matLabel(matInfo(e.matEstructura || GENERICO))})`)}</div>` : ''}</div>`; }).join('')}
       </div>
       ${suelto ? '' : '<div class="esp-st" data-est></div>'}
-      <div class="elevs g-sec" data-eel style="${mods.length ? '' : 'display:none'}"></div>
+      <div class="alz ${suelto ? '' : 'con-pal'}">
+        <div class="alz-izq"><div class="elevs g-sec" data-eel style="${mods.length ? '' : 'display:none'}"></div>
+          ${suelto || mods.length ? '' : '<div class="alz-vacio" data-vacio>Arrastra aquí el primer módulo</div>'}</div>
+        ${suelto ? '' : paletaHTML(e.id, e)}
+      </div>
       <div class="g-sec">
-        ${addbarHTML(e.id, e)}
-        <div class="mlist" data-mlist>${mods.length ? mods.map(filaHTML).join('') : '<div class="vacio">Aún no hay muebles aquí. Agrégalos con los botones de arriba.</div>'}</div>
+        ${suelto ? addbarHTML(e.id, e) : ''}
+        <div class="mlist" data-mlist>${!mods.length ? '<div class="vacio">Aún no hay muebles aquí. Agrégalos con los botones de arriba.</div>'
+          : !suelto && conLados(e) ? ladosTodos(e).map(l => { const ms = mods.filter(m => ladoDe(e, m) === l);   // los muebles de cada lado juntos
+              return `<div class="m-lado"><b>${nombreLado(e, l)}</b><span>${cm(largoLado(e, l))} cm · ${ms.length} mueble${ms.length === 1 ? '' : 's'}</span></div>`
+                + (ms.length ? ms.map(filaHTML).join('') : '<div class="vacio">Sin muebles en este lado.</div>'); }).join('')
+          : mods.map(filaHTML).join('')}</div>
       </div>
     </div>
   </div>`;
@@ -2582,7 +3080,7 @@ const ALIAS_TXT = {
   esqSup:['esquinero', 'esquina'], condAlto:['condimentero', 'superior condimentero'], platillero:['platillero', 'escurridor'],
   utilElev:['util', 'mueble util', 'elevable'], campana:['campana', 'extractor'], alacena:['alacena', 'despensa', 'alacena con entrepano'],
   alacenaRiel:['alacena con canasta', 'alacena con torre', 'torre de canasta', 'alacena canasta'], nevera:['nevera', 'refrigerador', 'nevecon'],
-  torreHornos:['torre de hornos', 'horno', 'torre horno'], columna:['columna'], antepecho:['antepecho']
+  torreHornos:['torre de hornos', 'horno', 'torre horno'], columna:['columna'], antepecho:['antepecho'], dilatacion:['dilatacion'], dilatacionSup:['dilatacion superior']
 };
 const FILA_CATS = {abajo:['cocina_inf'], arriba:['cocina_sup'], torre:['torre']};
 function moduloDeTexto(txt, fila, e){
@@ -2831,6 +3329,30 @@ function aplicarFormulario(actualizar){
 $('#textoCrear').onclick = () => aplicarFormulario(false);
 $('#textoActualizar').onclick = () => aplicarFormulario(true);
 $('#menuEsp').onclick = ev => { const b = ev.target.closest('[data-nuevo]'); if (!b) return; $('#menuEsp').hidden = true; nuevoEspacio(b.dataset.nuevo); };
+// Tocar la medida (ancho) de un mueble en el dibujo de la pared: se escribe ahí mismo la nueva medida en cm
+document.addEventListener('mousedown', ev => {   // mousedown: el clic se perdía si la pared se volvía a dibujar entre apretar y soltar
+  const t = ev.target.closest('.elev text.emed'); if (!t) return; ev.preventDefault();
+  const m = pr.modulos.find(x => x.id === t.dataset.mid); if (!m) return;
+  document.querySelectorAll('.emed-in').forEach(x => x.blur());   // la que estaba abierta se guarda y se cierra sola
+  const r = t.getBoundingClientRect(), inp = document.createElement('input');
+  inp.type = 'number'; inp.min = '1'; inp.step = '0.1'; inp.className = 'emed-in';
+  inp.value = cmVal(+m.anchoPedido || +m.ancho || 0); inp.title = 'Ancho en cm. Enter para guardar, Esc para cancelar';
+  inp.style.left = (r.left + scrollX + r.width / 2 - 45) + 'px'; inp.style.top = (r.top + scrollY + r.height / 2 - 20) + 'px';
+  document.body.appendChild(inp); setTimeout(() => { inp.focus(); inp.select(); }, 0);
+  let listo = false;
+  const cerrar = guardar => { if (listo) return; listo = true; if (inp.isConnected) inp.remove();
+    const v = parseFloat(String(inp.value).replace(',', '.'));
+    if (!guardar || !(v > 0)) return;
+    const mm = Math.round(v * 10); if (mm === +m.anchoPedido && !m.ajusta) return;
+    const antes = {ancho:m.ancho, anchoPedido:m.anchoPedido, ajusta:m.ajusta, min:m.min, max:m.max};
+    m.ancho = m.anchoPedido = mm; m.ajusta = false;   // la medida que se escribe se respeta (ya no "se ajusta")
+    m.min = Math.min(+m.min || mm, mm); m.max = Math.max(+m.max || mm, mm);
+    renderGrupos();
+    avisoDeshacer(`"${m.nombre}" ahora mide ${cm(mm)} cm de ancho.`, () => { Object.assign(m, antes); renderGrupos(); });
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') cerrar(true); if (e.key === 'Escape') cerrar(false); });
+  inp.addEventListener('blur', () => cerrar(true));
+});
 function abrirModulo(id){
   const m = pr.modulos.find(x => x.id === id); if (!m) return;
   abiertos.add(id);
@@ -2926,21 +3448,87 @@ const aSvg = (svg, ev) => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.
 document.addEventListener('pointerdown', ev => {
   const g = ev.target.closest('.elev g.emod'); if (!g) return;
   const svg = g.ownerSVGElement; if (svg.dataset.estatico) return;
-  arr = {g, svg, x0:aSvg(svg, ev).x, gx:+g.dataset.x, gy:+g.dataset.y, dx:0, mov:false, id:g.dataset.mid};
+  const p0 = aSvg(svg, ev);
+  arr = {g, svg, x0:p0.x, y0:p0.y, gx:+g.dataset.x, gy:+g.dataset.y, dx:0, mov:false, fuera:false, id:g.dataset.mid};
   g.setPointerCapture(ev.pointerId); ev.preventDefault();
 });
+// ¿El puntero salió del dibujo de la pared? (con un margen pequeño para no borrar por accidente)
+const fueraDePared = (svg, ev) => { const r = svg.getBoundingClientRect(), mg = 30;
+  return ev.clientX < r.left - mg || ev.clientX > r.right + mg || ev.clientY < r.top - mg || ev.clientY > r.bottom + mg; };
 document.addEventListener('pointermove', ev => {
   if (!arr) return;
-  const dx = aSvg(arr.svg, ev).x - arr.x0;
-  if (Math.abs(dx) > 25) arr.mov = true;
-  if (arr.mov){ arr.dx = dx; arr.g.setAttribute('transform', `translate(${arr.gx + dx},${arr.gy})`); arr.g.style.opacity = 0.7; }
+  const p = aSvg(arr.svg, ev), dx = p.x - arr.x0, dy = p.y - arr.y0;
+  if (Math.hypot(dx, dy) > 25) arr.mov = true;
+  if (!arr.mov) return;
+  arr.dx = dx; arr.fuera = fueraDePared(arr.svg, ev);
+  // Dentro de la pared se corre a lo largo; si lo sacan, sigue al puntero y se pone rojo: al soltarlo se elimina
+  arr.g.setAttribute('transform', `translate(${arr.gx + dx},${arr.gy + (arr.fuera ? dy : 0)})`);
+  arr.g.style.opacity = arr.fuera ? 0.45 : 0.7;
+  arr.g.classList.toggle('quitar', arr.fuera);
+  arr.svg.closest('.elev').classList.toggle('quitando', arr.fuera);
 });
-document.addEventListener('pointerup', () => {
+document.addEventListener('pointerup', ev => {
   if (!arr) return;
   const a = arr; arr = null;
+  a.svg.closest('.elev').classList.remove('quitando');
   if (!a.mov){ abrirModulo(a.id); return; }
+  if (fueraDePared(a.svg, ev)){   // lo sacaron de la pared: se elimina (con Deshacer)
+    const i = pr.modulos.findIndex(x => x.id === a.id); if (i < 0){ renderGrupos(); return; }
+    const [x] = pr.modulos.splice(i, 1); abiertos.delete(x.id); renderGrupos();
+    avisoDeshacer(`Se quitó "${x.nombre}" de la pared.`, () => { pr.modulos.splice(i, 0, x); renderGrupos(); });
+    return;
+  }
   moverModulo(a.id, a.svg.dataset.eid, +a.svg.dataset.lado, a.svg.dataset.mir === '1' ? -a.dx : a.dx);
 });
+// Arrastrar un módulo del panel hasta la pared: queda en el lado y en el lugar donde lo sueltan
+let palArr = null, palSuprimir = false;
+const zonaSoltar = (ev, eid) => { const el = document.elementFromPoint(ev.clientX, ev.clientY), gr = el && el.closest('.grupo');
+  if (!gr || gr.dataset.eid !== eid) return null;
+  const svg = el.closest('.elev svg'); if (svg && !svg.dataset.estatico) return {svg, caja:svg.closest('.elev')};
+  const v = el.closest('[data-vacio], .alz-izq'); return v ? {caja:v} : null; };
+document.addEventListener('pointerdown', ev => {
+  const b = ev.target.closest('.pal-mod'); if (!b || ev.button) return;
+  palArr = {b, x0:ev.clientX, y0:ev.clientY, mov:false, fan:null, zona:null};
+});
+document.addEventListener('pointermove', ev => {
+  if (!palArr) return;
+  if (!palArr.mov && Math.hypot(ev.clientX - palArr.x0, ev.clientY - palArr.y0) > 8){
+    palArr.mov = true;
+    const f = document.createElement('div'); f.className = 'pal-fantasma'; f.innerHTML = palArr.b.querySelector('.pal-img').innerHTML;
+    document.body.appendChild(f); palArr.fan = f; document.body.classList.add('arrastrando');
+  }
+  if (!palArr.mov) return;
+  ev.preventDefault();
+  palArr.fan.style.left = ev.clientX + 'px'; palArr.fan.style.top = ev.clientY + 'px';
+  const z = zonaSoltar(ev, palArr.b.dataset.eid);
+  if (palArr.zona && (!z || z.caja !== palArr.zona.caja)) palArr.zona.caja.classList.remove('soltar');
+  if (z) z.caja.classList.add('soltar');
+  palArr.zona = z;
+});
+document.addEventListener('pointerup', ev => {
+  if (!palArr) return;
+  const a = palArr; palArr = null;
+  if (!a.mov) return;   // fue un toque: lo agrega el clic normal (al final)
+  a.fan.remove(); document.body.classList.remove('arrastrando');
+  if (a.zona) a.zona.caja.classList.remove('soltar');
+  palSuprimir = true; setTimeout(() => { palSuprimir = false; }, 0);
+  const z = zonaSoltar(ev, a.b.dataset.eid); if (z) soltarModulo(a.b.dataset.add, a.b.dataset.eid, z.svg, ev);
+});
+document.addEventListener('click', ev => { if (palSuprimir && ev.target.closest('.pal-mod')){ ev.stopPropagation(); ev.preventDefault(); } }, true);
+function soltarModulo(tipo, eid, svg, ev){
+  const es = pr.espacios.find(x => x.id === eid); if (!es) return;
+  const m = nuevoModulo(tipo); m.espacio = eid;
+  if (libreEsp(es)) m.ajusta = false;
+  if (svg && svg.dataset.lado) m.lado = +svg.dataset.lado;
+  else { const ls = document.querySelector(`[data-addlado="${eid}"]`); if (ls) m.lado = +ls.value || 1; }
+  pr.modulos.push(m); renderGrupos();
+  if (svg){   // lo corre al lugar donde lo soltaron (misma lógica que arrastrar un mueble en la pared)
+    const s2 = document.querySelector(`.grupo[data-eid="${eid}"] .elev svg[data-lado="${m.lado}"]`), g = s2 && s2.querySelector(`g.emod[data-mid="${m.id}"]`);
+    if (g){ const p = aSvg(s2, ev), bb = g.getBBox(), dx = p.x - (+g.dataset.x + bb.x + bb.width / 2); moverModulo(m.id, eid, m.lado, s2.dataset.mir === '1' ? -dx : dx); }
+  }
+  const el = document.querySelector(`.mrow[data-id="${m.id}"]`); if (el) el.classList.add('flash');
+  avisoDeshacer(`Agregaste "${m.nombre}" a ${es.nombre}. Tócalo en el dibujo para editarlo.`, () => { pr.modulos = pr.modulos.filter(x => x !== m); renderGrupos(); });
+}
 function moverModulo(id, eid, lado, dx){
   const e = eid ? pr.espacios.find(x => x.id === eid) : SUELTOS(pr);
   const items = disposicion(pr, e, lado), it = items.find(i => i.m.id === id);
@@ -3037,11 +3625,12 @@ function recalc(){
     row.querySelector('[data-precio]').textContent = fmt(x.precio);
     row.querySelector('[data-dims]').textContent = `${cm(x.m.ancho)} × ${cm(x.m.alto)} × ${cm(x.m.prof)} cm`;
     row.querySelector('[data-mini]').innerHTML = vistaFrontal(x.m, 46, 36);
+    row.querySelector('[data-mini]').className = 'mini f-' + filaDe(x.m);
     const fin = row.querySelector('[data-fin]'); if (fin) fin.value = `${cm(x.m.ancho)} cm`;
     const esqs = R.alertas.filter(q => q.m === x.m);
     const al = row.querySelector('[data-alerta]'); if (al) al.hidden = !esqs.length;
     x.avisos = [...x.avisos, ...esqs.map(q => q.msg)];
-    const v = row.querySelector('[data-v]'); if (v) v.innerHTML = vistaFrontal(x.m);
+    const v = row.querySelector('[data-v]'); if (v) v.innerHTML = rayosX(x.m, 156, 150) || vistaFrontal(x.m);   // el editor muestra el mueble en rayos X
     const s = row.querySelector('[data-s]');
     if (s) s.innerHTML = `<span>Precio: <b>${fmt(x.precio)}</b>${x.q > 1 ? ` (${fmt(x.unit)} c/u)` : ''}</span>
       <span>Costo: ${fmt(x.costo)}</span><span>${num(x.ml, 2)} ml</span><span>${num(x.a15, 2)} m² tablero</span><span>${sum(x.pz, p => p.cant)} piezas</span>
@@ -3098,8 +3687,25 @@ function recalc(){
     luzLed:`(1 rollo de 10 m · ${fmt(pc('luzLed'))})`, rielLed:`(${tramos} tramo${tramos === 1 ? '' : 's'} de 3 m para ${num(R.mlSup, 2)} ml de arriba · ${fmt(tramos * pc('rielLed'))})`};
   $$('[data-cod]').forEach(el => el.textContent = det[el.dataset.cod] || '');
   $('#resTotal').textContent = pr.modulos.length || pr.otros.length ? 'Total ' + fmt(R.total) : '';   // se ve con el resumen oculto
+  renderHero();
   if ($('#t-desp').classList.contains('on')) renderDespiece();
   guardar();
+}
+/* Total grande arriba con una barra por parte (estilo MonAi). La altura de cada barra = cuánto pesa en el total. */
+function renderHero(){
+  const h = $('#hero'); if (!h) return;
+  const hay = pr.modulos.length || pr.otros.length;
+  const corto = v => v >= 1e6 ? '$ ' + num(v / 1e6, 1) + ' M' : fmt(v);
+  const quien = [pr.proyecto, pr.cliente].filter(Boolean).map(esc).join(' · ') || 'Cotización ' + esc(pr.numero || '');
+  const partes = [{n:'Muebles', v:R.pMuebles, c:'am'}, {n:'Herrajes especiales', v:R.pEsp, c:'ro'}, {n:'Mesón', v:R.pMeson, c:'ve'}].filter((x, i) => !i || x.v > 0);
+  const max = Math.max(...partes.map(x => x.v), 1);
+  const pctU = R.subtotal ? Math.round(R.utilidad / R.subtotal * 100) : 0;
+  h.innerHTML = `<div class="hero-top"><span class="hero-cli">${quien}</span>${hay ? `<span class="hero-util" title="Solo para el taller: no sale en el PDF">Utilidad ${pctU} %</span>` : ''}</div>
+    <div class="hero-lbl">Total para el cliente</div>
+    <div class="hero-tot">${fmt(hay ? R.total : 0)}</div>
+    ${pr.aplicarIva && hay ? `<div class="hero-iva">Incluye IVA ${cfg.iva}%</div>` : ''}
+    ${hay ? `<div class="hero-bars">${partes.map(x => `<div class="hero-bar hb-${x.c}"><div style="height:${Math.max(38, x.v / max * 100)}%"><b>${corto(x.v)}</b><span>${x.n}</span></div></div>`).join('')}</div>`
+      : `<p class="hero-vacio">Empieza con <b>+ Nuevo espacio</b> (cocina, closet, escritorio o TV) y agrega los muebles con el botón <b>+</b>.</p>`}`;
 }
 function actualizarGrupos(){
   [...pr.espacios, SUELTOS(pr)].forEach(e => {
@@ -3119,7 +3725,7 @@ function actualizarGrupos(){
       est.innerHTML = !st || !st.n ? (libreEsp(e) ? '<span class="muted">Agrega muebles: se respeta la medida de cada uno y aquí verás cuánto espacio queda libre en la pared.</span>'
           : '<span class="muted">Agrega muebles: los bajos van abajo, los altos arriba y las torres de piso a techo. Los de medida fija se respetan y los que "se ajustan" llenan la pared.</span>')
         : Object.entries(st.lados).map(([lado, r]) => { const pre = conLados(e) ? nombreLado(e, +lado) + ', ' : '';
-            return linea_(`${pre}abajo`, r.abajo) + linea_(`${pre}arriba`, r.arriba); }).join('')
+            const cap = s => s[0].toUpperCase() + s.slice(1); return linea_(cap(`${pre}abajo`), r.abajo) + linea_(cap(`${pre}arriba`), r.arriba); }).join('')
           + (tipoEsp(e) !== 'cocina' ? '' : !techoEsp(e) ? '<div class="muted">Pon la altura total de la pared (piso a techo) para saber cuánto espacio queda arriba de los muebles.</div>'
             : (() => { const lib = techoEsp(e) - topeMuebles(pr, e);
                 return lib >= 0 ? `<div class="ok">✓ Arriba de los muebles quedan <b>${cm(lib)} cm</b> libres hasta el techo (techo a ${cm(techoEsp(e))} cm, muebles hasta ${cm(topeMuebles(pr, e))} cm).</div>` : ''; })())
@@ -3129,7 +3735,8 @@ function actualizarGrupos(){
     if (el){
       el.style.display = mods.length ? '' : 'none';
       el.innerHTML = mods.length ? ladosTodos(e).filter(l => l < 4 || modsDe(pr, e, l).length).map(lado => `<div class="elev">${conLados(e) ? `<p class="elev-t">${nombreLado(e, lado)}${lado === 4 ? ' — vista desde la cocina' : lado === 5 ? ' — vista desde el comedor' : lado > 1 ? ' — visto de frente, la esquina es la zona gris' : ''}</p>` : ''}${elevacion(e, lado)}</div>`).join('')
-        + '<p class="muted" style="margin:0">Arrastra un mueble a izquierda o derecha para cambiarlo de lugar; tócalo para editarlo.</p>' : '';
+        + '<p class="muted" style="margin:0">Arrastra un mueble a izquierda o derecha para cambiarlo de lugar; tócalo para editarlo.</p>'
+        + (e.id ? `<div class="planta"><p class="elev-t">Plano visto desde arriba (planta)</p>${plantaSVG(e)}</div>` : '') : '';
     }
   });
 }
@@ -3142,7 +3749,7 @@ function svgHoja(h, hoja, r){
   let g = `<rect x="0" y="0" width="${L}" height="${A}" fill="#f1ede5" stroke="#999" vector-effect="non-scaling-stroke"/>`;
   h.placed.forEach(p => {
     const x = p.x + r, y = p.y + r;
-    g += `<rect x="${x}" y="${y}" width="${p.w}" height="${p.h}" fill="${p.p.mat === 'FON' ? '#e2e9f3' : '#d8ebe3'}" stroke="#2f6f5e" vector-effect="non-scaling-stroke"/>`;
+    g += `<rect x="${x}" y="${y}" width="${p.w}" height="${p.h}" fill="${p.p.mat === 'FON' ? '#e2e9f3' : '#f3e7d3'}" stroke="#a07a4a" vector-effect="non-scaling-stroke"/>`;
     if (p.w > 260 && p.h > 110){
       const fs = Math.min(70, p.h / 3.2, p.w / 9);
       g += `<text x="${x + p.w/2}" y="${y + p.h/2 - fs*0.15}" font-size="${fs}" text-anchor="middle" fill="#1f2328">${esc(p.p.nombre)}</text>`;
@@ -3766,9 +4373,19 @@ function mostrarTab(t){
   if (t === 'desp') renderDespiece();
   if (t === 'proy') renderProyectos();
   if (t === 'v3d') abrir3D();
+  document.body.classList.toggle('en-cot', t === 'cot');
   window.scrollTo(0, 0);
 }
-$('#nav').addEventListener('click', e => { if (e.target.dataset.t) mostrarTab(e.target.dataset.t); });
+$('#nav').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) mostrarTab(b.dataset.t); });
+// Botón redondo "+": lleva a "Agregar" del último espacio abierto; si no hay espacios, abre el menú de nuevo espacio.
+$('#fab').onclick = () => {
+  const abiertos = $$('#grupos .grupo[data-eid]').filter(g => g.dataset.eid && g.querySelector('.paleta, .addbar') && g.querySelector('.paleta, .addbar').offsetParent);
+  const g = abiertos[abiertos.length - 1];
+  if (!g){ $('#menuEsp').hidden = false; $('#menuEsp').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  const a = g.querySelector('.paleta, .addbar');
+  a.scrollIntoView({behavior:'smooth', block:'center'});
+  a.classList.remove('resalta'); void a.offsetWidth; a.classList.add('resalta');
+};
 $$('[data-goto]').forEach(b => b.onclick = () => mostrarTab(b.dataset.goto));
 
 /* ---------- Geometría 3D ----------
@@ -3852,6 +4469,13 @@ function cajas3D(p, e, conMeson){
       const gaveta = (tag, fn) => { movAct = {key:llave(tag), tipo:'gaveta'}; fn(); movAct = null; };
       // Elemento ilustrativo: caja en coordenadas del lado (x a lo largo de la pared, y hacia afuera) → centro en el mundo + frente
       const deco = (tipo, x, y, z, w, d, h) => { if (w < 50) return; const c = pM(x + w/2, y + d/2); DE.push({tipo, cx:c[0], cy:c[1], z, w, d, h, out:afuera}); };
+      if (esHueco(m)) return;   // espacio libre: no se dibuja en 3D
+      if (esDilat(m)){   // dilatación: la tabla al frente, al ras de las puertas
+        if (W < 1) return;
+        const gD = `${m.nombre} (${m.id.slice(0, 4)}-${Math.round(X)})`, z = m.tipo === 'dilatacion' ? Math.max(0, +m.zocalo || 0) : -Math.max(0, +m.bajaPuerta || 20);
+        add(gD, 'Dilatación', fre, X, frenteDilat(m) - 20, Z0 + z, W, 20, altoDilat(m));
+        return;
+      }
       if (esForro(m)){   // columna / antepecho: el bloque de la obra (color pared) y el forro de melamina al frente
         if (W < 10 || Ht < 10) return;
         const gF = `${m.nombre} (${m.id.slice(0, 4)}-${Math.round(X)})`;
@@ -3973,17 +4597,17 @@ function cajas3D(p, e, conMeson){
       if (m.tipo === 'esqSup'){   // esquinero superior: caja de prof − 2 cm; ciego + L hacia la esquina y la puerta al otro lado
         const Dc = D - 20, Wi = W - 2*T, ne = Math.max(0, Math.floor(+m.entrepanos || 0)), baja = Math.max(0, +m.bajaPuerta || 0), hF = Ht - 2 + baja;
         const izq = ciegoIzqEsq(m) !== (paredDe(e, lado) === 'izq' || lado === 4);   // en los lados en espejo se invierte
-        const xc = izq ? X : X + W - CIEGO_ESQ, xu = izq ? X + CIEGO_ESQ : X + W - CIEGO_ESQ - UNION_ESQ, xp = izq ? X + CIEGO_ESQ + UNION_ESQ + GAP/2 : X + GAP/2;
+        const xc = izq ? X : X + W - ciegoDe(m), xu = izq ? X + ciegoDe(m) : X + W - ciegoDe(m) - UNION_ESQ, xp = izq ? X + ciegoDe(m) + UNION_ESQ + GAP/2 : X + GAP/2;
         add(g, 'Costado', est, X, 0, Z0, T, Dc, Ht);
         add(g, 'Costado', est, X + W - T, 0, Z0, T, Dc, Ht);
         add(g, 'Base', est, X + T, 0, Z0, Wi, Dc, T);
         add(g, 'Techo', est, X + T, 0, Z0 + Ht - T, Wi, Dc, T);
         for (let i = 1; i <= ne; i++) add(g, 'Repisa', est, X + T, F, Z0 + T + i * (Ht - 2*T) / (ne + 1) - T/2, Wi, D - 39, T);
         if (m.fondo !== false) add(g, 'Fondo', 'FON', X + T, 0, Z0 + T, Wi, F, Ht - 2*T);
-        add(g, 'Frente ciego', fre, xc, Dc, Z0 - baja, CIEGO_ESQ, T, hF);
+        add(g, 'Frente ciego', fre, xc, Dc, Z0 - baja, ciegoDe(m), T, hF);
         add(g, 'Frente ciego unión', fre, xu, Dc, Z0 - baja, UNION_ESQ, T, hF);
         add(g, 'Retorno ciego', fre, izq ? xu + UNION_ESQ - T : xu, Dc - RETORNO_ESQ, Z0 - baja, T, RETORNO_ESQ, hF);
-        puerta('p0', 'Puerta', fre, xp, Dc, Z0 - baja, puertaEsq(m), hF, 'abatible', izq ? 'fin' : 'ini');
+        puerta('p0', 'Puerta', fre, xp, Dc, Z0 - baja, puertaEsq(m), hF, 'abatible', izq ? 'ini' : 'fin');   // abre hacia el lado del ciego: esquinero derecho abre a la derecha (pedido del usuario)
         return;
       }
       if (esAltoMP(m)){   // superior: caja de prof − 2 cm, puertas delante que bajan un poco más que la base
@@ -4114,14 +4738,14 @@ function cajas3D(p, e, conMeson){
         } else if (m.tipo === 'esqGola'){   // frente ciego + L de unión hacia la esquina; la puerta abre hacia el otro lado
           // x del 3D va a lo largo del lado; en los lados que se ven en espejo, la izquierda (vista de frente) es el otro extremo
           const izq = ciegoIzqEsq(m) !== (paredDe(e, lado) === 'izq' || lado === 4), wp = puertaEsq(m), hF = H - 30, ne = magicaEsq(m) ? 0 : Math.max(0, Math.floor(+m.entrepanos || 0));
-          const xc = izq ? X : X + W - CIEGO_ESQ, xu = izq ? X + CIEGO_ESQ : X + W - CIEGO_ESQ - UNION_ESQ;
-          const xp = izq ? X + CIEGO_ESQ + UNION_ESQ + GAP/2 : X + GAP/2;
+          const xc = izq ? X : X + W - ciegoDe(m), xu = izq ? X + ciegoDe(m) : X + W - ciegoDe(m) - UNION_ESQ;
+          const xp = izq ? X + ciegoDe(m) + UNION_ESQ + GAP/2 : X + GAP/2;
           for (let i = 1; i <= ne; i++) add(g, 'Entrepaño', est, X + T, 0, zc + T + i * (H - 57 - T) / (ne + 1) - T/2, Wi, D - 39, T);
-          add(g, 'Frente ciego', fre, xc, Dc, zc, CIEGO_ESQ, T, hF);
+          add(g, 'Frente ciego', fre, xc, Dc, zc, ciegoDe(m), T, hF);
           add(g, 'Frente ciego unión', fre, xu, Dc, zc, UNION_ESQ, T, hF);
           add(g, 'Retorno ciego', fre, izq ? xu + UNION_ESQ - T : xu, Dc - RETORNO_ESQ, zc, T, RETORNO_ESQ, hF);
           add(g, 'Parante', est, izq ? xu + UNION_ESQ - T : xu, Dc - RETORNO_ESQ - 70, zc + T, T, 70, H - T - 57);
-          puerta('p0', 'Puerta', fre, xp, Dc, zc, wp, hF, 'abatible', izq ? 'fin' : 'ini');
+          puerta('p0', 'Puerta', fre, xp, Dc, zc, wp, hF, 'abatible', izq ? 'ini' : 'fin');   // abre hacia el lado del ciego: esquinero derecho abre a la derecha (pedido del usuario)
         } else if (m.tipo === 'bajoPuertas'){   // puertas abatibles bajo la gola + entrepaños
           const np = puertasBajo(m), ne = Math.max(0, Math.floor(+m.entrepanos || 0));
           for (let i = 1; i <= ne; i++) add(g, 'Entrepaño', est, X + T, 0, zc + T + i * (H - 57 - T) / (ne + 1) - T/2, Wi, D - 39, T);
@@ -4358,7 +4982,7 @@ function uvCaja(geo, c, S, caja = {}){
   uv.needsUpdate = true;
 }
 const ESCALA_TEX = 380;   // mm de tablero que cubre una muestra de textura
-const V3 = {renderer:null, scene:null, camera:null, controls:null, bounds:null, vista:'frente'};
+const V3 = {renderer:null, scene:null, camera:null, controls:null, bounds:null, vista:'arriba'};   // arranca desde arriba y de lado, como en SketchUp
 function iniciarVisor(){
   if (V3.renderer) return;
   const host = $('#v3dLienzo');
@@ -4403,6 +5027,7 @@ function ajustarVisor(){
 }
 // Ambientes del visor: pared y piso con contraste para que los muebles se distingan del espacio
 const AMBIENTES = {
+  sketchup: {fondo:'#ffffff', pared:'#f6f6f4', lateral:'#ececea', piso:'#dcdcda', tipoPiso:'liso', sketchup:true},
   calido:   {fondo:'#ece8e2', pared:'#eeeae3', lateral:'#e4dfd7', piso:'#a57c55', tipoPiso:'madera', textura:true},
   porcelanato:{fondo:'#e9e8e5', pared:'#f1f0ec', lateral:'#e6e4df', piso:'#cdcac4', tipoPiso:'porcelanato', textura:true},
   gris:     {fondo:'#d9d8d5', pared:'#c9c8c4', lateral:'#bdbcb7', piso:'#8a6a4c', tipoPiso:'madera', textura:true},
@@ -4411,6 +5036,7 @@ const AMBIENTES = {
   oscuro:   {fondo:'#2c2b29', pared:'#4d4b47', lateral:'#43413d', piso:'#3a2f26', tipoPiso:'madera'},
   claro:    {fondo:'#eceae5', pared:'#f2efe9', lateral:'#ebe7e0', piso:'#d9d1c4', tipoPiso:'liso'}
 };
+let LINEA_3D = null;   // material de los bordes negros (se crea cuando ya cargó la librería 3D)
 // Textura de piso (2 × 2 m por repetición): tablones de madera o concreto
 function texturaPiso(amb){
   if (amb.tipoPiso === 'liso') return null;
@@ -4506,7 +5132,7 @@ async function construirEscena(sel){
   await cargarThree(); iniciarVisor();
   const {cajas, meson, muros, deco} = cajasDe(sel, $('#v3dMeson').checked);
   if (V3.scene) V3.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-  const amb = AMBIENTES[$('#v3dFondo').value] || AMBIENTES.calido;
+  const amb = AMBIENTES[$('#v3dFondo').value] || AMBIENTES.sketchup;
   const sc = new THREE.Scene(); sc.background = new THREE.Color(amb.fondo);
   if (!V3.env) V3.env = entornoLuz(V3.renderer);
   sc.environment = V3.env;   // reflejos y luz suave de cuarto en todos los materiales
@@ -4518,12 +5144,15 @@ async function construirEscena(sel){
   for (const id of new Set(todo.map(c => c.mat))) mats[id] = await materialDe(id);
   // Puertas y gavetas: cada una en su grupo, con el giro en la bisagra; se abren/cierran con un clic (pr.abiertos3D)
   V3.movs = {}; V3.clicables = [];
+  const bordes = !$('#v3dBordes') || $('#v3dBordes').checked;
   todo.forEach(c => {
     const geo = new THREE.BoxGeometry(c.dx / 1000, c.dz / 1000, c.dy / 1000);
     const ctr = {x:(c.x + c.dx/2) / 1000, y:(c.z + c.dz/2) / 1000, z:(c.y + c.dy/2) / 1000};
     uvCaja(geo, ctr, ESCALA_TEX / 1000, c);
     const me = new THREE.Mesh(geo, mats[c.mat]); me.position.set(ctr.x, ctr.y, ctr.z);
     me.castShadow = me.receiveShadow = true;
+    if (bordes){   // bordes negros de cada pieza, como en SketchUp (no reciben clics)
+      const ln = new THREE.LineSegments(new THREE.EdgesGeometry(geo), LINEA_3D || (LINEA_3D = new THREE.LineBasicMaterial({color:0x1c1c1c}))); ln.raycast = () => {}; me.add(ln); }
     if (c.mov){
       let mv = V3.movs[c.mov.key];
       if (!mv){
@@ -4616,8 +5245,8 @@ function ponerVista(tipo){
   const t = Math.tan(cam.fov * Math.PI / 360);
   const dist = Math.max(H * 1.12 / (2 * t), L * 1.12 / (2 * t * cam.aspect)) + (isla ? D * 0.6 : Math.min(D, 1.2));
   const sube = isla ? 0.5 : 0;
-  const dir = tipo === 'izq' ? new THREE.Vector3(-0.62, 0.22 + sube, 0.78) : tipo === 'der' ? new THREE.Vector3(0.62, 0.22 + sube, 0.78) : new THREE.Vector3(0, 0.12 + sube, 1);
-  cam.position.copy(tgt).addScaledVector(dir.normalize(), dist * (tipo === 'frente' ? 1 : 1.08));
+  const dir = tipo === 'arriba' ? new THREE.Vector3(0.38, 0.85, 1) : tipo === 'izq' ? new THREE.Vector3(-0.62, 0.22 + sube, 0.78) : tipo === 'der' ? new THREE.Vector3(0.62, 0.22 + sube, 0.78) : new THREE.Vector3(0, 0.12 + sube, 1);
+  cam.position.copy(tgt).addScaledVector(dir.normalize(), dist * (tipo === 'frente' ? 1 : tipo === 'arriba' ? 1.32 : 1.08));
   V3.controls.target.copy(tgt); cam.lookAt(tgt); V3.controls.update();
 }
 function llenarSelector3D(){
@@ -4641,7 +5270,7 @@ async function abrir3D(){
   msg.style.display = 'flex'; msg.textContent = 'Cargando el visor 3D…';
   try {
     await construirEscena($('#v3dEsp').value);
-    msg.style.display = 'none'; ajustarVisor(); ponerVista(V3.vista || 'frente');
+    msg.style.display = 'none'; ajustarVisor(); ponerVista(V3.vista || 'arriba');
   } catch (err){
     msg.style.display = 'flex';
     msg.textContent = 'No se pudo cargar el visor 3D. Necesita conexión a internet la primera vez que se abre.';
@@ -4650,6 +5279,7 @@ async function abrir3D(){
 $('#v3dEsp').addEventListener('change', abrir3D);
 $('#v3dMeson').addEventListener('change', abrir3D);
 $('#v3dFondo').addEventListener('change', abrir3D);
+$('#v3dBordes').addEventListener('change', abrir3D);
 $$('[data-cam]').forEach(b => b.addEventListener('click', () => ponerVista(b.dataset.cam)));
 // Tres vistas como imágenes (para el PDF del cliente)
 async function capturas(sel){
