@@ -64,7 +64,7 @@ button.danger{color:var(--danger)}
 .warn{color:var(--warn);font-size:13px}
 .esp-st{margin:8px 0 4px;font-size:13px}
 .elev{overflow-x:auto}
-.elev svg{display:block;max-width:100%;height:auto;touch-action:none;user-select:none}
+.elev svg{display:block;max-width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .elev g.emod{cursor:grab}
 .elev g.emod:active{cursor:grabbing}
 .elevs{display:grid;gap:12px}
@@ -405,7 +405,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer
 .pal-ley i.pal-l2{border-top:3px solid #d85a30;border-radius:2px;margin-left:6px}
 .pal-tit{font-size:11.5px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:#9a948a;margin:12px 2px 6px}
 .pal-gr{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.pal-mod{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:8px 6px 9px;border-radius:14px;background:#fff;border:1.5px solid transparent;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:12px;font-weight:500;line-height:1.2;text-align:center}
+.pal-mod{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:8px 6px 9px;border-radius:14px;background:#fff;border:1.5px solid transparent;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:12px;font-weight:500;line-height:1.2;text-align:center}
 .pal-mod:hover{border-color:var(--oro);background:#fff}
 .pal-mod:active{cursor:grabbing}
 .pal-img{height:86px;display:flex;align-items:center;justify-content:center}
@@ -3448,15 +3448,18 @@ const aSvg = (svg, ev) => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.
 document.addEventListener('pointerdown', ev => {
   const g = ev.target.closest('.elev g.emod'); if (!g) return;
   const svg = g.ownerSVGElement; if (svg.dataset.estatico) return;
-  const p0 = aSvg(svg, ev);
-  arr = {g, svg, x0:p0.x, y0:p0.y, gx:+g.dataset.x, gy:+g.dataset.y, dx:0, mov:false, fuera:false, id:g.dataset.mid};
-  g.setPointerCapture(ev.pointerId); ev.preventDefault();
+  const p0 = aSvg(svg, ev), tactil = ev.pointerType === 'touch';
+  arr = {g, svg, x0:p0.x, y0:p0.y, cx0:ev.clientX, cy0:ev.clientY, gx:+g.dataset.x, gy:+g.dataset.y, dx:0, mov:false, fuera:false, id:g.dataset.mid, listo:!tactil};
+  // En el teléfono: deslizar el dedo mueve la página; hay que mantener presionado medio segundo para arrastrar el mueble
+  if (tactil){ const a = arr; a.t = setTimeout(() => { if (arr === a){ a.listo = true; a.g.style.opacity = 0.6; if (navigator.vibrate) navigator.vibrate(25); } }, 400); }
+  else { g.setPointerCapture(ev.pointerId); ev.preventDefault(); }
 });
 // ¿El puntero salió del dibujo de la pared? (con un margen pequeño para no borrar por accidente)
 const fueraDePared = (svg, ev) => { const r = svg.getBoundingClientRect(), mg = 30;
   return ev.clientX < r.left - mg || ev.clientX > r.right + mg || ev.clientY < r.top - mg || ev.clientY > r.bottom + mg; };
 document.addEventListener('pointermove', ev => {
   if (!arr) return;
+  if (!arr.listo){ if (Math.hypot(ev.clientX - arr.cx0, ev.clientY - arr.cy0) > 10){ clearTimeout(arr.t); arr = null; } return; }   // se está desplazando la página
   const p = aSvg(arr.svg, ev), dx = p.x - arr.x0, dy = p.y - arr.y0;
   if (Math.hypot(dx, dy) > 25) arr.mov = true;
   if (!arr.mov) return;
@@ -3467,9 +3470,10 @@ document.addEventListener('pointermove', ev => {
   arr.g.classList.toggle('quitar', arr.fuera);
   arr.svg.closest('.elev').classList.toggle('quitando', arr.fuera);
 });
+document.addEventListener('pointercancel', () => { if (arr){ clearTimeout(arr.t); arr.g.style.opacity = ''; arr = null; renderGrupos(); } });
 document.addEventListener('pointerup', ev => {
   if (!arr) return;
-  const a = arr; arr = null;
+  const a = arr; arr = null; clearTimeout(a.t);
   a.svg.closest('.elev').classList.remove('quitando');
   if (!a.mov){ abrirModulo(a.id); return; }
   if (fueraDePared(a.svg, ev)){   // lo sacaron de la pared: se elimina (con Deshacer)
@@ -3488,15 +3492,23 @@ const zonaSoltar = (ev, eid) => { const el = document.elementFromPoint(ev.client
   const v = el.closest('[data-vacio], .alz-izq'); return v ? {caja:v} : null; };
 document.addEventListener('pointerdown', ev => {
   const b = ev.target.closest('.pal-mod'); if (!b || ev.button) return;
-  palArr = {b, x0:ev.clientX, y0:ev.clientY, mov:false, fan:null, zona:null};
+  const tactil = ev.pointerType === 'touch';
+  palArr = {b, x0:ev.clientX, y0:ev.clientY, mov:false, fan:null, zona:null, listo:!tactil};
+  // En el teléfono: mantener presionado para tomar el módulo (deslizar sin esperar mueve la página)
+  if (tactil){ const a = palArr; a.t = setTimeout(() => { if (palArr === a){ a.listo = true; a.b.style.borderColor = '#d85a30'; if (navigator.vibrate) navigator.vibrate(25); } }, 400); }
 });
 document.addEventListener('pointermove', ev => {
   if (!palArr) return;
+  if (!palArr.listo){ if (Math.hypot(ev.clientX - palArr.x0, ev.clientY - palArr.y0) > 10){ clearTimeout(palArr.t); palArr = null; } return; }
   if (!palArr.mov && Math.hypot(ev.clientX - palArr.x0, ev.clientY - palArr.y0) > 8){
     palArr.mov = true;
     const f = document.createElement('div'); f.className = 'pal-fantasma'; f.innerHTML = palArr.b.querySelector('.pal-img').innerHTML;
     document.body.appendChild(f); palArr.fan = f; document.body.classList.add('arrastrando');
+    // si llevas el módulo al borde de arriba o de abajo de la pantalla, la página se desplaza sola (en el teléfono la pared queda arriba)
+    const a = palArr; a.auto = setInterval(() => { if (palArr !== a) return clearInterval(a.auto);
+      const y = a.uy || 0, m = 90; if (y < m) window.scrollBy(0, -Math.ceil((m - y) / 4)); else if (y > innerHeight - m) window.scrollBy(0, Math.ceil((y - innerHeight + m) / 4)); }, 30);
   }
+  palArr.uy = ev.clientY;
   if (!palArr.mov) return;
   ev.preventDefault();
   palArr.fan.style.left = ev.clientX + 'px'; palArr.fan.style.top = ev.clientY + 'px';
@@ -3505,9 +3517,12 @@ document.addEventListener('pointermove', ev => {
   if (z) z.caja.classList.add('soltar');
   palArr.zona = z;
 });
+document.addEventListener('pointercancel', () => { if (palArr){ clearTimeout(palArr.t); palArr.b.style.borderColor = ''; if (palArr.fan) palArr.fan.remove(); document.body.classList.remove('arrastrando'); palArr = null; } });
+// Mientras se arrastra con el dedo, la página no se desplaza
+document.addEventListener('touchmove', ev => { if ((palArr && palArr.listo) || (arr && arr.listo)) ev.preventDefault(); }, {passive:false});
 document.addEventListener('pointerup', ev => {
   if (!palArr) return;
-  const a = palArr; palArr = null;
+  const a = palArr; palArr = null; clearTimeout(a.t); clearInterval(a.auto); a.b.style.borderColor = '';
   if (!a.mov) return;   // fue un toque: lo agrega el clic normal (al final)
   a.fan.remove(); document.body.classList.remove('arrastrando');
   if (a.zona) a.zona.caja.classList.remove('soltar');
