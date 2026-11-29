@@ -20,8 +20,8 @@ main{max-width:1240px;margin:0 auto;padding:18px 16px 60px}
 h2{font-size:17px;margin:0 0 12px}
 h3{font-size:14px;margin:16px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 .layout{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start}
-@media (max-width:900px){.layout{grid-template-columns:1fr}}
-.sticky{position:sticky;top:64px;max-height:calc(100vh - 76px);overflow:auto;overscroll-behavior:contain}   /* el resumen se desplaza solo, sin bajar la página */
+@media (max-width:900px){.layout{grid-template-columns:1fr}.sticky{position:static !important;max-height:none !important;overflow:visible !important}}   /* en una columna el resumen va con la página, sin desplazamiento propio */
+.sticky{position:sticky;top:64px;max-height:calc(100vh - 76px);overflow:auto;overscroll-behavior:auto}   /* al llegar al final del resumen, la rueda sigue moviendo la página */   /* el resumen se desplaza solo, sin bajar la página */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 10px}
 .f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .f.wide{grid-column:span 2}
@@ -360,6 +360,7 @@ table.tb td{padding:8px 6px}
 .esp-st>div::first-letter{text-transform:uppercase}
 .esp-st .ok,#textoRes .ok{background:var(--ve);color:#085041;font-weight:500}
 .esp-st .err,#resumen p.err,#textoRes .err{background:#fcebeb !important;color:#791f1f;font-weight:500;padding:11px 14px !important;border-radius:12px !important;margin:0 !important}
+.esp-st .warn-b{background:#fdf3e1;color:#633806;font-weight:500}
 .esp-st .muted{background:#f3efe8;color:#5c574f;font-size:14px}
 #resumen p.err{margin-top:8px !important;font-size:13.5px}
 #resumen>p.muted{margin:10px 0 0}
@@ -395,7 +396,7 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer
 .alz.con-pal{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:16px;align-items:start}
 @media (max-width:760px){.alz.con-pal{grid-template-columns:1fr}}
 .alz-izq{min-width:0}
-.paleta{background:#faf8f4;border-radius:18px;padding:12px;margin-top:14px;max-height:640px;overflow:auto;position:sticky;top:70px}
+.paleta{background:#faf8f4;border-radius:18px;padding:12px;margin-top:14px}   /* sin desplazamiento propio: se mueve con la página */
 .pal-cab{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
 .pal-cab b{font-size:15px}
 .pal-cab select{background-color:#fff}
@@ -483,7 +484,6 @@ button.danger{border-color:#f3d3cf}
 <section class="tab on" id="t-cot">
   <div class="layout">
     <div>
-      <div class="card hero" id="hero"></div>
       <div class="card">
         <div class="grid" id="datos">
           <label class="f"><span>N.º cotización</span><input data-p="numero" type="text"></label>
@@ -3725,7 +3725,11 @@ function actualizarGrupos(){
       est.innerHTML = !st || !st.n ? (libreEsp(e) ? '<span class="muted">Agrega muebles: se respeta la medida de cada uno y aquí verás cuánto espacio queda libre en la pared.</span>'
           : '<span class="muted">Agrega muebles: los bajos van abajo, los altos arriba y las torres de piso a techo. Los de medida fija se respetan y los que "se ajustan" llenan la pared.</span>')
         : Object.entries(st.lados).map(([lado, r]) => { const pre = conLados(e) ? nombreLado(e, +lado) + ', ' : '';
-            const cap = s => s[0].toUpperCase() + s.slice(1); return linea_(cap(`${pre}abajo`), r.abajo) + linea_(cap(`${pre}arriba`), r.arriba); }).join('')
+            const cap = s => s[0].toUpperCase() + s.slice(1);
+            // si hay "Espacio libre", la fila no cuadra de verdad: se avisa cuánto queda libre (aunque el espacio libre se pueda mover)
+            const libres = (fila, nom) => { const w = sum(disposicion(pr, e, +lado).filter(o => o.f === fila && esHueco(o.m)), o => +o.m.ancho || 0);
+              return w > 5 ? `<div class="warn-b">⚠ ${nom}: quedan <b>${cm(w)} cm libres</b> (espacio libre). Agranda un mueble o pon una dilatación.</div>` : ''; };
+            return ['abajo', 'arriba'].map(f => libres(f, cap(`${pre}${f}`)) || linea_(cap(`${pre}${f}`), r[f])).join(''); }).join('')
           + (tipoEsp(e) !== 'cocina' ? '' : !techoEsp(e) ? '<div class="muted">Pon la altura total de la pared (piso a techo) para saber cuánto espacio queda arriba de los muebles.</div>'
             : (() => { const lib = techoEsp(e) - topeMuebles(pr, e);
                 return lib >= 0 ? `<div class="ok">✓ Arriba de los muebles quedan <b>${cm(lib)} cm</b> libres hasta el techo (techo a ${cm(techoEsp(e))} cm, muebles hasta ${cm(topeMuebles(pr, e))} cm).</div>` : ''; })())
@@ -4000,8 +4004,9 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
   const mods = R.mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m));
   // Imagen grande: la foto subida del primer espacio que la tenga; si no hay, la vista 3D de frente
   const conFoto = grupos.find(g => fotos[g.id]);
-  const vistasTodas = grupos.flatMap(g => (v3[g.id] || []).map((src, i) => ({src, txt:['Vista frontal', 'Vista desde la izquierda', 'Vista desde la derecha'][i] + (grupos.length > 1 ? ' · ' + g.nombre : '')})));
-  const hero = conFoto ? fotos[conFoto.id] : (vistasTodas[0] || {}).src;
+  const vistasTodas = grupos.flatMap(g => (v3[g.id] || []).slice(0, 3).map((src, i) => ({src, txt:['Vista frontal', 'Vista desde la izquierda', 'Vista desde la derecha'][i] + (grupos.length > 1 ? ' · ' + g.nombre : '')})));
+  const heroAuto = grupos.map(g => (v3[g.id] || [])[3]).find(Boolean);   // toma especial para la imagen grande
+  const hero = conFoto ? fotos[conFoto.id] : heroAuto || (vistasTodas[0] || {}).src;
   const galeria = [...grupos.filter(g => fotos[g.id] && g !== conFoto).map(g => ({src:fotos[g.id], txt:g.nombre})),
     ...vistasTodas.filter(v => v.src !== hero)].slice(0, 4);
   // Fotos que el usuario puso en la propuesta: mandan sobre las automáticas
@@ -4376,6 +4381,12 @@ function mostrarTab(t){
   document.body.classList.toggle('en-cot', t === 'cot');
   window.scrollTo(0, 0);
 }
+// Rueda del mouse sobre el resumen: si el resumen ya llegó a su punta (o no tiene desplazamiento), mueve la página
+document.querySelector('aside.sticky').addEventListener('wheel', ev => {
+  const s = ev.currentTarget, up = ev.deltaY < 0;
+  const punta = s.scrollHeight <= s.clientHeight + 1 || (up && s.scrollTop <= 0) || (!up && s.scrollTop + s.clientHeight >= s.scrollHeight - 1);
+  if (punta){ ev.preventDefault(); window.scrollBy(0, ev.deltaY); }
+}, {passive:false});
 $('#nav').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) mostrarTab(b.dataset.t); });
 // Botón redondo "+": lleva a "Agregar" del último espacio abierto; si no hay espacios, abre el menú de nuevo espacio.
 $('#fab').onclick = () => {
@@ -5289,6 +5300,10 @@ async function capturas(sel){
   r.setSize(1400, 868, false); V3.camera.aspect = 1400 / 868; V3.camera.updateProjectionMatrix();   // vistas del PDF más nítidas
   const out = [];
   for (const t of ['frente', 'izq', 'der']){ ponerVista(t); r.render(V3.scene, V3.camera); out.push(r.domElement.toDataURL('image/jpeg', 0.9)); }
+  // Imagen grande de la propuesta: desde arriba y de lado, con la forma alargada de su recuadro (190 × 72 mm) para que no se corte
+  r.setSize(1900, 720, false); V3.camera.aspect = 1900 / 720; V3.camera.updateProjectionMatrix();
+  ponerVista('arriba'); V3.camera.position.lerp(V3.controls.target, 0.2); V3.camera.lookAt(V3.controls.target);   // más cerca: la cocina llena la imagen
+  r.render(V3.scene, V3.camera); out.push(r.domElement.toDataURL('image/jpeg', 0.9));
   r.setSize(prev.x || 1, prev.y || 1, false); ajustarVisor(); ponerVista(vistaPrev);
   return out;
 }
