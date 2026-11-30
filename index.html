@@ -3511,8 +3511,8 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const x0 = sum(izqFin, x => x.w), R = d.L1 - x0 - sum(derFin, x => x.w);
   if (R < 80) throw new Error('La pared 1 es muy corta para la poceta');
   const P = compacta ? 60 : 80, C = compacta ? 60 : 63;
-  const w = Math.min(Math.max(d.agua - x0, P / 2), R - P / 2);   // centro de la poceta dentro del tramo libre
-  const izq = w - P / 2, der = R - w - P / 2;
+  let w = Math.min(Math.max(d.agua - x0, P / 2), R - P / 2);   // centro de la poceta dentro del tramo libre
+  let izq = w - P / 2, der = R - w - P / 2;
   if (aguaDada && Math.abs(w + x0 - d.agua) > 5) tips.push(`La poceta quedó a ${cm(Math.round(Math.abs(w + x0 - d.agua) * 10))} cm del punto de agua: revisa el desagüe.`);
   const venW = d.ven ? (() => { const l = d.ven.lado; if (l === 1) return {l, a:d.ven.a, b:d.ven.b};
     const izqP = (l === 2 ? (d.forma === 'U' ? 'der' : d.esquina) : 'izq') === 'izq';   // en la pared de la izquierda, la esquina queda a la derecha al mirarla
@@ -3534,6 +3534,13 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
     if (sinVen || cands[0]){ ladoCub = sinVen || cands[0]; tolCub = tol; }
     else if (libre2 >= C + PREP_MIN[tol]){ enL2 = 2; tolCub = tol; }
     else if (libre3 >= C + PREP_MIN[tol]){ enL2 = 3; tolCub = tol; }
+  }
+  // La estufa no cabe a ningún lado de la poceta con su mesón (mínimo 30): se corre la poceta del punto de agua para que quepa
+  if (!ladoCub && !enL2){
+    const l = pide.estufa === 'izq' || pide.estufa === 'der' ? pide.estufa : der >= izq ? 'der' : 'izq', need = C + SEP_POCETA / 10 + apoyoMin(l, 2);
+    if (R >= P + need){ const w0 = w; w = l === 'der' ? Math.min(w, R - P / 2 - need) : Math.max(w, need + P / 2);
+      izq = w - P / 2; der = R - w - P / 2; ladoCub = l; tolCub = 2;
+      tips.push(`La poceta se corrió ${cm(Math.round(Math.abs(w - w0) * 10))} cm para que la estufa quepa con su mesón: revisa el desagüe.`); }
   }
   if (!ladoCub) ladoCub = der >= izq ? 'der' : 'izq';
   if (pide.estufa === 'izq' || pide.estufa === 'der'){   // el cliente dijo a qué lado de la poceta va la estufa
@@ -3685,6 +3692,10 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const lad = a1 && b1 && c1 ? [dist(a1, b1), dist(b1, c1), dist(c1, a1)] : null, tri = lad ? sum(lad, x => x) : 0;
   const triOk = !!lad && tri >= 4 && tri <= 7.95 && lad.every(x => x >= 1.2 && x <= 2.75);   // recomendación usual: total 4 a 7,9 m, cada lado 1,2 a 2,7 m
   const gav = sum(mods.filter(m => esGavetero(m)), m => gavetasDe(m)) + 2 * mods.filter(m => dosCajones(m)).length;
+  if (cubiertaPegada(p2).length){   // regla del taller: nunca se propone la estufa pegada a la poceta
+    if (!compacta) return proponerCocina(d0, nivel, true);
+    throw new Error('La estufa no cabe separada de la poceta');
+  }
   if (!compacta && !mods.some(m => esCubierta(m))) return proponerCocina(d0, nivel, true);
   // aún sin estufa: se quita la alacena para que quepa (si el cliente no la pidió)
   if (compacta && !mods.some(m => esCubierta(m)) && conAlacena && pide.alacena !== true && !d0._sinAl)
