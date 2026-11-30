@@ -3202,8 +3202,12 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   // en L/U: que las torres quepan en la pared 2 después de la esquina.
   const nEsq = d.forma === 'U' ? 2 : d.forma === 'L' ? 1 : 0, tOtras = (lv >= 1 ? 45 : 0) + (d.nevera || 0);
   const espTorres = d.forma === 'recta' ? d.L1 - 100 * nEsq - (80 + 63 + 45 + 30) : (d.L2 || 0) - 60;
-  const hornoTorre = d.horno && lv === 2 && tOtras + 60 <= espTorres, CUB = d.horno && !hornoTorre ? 'cubiertaHorno' : 'cubiertaCub';
-  if (d.horno && lv === 2 && !hornoTorre) tips.push('No cabía la torre de hornos: el horno va debajo de la cubierta.');
+  // La Completa siempre propone la torre de hornos (si cabe); el horno va ahí. En las otras, el horno va debajo de la cubierta.
+  // si con la alacena no cabe, en la Completa se prefiere la torre de hornos y se quita la alacena
+  const sinAlacena = lv === 2 && tOtras + 60 > espTorres && (d.nevera || 0) + 60 <= espTorres;
+  if (sinAlacena){ torres.splice(0, 1); tips.push('Para que quepa la torre de hornos se quitó la alacena.'); }
+  const hornoTorre = lv === 2 && (sinAlacena ? (d.nevera || 0) : tOtras) + 60 <= espTorres, CUB = d.horno && !hornoTorre ? 'cubiertaHorno' : 'cubiertaCub';
+  if (lv === 2 && !hornoTorre) tips.push(d.horno ? 'No cabía la torre de hornos: el horno va debajo de la cubierta.' : 'No cabía la torre de hornos en esta cocina.');
   if (hornoTorre) torres.push({t:'torreHornos', w:60});
   if (d.nevera) torres.push({t:'nevera', w:d.nevera});
   const esqIzq = d.forma === 'U' || (d.forma === 'L' && d.esquina === 'izq'), esqDer = d.forma === 'U' || (d.forma === 'L' && d.esquina === 'der');
@@ -3329,7 +3333,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
     ups.forEach(u => { const m = M(u, +l);
       if (u.t === 'utilElev'){ m.tipoPuerta = lv === 2 ? 'plegable' : 'abatible'; m.puertas = m.tipoPuerta === 'abatible' ? (u.w > 50 ? 2 : 1) : m.puertas; } });
   });
-  if (d.horno) tips.push(hornoTorre ? 'El horno va en la torre de hornos.' : 'El horno va empotrado debajo de la cubierta.');
+  if (d.horno || hornoTorre) tips.push(hornoTorre ? 'Lleva torre de hornos para el horno y el microondas.' : 'El horno va empotrado debajo de la cubierta.');
   if (d.micro && !hornoTorre) tips.push('El microondas va sobre el mesón o en un superior (esta propuesta no lleva torre de hornos).');
   if (d.ven) tips.push(`Sobre la ventana (pared ${d.ven.lado}) no van muebles de arriba.`);
   if (torres.length) tips.push(`${torres.map(x => ({nevera:'nevera', alacena:'alacena', alacenaRiel:'alacena con canastas', torreHornos:'torre de hornos'}[x.t])).join(', ')} al extremo, para no cortar el mesón.`);
