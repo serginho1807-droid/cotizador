@@ -446,6 +446,25 @@ body.arrastrando,body.arrastrando *{cursor:grabbing !important}
 .mod-s>span{background:#f4f1ec;border-radius:999px;padding:4px 12px}
 .mod-s>span.err{background:#fcebeb}
 [hidden]{display:none !important}
+/* el panel de módulos toma la altura de la pared + plano (no deja hueco a la izquierda); se desplaza por dentro */
+.pal-wrap{position:relative;min-height:560px;align-self:stretch}
+.pal-wrap .paleta{position:absolute;top:14px;left:0;right:0;bottom:0;margin-top:0;overflow:auto}
+@media (max-width:760px){.pal-wrap{min-height:0}.pal-wrap .paleta{position:static;overflow:visible;margin-top:14px}}
+.lista-mods{margin-top:16px;background:#fff;border:2px solid #e3d6c3;padding:0 !important}
+.lst-sum{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:14px 16px;border-radius:16px}
+.lst-sum::-webkit-details-marker{display:none}
+.lst-sum:hover{background:#faf7f2}
+.lst-sum b{font-size:16px}
+.lst-sum small{grid-column:2;color:#68635b;font-size:13px}
+.lst-fl{grid-row:span 3;width:34px;height:34px;border-radius:50%;background:var(--ink);position:relative}
+.lst-fl::after{content:'';position:absolute;left:12px;top:10px;border:7px solid transparent;border-left:10px solid #fff;transition:transform .2s;transform-origin:4px 7px}
+.lista-mods[open] .lst-fl::after{transform:rotate(90deg)}
+.lst-mini{grid-column:2;display:flex;flex-wrap:wrap;gap:5px}
+.lst-mini i{width:32px;height:32px;border-radius:8px;background:var(--am);display:flex;align-items:center;justify-content:center}
+.lst-mini i.lst-mas{background:#f3efe8;font-style:normal;color:#68635b}
+.lista-mods .mlist{padding:0 14px 10px}
+.lista-mods .mlist{margin-top:4px}
+.lista-mods .tg-fila,.lista-mods .tg-fija{display:none}   /* ya se ve en la pared */
 .card.pleg > h2{cursor:pointer;display:flex;align-items:center;gap:10px;margin:0}
 .card.pleg:not(.cerrada) > h2{margin-bottom:14px}
 .card.pleg.cerrada > :not(h2){display:none !important}
@@ -3037,8 +3056,8 @@ function filaHTML(m){
       <span class="mini f-${filaDe(m)}" data-mini>${vistaFrontal(m, 46, 36)}</span>
       <span class="nm"><b>${esc(m.nombre)}</b>${qty(m) > 1 ? ` <span class="muted">× ${qty(m)}</span>` : ''}<br>
         <span class="muted" data-dims>${cm(m.ancho)} × ${cm(m.alto)} × ${cm(m.prof)} cm</span></span>
-      <span class="tag gris">${FILAS[filaDe(m)]}</span>
-      ${m.espacio ? (m.ajusta ? '<span class="tag">Se ajusta</span>' : '<span class="tag fijo">Medida fija</span>') : ''}
+      <span class="tag gris tg-fila">${FILAS[filaDe(m)]}</span>
+      ${m.espacio ? (m.ajusta ? '<span class="tag">Se ajusta</span>' : '<span class="tag fijo tg-fija">Medida fija</span>') : ''}
       ${m.matPropio ? '<span class="tag veta">Material propio</span>' : ''}
       ${etiquetaPuerta(m) ? `<span class="tag gris">${esc(etiquetaPuerta(m))}</span>` : ''}
       ${m.tipo === 'basurero' ? (m.canecas ? '<span class="tag">Con canecas</span>' : '<span class="tag gris">Sin canecas</span>') : ''}
@@ -3136,17 +3155,24 @@ function grupoHTML(e){
       ${suelto ? '' : '<div class="esp-st" data-est></div>'}
       <div class="alz ${suelto ? '' : 'con-pal'}">
         <div class="alz-izq"><div class="elevs g-sec" data-eel style="${mods.length ? '' : 'display:none'}"></div>
-          ${suelto || mods.length ? '' : '<div class="alz-vacio" data-vacio>Arrastra aquí el primer módulo</div>'}</div>
-        ${suelto ? '' : paletaHTML(e.id, e)}
+          ${suelto || mods.length ? '' : '<div class="alz-vacio" data-vacio>Arrastra aquí el primer módulo</div>'}
+          ${suelto || !mods.length ? '' : `<details class="g-det g-blq lista-mods" data-mas="lst-${e.id}" ${MAS_OP.has('lst-' + e.id) ? 'open' : ''}><summary class="lst-sum"><i class="lst-fl" aria-hidden="true"></i><b>Muebles de esta ${tipoEsp(e) === 'cocina' ? 'cocina' : TIPOS_ESP[tipoEsp(e)].toLowerCase()} (${mods.filter(m => !esHueco(m)).length})</b>
+            <span class="lst-mini">${mods.filter(m => !esHueco(m) && !esDilat(m)).slice(0, 10).map(m => `<i>${vistaFrontal(m, 26, 26)}</i>`).join('')}${mods.length > 10 ? '<i class="lst-mas">…</i>' : ''}</span>
+            <small>Toca para ver la lista y cambiar medidas, puertas o gavetas</small></summary>
+          <div class="mlist" data-mlist>${!mods.length ? '<div class="vacio">Aún no hay muebles aquí. Agrégalos con los botones de arriba.</div>'
+          : !suelto && conLados(e) ? ladosTodos(e).map(l => { const ms = mods.filter(m => ladoDe(e, m) === l);   // los muebles de cada lado juntos
+              return `<div class="m-lado"><b>${nombreLado(e, l)}</b><span>${cm(largoLado(e, l))} cm · ${ms.length} mueble${ms.length === 1 ? '' : 's'}</span></div>`
+                + (ms.length ? ms.map(filaHTML).join('') : '<div class="vacio">Sin muebles en este lado.</div>'); }).join('')
+          : mods.map(filaHTML).join('')}</div></details>`}</div>
+        ${suelto ? '' : `<div class="pal-wrap">${paletaHTML(e.id, e)}</div>`}
       </div>
-      <div class="g-sec">
-        ${suelto ? addbarHTML(e.id, e) : ''}
+      ${suelto ? `<div class="g-sec">${addbarHTML(e.id, e)}
         <div class="mlist" data-mlist>${!mods.length ? '<div class="vacio">Aún no hay muebles aquí. Agrégalos con los botones de arriba.</div>'
           : !suelto && conLados(e) ? ladosTodos(e).map(l => { const ms = mods.filter(m => ladoDe(e, m) === l);   // los muebles de cada lado juntos
               return `<div class="m-lado"><b>${nombreLado(e, l)}</b><span>${cm(largoLado(e, l))} cm · ${ms.length} mueble${ms.length === 1 ? '' : 's'}</span></div>`
                 + (ms.length ? ms.map(filaHTML).join('') : '<div class="vacio">Sin muebles en este lado.</div>'); }).join('')
           : mods.map(filaHTML).join('')}</div>
-      </div>
+      </div>` : ''}
     </div>
   </div>`;
 }
@@ -3838,7 +3864,7 @@ document.addEventListener('mousedown', ev => {   // mousedown: el clic se perdí
 });
 function abrirModulo(id){
   const m = pr.modulos.find(x => x.id === id); if (!m) return;
-  abiertos.add(id);
+  abiertos.add(id); if (m.espacio) MAS_OP.add('lst-' + m.espacio);
   const e = pr.espacios.find(x => x.id === m.espacio); if (e) e.abierto = true; else pr.sueltosAbierto = true;
   renderGrupos();
   const el = document.querySelector(`.mrow[data-id="${id}"]`);
@@ -6034,6 +6060,13 @@ document.addEventListener('mousedown', ev => {
   inp.addEventListener('keydown', e2 => { if (e2.key === 'Enter') cerrar(true); if (e2.key === 'Escape') cerrar(false); });
   inp.addEventListener('blur', () => cerrar(true));
 });
+
+// Rueda del mouse sobre el panel de módulos: al llegar a su punta, sigue moviendo la página (no se traba)
+document.addEventListener('wheel', ev => {
+  const s = ev.target.closest && ev.target.closest('.pal-wrap .paleta'); if (!s) return;
+  const up = ev.deltaY < 0, punta = s.scrollHeight <= s.clientHeight + 1 || (up && s.scrollTop <= 0) || (!up && s.scrollTop + s.clientHeight >= s.scrollHeight - 1);
+  if (punta){ ev.preventDefault(); window.scrollBy(0, ev.deltaY); }
+}, {passive:false});
 </script>
 </body>
 </html>
