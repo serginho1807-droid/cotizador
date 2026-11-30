@@ -455,6 +455,11 @@ body.arrastrando,body.arrastrando *{cursor:grabbing !important}
 .mod-s>span{background:#f4f1ec;border-radius:999px;padding:4px 12px}
 .mod-s>span.err{background:#fcebeb}
 [hidden]{display:none !important}
+.dz-pide{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dz-pide span{font-size:13px;padding:5px 11px;border-radius:999px;background:#e3f3ec;color:#0f5a45}
+.dz-pide span.no{background:#fdf0d9;color:#8a5a12}
+.dz-pide b{font-size:12px;color:#68635b;align-self:center;margin-right:2px}
+#dzPide{width:100%;resize:vertical;font:inherit;border:0;background:var(--crema,#f6f2ea);border-radius:12px;padding:10px 12px}
 #colocarBar{position:fixed;left:10px;right:10px;bottom:12px;z-index:60;background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 8px 28px #0004}
 #colocarBar span{flex-basis:100%;font-size:15px}
 #colocarBar button{background:#ffffff1a;color:#fff;border-color:#ffffff40}
@@ -654,6 +659,10 @@ button.danger{border-color:#f3d3cf}
           <label class="chk"><input type="checkbox" id="dzHorno"> Lleva horno</label>
           <label class="chk"><input type="checkbox" id="dzMicro"> Microondas empotrado</label>
         </div></div>
+        <div class="g-blq"><div class="g-tit">Lo que pide el cliente</div>
+          <label class="f"><span>Lo que el cliente pide o es obligatorio</span><textarea id="dzPide" rows="3" placeholder="Ej: nevera a la derecha, estufa a la izquierda de la poceta, sin alacena, con gavetas, mesón en cuarzo"></textarea>
+            <small class="hint">Sepáralo con comas o una cosa por renglón. Las 3 propuestas lo respetan.</small></label>
+          <div id="dzPideOk" class="dz-pide"></div></div>
         <div class="bar" style="margin-top:14px"><button class="pri" id="dzVer">Ver 3 propuestas</button><button id="dzCerrar">Cerrar</button></div>
         <div id="dzRes"></div>
       </div>
@@ -3401,8 +3410,36 @@ function leerDz(){
       const lado = Math.min(+$('#dzColPared').value || 1, forma === 'U' ? 3 : forma === 'L' ? 2 : 1), L = lado === 1 ? v('dzL1') : lado === 2 ? v('dzL2') : v('dzL3');
       const ancho = v('dzColAncho') || 40, sinPos = $('#dzColDesde').value === '', a = sinPos ? Math.max(0, (L - ancho) / 2) : v('dzColDesde');
       return {lado, a, b:a + ancho, L, fondo:v('dzColFondo') || 30, sinPos}; })(),
-    nevera:v('dzNevera'), horno:$('#dzHorno').checked, micro:$('#dzMicro').checked};
+    nevera:v('dzNevera'), pide:leerPedido(($('#dzPide') || {}).value).pide, horno:$('#dzHorno').checked, micro:$('#dzMicro').checked};
 }
+// Lo que pide el cliente, en palabras: nevera / torres a un lado, estufa a un lado de la poceta, con o sin alacena,
+// torre de hornos, basurero, condimentero, gavetas o puertas, mesón. Lo que no entiende lo muestra aparte.
+function leerPedido(txt){
+  const pide = {}, ok = [], no = [];
+  const LADO = {izq:'a la izquierda', der:'a la derecha', lado2:'en la pared 2', lado3:'en la pared 3'};
+  String(txt || '').split(/[\n.;,]+|\s+y\s+(?=(?:sin|con|no|la|el|los|las|nevera|estufa|alacena|mes[oó]n)\b)/i).map(x => x.trim()).filter(Boolean).forEach(fr => {
+    const t = normTxt(fr), neg = /\b(sin|no|ningun|ninguna)\b/.test(t);
+    const lado = /pared\s*(2|dos)|segunda pared/.test(t) ? 'lado2' : /pared\s*(3|tres)|tercera pared/.test(t) ? 'lado3' : /izquierd/.test(t) ? 'izq' : /derech/.test(t) ? 'der' : '';
+    if (/torre de horno|torre para (el )?horno|hornos? en (la )?torre/.test(t)){ pide.torreHornos = !neg; ok.push(neg ? 'Sin torre de hornos' : 'Con torre de hornos'); }
+    else if (/nevera|nevecon|refrigerador|torres?\b/.test(t)){
+      if (neg && /nevera|nevecon|refrigerador/.test(t)){ pide.sinNevera = true; ok.push('Sin mueble de nevera'); }
+      else if (lado){ pide.torres = lado; ok.push(`Nevera y torres ${LADO[lado]}`); } else no.push(fr); }
+    else if (/alacena|despensa/.test(t)){ if (lado && !neg){ pide.torres = lado; pide.alacena = true; ok.push(`Alacena ${LADO[lado]}`); } else { pide.alacena = !neg; ok.push(neg ? 'Sin alacena' : 'Con alacena'); } }
+    else if (/estufa|cubierta|fogon|parrilla/.test(t)){ if (lado){ pide.estufa = lado; ok.push(`Estufa ${lado === 'izq' || lado === 'der' ? LADO[lado] + ' de la poceta' : LADO[lado]}`); } else no.push(fr); }
+    else if (/basurero|caneca/.test(t)){ pide.basurero = !neg; ok.push(neg ? 'Sin basurero' : 'Con basurero'); }
+    else if (/condimentero|especiero/.test(t)){ pide.cond = !neg; ok.push(neg ? 'Sin condimentero' : 'Con condimentero'); }
+    else if (/gaveta|cajon/.test(t) && !neg){ pide.relleno = 'gavetero'; ok.push('Gavetas en vez de puertas'); }
+    else if (/puerta/.test(t) && !neg){ pide.relleno = 'bajoPuertas'; ok.push('Bajos con puertas'); }
+    else if (/granito/.test(t)){ pide.meson = 'Granito'; ok.push('Mesón en granito'); }
+    else if (/cuarzo/.test(t)){ pide.meson = 'Cuarzo'; ok.push('Mesón en cuarzo'); }
+    else if (/sinteriz/.test(t)){ pide.meson = 'Piedra sinterizada'; ok.push('Mesón en piedra sinterizada'); }
+    else no.push(fr);
+  });
+  return {pide, ok, no};
+}
+function pedidoDz(){ const el = $('#dzPideOk'); if (!el) return; const q = leerPedido($('#dzPide').value);
+  el.innerHTML = (q.ok.length ? '<b>Entendí:</b>' + q.ok.map(x => `<span>${esc(x)}</span>`).join('') : '')
+    + (q.no.length ? '<b>No entendí:</b>' + q.no.map(x => `<span class="no">${esc(x)}</span>`).join('') : ''); }
 function partirDz(len, tipo){   // reparte un largo (cm) en módulos de 30 a 90 cm; lo que no alcanza va como espacio libre
   if (len < 0.5) return [];
   if (len < 30) return [{t:'hueco', w:Math.round(len * 10) / 10}];
@@ -3412,25 +3449,29 @@ function partirDz(len, tipo){   // reparte un largo (cm) en módulos de 30 a 90 
 }
 function proponerCocina(d, nivel, compacta = false){   // compacta: segundo intento con muebles más angostos si no cupo la estufa
   const d0 = d, lv = {eco:0, equi:1, comp:2}[nivel], tips = compacta ? ['Cocina pequeña: se usaron muebles más angostos (esquinero 90, poceta 60, cubierta 60).'] : [];
-  const meson = (MESONES.find(x => x.tipo === (lv === 0 ? 'Granito' : lv === 1 ? 'Cuarzo' : 'Piedra sinterizada')) || MESONES[0] || {}).id || '';
+  const pide = d.pide || {}, noSe = [];   // lo que pidió el cliente; noSe: lo que no se pudo cumplir
+  if (pide.sinNevera) d = {...d, nevera:0};
+  const meson = (MESONES.find(x => x.tipo === (pide.meson || (lv === 0 ? 'Granito' : lv === 1 ? 'Cuarzo' : 'Piedra sinterizada'))) || MESONES[0] || {}).id || '';
   const prev = pr.espacios[pr.espacios.length - 1];
   const e = {id:uid(), nombre:'Cocina', tipoEsp:'cocina', alinear:'centro', forma:d.forma, ancho:d.L1 * 10, ancho2:(d.L2 || 200) * 10, ancho3:(d.L3 || 200) * 10,
     esquina:d.esquina, alturaAltos:1500, altoPared:d.techo ? d.techo * 10 : '', meson, salpicadero:'normal', abierto:true,
     matEstructura:prev ? prev.matEstructura : pr.matEstructura || '', mismoFrente:prev ? prev.mismoFrente !== false : true, matFrente:prev ? prev.matFrente : '', filaMat:filaMatVacia()};
-  const fill = lv === 0 ? 'bajoPuertas' : 'gavetero';
-  const torres = [];
-  if (lv >= 1) torres.push({t:lv === 2 ? 'alacenaRiel' : 'alacena', w:45});
+  const fill = pide.relleno || (lv === 0 ? 'bajoPuertas' : 'gavetero');
+  const torres = [], conAlacena = pide.alacena !== undefined ? pide.alacena : lv >= 1;
+  if (conAlacena) torres.push({t:lv === 2 ? 'alacenaRiel' : 'alacena', w:45});
   // Horno: en la torre de hornos en la propuesta Completa; en las otras, debajo de la cubierta (mueble cubierta con horno)
   // ¿Cabe la torre de hornos (60) junto a las otras torres? En recta: que quede pared para poceta + estufa + mesón;
   // en L/U: que las torres quepan en la pared 2 después de la esquina.
-  const nEsq = d.forma === 'U' ? 2 : d.forma === 'L' ? 1 : 0, tOtras = (lv >= 1 ? 45 : 0) + (d.nevera || 0);
+  const nEsq = d.forma === 'U' ? 2 : d.forma === 'L' ? 1 : 0, tOtras = (conAlacena ? 45 : 0) + (d.nevera || 0);
   const espTorres = d.forma === 'recta' ? d.L1 - 100 * nEsq - (80 + 63 + 45 + 30) : (d.L2 || 0) - 60;
   // La Completa siempre propone la torre de hornos (si cabe); el horno va ahí. En las otras, el horno va debajo de la cubierta.
   // si con la alacena no cabe, en la Completa se prefiere la torre de hornos y se quita la alacena
-  const sinAlacena = lv === 2 && tOtras + 60 > espTorres && (d.nevera || 0) + 60 <= espTorres;
+  const quiereTorre = pide.torreHornos !== undefined ? pide.torreHornos : lv === 2;
+  const sinAlacena = quiereTorre && pide.alacena !== true && conAlacena && tOtras + 60 > espTorres && (d.nevera || 0) + 60 <= espTorres;
   if (sinAlacena){ torres.splice(0, 1); tips.push('Para que quepa la torre de hornos se quitó la alacena.'); }
-  const hornoTorre = lv === 2 && (sinAlacena ? (d.nevera || 0) : tOtras) + 60 <= espTorres, CUB = d.horno && !hornoTorre ? 'cubiertaHorno' : 'cubiertaCub';
-  if (lv === 2 && !hornoTorre) tips.push(d.horno ? 'No cabía la torre de hornos: el horno va debajo de la cubierta.' : 'No cabía la torre de hornos en esta cocina.');
+  const hornoTorre = quiereTorre && (sinAlacena ? (d.nevera || 0) : tOtras) + 60 <= espTorres, CUB = d.horno && !hornoTorre ? 'cubiertaHorno' : 'cubiertaCub';
+  if (pide.torreHornos === true && !hornoTorre) noSe.push('torre de hornos (no cabe)');
+  if (quiereTorre && pide.torreHornos === undefined && !hornoTorre) tips.push(d.horno ? 'No cabía la torre de hornos: el horno va debajo de la cubierta.' : 'No cabía la torre de hornos en esta cocina.');
   if (hornoTorre) torres.push({t:'torreHornos', w:60});
   if (d.nevera) torres.push({t:'nevera', w:d.nevera});
   const esqIzq = d.forma === 'U' || (d.forma === 'L' && d.esquina === 'izq'), esqDer = d.forma === 'U' || (d.forma === 'L' && d.esquina === 'der');
@@ -3441,6 +3482,13 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   if (!aguaDada){ d = {...d, agua:d.ven && d.ven.lado === 1 ? (d.ven.a + d.ven.b) / 2 : d.L1 * 0.4};
     tips.push(d.ven && d.ven.lado === 1 ? 'No hay punto de agua indicado: la poceta quedó bajo la ventana.' : 'No hay punto de agua indicado: la poceta quedó en el lugar recomendado; ahí habría que llevar el agua.'); }
   let torresEn = d.forma === 'recta' ? (d.agua < d.L1 / 2 ? 'der' : 'izq') : 'lado2';
+  if (pide.torres && torres.length){   // el cliente dijo dónde va la nevera (y las torres)
+    const t = pide.torres, esq = t === 'izq' ? (d.forma === 'U' || (d.forma === 'L' && d.esquina === 'izq')) : t === 'der' ? (d.forma === 'U' || (d.forma === 'L' && d.esquina === 'der')) : false;
+    if ((t === 'izq' || t === 'der') && !esq) torresEn = t;
+    else if ((t === 'lado2' || (esq && (d.forma === 'L' || t === 'der'))) && d.forma !== 'recta'){ torresEn = 'lado2';   // del lado de la esquina: al final de la pared 2
+      if (t !== 'lado2') tips.push(`La nevera va ${t === 'izq' ? 'a la izquierda' : 'a la derecha'}, al final de la pared 2 (pasando la esquina).`); }
+    else noSe.push(`nevera ${t === 'izq' ? 'a la izquierda' : t === 'der' ? 'a la derecha' : 'en la ' + (t === 'lado2' ? 'pared 2' : 'pared 3')} (ahí hay una esquina o no existe esa pared)`);
+  }
   if (torresEn === 'lado2'){   // si las torres no caben en la pared 2: se quita la alacena; si aún no, van al extremo libre de la pared 1
     const cap2 = (d.L2 || 0) - 60, ia = torres.findIndex(x => x.t === 'alacena' || x.t === 'alacenaRiel');
     if (sum(torres, x => x.w) > cap2 && ia >= 0){ torres.splice(ia, 1); tips.push('No cabía la alacena en la pared 2: se quitó.'); }
@@ -3476,6 +3524,13 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
     else if (libre3 >= C + PREP_MIN[tol]){ enL2 = 3; tolCub = tol; }
   }
   if (!ladoCub) ladoCub = der >= izq ? 'der' : 'izq';
+  if (pide.estufa === 'izq' || pide.estufa === 'der'){   // el cliente dijo a qué lado de la poceta va la estufa
+    const l = pide.estufa, t2 = [0, 1, 2].find(t => largo(l) >= C + PREP_MIN[t] + apoyoMin(l, t));
+    if (t2 !== undefined){ ladoCub = l; tolCub = t2; enL2 = false; } else noSe.push(`estufa ${l === 'izq' ? 'a la izquierda' : 'a la derecha'} de la poceta (no cabe)`);
+  } else if (pide.estufa === 'lado2' || pide.estufa === 'lado3'){
+    const n = pide.estufa === 'lado2' ? 2 : 3, lib = n === 2 ? libre2 : libre3;
+    if (lib >= C + 15) enL2 = n; else noSe.push(`estufa en la pared ${n} (no cabe o no existe)`);
+  }
   // Si hay punto de gas, la estufa va centrada ahí (si cabe en la pared del agua)
   let prepFijo = null;
   if (d.gas > 0){
@@ -3492,12 +3547,12 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   let haciaCub = [], prep = 45;
   if (cubEnL1){
     prep = prepFijo !== null ? prepFijo : Math.max(PREP_MIN[tolCub], Math.min(lv === 2 ? 80 : 60, lCub - C - apoyoMin(ladoCub, tolCub)));
-    const apoyo = lCub - prep - C, conCond = lv >= 1 && apoyo >= 23.5;
+    const apoyo = lCub - prep - C, conCond = (pide.cond !== undefined ? pide.cond : lv >= 1) && apoyo >= 23.5;
     haciaCub = [...(prep < 30 ? partirDz(prep, fill) : [{t:lv === 2 && prep >= 60 ? 'gavCub' : prep < 45 ? 'bajoPuertas' : fill, w:prep}]), {t:CUB, w:C}, ...(conCond ? [{t:'condGola', w:23}] : []), ...partirDz(apoyo - (conCond ? 23 : 0), fill)];
     tips.push(`Entre la poceta y la estufa quedan ${cm(prep * 10)} cm de mesón para picar.`);
     if (bajoVen(posCub(ladoCub, prep), posCub(ladoCub, prep) + C)) tips.push('Ojo: la estufa queda bajo la ventana; no había otro lugar.');
   } else haciaCub = partirDz(lCub, fill);
-  const haciaOtro = lv >= 1 && lOtro >= 40 ? [{t:'basurero', w:40}, ...partirDz(lOtro - 40, fill)] : partirDz(lOtro, fill);
+  const haciaOtro = (pide.basurero !== undefined ? pide.basurero : lv >= 1) && lOtro >= 40 ? [{t:'basurero', w:40}, ...partirDz(lOtro - 40, fill)] : partirDz(lOtro, fill);
   const ladoIzqL = (ladoCub === 'izq' ? haciaCub : haciaOtro).slice().reverse(), ladoDerL = ladoCub === 'izq' ? haciaOtro : haciaCub;
   const fila1 = [...izqFin.map(x => ({...x})), ...ladoIzqL, {t:'poceta', w:P}, ...ladoDerL, ...derFin.map(x => ({...x}))];
   if (bajoVen(x0 + w - P / 2, x0 + w + P / 2)) tips.push('La poceta queda bajo la ventana: luz natural para lavar.');
@@ -3513,7 +3568,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
     const libre = L - 60 - sum(tor, x => x.w);
     let arr;
     if (enL2 === l && libre >= C + 15){
-      arr = [{t:fill, w:Math.min(45, libre - C)}, {t:CUB, w:C}, ...(lv >= 1 && libre - 45 - C >= 23.5 ? [{t:'condGola', w:23}] : [])];
+      arr = [{t:fill, w:Math.min(45, libre - C)}, {t:CUB, w:C}, ...((pide.cond !== undefined ? pide.cond : lv >= 1) && libre - 45 - C >= 23.5 ? [{t:'condGola', w:23}] : [])];
       arr.push(...partirDz(libre - sum(arr, x => x.w), fill));
       tips.push(`La estufa quedó en la pared ${l}: no cabía bien en la pared del agua.`);
     } else arr = partirDz(Math.max(0, libre), fill);
@@ -3603,6 +3658,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
     ups.forEach(u => { const m = M(u, +l); if (!m) return;
       if (u.t === 'utilElev'){ m.tipoPuerta = lv === 2 ? 'plegable' : 'abatible'; m.puertas = m.tipoPuerta === 'abatible' ? (u.w > 50 ? 2 : 1) : m.puertas; } });
   });
+  if (Object.keys(pide).length) tips.unshift(noSe.length ? `Lo que pidió el cliente: se cumplió todo menos ${noSe.join('; ')}.` : 'Cumple todo lo que pidió el cliente.');
   if (d.horno || hornoTorre) tips.push(hornoTorre ? 'Lleva torre de hornos para el horno y el microondas.' : 'El horno va empotrado debajo de la cubierta.');
   if (d.micro && !hornoTorre) tips.push('El microondas va sobre el mesón o en un superior (esta propuesta no lleva torre de hornos).');
   if (d.ven) tips.push(`Sobre la ventana (pared ${d.ven.lado}) no van muebles de arriba.`);
@@ -3719,6 +3775,7 @@ $('#disenar').onclick = () => { ubicarDz(); if (!DZ.card.hidden){ DZ.card.hidden
 $('#dzCerrar').onclick = () => { DZ.card.hidden = true; DZ.eid = null; renderGrupos(); };
 $('#disenoCard').addEventListener('change', formaDz);
 $('#disenoCard').addEventListener('input', dibujoDz);
+$('#disenoCard').addEventListener('input', ev => { if (ev.target.id === 'dzPide') pedidoDz(); });
 $('#dzVer').onclick = verPropuestas;
 $('#dzRes').addEventListener('click', ev => { const b = ev.target.closest('[data-dzescoger]'); if (b) escogerPropuesta(+b.dataset.dzescoger); });
 /* ---------- Crear un espacio desde texto (sin inteligencia artificial: renglones con palabras clave) ----------
