@@ -415,6 +415,8 @@ body.arrastrando,body.arrastrando *{cursor:grabbing !important}
 .elev svg{overflow:visible}
 .planta{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .planta svg{display:block;max-width:100%;height:auto}
+.elev text.ecota{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px;font-weight:600}
+.elev text.ecota:hover{fill:#d85a30}
 .elev text.emed{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
 .elev text.emed:hover{fill:#d85a30}
 .emed-in{position:absolute;z-index:45;width:90px;min-height:40px;padding:6px 10px;font-size:17px;font-weight:600;text-align:center;background:#fff !important;border:2px solid #d85a30 !important;border-radius:12px;box-shadow:0 6px 18px #0002}
@@ -444,6 +446,26 @@ body.arrastrando,body.arrastrando *{cursor:grabbing !important}
 .mod-s>span{background:#f4f1ec;border-radius:999px;padding:4px 12px}
 .mod-s>span.err{background:#fcebeb}
 [hidden]{display:none !important}
+.card.pleg > h2{cursor:pointer;display:flex;align-items:center;gap:10px;margin:0}
+.card.pleg:not(.cerrada) > h2{margin-bottom:14px}
+.card.pleg.cerrada > :not(h2){display:none !important}
+.card.pleg .pleg-ver{margin-left:auto;font-style:normal;font-size:12.5px;font-weight:500;border:1.5px solid #e6dfd3;border-radius:999px;padding:3px 12px;background:#fff}
+.card.pleg.cerrada .pleg-ver::before{content:'Ver'}
+.card.pleg:not(.cerrada) .pleg-ver::before{content:'Ocultar'}
+select[data-pills]{display:none !important}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills button{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:14px;border:2px solid #e6dfd3;background:#fff;font-size:15px;font-weight:500;min-height:46px}
+.pills button.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.pills-forma button{flex-direction:column;padding:10px 18px;min-width:96px}
+.pills-forma svg{width:44px;height:30px;fill:#e9dcc6;stroke:#8a6a3e;stroke-width:1.5}
+.pills-forma button.on svg{fill:#f2b552;stroke:#fff}
+.g-forma{grid-column:1/-1}
+.g-det summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0}
+.g-det summary::-webkit-details-marker{display:none}
+.g-det summary span{font-size:13px;text-transform:none;letter-spacing:0;color:#5c574f;font-weight:500}
+.g-det summary em{font-style:normal;margin-left:auto;font-size:12.5px;text-transform:none;letter-spacing:0;color:var(--ink);border:1.5px solid #e6dfd3;border-radius:999px;padding:3px 12px;background:#fff}
+.g-det[open] summary{margin-bottom:12px}
+.g-det[open] summary em{display:none}
 .inicio{padding:22px}
 .inicio h2{font-size:22px;margin-bottom:16px}
 .inicio h3{font-size:17px;margin:22px 0 12px}
@@ -724,6 +746,15 @@ button.danger{border-color:#f3d3cf}
         <label class="f" style="min-width:200px"><span>Espacio</span><select id="v3dEsp"></select></label>
         <div class="f"><span>Vista</span><div class="bar">
           <button data-cam="arriba" class="pri">Desde arriba</button><button data-cam="frente">Frontal</button><button data-cam="izq">Izquierda</button><button data-cam="der">Derecha</button></div></div>
+      </div>
+      <div class="bar">
+        <button id="v3dAbrir">Abrir todo</button>
+        <button id="v3dCerrar">Cerrar todo</button>
+        <button id="v3dPng" class="pri">Descargar imagen</button>
+      </div>
+    </div>
+    <details class="g-det v3d-mas" data-mas="v3d-mas" style="margin-top:12px"><summary class="g-tit">Más opciones <span>ambiente, mesón, salpicadero, electrodomésticos y SketchUp</span><em>Ver</em></summary>
+    <div class="bar" style="gap:14px;margin-bottom:10px">
         <label class="chk"><input type="checkbox" id="v3dMeson" checked> Mostrar mesón</label>
         <label class="chk"><input type="checkbox" id="v3dBordes" checked> Bordes negros (como SketchUp)</label>
         <label class="f"><span>Ambiente</span><select id="v3dFondo">
@@ -735,13 +766,7 @@ button.danger{border-color:#f3d3cf}
           <option value="concreto">Piso de concreto, pared beige</option>
           <option value="oscuro">Oscuro</option>
           <option value="claro">Claro (blanco)</option></select></label>
-      </div>
-      <div class="bar">
-        <button id="v3dAbrir">Abrir todo</button>
-        <button id="v3dCerrar">Cerrar todo</button>
-        <button id="v3dPng">Descargar imagen</button>
-        <button id="v3dSkp" class="pri">Descargar para SketchUp</button>
-      </div>
+      <button id="v3dSkp">Descargar para SketchUp</button>
     </div>
     <div class="bar" style="margin-top:8px;gap:12px" id="v3dDeco">
       <label class="f"><span>Salpicadero</span><select id="v3dSalp">
@@ -753,6 +778,7 @@ button.danger{border-color:#f3d3cf}
       <label class="chk"><input type="checkbox" data-deco="nevera"> Nevera</label>
       <label class="chk"><input type="checkbox" data-deco="hornos"> Hornos</label>
     </div>
+    </details>
     <p class="muted" style="margin:8px 0 0"><b>Toca una puerta o una gaveta para abrirla</b> (y otra vez para cerrarla). Arrastra con el mouse para girar, rueda para acercar, clic derecho para mover. Las vistas van al PDF del cliente tal como las dejes (abiertas o cerradas).</p>
   </div>
   <div class="card" style="padding:0;overflow:hidden">
@@ -2496,7 +2522,9 @@ function rxInterior(m, d){
   }
   else if (m.tipo === 'nevera'){ const hu = Math.max(0, +m.hueco || 0);
     g += `<rect x="${T + 40}" y="${TH - hu + 40}" width="${W - 2*T - 80}" height="${hu - 40}" rx="30" fill="none" stroke="#a07a4a" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
-    g += `<line x1="${T + 110}" y1="${TH - hu + 200}" x2="${T + 110}" y2="${TH - hu + 700}" ${RIEL}/>`; }
+    g += `<line x1="${T + 110}" y1="${TH - hu + 200}" x2="${T + 110}" y2="${TH - hu + 700}" ${RIEL}/>`;
+    const hc = TH - hu, fz = Math.min(105, W / 5.5, hc / 3);   // el cajón de arriba de la nevera es el mueble superior
+    if (hc > 150) g += `<text x="${W / 2}" y="${hc / 2 - fz * 0.2}" font-size="${fz}" text-anchor="middle" fill="#1c1c1c" font-weight="600" stroke="#fff" stroke-width="${fz * 0.25}" paint-order="stroke"><tspan x="${W / 2}">Mueble</tspan><tspan x="${W / 2}" dy="${fz * 1.1}">superior</tspan></text>`; }
   else if (esAltoMP(m) || m.tipo === 'esqSup'){ const hu = huecoCampana(m), Hc = TH - hu;
     g += repisas(Math.max(0, +m.entrepanos || 0), T, Hc - T);
     if (m.tipo === 'platillero'){ const y = Hc * 0.62; for (let x = T + 40; x < W - T - 30; x += 45) g += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y - 140}" stroke="#a07a4a" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`;
@@ -2658,18 +2686,18 @@ function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo)
   }
   g += linea(0, Hmax, anchoTot, Hmax, '#9a958c', 1);
   // cotas de altura a la derecha
-  const xr = anchoTot + fs * 0.9, cota = (z1, z2, txt) => {
+  const xr = anchoTot + fs * 0.9, cota = (z1, z2, txt, kind) => {   // kind: abajo / medio / arriba → la medida se puede tocar y cambiar
     const y1 = Hmax - z1, y2 = Hmax - z2;
     return linea(xr, y1, xr, y2, '#6b6f76', 1) + linea(xr - fs*0.3, y1, xr + fs*0.3, y1, '#6b6f76', 1) + linea(xr - fs*0.3, y2, xr + fs*0.3, y2, '#6b6f76', 1)
-      + `<text x="${xr + fs*0.45}" y="${(y1 + y2)/2 + fs*0.35}" font-size="${fs*0.85}" fill="#6b6f76">${txt}</text>`;
+      + `<text x="${xr + fs*0.45}" y="${(y1 + y2)/2 + fs*0.35}" font-size="${fs*0.85}" fill="#6b6f76"${interactivo && kind && e.id ? ` class="ecota" data-kind="${kind}" data-eid="${e.id}" data-lado="${lado}" data-val="${cm(Math.abs(z2 - z1))}"` : ''}>${txt}</text>`;
   };
   const ab = items.filter(it => it.f === 'abajo' && !esForro(it.m)), ar = items.filter(it => it.f === 'arriba');   // el antepecho no cuenta como bajo
   const hAb = ab.length ? Math.max(...ab.map(it => it.d.TH)) : 0;
-  if (hAb) g += cota(0, hAb, cm(hAb));
+  if (hAb) g += cota(0, hAb, cm(hAb), 'abajo');
   if (ar.length){
     const hA = +e.alturaAltos || 1500, top = Math.max(...ar.map(it => it.z0 + it.d.TH));
-    if (hAb && hA > hAb) g += cota(hAb, hA, cm(hA - hAb));
-    g += cota(hA, top, cm(top - hA));
+    if (hAb && hA > hAb) g += cota(hAb, hA, cm(hA - hAb), 'medio');
+    g += cota(hA, top, cm(top - hA), 'arriba');
   }
   if (techo){   // techo: línea arriba y cota de lo que queda libre sobre los muebles
     const yt = Hmax - techo, top = Math.max(0, ...items.map(it => it.z0 + it.d.TH));
@@ -2972,6 +3000,16 @@ function editorHTML(m){
     <div class="mod-b">
       <div class="vista" data-v>${vistaFrontal(m)}</div>
       <div class="grid">
+        ${campo(m, 'anchoPedido', flex ? 'Ancho pedido' : 'Ancho', 'cm')}
+        ${campo(m, 'alto', 'Alto total', 'cm')}
+        ${campo(m, 'prof', 'Profundidad', 'cm')}
+        ${campos}
+        ${unaHoja(m) ? `<label class="f"><span>Bisagra de la puerta de 1 hoja</span><select data-f="abre">
+          <option value="" ${!m.abre ? 'selected' : ''}>Automático (hacia la pared o la torre)</option>
+          <option value="izq" ${m.abre === 'izq' ? 'selected' : ''}>A la izquierda</option>
+          <option value="der" ${m.abre === 'der' ? 'selected' : ''}>A la derecha</option></select></label>` : ''}
+        <details class="g-det mas-op" style="grid-column:1/-1" data-mas="${m.id}" ${MAS_OP.has(m.id) ? 'open' : ''}><summary class="g-tit">Más opciones <span>dónde va, si se ajusta, mano de obra y material</span><em>Ver</em></summary>
+        <div class="grid">
         <div class="ajuste">
           <label class="f"><span>Espacio</span><select data-f="espacio">${esps}</select></label>
           ${conLados(e) ? `<label class="f"><span>Lado</span><select data-f="lado">${ladosTodos(e).map(l => `<option value="${l}" ${ladoDe(e, m) === l ? 'selected' : ''}>${nombreLado(e, l)}</option>`).join('')}</select></label>` : ''}
@@ -2982,19 +3020,12 @@ function editorHTML(m){
           ${flex ? `${campo(m, 'min', 'Ancho mínimo', 'cm')}${campo(m, 'max', 'Ancho máximo', 'cm')}
             <label class="f"><span>Ancho final</span><input type="text" readonly data-fin value=""></label>` : ''}
         </div>
-        ${campo(m, 'anchoPedido', flex ? 'Ancho pedido' : 'Ancho', 'cm')}
-        ${campo(m, 'alto', 'Alto total', 'cm')}
-        ${campo(m, 'prof', 'Profundidad', 'cm')}
-        ${campos}
-        ${unaHoja(m) ? `<label class="f"><span>Bisagra de la puerta de 1 hoja</span><select data-f="abre">
-          <option value="" ${!m.abre ? 'selected' : ''}>Automático (hacia la pared o la torre)</option>
-          <option value="izq" ${m.abre === 'izq' ? 'selected' : ''}>A la izquierda</option>
-          <option value="der" ${m.abre === 'der' ? 'selected' : ''}>A la derecha</option></select></label>` : ''}
         <label class="f wide"><span>Mano de obra (metro lineal)</span><select data-f="categoria">${cats}</select></label>
         <div style="grid-column:1/-1">
           <label class="chk" style="padding:0"><input type="checkbox" data-f="matPropio" ${m.matPropio ? 'checked' : ''}> Material diferente para este mueble</label>
           ${m.matPropio ? `<div style="margin-top:6px;padding:8px;background:#faf7f2;border:1px solid #ece4d8;border-radius:8px">${bloqueMat(m, 'm:' + m.id, 'Igual que su espacio')}</div>` : ''}
         </div>
+        </div></details>
       </div>
     </div>
     <div class="mod-s" data-s></div>`;
@@ -3051,16 +3082,14 @@ function grupoHTML(e){
     ${!suelto && DZ.eid === e.id ? '<div data-dzslot></div>' : ''}
     <div ${abierto ? '' : 'hidden'}>
       ${suelto ? `<p class="muted" style="margin:6px 0 0">Estos muebles no están en ningún espacio. Pásalos a uno desde cada mueble (campo "Espacio").</p>` : libreEsp(e) ? `<div class="g-sec g-blq"><div class="g-tit">Medidas</div><div class="grid">
-        <label class="f"><span>Tipo de espacio</span><select data-e="tipoEsp">${Object.entries(TIPOS_ESP).map(([k, v]) => `<option value="${k}" ${tipoEsp(e) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
         <label class="f"><span>Pared (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho" value="${cmVal(e.ancho)}"></label>
-        <label class="f"><span>Los muebles van</span><select data-e="alinear">
+        <label class="f wide"><span>Los muebles van</span><select data-e="alinear" data-pills="1">
           <option value="izq" ${e.alinear === 'izq' ? 'selected' : ''}>A la izquierda</option>
           <option value="centro" ${!e.alinear || e.alinear === 'centro' ? 'selected' : ''}>Al centro</option>
           <option value="der" ${e.alinear === 'der' ? 'selected' : ''}>A la derecha</option></select></label>
         ${tipoEsp(e) === 'closet' ? '' : `<label class="f"><span>Arriba empiezan a (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"><small class="hint">Repisas y aéreos, medido desde el piso</small></label>`}
       </div></div>` : `<div class="g-sec g-blq"><div class="g-tit">Paredes</div><div class="grid">
-        <label class="f"><span>Tipo de espacio</span><select data-e="tipoEsp">${Object.entries(TIPOS_ESP).map(([k, v]) => `<option value="${k}" ${tipoEsp(e) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-        <label class="f"><span>Forma</span><select data-e="forma">
+        <label class="f g-forma"><span>Forma de la cocina</span><select data-e="forma" data-pills="forma">
           <option value="recta" ${!varios(e) ? 'selected' : ''}>Recta (una pared)</option>
           <option value="L" ${esL(e) ? 'selected' : ''}>En L (dos paredes)</option>
           <option value="U" ${esU(e) ? 'selected' : ''}>En U (tres paredes)</option></select></label>
@@ -3070,15 +3099,15 @@ function grupoHTML(e){
         <label class="f g-lado"><span>${nombreLado(e, 1)}</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho" value="${cmVal(e.ancho)}"><small class="hint">cm</small></label>
         <label class="f g-lado"><span>${nombreLado(e, 2)}</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho2" value="${cmVal(e.ancho2)}"><small class="hint">cm</small></label>
         ${esU(e) ? `<label class="f g-lado"><span>${nombreLado(e, 3)}</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho3" value="${cmVal(e.ancho3 || 2000)}"><small class="hint">cm</small></label>` : ''}
-        ${esL(e) ? `<label class="f g-lado"><span>Esquina</span><select data-e="esquina"><option value="der" ${e.esquina !== 'izq' ? 'selected' : ''}>A la derecha</option><option value="izq" ${e.esquina === 'izq' ? 'selected' : ''}>A la izquierda</option></select><small class="hint">Vista de frente al lado 1</small></label>` : ''}
+        ${esL(e) ? `<label class="f g-lado"><span>La esquina queda a la</span><select data-e="esquina" data-pills="1"><option value="izq" ${e.esquina === 'izq' ? 'selected' : ''}>Izquierda</option><option value="der" ${e.esquina !== 'izq' ? 'selected' : ''}>Derecha</option></select><small class="hint">Mirando de frente el lado 1</small></label>` : ''}
       </div>` : ''}</div>
-      <div class="g-sec g-blq"><div class="g-tit">Alturas</div><div class="grid">
+      <details class="g-sec g-blq g-det" data-mas="alt-${e.id}" ${MAS_OP.has('alt-' + e.id) ? 'open' : ''}><summary class="g-tit">Alturas <span>muebles de arriba a ${cm(e.alturaAltos || 1500)} cm · techo ${+e.altoPared ? cm(e.altoPared) + ' cm' : 'sin definir'}</span><em>Cambiar</em></summary><div class="grid">
         <label class="f"><span>Altura de la pared (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="altoPared" value="${+e.altoPared ? cmVal(e.altoPared) : ''}" placeholder="Ej: 240"><small class="hint">Del piso al techo. Opcional</small></label>
-        <label class="f"><span>Arriba empiezan a (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"><small class="hint">Normal 150: bajo de 90 + 60 libres</small></label>
-      </div></div>
+        <label class="f"><span>Los muebles de arriba empiezan a (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"><small class="hint">Desde el piso. Normal 150: bajo de 90 + 60 libres</small></label>
+      </div></details>
       <div class="g-sec g-blq"><div class="g-tit">Mesón</div><div class="grid">
         <label class="f wide"><span>Material del mesón</span><select data-e="meson">${mesonOps}</select></label>
-        ${e.meson ? `<label class="f"><span>Salpicadero</span><select data-e="salpicadero">
+        ${e.meson ? `<label class="f wide"><span>Salpicadero</span><select data-e="salpicadero" data-pills="1">
           <option value="normal" ${e.salpicadero !== 'alto' ? 'selected' : ''}>Normal, 7 cm (incluido)</option>
           <option value="alto" ${e.salpicadero === 'alto' ? 'selected' : ''}>Alto, 60 cm (se cobra)</option></select></label>` : ''}
       </div></div>
@@ -3124,6 +3153,7 @@ function grupoHTML(e){
 function renderGrupos(){
   $('#grupos').innerHTML = pr.espacios.map(grupoHTML).join('') + grupoHTML(SUELTOS(pr));
   $$('#grupos img[data-foto]').forEach(async img => { try { img.src = await fotosDB.get(img.dataset.foto) || ''; } catch(err){} });
+  pildoras($('#grupos'));
   ubicarDz();
   const vacia = !pr.espacios.length && !pr.modulos.length;   // cotización nueva: la tarjeta grande de inicio y nada más
   $('#inicio').hidden = !vacia || !$('#disenoCard').hidden || !$('#textoCard').hidden; $('#barIni').hidden = vacia;
@@ -3139,6 +3169,23 @@ $('#inicio').addEventListener('click', ev => {
   else if (m.dataset.inimodo === 'yo') nuevoEspacio('cocina');
   else { $('#inicio').hidden = true; $('#desdeTexto').click(); }
 });
+// Bloques plegables ("Más opciones", "Alturas"): recuerdan si se dejaron abiertos aunque se vuelva a dibujar
+var MAS_OP = new Set();
+document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.dataset && d.dataset.mas){ if (d.open) MAS_OP.add(d.dataset.mas); else MAS_OP.delete(d.dataset.mas); } }, true);
+const ICO_FORMA = {recta:'<svg viewBox="0 0 40 28"><rect x="4" y="4" width="32" height="7" rx="1.5"/></svg>',
+  L:'<svg viewBox="0 0 40 28"><path d="M4 4h32v7H11v13H4z"/></svg>', U:'<svg viewBox="0 0 40 28"><path d="M4 4h32v20h-7V11H11v13H4z"/></svg>'};
+// Listas cortas como botones grandes (más fácil): el <select data-pills> sigue guardando el valor
+function pildoras(raiz = document){
+  raiz.querySelectorAll('select[data-pills]').forEach(sel => {
+    if (sel.nextElementSibling && sel.nextElementSibling.classList.contains('pills')) sel.nextElementSibling.remove();
+    const d = document.createElement('div'); d.className = 'pills' + (sel.dataset.pills === 'forma' ? ' pills-forma' : '');
+    [...sel.options].forEach(o => { const b = document.createElement('button'); b.type = 'button'; b.className = o.selected ? 'on' : '';
+      b.innerHTML = (sel.dataset.pills === 'forma' ? ICO_FORMA[o.value] || '' : '') + `<span>${esc(o.textContent)}</span>`;
+      b.onclick = ev => { ev.preventDefault(); sel.value = o.value; sel.dispatchEvent(new Event('input', {bubbles:true})); sel.dispatchEvent(new Event('change', {bubbles:true})); };
+      d.appendChild(b); });
+    sel.after(d);
+  });
+}
 // "Diseñar por mí" se abre dentro de la cocina donde se tocó (o abajo, si la cotización aún no tiene cocina)
 var DZ = {eid:null, card:null, ancla:null};
 function ubicarDz(){
@@ -4349,6 +4396,16 @@ function renderCfg(){
       <label class="f"><span>Frase pequeña del final</span><input type="text" data-c="propuesta.frase" value="${esc(cfg.propuesta.frase)}"></label>
     </div>
   </div>`;
+  plegarPrecios();
+}
+// Precios a prueba de errores: cada sección plegada con su título (se abre con un toque y recuerda si quedó abierta)
+function plegarPrecios(){
+  $$('#t-precios .card').forEach((c, i) => {
+    const h = c.querySelector(':scope > h2'); if (!h) return;
+    const k = 'pre-' + i; c.classList.add('pleg'); c.classList.toggle('cerrada', !MAS_OP.has(k));
+    if (!h.querySelector('.pleg-ver')) h.insertAdjacentHTML('beforeend', '<em class="pleg-ver"></em>');
+    h.onclick = () => { const ab = c.classList.toggle('cerrada'); if (ab) MAS_OP.delete(k); else MAS_OP.add(k); };
+  });
 }
 $('#cfgForm').addEventListener('input', e => {
   const pm = e.target.dataset.pm, pms = e.target.dataset.pmes;
@@ -5918,6 +5975,65 @@ function avisoDeshacer(msg, deshacer){
 
 function renderTodo(){ migrar(pr); renderDatos(); renderOtros(); renderGrupos(); renderCfg(); limpiarPrevia(); }
 renderTodo();
+
+/* ---------- Precios con puntos y signo: $ 360.000 (pedido del usuario) ----------
+   Los campos de plata se muestran como "$ 360.000". Al escribir, antes de que el cotizador lea el valor se deja solo el
+   número (así todo sigue calculando igual) y enseguida se vuelve a mostrar con puntos y signo. */
+const esPlata = i => {
+  if (!i || i.tagName !== 'INPUT') return false;
+  const c = i.dataset.c || '';
+  return /(\.p|\.precio)$/.test(c) || /^(corte|canto|cantoFlex|redondeo)$/.test(c) || i.dataset.pmes !== undefined || i.dataset.pmat !== undefined
+    || i.dataset.o === 'costo' || i.dataset.p === 'instalacion' || i.dataset.p === 'transporte' || i.dataset.plata !== undefined;
+};
+const verPlata = v => { const n = Math.round(+String(v).replace(/[^\d]/g, '') || 0); return String(v).replace(/[^\d]/g, '') === '' ? '' : '$ ' + n.toLocaleString('es-CO'); };
+function formatearPlata(raiz = document){
+  raiz.querySelectorAll('input').forEach(i => {
+    if (!esPlata(i) || i === document.activeElement && i.dataset.plataOk) return;
+    if (i.type === 'number'){ i.type = 'text'; i.inputMode = 'numeric'; }
+    i.dataset.plataOk = '1';
+    i.value = verPlata(i.value);
+    if (i.placeholder && /\d{4,}/.test(i.placeholder)) i.placeholder = i.placeholder.replace(/\d{4,}/g, d => verPlata(d));
+  });
+}
+['input', 'change'].forEach(tipo => document.addEventListener(tipo, ev => {
+  const t = ev.target; if (!esPlata(t) || !t.dataset.plataOk) return;
+  const n = t.value.replace(/[^\d]/g, '');
+  t.type = 'number'; t.value = n;   // el cotizador lee el número igual que antes (campo de número)
+  setTimeout(() => { if (t.isConnected){ const foco = document.activeElement === t; t.type = 'text'; t.value = verPlata(n);
+    if (foco){ t.focus(); try { t.setSelectionRange(t.value.length, t.value.length); } catch(e){} } } }, 0);
+}, true));
+let plataPend = false;
+new MutationObserver(() => { if (plataPend) return; plataPend = true; requestAnimationFrame(() => { plataPend = false; formatearPlata(); }); })
+  .observe(document.body, {childList:true, subtree:true});
+formatearPlata();
+
+// Tocar una altura de la derecha del dibujo de la pared: 90 = alto de los de abajo, 72 = alto de los de arriba,
+// 60 = espacio libre entre los de abajo y los de arriba (sube o baja los superiores). Con Deshacer.
+document.addEventListener('mousedown', ev => {
+  const t = ev.target.closest('.elev text.ecota'); if (!t) return; ev.preventDefault();
+  const e = pr.espacios.find(x => x.id === t.dataset.eid); if (!e) return;
+  document.querySelectorAll('.emed-in').forEach(x => x.blur());
+  const r = t.getBoundingClientRect(), inp = document.createElement('input');
+  inp.type = 'number'; inp.min = '1'; inp.step = '0.1'; inp.className = 'emed-in';
+  inp.value = String(t.dataset.val).replace(',', '.'); inp.title = 'Altura en cm. Enter para guardar, Esc para cancelar';
+  inp.style.left = (r.left + scrollX + r.width / 2 - 45) + 'px'; inp.style.top = (r.top + scrollY + r.height / 2 - 20) + 'px';
+  document.body.appendChild(inp); setTimeout(() => { inp.focus(); inp.select(); }, 0);
+  let listo = false;
+  const cerrar = guardar => { if (listo) return; listo = true; if (inp.isConnected) inp.remove();
+    const v = parseFloat(String(inp.value).replace(',', '.')); if (!guardar || !(v > 0)) return;
+    const mm = Math.round(v * 10), k = t.dataset.kind, lado = +t.dataset.lado;
+    const fila = m => k === 'arriba' ? filaDe(m) === 'arriba' : filaDe(m) === 'abajo' && !esForro(m);
+    const mods = pr.modulos.filter(m => m.espacio === e.id && (!conLados(e) || ladoDe(e, m) === lado) && fila(m));
+    const antes = {alturaAltos:e.alturaAltos, altos:mods.map(m => m.alto)};
+    if (k === 'medio'){ const hAb = Math.max(0, ...mods.map(m => +m.alto || 0)); e.alturaAltos = hAb + mm; }
+    else mods.forEach(m => { m.alto = mm; });
+    renderGrupos();
+    avisoDeshacer(k === 'medio' ? `Los muebles de arriba ahora empiezan a ${cm(e.alturaAltos)} cm del piso.` : `Los muebles de ${k === 'arriba' ? 'arriba' : 'abajo'} ahora miden ${cm(mm)} cm de alto.`,
+      () => { e.alturaAltos = antes.alturaAltos; mods.forEach((m, i) => { m.alto = antes.altos[i]; }); renderGrupos(); });
+  };
+  inp.addEventListener('keydown', e2 => { if (e2.key === 'Enter') cerrar(true); if (e2.key === 'Escape') cerrar(false); });
+  inp.addEventListener('blur', () => cerrar(true));
+});
 </script>
 </body>
 </html>
