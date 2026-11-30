@@ -549,7 +549,7 @@ button.danger{border-color:#f3d3cf}
         </div></div>
         <div class="g-blq"><div class="g-tit">Electrodomésticos</div><div class="grid">
           <label class="f"><span>Nevera</span><select id="dzNevera"><option value="86">Normal (86 cm)</option><option value="100">Grande (100 cm)</option><option value="0">Sin mueble de nevera</option></select></label>
-          <label class="chk"><input type="checkbox" id="dzHorno"> Horno empotrado</label>
+          <label class="chk"><input type="checkbox" id="dzHorno"> Lleva horno</label>
           <label class="chk"><input type="checkbox" id="dzMicro"> Microondas empotrado</label>
         </div></div>
         <div class="bar" style="margin-top:14px"><button class="pri" id="dzVer">Ver 3 propuestas</button><button id="dzCerrar">Cerrar</button></div>
@@ -2521,7 +2521,8 @@ function plantaSVG(e, p = pr){
   paredes.forEach(w => { g += `<rect x="${w.pa === 'der' ? L1 : -GW}" y="${-GW}" width="${GW}" height="${w.L + GW}" fill="#cfc9bf"/>`; });
   const COL = {abajo:['#faeeda', '#854f0b'], completo:['#e1f5ee', '#0f6e56'], arriba:['none', '#534ab7']};
   const corto = m => String(m.nombre || '').replace(/^Mueble /, '').replace(/^Superior /, 'Sup. ');
-  const caja = r => { if (esHueco(r.m)) return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="#fff4ef" stroke="#d85a30" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>`;
+  const caja = r => { if (esHueco(r.m) && r.f === 'arriba') return '';   // el espacio libre de arriba (o la ventana) no se dibuja en la planta
+    if (esHueco(r.m)) return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="#fff4ef" stroke="#d85a30" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>`;
     const [f, st] = esDilat(r.m) ? ['#f2b552', '#8a5a12'] : COL[r.f] || COL.abajo, arr = r.f === 'arriba' && !esDilat(r.m);
     let t = `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${f}" stroke="${st}" stroke-width="${arr ? 1.4 : 1.2}" ${arr ? 'stroke-dasharray="6 4"' : ''} vector-effect="non-scaling-stroke"/>`;
     if (!arr){ const de = r.h > r.w * 1.3, largo = de ? r.h : r.w, n = corto(r.m), f2 = Math.min(fs * 0.75, largo * 0.9 / Math.max(4, n.length) / 0.56, (de ? r.w : r.h) * 0.45);
@@ -3012,8 +3013,10 @@ function grupoHTML(e){
       <span class="g-sum" data-gsum></span>
       ${suelto ? '' : e.foto ? `<img class="g-foto" data-foto="${esc(e.foto)}" alt="Foto de ${esc(e.nombre)}" title="Foto para la propuesta (PDF)"><button data-ea="foto">Cambiar foto</button><button data-ea="sinfoto">Quitar foto</button>`
         : '<button data-ea="foto" title="La foto sale grande arriba en la propuesta (PDF)">📷 Subir foto</button>'}
+      ${suelto || tipoEsp(e) !== 'cocina' ? '' : '<button data-ea="disenar" class="pri" title="Propuestas armadas con las medidas de esta cocina">Diseñar por mí</button>'}
       ${suelto ? '' : '<button data-ea="del" class="danger">Eliminar</button>'}
     </div>
+    ${!suelto && DZ.eid === e.id ? '<div data-dzslot></div>' : ''}
     <div ${abierto ? '' : 'hidden'}>
       ${suelto ? `<p class="muted" style="margin:6px 0 0">Estos muebles no están en ningún espacio. Pásalos a uno desde cada mueble (campo "Espacio").</p>` : libreEsp(e) ? `<div class="g-sec g-blq"><div class="g-tit">Medidas</div><div class="grid">
         <label class="f"><span>Tipo de espacio</span><select data-e="tipoEsp">${Object.entries(TIPOS_ESP).map(([k, v]) => `<option value="${k}" ${tipoEsp(e) === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -3089,7 +3092,26 @@ function grupoHTML(e){
 function renderGrupos(){
   $('#grupos').innerHTML = pr.espacios.map(grupoHTML).join('') + grupoHTML(SUELTOS(pr));
   $$('#grupos img[data-foto]').forEach(async img => { try { img.src = await fotosDB.get(img.dataset.foto) || ''; } catch(err){} });
+  ubicarDz();
   recalc();
+}
+// "Diseñar por mí" se abre dentro de la cocina donde se tocó (o abajo, si la cotización aún no tiene cocina)
+var DZ = {eid:null, card:null, ancla:null};
+function ubicarDz(){
+  if (!DZ.card){ DZ.card = document.getElementById('disenoCard'); if (!DZ.card) return; DZ.ancla = document.createElement('div'); DZ.ancla.hidden = true; DZ.card.before(DZ.ancla); }
+  const slot = DZ.eid && document.querySelector(`.grupo[data-eid="${DZ.eid}"] [data-dzslot]`);
+  if (slot) slot.appendChild(DZ.card); else { DZ.eid = null; DZ.ancla.after(DZ.card); }
+}
+function abrirDisenoEn(e){
+  ubicarDz();
+  DZ.eid = e ? e.id : null;
+  if (e){   // se llena con la forma y las medidas de esa cocina
+    const f = varios(e) ? e.forma : 'recta', rb = document.querySelector(`[name=dzForma][value="${f}"]`); if (rb) rb.checked = true;
+    $('#dzL1').value = cmVal(e.ancho); $('#dzL2').value = cmVal(e.ancho2 || 2000); $('#dzL3').value = cmVal(e.ancho3 || 2000);
+    $('#dzEsq').value = e.esquina === 'izq' ? 'izq' : 'der'; $('#dzTecho').value = +e.altoPared ? cmVal(e.altoPared) : '';
+  }
+  DZ.card.hidden = false; renderGrupos(); formaDz();
+  DZ.card.scrollIntoView({behavior:'smooth', block:'start'});
 }
 /* ---------- Fotos de cada espacio (para la propuesta en PDF) ----------
    Van en IndexedDB del navegador (no en localStorage, que es pequeño); el espacio guarda solo la clave (e.foto). */
@@ -3165,8 +3187,8 @@ function partirDz(len, tipo){   // reparte un largo (cm) en módulos de 30 a 90 
   for (let i = 0; i < n; i++) out.push({t:tipo, w:i < n - 1 ? w : Math.round((len - w * (n - 1)) * 10) / 10});
   return out;
 }
-function proponerCocina(d, nivel){
-  const lv = {eco:0, equi:1, comp:2}[nivel], tips = [];
+function proponerCocina(d, nivel, compacta = false){   // compacta: segundo intento con muebles más angostos si no cupo la estufa
+  const d0 = d, lv = {eco:0, equi:1, comp:2}[nivel], tips = compacta ? ['Cocina pequeña: se usaron muebles más angostos (esquinero 90, poceta 60, cubierta 60).'] : [];
   const meson = (MESONES.find(x => x.tipo === (lv === 0 ? 'Granito' : lv === 1 ? 'Cuarzo' : 'Piedra sinterizada')) || MESONES[0] || {}).id || '';
   const prev = pr.espacios[pr.espacios.length - 1];
   const e = {id:uid(), nombre:'Cocina', tipoEsp:'cocina', alinear:'centro', forma:d.forma, ancho:d.L1 * 10, ancho2:(d.L2 || 200) * 10, ancho3:(d.L3 || 200) * 10,
@@ -3185,18 +3207,23 @@ function proponerCocina(d, nivel){
   if (hornoTorre) torres.push({t:'torreHornos', w:60});
   if (d.nevera) torres.push({t:'nevera', w:d.nevera});
   const esqIzq = d.forma === 'U' || (d.forma === 'L' && d.esquina === 'izq'), esqDer = d.forma === 'U' || (d.forma === 'L' && d.esquina === 'der');
-  const ESQ = {t:'esqGola', w:100, extra:lv === 2 ? {interior:'magica'} : {}};   // 100: con el ciego de 53,5 la puerta queda de ~40 cm
+  const ESQ = {t:'esqGola', w:compacta ? 90 : 100, extra:lv === 2 ? {interior:'magica'} : {}};   // 100: con el ciego de 53,5 la puerta queda de ~40 cm
   // dónde van las torres: recta → el extremo más lejos del agua; L/U → al final de la pared 2
   // Sin punto de agua: la poceta va bajo la ventana de la pared 1, o a un 40 % de la pared
   const aguaDada = d.agua > 0;
   if (!aguaDada){ d = {...d, agua:d.ven && d.ven.lado === 1 ? (d.ven.a + d.ven.b) / 2 : d.L1 * 0.4};
     tips.push(d.ven && d.ven.lado === 1 ? 'No hay punto de agua indicado: la poceta quedó bajo la ventana.' : 'No hay punto de agua indicado: la poceta quedó en el lugar recomendado; ahí habría que llevar el agua.'); }
-  const torresEn = d.forma === 'recta' ? (d.agua < d.L1 / 2 ? 'der' : 'izq') : 'lado2';
+  let torresEn = d.forma === 'recta' ? (d.agua < d.L1 / 2 ? 'der' : 'izq') : 'lado2';
+  if (torresEn === 'lado2'){   // si las torres no caben en la pared 2: se quita la alacena; si aún no, van al extremo libre de la pared 1
+    const cap2 = (d.L2 || 0) - 60, ia = torres.findIndex(x => x.t === 'alacena' || x.t === 'alacenaRiel');
+    if (sum(torres, x => x.w) > cap2 && ia >= 0){ torres.splice(ia, 1); tips.push('No cabía la alacena en la pared 2: se quitó.'); }
+    if (sum(torres, x => x.w) > cap2 && d.forma === 'L'){ torresEn = d.esquina === 'der' ? 'izq' : 'der'; tips.push('La nevera va al otro extremo de la pared 1: no cabía en la pared 2.'); }
+  }
   const izqFin = [...(esqIzq ? [ESQ] : []), ...(torresEn === 'izq' ? [...torres].reverse() : [])];
   const derFin = [...(torresEn === 'der' ? torres : []), ...(esqDer ? [ESQ] : [])];
   const x0 = sum(izqFin, x => x.w), R = d.L1 - x0 - sum(derFin, x => x.w);
   if (R < 80) throw new Error('La pared 1 es muy corta para la poceta');
-  const P = 80, C = 63;
+  const P = compacta ? 60 : 80, C = compacta ? 60 : 63;
   const w = Math.min(Math.max(d.agua - x0, P / 2), R - P / 2);   // centro de la poceta dentro del tramo libre
   const izq = w - P / 2, der = R - w - P / 2;
   if (aguaDada && Math.abs(w + x0 - d.agua) > 5) tips.push(`La poceta quedó a ${cm(Math.round(Math.abs(w + x0 - d.agua) * 10))} cm del punto de agua: revisa el desagüe.`);
@@ -3261,6 +3288,17 @@ function proponerCocina(d, nivel){
     } else arr = partirDz(Math.max(0, libre), fill);
     filas[l] = [...arr, ...tor];
   });
+  // En el taller no se dejan espacios libres: lo que sobra se le suma a un mueble vecino
+  // (primero el esquinero, luego gaveteros / bajos de puertas / superiores útiles, luego la poceta, y la cubierta de último).
+  const PRIO = {esqGola:6, esqSup:6, gavetero:5, gavCub:5, bajoPuertas:5, utilElev:5, poceta:3, platillero:3, nevera:2, alacena:2, cubiertaCub:1, cubiertaHorno:1, campana:1};
+  const absorber = lista => { for (let i = 0; i < lista.length; i++){ const h = lista[i];
+      if (!(h.t === 'hueco' || (h.t === 'huecoSup' && !(h.extra && h.extra.ventana)))) continue;
+      let vec = [lista[i - 1], lista[i + 1]].filter(Boolean).filter(v => PRIO[v.t]).sort((a, b) => PRIO[b.t] - PRIO[a.t])[0];
+      if (!vec){ let mejor = 1e9; lista.forEach((v, k) => { if (PRIO[v.t] && Math.abs(k - i) < mejor){ mejor = Math.abs(k - i); vec = v; } }); }   // el ajustable más cercano de la fila
+      if (vec){ vec.w = Math.round((vec.w + h.w) * 10) / 10; lista.splice(i, 1); i--; }
+      else { const sup = h.t === 'huecoSup'; h.t = h.w < 20 ? (sup ? 'dilatacionSup' : 'dilatacion') : (sup ? 'condAlto' : 'bajoPuertas'); h.extra = {}; } }   // sin vecino ajustable: mueble angosto o dilatación
+    return lista; };
+  Object.keys(filas).forEach(l => absorber(filas[l]));
   const mods = [];
   const M = (x, lado) => { const m = nuevoModulo(x.t); Object.assign(m, {espacio:e.id, lado, ajusta:false}, x.extra || {}); m.ancho = m.anchoPedido = Math.round(x.w * 10);
     if (x.t === 'torreHornos'){ m.hornoGas = false; m.microondas = false; } if (x.t === 'gavetero') m.gavetas = lv === 2 ? 4 : 3; mods.push(m); return m; };
@@ -3287,6 +3325,7 @@ function proponerCocina(d, nivel){
       if (t === 'utilElev' && ww < 30) t = 'huecoSup';
       ups.push({t, w:ww});
     });
+    absorber(ups);
     ups.forEach(u => { const m = M(u, +l);
       if (u.t === 'utilElev'){ m.tipoPuerta = lv === 2 ? 'plegable' : 'abatible'; m.puertas = m.tipoPuerta === 'abatible' ? (u.w > 50 ? 2 : 1) : m.puertas; } });
   });
@@ -3304,6 +3343,7 @@ function proponerCocina(d, nivel){
   const lad = a1 && b1 && c1 ? [dist(a1, b1), dist(b1, c1), dist(c1, a1)] : null, tri = lad ? sum(lad, x => x) : 0;
   const triOk = !!lad && tri >= 3.6 && tri <= 7.5 && lad.every(x => x >= 0.9 && x <= 3);
   const gav = sum(mods.filter(m => esGavetero(m)), m => gavetasDe(m)) + 2 * mods.filter(m => dosCajones(m)).length;
+  if (!compacta && !mods.some(m => esCubierta(m))) return proponerCocina(d0, nivel, true);
   return {nivel, e, mods, p2, R:R2, tips, tri, triOk, prep, gav};
 }
 let PROPS_DZ = [];
@@ -3336,7 +3376,7 @@ function escogerPropuesta(i){
   pr.espacios = pr.espacios.filter(x => !idsV.has(x.id)); pr.modulos = pr.modulos.filter(m => !idsV.has(m.espacio));
   pr.espacios.forEach(x => { x.abierto = false; });
   pr.espacios.splice(Math.min(posE, pr.espacios.length), 0, q.e); pr.modulos.push(...q.mods);
-  $('#disenoCard').hidden = true; PROPS_DZ = []; $('#dzRes').innerHTML = '';
+  $('#disenoCard').hidden = true; DZ.eid = null; PROPS_DZ = []; $('#dzRes').innerHTML = '';
   renderGrupos();
   const el = document.querySelector(`.grupo[data-eid="${q.e.id}"]`); if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
   avisoDeshacer(`${viejas.length ? 'Se reemplazó la cocina por' : 'Se armó'} la propuesta "${NIVELES_DZ[i].n}" (${q.mods.length} módulos).${modsV.length ? ' Deshacer recupera la anterior.' : ''}`, () => {
@@ -3391,8 +3431,8 @@ function formaDz(){ const f = (document.querySelector('[name=dzForma]:checked') 
   dibujoDz();
   $$('.dz-l').forEach(x => x.hidden = f === 'recta'); $$('.dz-solo-l').forEach(x => x.hidden = f !== 'L'); $$('.dz-u').forEach(x => x.hidden = f !== 'U');
   $$('.dz-ven').forEach(x => x.hidden = !$('#dzVen').checked); }
-$('#disenar').onclick = () => { $('#disenoCard').hidden = !$('#disenoCard').hidden; formaDz(); if (!$('#disenoCard').hidden) $('#disenoCard').scrollIntoView({behavior:'smooth', block:'start'}); };
-$('#dzCerrar').onclick = () => { $('#disenoCard').hidden = true; };
+$('#disenar').onclick = () => { ubicarDz(); if (!DZ.card.hidden){ DZ.card.hidden = true; DZ.eid = null; renderGrupos(); return; } abrirDisenoEn(pr.espacios.find(x => tipoEsp(x) === 'cocina') || null); };   // si ya hay cocina, se abre dentro de ella
+$('#dzCerrar').onclick = () => { DZ.card.hidden = true; DZ.eid = null; renderGrupos(); };
 $('#disenoCard').addEventListener('change', formaDz);
 $('#disenoCard').addEventListener('input', dibujoDz);
 $('#dzVer').onclick = verPropuestas;
@@ -3720,6 +3760,11 @@ $('#grupos').addEventListener('input', ev => {
     const es = pr.espacios.find(x => x.id === grupo.dataset.eid); if (!es) return;
     es[t.dataset.e] = val();
     if (t.dataset.e === 'tipoEsp' && libreEsp(es)){ es.forma = 'recta'; if (es.isla) es.isla.activa = false; }   // fuera de la cocina: una pared, sin isla
+    // Si el nombre es el automático ("Cocina", "Cocina en L", "Closet 2"…), cambia con la forma o el tipo; un nombre propio se respeta
+    if (t.dataset.e === 'forma' || t.dataset.e === 'tipoEsp'){
+      const auto = /^(Cocina|Escritorio|Closet|Mueble de TV)( en [LU])?( \d+)?$/.test(es.nombre || '');
+      if (auto) es.nombre = TIPOS_ESP[tipoEsp(es)] + (tipoEsp(es) === 'cocina' && es.forma === 'L' ? ' en L' : tipoEsp(es) === 'cocina' && es.forma === 'U' ? ' en U' : '');
+    }
     if (['forma', 'esquina', 'meson', 'tipoEsp', 'alinear'].includes(t.dataset.e)){ refrescar(); return; }
     if (t.dataset.e === 'nombre'){ recalc(); return; }
     recalc(); return;
@@ -3755,6 +3800,7 @@ $('#grupos').addEventListener('click', ev => {
       pr.modulos = pr.modulos.filter(x => x !== m); renderGrupos(); });
     return;
   }
+  if (t.closest('[data-ea="disenar"]') && es){ if (DZ.eid === es.id && !DZ.card.hidden){ DZ.card.hidden = true; DZ.eid = null; renderGrupos(); } else abrirDisenoEn(es); return; }
   if (t.closest('[data-ea="foto"]') && es){ fotoEspacio = es; $('#fotoInput').click(); return; }
   if (t.closest('[data-ea="sinfoto"]') && es){
     const antes = es.foto; es.foto = ''; renderGrupos();
@@ -5673,7 +5719,8 @@ async function capturas(sel){
   for (const t of ['frente', 'izq', 'der']){ ponerVista(t); r.render(V3.scene, V3.camera); out.push(r.domElement.toDataURL('image/jpeg', 0.9)); }
   // Imagen grande de la propuesta: desde arriba y de lado, con la forma alargada de su recuadro (190 × 72 mm) para que no se corte
   r.setSize(1900, 720, false); V3.camera.aspect = 1900 / 720; V3.camera.updateProjectionMatrix();
-  ponerVista('arriba'); V3.camera.position.lerp(V3.controls.target, 0.2); V3.camera.lookAt(V3.controls.target);   // más cerca: la cocina llena la imagen
+  ponerVista('arriba'); V3.camera.position.lerp(V3.controls.target, 0.12);
+  { const t = V3.controls.target.clone(); t.y += (V3.bounds ? V3.bounds.H : 2.2) * 0.22; V3.camera.lookAt(t); }   // mira un poco más arriba: que entren los superiores   // más cerca: la cocina llena la imagen
   r.render(V3.scene, V3.camera); out.push(r.domElement.toDataURL('image/jpeg', 0.9));
   r.setSize(prev.x || 1, prev.y || 1, false); ajustarVisor(); ponerVista(vistaPrev);
   return out;
