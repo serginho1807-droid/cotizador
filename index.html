@@ -3345,10 +3345,14 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const a1 = centro('nevera'), b1 = centro('poceta'), c1 = centro(CUB);
   const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) / 1000;
   const lad = a1 && b1 && c1 ? [dist(a1, b1), dist(b1, c1), dist(c1, a1)] : null, tri = lad ? sum(lad, x => x) : 0;
-  const triOk = !!lad && tri >= 3.6 && tri <= 7.5 && lad.every(x => x >= 0.9 && x <= 3);
+  const triOk = !!lad && tri >= 4 && tri <= 7.95 && lad.every(x => x >= 1.2 && x <= 2.75);   // recomendación usual: total 4 a 7,9 m, cada lado 1,2 a 2,7 m
   const gav = sum(mods.filter(m => esGavetero(m)), m => gavetasDe(m)) + 2 * mods.filter(m => dosCajones(m)).length;
   if (!compacta && !mods.some(m => esCubierta(m))) return proponerCocina(d0, nivel, true);
-  return {nivel, e, mods, p2, R:R2, tips, tri, triOk, prep, gav};
+  // qué falla del triángulo, en palabras (lado demasiado largo o corto, o el total)
+  const NOMS = ['nevera–poceta', 'poceta–estufa', 'estufa–nevera'];
+  const triMal = !lad || triOk ? '' : lad.map((x, k) => x > 2.75 ? `${NOMS[k]} lejos (${num(x, 1)} m)` : x < 1.2 ? `${NOMS[k]} muy cerca (${num(x, 1)} m)` : '').filter(Boolean)[0]
+    || (tri > 7.95 ? 'muy grande' : 'muy pequeño');
+  return {nivel, e, mods, p2, R:R2, tips, tri, triOk, triMal, prep, gav};
 }
 let PROPS_DZ = [];
 function verPropuestas(){
@@ -3361,7 +3365,7 @@ function verPropuestas(){
       <h3>${n.n}${i === 1 ? ' <span class="tag fijo">Recomendada</span>' : ''}</h3>
       <div class="hint">${n.d}</div>
       <div class="dz-tot">${q.R ? fmt(q.R.total) : '—'}</div>
-      <div class="dz-chips">${q.tri ? `<span class="${q.triOk ? 'ok' : 'mal'}">Triángulo ${num(q.tri, 1)} m${q.triOk ? ' ✓' : ' (revisar)'}</span>` : ''}<span>Mesón para picar ${num(q.prep)} cm</span><span>${q.gav} gavetas</span><span>${q.mods.filter(m => !esHueco(m) && !esDilat(m)).length} módulos</span></div>
+      <div class="dz-chips">${q.tri ? `<span class="${q.triOk ? 'ok' : 'mal'}" title="Triángulo de trabajo nevera–poceta–estufa: lo ideal es 4 a 7,9 m en total y cada lado de 1,2 a 2,7 m">Triángulo ${num(q.tri, 1)} m${q.triOk ? ' ✓' : ': ' + esc(q.triMal)}</span>` : ''}<span>Mesón para picar ${num(q.prep)} cm</span><span>${q.gav} gavetas</span><span>${q.mods.filter(m => !esHueco(m) && !esDilat(m)).length} módulos</span></div>
       ${ladosDe(q.e).map(l => `<div class="dz-dib">${elevacion(q.e, l, q.p2, false, true)}</div>`).join('')}
       <div class="dz-dib">${plantaSVG(q.e, q.p2)}</div>
       <ul>${q.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
