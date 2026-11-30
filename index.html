@@ -579,6 +579,10 @@ button.danger{border-color:#f3d3cf}
 .g-nom{border-radius:12px;background:transparent;min-height:0}
 .g-nom:hover,.g-nom:focus{background:#f4f1ec}
 @media (max-width:600px){.hero-tot{font-size:34px}.hero-bars{height:120px;gap:8px}.hero-bar b{font-size:14px}#fab{right:16px;bottom:16px}}
+/* iPhone: la casilla de fecha tiene un ancho propio y se salía de la tarjeta (se veía en el teléfono del usuario) */
+input[type="date"]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;width:100%;box-sizing:border-box;text-align:left;display:block}
+input[type="date"]::-webkit-date-and-time-value{text-align:left}
+.grid > *{min-width:0}   /* las columnas no se estiran más que la tarjeta */
 </style>
 </head>
 <body class="en-cot">
@@ -618,6 +622,7 @@ button.danger{border-color:#f3d3cf}
         </div>
       </div>
       <div class="bar" id="barIni" style="margin:0 0 14px">
+        <button id="nuevaCot" title="Empieza una cotización vacía: sale &quot;¿Qué vas a cotizar?&quot;. La de ahora queda guardada en Proyectos.">+ Nueva cotización</button>
         <button id="nuevoEsp" class="pri">+ Nuevo espacio ▾</button>
         <button id="desdeTexto">📝 Crear desde texto</button>
         <button id="disenar" class="pri">Diseñar por mí</button>
@@ -3660,6 +3665,8 @@ function nuevoEspacio(tipo = 'cocina'){
   pr.espacios.push(e); renderGrupos();
   const el = document.querySelector(`.grupo[data-eid="${e.id}"]`); if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
 }
+// Nueva cotización desde arriba (en el teléfono no se encontraba): la actual queda guardada y sale "¿Qué vas a cotizar?"
+$('#nuevaCot').onclick = () => { $('#nuevo').click(); window.scrollTo({top:0, behavior:'smooth'}); };
 $('#nuevoEsp').onclick = () => { $('#menuEsp').hidden = !$('#menuEsp').hidden; };
 
 /* ---------- Diseñar por mí: 3 propuestas de cocina armadas con reglas de diseño (sin IA) ----------
