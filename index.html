@@ -998,7 +998,16 @@ const DEFAULT_CONFIG = {
     hornoGas: {n:'Horno a gas empotrable 60 cm', p:1200000},
     microondas:{n:'Horno microondas', p:300000},
     canastaMagica:{n:'Canasta mágica cierre suave (esquinero, 610×480×620 mm)', p:650000},
-    torreAlacena:{n:'Torre alacena 5 canastas cromado (Madecentro HSO831-01)', p:550000}
+    torreAlacena:{n:'Torre alacena 5 canastas cromado (Madecentro HSO831-01)', p:550000},
+    reengruese:{n:'Reengruese (metro lineal, listón de 15 mm × 7 cm, a vuelta redonda)', p:15000},
+    tuboHierro:{n:'Base en tubo de hierro de 1" (por metro de rack)', p:80000},
+    baseTV:   {n:'Base / soporte para TV', p:90000},
+    ledRiel:  {n:'Luz LED cálida con su riel (por metro)', p:9000},
+    wallpanel:{n:'Listón de wallpanel de poliestireno (12 × 284,5 cm)', p:75000},
+    envioWallpanel:{n:'Envío del wallpanel desde Barranquilla (por pedido)', p:100000},
+    unionRepisa:{n:'Unión de repisa flotante (2 piezas de 15 mm → 30 mm, mano de obra)', p:18000},
+    puertaAluVidrio:{n:'Puerta de aluminio y vidrio (por m²)', p:350000},
+    instBaseTV:{n:'Instalación de la base del TV', p:50000}
   },
   manoObra: {
     cocina_inf:{n:'Cocina – módulos bajos', p:150000},
@@ -1006,7 +1015,7 @@ const DEFAULT_CONFIG = {
     torre:     {n:'Torres / alacenas de piso', p:150000},
     closet:    {n:'Closets', p:0},
     escritorio:{n:'Escritorios', p:0},
-    tv:        {n:'Muebles de TV', p:0},
+    tv:        {n:'Muebles de TV', p:150000},
     otro:      {n:'Otros muebles', p:0}
   },
   // Cobros del proyecto (sin margen, van tal cual). Cada cotización elige cuáles aplica (pr.cobros).
@@ -1039,7 +1048,7 @@ const DEFAULT_CONFIG = {
   }
 };
 // Herrajes que se cotizan aparte ("Herrajes especiales", con margenEsp). El condimentero y el platillero van con los muebles.
-const HERRAJES_ESP = ['torreAlacena', 'gatoEspecial', 'canastaMagica', 'canecas', 'hornoGas', 'microondas'];
+const HERRAJES_ESP = ['wallpanel', 'envioWallpanel', 'baseTV', 'instBaseTV', 'puertaAluVidrio', 'torreAlacena', 'gatoEspecial', 'canastaMagica', 'canecas', 'hornoGas', 'microondas'];
 // Precios guardados de una versión anterior: se reemplazan por los nuevos (nombres de herrajes incluidos);
 // lo demás (empresa, condiciones, favoritos, precio por diseño) se conserva.
 function migrarCfg(c){
@@ -1053,6 +1062,7 @@ function migrarCfg(c){
 let cfg = migrarCfg(mergeDeep(clone(DEFAULT_CONFIG), store.get('cotizador.config', {})));
 if (cfg.empresa.nombre === 'Tu empresa de diseño interior') cfg.empresa.nombre = 'Armoniza';   // la empresa del usuario
 if (cfg.fondo.nombre === 'Fondo 5 mm') cfg.fondo.nombre = 'Fondo MDF 3 mm';
+if (!cfg.tv1){ if (cfg.manoObra.tv && !+cfg.manoObra.tv.p) cfg.manoObra.tv.p = 150000; cfg.tv1 = true; }   // mano de obra de TV del taller (una sola vez)
 if (cfg.herrajes.bisagra && cfg.herrajes.bisagra.n === 'Par de bisagras cierre lento') cfg.herrajes.bisagra.n = 'Par de bisagras sencillas';   // nombre del taller
 if (cfg.tablero.nombre === 'Melamina RH 15 mm') cfg.tablero.nombre = 'Melamina RH 15 mm (genérica)';
 
@@ -1070,7 +1080,7 @@ function mesonInfo(id){
   const propio = +(cfg.preciosMeson || {})[id] || 0;
   return {...c, precio: propio > 0 ? propio : +((cfg.mesones || {})[c.tipo]?.precio || 0)};
 }
-const FRENTES = new Set(['Puerta', 'Frente de cajón', 'Frente', 'Frente ciego', 'Frente ciego unión', 'Retorno ciego','Panel trasero isla', 'Costado visto isla', 'Forro frente', 'Dilatación',
+const FRENTES = new Set(['Tapa superior', 'Panel', 'Puerta', 'Frente de cajón', 'Frente', 'Frente ciego', 'Frente ciego unión', 'Retorno ciego','Panel trasero isla', 'Costado visto isla', 'Forro frente', 'Dilatación',
   'Tapa gaveta', 'Tapa fija horno', 'Puerta de arriba', 'Puerta provisional horno', 'Puerta provisional microondas',
   'Puerta hoja arriba', 'Puerta hoja abajo', 'Tapa cubiertero']);   // van en el material de las puertas
 // De dónde sale el material de un mueble, del más específico al más general:
@@ -1115,6 +1125,14 @@ const PLANTILLAS = {
 // cada uno con las reglas sacadas de sus listados de OpenCutList (SketchUp / Melamina PRO).
 Object.values(PLANTILLAS).forEach(p => { p.oculto = true; });
 const MIS_MODULOS = {
+  // Muebles de TV (sin CSV, armados por el taller con Claude, 30-11-2026). Melamina RH 15, canto en los 4 lados.
+  // Lo que se ve grueso (techo, base y costados del rack y de la torre, repisas) lleva reengruese a vuelta redonda.
+  rackTV:    {label:'Rack bajo flotante', pg:0, d:{tipo:'rackTV', nombre:'Rack bajo', categoria:'tv', fila:'abajo', ancho:1800, alto:400, prof:400, zocalo:0, elev:200, secciones:0, frente:'abajo', tubo:false, ajusta:false, min:600, max:2700}},
+  televisor: {label:'Televisor y su base', pg:1, d:{tipo:'televisor', nombre:'Televisor', categoria:'tv', ancho:1439, alto:809, prof:60, zocalo:0, pulgadas:65, base:'taller', elev:750, desde:'', ajusta:false, min:0, max:3000}},
+  panelTV:   {label:'Panel detrás del TV', pg:1, d:{tipo:'panelTV', nombre:'Panel detrás del TV', categoria:'tv', ancho:1800, alto:1800, prof:30, zocalo:0, elev:500, desde:'', ajusta:false, min:300, max:3600}},
+  repisaTV:  {label:'Repisas flotantes', pg:1, d:{tipo:'repisaTV', nombre:'Repisas flotantes', categoria:'tv', ancho:800, alto:380, prof:250, zocalo:0, repisas:2, sep:350, elev:1000, desde:'', led:true, ajusta:false, min:200, max:2400}},
+  nichoTV:   {label:'Nicho', pg:1, d:{tipo:'nichoTV', nombre:'Nicho', categoria:'tv', ancho:400, alto:400, prof:250, zocalo:0, elev:1200, desde:'', led:true, ajusta:false, min:150, max:1500}},
+  torreTV:   {label:'Torre / biblioteca', pg:2, d:{tipo:'torreTV', nombre:'Torre biblioteca', categoria:'tv', fila:'completo', ancho:400, alto:1800, prof:350, zocalo:0, elev:0, conRack:false, hastaTab:false, entrepanos:4, puertasT:'', matPuertaT:'', altoPuerta:600, ajusta:false, min:200, max:1000}},
   // MBAJ1ESP002 — Condimentero con perfil gola, sin zócalo (CSV de 23 y 30 cm). Fijo de 23 cm.
   // Alto total 90 cm INCLUIDO el zócalo de 10 cm (la caja queda de 80).
   condGola:  {label:'Condimentero', d:{tipo:'condGola', nombre:'Condimentero', categoria:'cocina_inf', ancho:230, alto:900, prof:585, zocalo:100, bandejas:3, ajusta:false, min:230, max:230}},
@@ -1476,6 +1494,27 @@ function ladoDe(e, m){
 const TIPOS_ESP = {cocina:'Cocina', escritorio:'Escritorio', closet:'Closet', tv:'Mueble de TV'};
 const tipoEsp = e => (e && e.tipoEsp) || 'cocina';
 const libreEsp = e => !!(e && e.id) && tipoEsp(e) !== 'cocina';
+// Muebles de TV. El panel, el televisor y las repisas "flotan" en la pared: no van en las filas; se ponen centrados en el rack
+// (las repisas a los lados) o donde diga "desde", a la altura "elev" del piso.
+const TIPOS_TV = ['rackTV', 'panelTV', 'repisaTV', 'nichoTV', 'torreTV', 'televisor'];
+const esTV = m => TIPOS_TV.includes(m.tipo);
+const flotaTV = m => m.tipo === 'panelTV' || m.tipo === 'repisaTV' || m.tipo === 'nichoTV' || m.tipo === 'televisor';
+const alLado = m => m.tipo === 'repisaTV' || m.tipo === 'nichoTV';   // van a los lados del TV
+// Torre de TV: puede ir a la misma altura del rack (flotando) y llegar hasta el largo del tablero
+const elevTV = (p, m) => { if (m.tipo === 'torreTV' && m.conRack){ const rk = p.modulos.find(x => x.espacio === m.espacio && x.tipo === 'rackTV'); return rk ? +rk.elev || 0 : 0; } return +m.elev || 0; };
+const tvMedidas = pulg => ({w:Math.round(pulg * 25.4 * 0.8716), h:Math.round(pulg * 25.4 * 0.4903)});   // pantalla 16:9
+const seccionesRack = m => { const n = Math.floor(+m.secciones || 0); return n > 0 ? n : Math.max(1, Math.round((+m.ancho || 0) / 600)); };
+const frenteSec = (m, k) => m['fs' + k] || m.frente || 'abajo';   // frente de cada sección del rack (todas iguales si no se escoge)
+const puertasTorre = m => m.puertasT != null ? m.puertasT : (m.puertasAbajo ? 'abajo' : '');   // '' sin puertas, 'abajo', 'toda'
+const altoPuertaT = (m, H) => !puertasTorre(m) ? 0 : puertasTorre(m) === 'toda' ? H : Math.min(H, +m.altoPuerta || 600);
+// Wallpanel de poliestireno: listones de 12 × 284,5 cm. Columnas = ancho / 12; si el alto cabe varias veces en un listón, de uno salen varios pedazos.
+const WP_ANCHO = 120, WP_LARGO = 2845, WP_MIN = 3;
+const esWallpanel = m => m.tipo === 'panelTV' && m.acabado === 'wallpanel';
+const listonesWP = m => { const W = +m.ancho || 0, H = +m.alto || 0; if (W <= 0 || H <= 0) return 0;
+  const cols = Math.ceil(W / WP_ANCHO - 0.01), n = H <= WP_LARGO ? Math.ceil(cols / Math.max(1, Math.floor(WP_LARGO / H))) : cols * Math.ceil(H / WP_LARGO);
+  return Math.max(WP_MIN, n); };
+const altoRepisa = m => (Math.max(1, Math.floor(+m.repisas || 1)) - 1) * Math.max(0, +m.sep || 0) + 30;
+const fijoTV = m => m.desde !== '' && m.desde != null && isFinite(+m.desde);
 // Cocina: altura del techo (si la pusieron) y hasta dónde llegan los muebles → cuánto queda libre arriba
 const techoEsp = e => e && e.id && tipoEsp(e) === 'cocina' ? Math.max(0, +e.altoPared || 0) : 0;
 const topeMuebles = (p, e) => Math.max(0, ...ladosTodos(e).flatMap(l => disposicion(p, e, l).map(it => it.z0 + (+it.m.alto || 0))));
@@ -1483,7 +1522,7 @@ const SUELTOS = p => ({id:'', nombre:'Muebles sin espacio', alturaAltos:1500, fo
   ancho:sum(modsDe(p, {id:''}, 1).filter(m => filaDe(m) !== 'arriba'), m => (+m.ancho || 0) * qty(m))});
 function modsDe(p, e, lado){
   if (!e.id) return p.modulos.filter(m => !m.espacio || !(p.espacios || []).some(x => x.id === m.espacio));
-  return p.modulos.filter(m => m.espacio === e.id && ladoDe(e, m) === lado && !detras(m));
+  return p.modulos.filter(m => m.espacio === e.id && ladoDe(e, m) === lado && !detras(m) && !flotaTV(m));
 }
 // Ubicación de la isla en planta (mm): x a lo largo de la pared del fondo, y desde esa pared.
 // yA = línea de las puertas del lado cocina; yW = espalda de los muebles del lado cocina; H = altura de los muebles.
@@ -1563,7 +1602,8 @@ function revisarEsquinas(p){
 // la diferencia con la pared se reparte en partes iguales entre ellos, sin pasar su mínimo ni su máximo.
 function ajustarEspacios(p){
   const res = {};
-  p.modulos.forEach(m => { const e = (p.espacios || []).find(x => x.id === m.espacio); m._calHerr = e ? e.calHerr || '' : ''; });   // calidad de herrajes del espacio
+  p.modulos.forEach(m => { const e = (p.espacios || []).find(x => x.id === m.espacio); m._calHerr = e ? e.calHerr || '' : ''; });
+  const wp1 = p.modulos.find(esWallpanel); p.modulos.forEach(m => { m._envioWP = m === wp1; });   // envío del wallpanel: una vez por cotización   // calidad de herrajes del espacio
   p.modulos.forEach(m => { m.ancho = +m.anchoPedido || 0; });
   // Alacenas con alto automático: llegan justo a la altura de arriba de los superiores de su espacio
   p.modulos.forEach(m => { if (usaAltoAuto(m) && m.altoAuto !== false) m.alto = altoAlacenaAuto(p, m); });
@@ -1639,7 +1679,7 @@ function disposicion(p, e, lado = 1){
   }
   const out = [], ocup = [];
   const poner = (m, x) => { const f = filaDe(m), W = +m.ancho || 0;
-    for (let i = 0; i < qty(m); i++){ out.push({m, x, z0:0, f, lado}); if (f === 'completo') ocup.push([x, x + W]); x += W; } return x; };
+    for (let i = 0; i < qty(m); i++){ out.push({m, x, z0:esTV(m) ? elevTV(p, m) : 0, f, lado}); if (f === 'completo') ocup.push([x, x + W]); x += W; } return x; };
   if (conFijos){
     const {ts, fijos} = tramosAbajo(p, e, lado, xa, finAbajo(p, e, lado));
     ts.forEach(t => { let x = t.ini; t.mods.forEach(m => { x = poner(m, x); }); });
@@ -1666,6 +1706,27 @@ function disposicion(p, e, lado = 1){
       else if (d < -0.5){ const k = Math.min(-d, antes); its.slice(0, kc + 1).forEach(o => o.x -= k); }
     }
   });
+  if (e.id && libreEsp(e)){   // TV: panel, televisor y repisas flotan en la pared (se dibujan detrás de lo demás)
+    const fl = p.modulos.filter(m => m.espacio === e.id && ladoDe(e, m) === lado && flotaTV(m));
+    if (fl.length){
+      const L = largoLado(e, lado), racks = out.filter(o => o.m.tipo === 'rackTV');
+      const cx = racks.length ? (Math.min(...racks.map(o => o.x)) + Math.max(...racks.map(o => o.x + (+o.m.ancho || 0)))) / 2 : L / 2;
+      const ref = Math.max(0, ...fl.filter(m => !alLado(m)).map(m => +m.ancho || 0));
+      const ORD = {panelTV:0, televisor:1, repisaTV:2, nichoTV:2};
+      let k = 0;
+      const torres = out.filter(o => o.f === 'completo').map(o => [o.x, o.x + (+o.m.ancho || 0)]);
+      const choca = (x, w) => x < 0 || x + w > L || torres.some(([a, b2]) => x < b2 && x + w > a);
+      const tvW = Math.max(0, ...fl.filter(m => m.tipo === 'televisor').map(m => +m.ancho || 0));
+      const pos = m => { const w = +m.ancho || 0; if (fijoTV(m)) return +m.desde;
+        if (!alLado(m)) return cx - w / 2;
+        // repisas: una a cada lado del TV; si chocan con una torre, al otro lado o pegadas al TV (sobre el panel)
+        const der = cx + ref / 2 + 150, izq = cx - ref / 2 - 150 - w, pd = k++ % 2 === 0;
+        for (const x of pd ? [der, izq] : [izq, der]) if (!choca(x, w)) return x;
+        const jx = pd ? cx + tvW / 2 + 80 : cx - tvW / 2 - 80 - w; return choca(jx, w) ? (pd ? der : izq) : jx; };
+      out.unshift(...[...fl].sort((a, b) => ORD[a.tipo] - ORD[b.tipo])
+        .map(m => ({m, x:Math.max(0, Math.min(pos(m), L - (+m.ancho || 0))), z0:+m.elev || 0, f:'flota', lado})));
+    }
+  }
   return out;
 }
 // Tramos libres de la fila de arriba (entre las torres) y qué muebles van en cada uno.
@@ -1708,9 +1769,9 @@ function PV(nombre, mat, alto, ancho, cant, cAlto, cAncho){
   return {nombre, mat, largo:Math.round(alto * 10) / 10, ancho:Math.round(ancho * 10) / 10, cant, cl:cAlto, ca:cAncho, vetaFija:true};
 }
 // Piezas horizontales de la caja: la veta va a lo ancho del mueble (de lado a lado)
-const VETA_ANCHO = new Set(['Base', 'Techo', 'Repisa', 'Entrepaño', 'Amarre', 'Amarre gola', 'Piso de arriba', 'Repisa del horno',
+const VETA_ANCHO = new Set(['Repisa flotante', 'Base', 'Techo', 'Repisa', 'Entrepaño', 'Amarre', 'Amarre gola', 'Piso de arriba', 'Repisa del horno',
   'Entrepaño del microondas', 'Base cajón', 'Repisa fija (encima de la torre)', 'Repisa fija', 'Piso', 'Travesaño']);
-const FRENTES_VETA = new Set(['Puerta', 'Frente de cajón', 'Frente', 'Frente ciego', 'Frente ciego unión', 'Retorno ciego','Panel trasero isla', 'Costado visto isla', 'Forro frente', 'Dilatación',
+const FRENTES_VETA = new Set(['Panel', 'Puerta', 'Frente de cajón', 'Frente', 'Frente ciego', 'Frente ciego unión', 'Retorno ciego','Panel trasero isla', 'Costado visto isla', 'Forro frente', 'Dilatación',
   'Tapa gaveta', 'Tapa fija horno', 'Puerta de arriba', 'Puerta provisional horno', 'Puerta provisional microondas',
   'Puerta hoja arriba', 'Puerta hoja abajo', 'Tapa cubiertero']);
 const altoCaja = m => (+m.alto || 0) - (m.tipo === 'escritorio' ? 0 : Math.max(0, +m.zocalo || 0));
@@ -1757,6 +1818,63 @@ function generar(m){
   if (m._calHerr === 'eco' && out.hj.correderaOculta){ out.hj.rielPesado = out.hj.correderaOculta; delete out.hj.correderaOculta; }
   return out;
 }
+// Muebles de TV (medidas en mm). Reengruese = metros del borde de las piezas que se ven gruesas (a vuelta redonda).
+function piezasTV(m, W, Ht, D, pz, hj, avisos, add){
+  const reeng = mm => add('reengruese', Math.round(mm / 100) / 10);
+  if (m.tipo === 'rackTV'){
+    const n = seccionesRack(m), tipos = [...Array(n)].map((_, k) => frenteSec(m, k)), ab = tipos.every(t => t === 'abierto');
+    const Dc = ab ? D : D - T, Hi = Ht - 2*T, wi = (W - 2*T - (n - 1)*T) / n, cnt = t => tipos.filter(x => x === t).length;
+    pz.push(P('Techo', 'M15', W, Dc, 1, 2, 2), P('Base', 'M15', W, Dc, 1, 2, 2), P('Costado', 'M15', Hi, Dc, 2, 2, 2));
+    if (n > 1) pz.push(P('División', 'M15', Hi, Dc - F, n - 1, 2, 2));
+    pz.push(P('Fondo', 'FON', Ht - 16, W - 16, 1, 0, 0));
+    reeng(2 * 2 * (W + Dc) + 2 * 2 * (Hi + Dc));
+    const wf = (W - GAP * n) / n, hf = Ht - GAP, nG = cnt('gavetas'), nP = cnt('abajo') + cnt('abatible');
+    if (nG){   // gavetas con rieles ocultos, cajas como las del gavetero
+      const Lc = largoRiel(Dc) - 10, hc = Math.min(150, Hi - 60);
+      pz.push(PV('Frente de cajón', 'M15', hf, wf, nG, 2, 2));
+      pz.push(P('Costado gaveta', 'M15', Lc, hc, 2 * nG, 1, 0), P('Frontal/posterior gaveta', 'M15', wi - 10 - 2*T, hc, 2 * nG, 1, 0), P('Fondo gaveta', 'M15', wi - 10 - 2*T, Lc - 2*T, nG, 1, 0));
+      add('correderaOculta', nG);
+    }
+    if (nP){ pz.push(PV('Puerta', 'M15', hf, wf, nP, 2, 2)); add('bisagra', 2 * nP); add('piston', cnt('abajo')); }   // puertas que bajan: su gato / compás
+    add('push', nG + nP);
+    if (m.tapaSup) pz.push(Object.assign(P('Tapa superior', 'M15', W, D, 1, 2, 2), {matOtro:m.matTapa || ''}));   // tapa de 15 mm encima, de otro material
+    if (m.tubo) add('tuboHierro', Math.round(W / 100) / 10);
+    add('kit', 1);
+    if (wi < 250) avisos.push('Las secciones del rack quedan de menos de 25 cm: pon menos secciones.');
+    if (Ht < 200) avisos.push('El rack queda muy bajito (menos de 20 cm).');
+  } else if (esWallpanel(m)){   // wallpanel de poliestireno: se compran listones (mínimo 3), sin melamina
+    add('wallpanel', listonesWP(m)); if (m._envioWP) add('envioWallpanel', 1);
+    if (m.led) add('ledRiel', Math.round((W + 2 * Ht) / 100) / 10);
+    if (Ht > WP_LARGO) avisos.push('El panel pasa de 284,5 cm: los listones de wallpanel van empatados.');
+  } else if (m.tipo === 'panelTV'){
+    const n = Math.max(1, Math.ceil(W / 1830));   // tableros de máximo 183 de ancho, veta vertical
+    const nl = Math.max(1, Math.ceil(W / (+cfg.tablero.largo || 2440)));   // listones de fijación en pedazos que salgan del tablero
+    pz.push(PV('Panel', 'M15', Ht, W / n, n, 2, 2), P('Listón de fijación', 'M15', W / nl, 70, 3 * nl, 2, 2));
+    reeng(2 * (W + Ht));   // el tablero del TV lleva reengruese a vuelta redonda (listón de 7 cm × 15 mm)
+    add('kit', 1);
+    if (m.led) add('ledRiel', Math.round((W + 2 * Ht) / 100) / 10);   // luz indirecta detrás: arriba y a los dos lados
+    if (Ht > 2440) avisos.push('El panel pasa de 244 cm de alto: no sale de un solo tablero.');
+  } else if (m.tipo === 'repisaTV'){
+    const n = Math.max(1, Math.floor(+m.repisas || 1));
+    pz.push(P('Repisa flotante', 'M15', W, D, 2 * n, 2, 2)); add('unionRepisa', n); add('kit', 1);
+    if (m.led) add('ledRiel', Math.round(n * W / 100) / 10);   // luz bajo cada repisa   // cada repisa = 2 piezas de 15 unidas (30 mm)
+  } else if (m.tipo === 'nichoTV'){   // nicho para decoración: costados, techo, piso y fondo
+    pz.push(P('Costado', 'M15', Ht, D, 2, 2, 2), P('Techo', 'M15', W - 2*T, D, 1, 2, 2), P('Piso', 'M15', W - 2*T, D, 1, 2, 2), P('Fondo', 'FON', Ht - 16, W - 16, 1, 0, 0));
+    add('kit', 1);
+    if (m.led) add('ledRiel', Math.round((W - 2*T) / 100) / 10);   // luz bajo el techo
+  } else if (m.tipo === 'torreTV'){
+    const ne = Math.max(0, Math.floor(+m.entrepanos || 0)), pa = !!puertasTorre(m), Dc = pa ? D - T : D, Wi = W - 2*T;
+    pz.push(P('Costado', 'M15', Ht, Dc, 2, 2, 2), P('Techo', 'M15', Wi, Dc, 1, 2, 2), P('Base', 'M15', Wi, Dc, 1, 2, 2));
+    if (ne) pz.push(P('Repisa', 'M15', Wi, Dc - 10, ne, 2, 2));
+    pz.push(P('Fondo', 'FON', Ht - 16, W - 16, 1, 0, 0));
+    reeng(2 * 2 * (Ht + Dc) + 2 * 2 * (Wi + Dc));
+    if (pa){ const np = W > 600 ? 2 : 1, hp = altoPuertaT(m, Ht);
+      if (m.matPuertaT === 'alu') add('puertaAluVidrio', Math.round(W * hp / 1e4) / 100);   // aluminio y vidrio: costo aparte por m²
+      else { pz.push(PV('Puerta', 'M15', hp - GAP, (W - GAP * np) / np, np, 2, 2)); add('bisagra', (hp > 900 ? 3 : 2) * np); add('push', np); } }
+    add('kit', 1);
+  }
+  return {pz, hj, avisos};
+}
 function generarPiezas(m){
   const pz = [], hj = {}, avisos = [];
   const add = (k, q) => { if (q > 0) hj[k] = (hj[k] || 0) + q; };
@@ -1778,6 +1896,11 @@ function generarPiezas(m){
     if (W > 0 && hF > 0) pz.push(PV('Forro frente', 'M15', hF, W, 1, 2, 2));
     return {pz, hj, avisos};
   }
+  if (m.tipo === 'televisor'){   // no es mueble: solo la base (soporte) del TV y su instalación
+    if (m.base === 'taller'){ add('baseTV', 1); add('instBaseTV', 1); } else if (m.base === 'cliente') add('instBaseTV', 1);
+    return {pz, hj, avisos};
+  }
+  if (esTV(m)) return piezasTV(m, W, Ht, D, pz, hj, avisos, add);
   if (W < 120 || Ht < 150 || D < 150) return {pz, hj, avisos:['Revisa las medidas (ancho mínimo 12 cm).']};
 
   if (m.tipo === 'escritorio'){
@@ -2211,7 +2334,7 @@ function calcular(p){
   const mods = [...p.modulos, ...panelesIsla].map(m => {
     const g = generar(m), q = qty(m), mm = materialesDe(p, m);
     const pz = g.pz.filter(x => x.largo > 0 && x.ancho > 0).map(x => ({...x, cant:x.cant*q, modulo:m.nombre, mid:m.id,
-      matId: x.mat === 'FON' ? 'FON' : (FRENTES.has(x.nombre) ? mm.fre : mm.est),
+      matId: x.mat === 'FON' ? 'FON' : x.matOtro || (FRENTES.has(x.nombre) ? mm.fre : mm.est),   // matOtro: pieza en otro material (tapa del rack)
       colorF: x.mat === 'FON' ? mm.est : ''}));   // el fondo de 3 mm va en el color de la estructura del mueble
     if (pz.length < g.pz.length) g.avisos.push('Algunas piezas dan medidas negativas: revisa el módulo.');
     const hj = {}; for (const k in g.hj) hj[k] = g.hj[k] * q;
@@ -2226,7 +2349,7 @@ function calcular(p){
     const precioHj = k => cfg.herrajes[k] ? +cfg.herrajes[k].p || 0 : 0;
     const herr = sum(Object.keys(hj).filter(k => !HERRAJES_ESP.includes(k)), k => hj[k] * precioHj(k));
     const herrEsp = sum(Object.keys(hj).filter(k => HERRAJES_ESP.includes(k)), k => hj[k] * precioHj(k));
-    const ml = (+m.ancho || 0) / 1000 * q;
+    const ml = flotaTV(m) && m.tipo !== 'nichoTV' ? 0 : (+m.ancho || 0) / 1000 * q;   // panel, repisas y TV no cuentan metros de mueble
     const mo = m.tipo === 'panelesIsla' ? 0 : ml * (cfg.manoObra[m.categoria] ? +cfg.manoObra[m.categoria].p : 0);
     return {m, q, mm, pz, hj, areas, a15, aF, cantoM, cantoR, cantoF, herr, herrEsp, ml, mo, avisos:g.avisos};
   });
@@ -2277,7 +2400,7 @@ function calcular(p){
   const hjTot = {}; mods.forEach(x => { for (const k in x.hj) hjTot[k] = (hjTot[k] || 0) + x.hj[k]; });
   // Cobros del proyecto (van tal cual, sin margen). Instalación y transporte: si se escribió "otro valor", manda ese.
   const co = p.cobros || {}, pc = k => +((cfg.cobros || {})[k] || {}).p || 0, nc = k => ((cfg.cobros || {})[k] || {}).n || k;
-  const mlMods = sum(mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m) && !esHueco(x.m)), x => x.ml);
+  const mlMods = sum(mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m) && !esHueco(x.m) && !flotaTV(x.m)), x => x.ml);
   const mlSup = sum(mods.filter(x => !esForro(x.m) && !esHueco(x.m) && filaDe(x.m) === 'arriba'), x => x.ml);
   const tramosLed = Math.ceil(mlSup / 3 - 1e-9), dias = Math.max(0, +co.ayudante || 0);
   const cobros = [
@@ -2356,7 +2479,8 @@ const linea = (x1, y1, x2, y2, color = '#3a4a45', w = 2) => `<line x1="${x1}" y1
 // Devuelve el dibujo frontal de un módulo en mm: {g, W, TH}
 function dibujo(m){
   if (m.tipo === 'panelesIsla') return null;
-  const W = +m.ancho || 0, TH = +m.alto || 0;
+  const W = +m.ancho || 0, TH = m.tipo === 'repisaTV' ? altoRepisa(m) : +m.alto || 0;
+  if (esTV(m)) return W > 0 && TH > 0 ? dibujoTV(m, W, TH) : null;
   if (esHueco(m)){   // espacio libre: rayado suave
     if (W <= 0 || TH <= 0) return null;
     let g = `<rect x="0" y="0" width="${W}" height="${TH}" fill="#fff4ef" stroke="#d85a30" stroke-width="1.4" stroke-dasharray="8 6" vector-effect="non-scaling-stroke"/>`;
@@ -2553,6 +2677,43 @@ function vistaFrontal(m, maxW = 156, maxH = 100){
 }
 // Rayos X: el mueble con los frentes casi transparentes y lo de adentro a la vista
 // (cajones, gaveta del cubiertero, rieles en naranja, canastas, repisas, nevera). Solo dibujo: no cambia piezas ni precios.
+function dibujoTV(m, W, TH){
+  const S = 'stroke="#3a4a45" vector-effect="non-scaling-stroke" stroke-width="1"';
+  let g = '';
+  if (m.tipo === 'televisor'){
+    g += `<rect x="0" y="0" width="${W}" height="${TH}" rx="10" fill="#1f2124" stroke="#111" vector-effect="non-scaling-stroke"/>`
+      + `<rect x="${W * 0.02}" y="${W * 0.02}" width="${W * 0.96}" height="${TH - W * 0.04}" fill="#34383e"/>`
+      + `<text x="${W / 2}" y="${TH / 2}" font-size="${Math.min(TH / 5, 110)}" text-anchor="middle" dominant-baseline="middle" fill="#c9ccd0" font-weight="600">TV ${+m.pulgadas || ''}"</text>`;
+  } else if (m.tipo === 'panelTV'){
+    const n = Math.max(1, Math.ceil(W / 1830));
+    if (m.led) g += `<path d="M-25 ${TH} V-25 H${W + 25} V${TH}" fill="none" stroke="#f0b43c" stroke-width="8" stroke-opacity=".7" vector-effect="non-scaling-stroke"/>`;
+    g += `<rect x="0" y="0" width="${W}" height="${TH}" fill="${esWallpanel(m) ? '#c9b49a' : '#e6d6bc'}" ${S}/>`;
+    if (esWallpanel(m)) for (let x = 40; x < W - 5; x += 40) g += `<line x1="${x}" y1="0" x2="${x}" y2="${TH}" stroke="#7a6550" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    for (let k = 1; k < n; k++) g += `<line x1="${k * W / n}" y1="0" x2="${k * W / n}" y2="${TH}" ${S}/>`;
+  } else if (m.tipo === 'repisaTV'){
+    const n = Math.max(1, Math.floor(+m.repisas || 1)), sep = Math.max(0, +m.sep || 0);
+    for (let k = 0; k < n; k++) g += `<rect x="0" y="${TH - 30 - k * sep}" width="${W}" height="30" fill="#efe9df" ${S}/>`
+      + (m.led ? `<line x1="${W * 0.06}" y1="${TH - k * sep + 8}" x2="${W * 0.94}" y2="${TH - k * sep + 8}" stroke="#f0b43c" stroke-width="5" vector-effect="non-scaling-stroke"/>` : '');
+  } else if (m.tipo === 'nichoTV'){
+    g += `<rect x="0" y="0" width="${W}" height="${TH}" fill="#efe9df" ${S}/><rect x="${T * 2}" y="${T * 2}" width="${Math.max(0, W - T * 4)}" height="${Math.max(0, TH - T * 4)}" fill="#d8d1c4" ${S}/>`
+      + (m.led ? `<line x1="${T * 3}" y1="${T * 2 + 10}" x2="${W - T * 3}" y2="${T * 2 + 10}" stroke="#f0b43c" stroke-width="5" vector-effect="non-scaling-stroke"/>` : '');
+  } else if (m.tipo === 'rackTV'){
+    const n = seccionesRack(m), wf = (W - GAP * n) / n;
+    g += `<rect x="0" y="0" width="${W}" height="${TH}" fill="#efe9df" ${S}/>`;
+    if (m.tapaSup) g += `<rect x="0" y="${-T}" width="${W}" height="${T}" fill="${matInfo(m.matTapa || '').color || '#b49a82'}" ${S}/>`;
+    for (let k = 0; k < n; k++){ const x = GAP / 2 + k * (wf + GAP), fr = frenteSec(m, k);
+      if (fr === 'abierto') g += `<rect x="${x + 15}" y="30" width="${wf - 30}" height="${TH - 60}" fill="#d8d1c4" ${S}/>`;
+      else g += `<rect x="${x}" y="${GAP / 2}" width="${wf}" height="${TH - GAP}" fill="#fff" ${S}/>`
+        + (fr === 'abajo' ? `<path d="M${x + wf / 2 - 40} ${TH - 60} l40 30 l40 -30" fill="none" ${S}/>` : fr === 'gavetas' ? `<line x1="${x + wf * 0.3}" y1="40" x2="${x + wf * 0.7}" y2="40" ${S}/>` : ''); }
+  } else if (m.tipo === 'torreTV'){
+    const ne = Math.max(0, Math.floor(+m.entrepanos || 0)), pa = !!puertasTorre(m), hp = altoPuertaT(m, TH), alu = m.matPuertaT === 'alu';
+    g += `<rect x="0" y="0" width="${W}" height="${TH}" fill="#efe9df" ${S}/><rect x="${T * 2}" y="${T * 2}" width="${W - T * 4}" height="${Math.max(0, TH - T * 4 - hp)}" fill="#d8d1c4" ${S}/>`;
+    for (let k = 1; k <= ne; k++){ const y = TH - hp - k * (TH - hp) / (ne + 1); if (y > T * 2) g += `<rect x="${T * 2}" y="${y}" width="${W - T * 4}" height="${T * 2}" fill="#efe9df" ${S}/>`; }
+    if (pa){ const np = W > 600 ? 2 : 1, wp = (W - GAP * np) / np;
+      for (let k = 0; k < np; k++) g += `<rect x="${GAP / 2 + k * (wp + GAP)}" y="${TH - hp + GAP / 2}" width="${wp}" height="${hp - GAP}" fill="${alu ? '#cfe3ea' : '#fff'}" ${alu ? 'fill-opacity=".55" stroke="#7d848c" stroke-width="3" vector-effect="non-scaling-stroke"' : S}/>`; }
+  }
+  return {g, W, TH};
+}
 function rayosX(m, maxW = 92, maxH = 84){
   if (esDilat(m)){   // la tabla real es muy angosta: en el panel se dibuja más ancha, con su medida
     const h = m.tipo === 'dilatacion' ? 70 : 60;
@@ -2673,10 +2834,10 @@ function rxInterior(m, d){
 // Panel de módulos al lado del dibujo de la pared: se arrastran a la pared o se tocan para agregar al final
 const RX_CACHE = {};
 function paletaHTML(eid, e){
-  const propio = v => libreEsp(e) && v.d.categoria === tipoEsp(e);
-  const lista = Object.entries(PLANTILLAS).filter(([, v]) => libreEsp(e) ? (propio(v) || cfg.mostrarGenericos) : (!v.oculto || cfg.mostrarGenericos));
-  const GR = ['Inferiores', 'Superiores', 'De piso a techo', 'Columnas y espacios'];
-  const grupoDe = v => ({cocina_inf:0, cocina_sup:1, torre:2}[v.d.categoria] ?? 3);
+  const esTv = tipoEsp(e) === 'tv', propio = v => libreEsp(e) && v.d.categoria === tipoEsp(e) && !(esTv && v.oculto);
+  const lista = Object.entries(PLANTILLAS).filter(([, v]) => libreEsp(e) ? (propio(v) || (cfg.mostrarGenericos && !esTv)) : ((!v.oculto && v.d.categoria !== 'tv') || cfg.mostrarGenericos));
+  const GR = esTv ? ['Abajo', 'En la pared', 'De piso a techo'] : ['Inferiores', 'Superiores', 'De piso a techo', 'Columnas y espacios'];
+  const grupoDe = v => v.pg ?? ({cocina_inf:0, cocina_sup:1, torre:2}[v.d.categoria] ?? 3);
   const img = k => RX_CACHE[k] || (RX_CACHE[k] = rayosX(nuevoModulo(k)) || '<span class="muted">—</span>');
   return `<aside class="paleta" data-pal="${eid}">
     <div class="pal-cab"><b>Módulos</b><span class="hint">Arrástralos a la pared o tócalos para ponerlos al final</span>
@@ -2780,7 +2941,8 @@ function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo)
         + `<text x="${cx}" y="${yb}" font-size="${fs * 0.8}" text-anchor="middle" fill="#8a5a12" font-weight="700"${interactivo ? ` class="emed" data-mid="${it.m.id}"` : ''}>${cm(it.d.W)}</text>`;
       return;
     }
-    const ty = it.f === 'arriba' ? y - fs * 0.4 : Hmax + fs * 1.3;
+    if (it.m.tipo === 'televisor') return;   // el TV se mide en pulgadas (lo dice su dibujo)
+    const ty = it.f === 'arriba' || it.f === 'flota' ? y - fs * 0.4 : Hmax + fs * 1.3;
     if (esHueco(it.m)){ g += `<text x="${x + it.d.W/2}" y="${ty}" font-size="${fs * 0.9}" text-anchor="middle" fill="#d85a30" font-weight="700">${it.m.ventana ? 'ventana' : 'libre'} ${cm(it.d.W)}</text>`
       + `<text x="${x + it.d.W/2}" y="${y + it.d.TH/2}" font-size="${Math.min(fs * 0.8, it.d.W / 4)}" text-anchor="middle" fill="#a0401c" font-weight="600" pointer-events="none">${it.d.W >= fs * 3 && !it.m.ventana ? 'arrástralo' : ''}</text>`; return; }
     g += `<text x="${x + it.d.W/2}" y="${ty}" font-size="${fs}" text-anchor="middle" fill="${col}" font-weight="600"${interactivo ? ` class="emed" data-mid="${it.m.id}"` : ''}>${cm(it.d.W)}</text>`;
@@ -2862,6 +3024,27 @@ function notaColumna(m){   // mueble que pasa por delante de una columna poco pr
   const W = (+m.ancho || 0) * qty(m), c = cs.find(c => it.x < +c.desde + (+c.ancho || 0) && it.x + W > +c.desde);
   return c ? ` Lleva corte atrás para la columna (${cm(c.ancho)} × ${cm(c.prof)} cm).` : '';
 }
+function descTV(m){
+  const pl = (n, s, p) => `${n} ${n == 1 ? s : p}`;
+  const W = cm(m.ancho), H = cm(m.alto), D = cm(m.prof);
+  if (m.tipo === 'televisor') return [`Espacio para TV de ${+m.pulgadas || ''}" (el televisor no se incluye)`,
+    m.base === 'taller' ? 'incluye base / soporte del TV y su instalación' : m.base === 'cliente' ? 'la base del TV la suministra el cliente (incluye la instalación)' : 'sin base de TV'];
+  if (m.tipo === 'rackTV'){ const n = seccionesRack(m);
+    return [`Rack flotante de ${W} × ${H} × ${D} cm con ${pl(n, 'sección', 'secciones')}`,
+      ...(() => { const NOM = {abajo:['puerta que baja', 'puertas que bajan'], abatible:['puerta abatible', 'puertas abatibles'], gavetas:['gaveta con rieles ocultos', 'gavetas con rieles ocultos'], abierto:['nicho abierto', 'nichos abiertos']};
+        const c = {}; for (let k = 0; k < n; k++){ const t = frenteSec(m, k); c[t] = (c[t] || 0) + 1; }
+        return Object.entries(c).map(([t, q]) => pl(q, NOM[t][0], NOM[t][1])); })(),
+      [...Array(n)].some((_, k) => frenteSec(m, k) !== 'abierto') ? 'apertura push (sin tirador)' : '', 'techo, base y costados reengruesados (se ven de 3 cm)',
+      m.tapaSup ? `tapa superior de 15 mm en ${m.matTapa ? matLabel(matInfo(m.matTapa)) : 'el mismo material'}` : '',
+      m.tubo ? 'base en tubo de hierro de 1"' : 'va colgado a la pared'].filter(Boolean); }
+  if (m.tipo === 'nichoTV') return [`Nicho para decoración de ${W} × ${H} × ${D} cm (costados, techo, piso y fondo)`, m.led ? 'con luz LED cálida' : ''].filter(Boolean);
+  if (esWallpanel(m)) return [`Panel en wallpanel de poliestireno (listones de 12 × 284,5 cm${m.refWP ? ', referencia ' + m.refWP : ''}) de ${W} × ${H} cm`,
+    pl(listonesWP(m), 'listón', 'listones'), m._envioWP ? 'incluye el envío desde Barranquilla' : '', m.led ? 'con luz LED cálida indirecta' : ''].filter(Boolean);
+  if (m.tipo === 'panelTV') return [`Panel decorativo detrás del TV de ${W} × ${H} cm en melamina`, 'con listones de fijación a la pared', 'reengruesado a vuelta redonda (se ve de 3 cm)', ...(m.led ? ['con luz LED cálida indirecta detrás (arriba y a los lados)'] : [])];
+  if (m.tipo === 'repisaTV'){ const n = Math.max(1, Math.floor(+m.repisas || 1)); return [`${pl(n, 'repisa flotante', 'repisas flotantes')} de ${W} × ${D} cm`, 'de 3 cm de grueso (2 piezas de melamina de 15 mm unidas)', ...(m.led ? ['con luz LED cálida debajo'] : [])]; }
+  const ne = Math.max(0, Math.floor(+m.entrepanos || 0));
+  return [`Torre / biblioteca de ${W} × ${H} × ${D} cm${m.conRack ? ', a la altura del rack' : ''}`, ne ? pl(ne, 'repisa', 'repisas') : '', puertasTorre(m) ? `puertas ${puertasTorre(m) === 'toda' ? 'en toda la torre' : `abajo de ${cm(altoPuertaT(m, +m.alto || 0))} cm`} ${m.matPuertaT === 'alu' ? 'en aluminio y vidrio' : 'en melamina con push'}` : '', 'costados, techo y base reengruesados'].filter(Boolean);
+}
 function descripcion0(m, mm){
   if (m.tipo === 'cubiertaHorno') return `Mueble para la cubierta con horno empotrado debajo (${cm(m.ancho)} cm): hueco de 60 cm para el horno, cajón bajo con corredera oculta, apertura con gola${m.hornoGas ? '; incluye el horno' : '; el horno lo pone el cliente'}.`;
   if (m.tipo === 'panelesIsla') return `${m._isla.trasero ? 'Panel trasero y costados vistos' : 'Costados vistos'} de la isla (${cm(m.ancho)} × ${cm(m.alto)} cm)${mm ? `, en ${descMat(mm.fre)}` : ''}.`;
@@ -2873,7 +3056,8 @@ function descripcion0(m, mm){
     if (detras(m)) return `Columna de ${cm(m.prof)} cm de fondo: los muebles pasan por delante con el corte; forro en melamina de lo que se ve entre el mesón y los superiores (${cm(m.ancho)} × ${cm(altoForroVisto(m))} cm).`;
     return `Forro en melamina del frente ${m.tipo === 'columna' ? 'de la columna' : 'del antepecho'} (${cm(m.ancho)} × ${cm(m.alto)} cm).`;
   }
-  if (m.tipo === 'torreHornos'){
+  if (esTV(m)){ d.push(...descTV(m)); }
+  else if (m.tipo === 'torreHornos'){
     d.push('Torre de hornos con 2 gavetas de extracción total con correderas ocultas de 55 cm', 'espacio para horno empotrable de 60 cm',
       `espacio abierto con entrepaño para el microondas (${cm(libreMicroondas(m))} cm de alto)`, `puerta superior: ${txtBloque(tipoBloque(m.tpArriba, 'arriba'))}`,
       'apertura con gola en melamina (sin tirador)',
@@ -2972,7 +3156,7 @@ document.addEventListener('click', e => {
   const obj = duenoMat(b.dataset.owner), campo = b.dataset.campo; if (!obj) return;
   const t = b.dataset.owner.split(':')[0];
   const vacio = campo !== 'matEstructura' || t === 'sueltos' || t === 'e' ? null : t === 'f' ? 'Igual que el espacio' : 'Igual que su espacio';
-  abrirSelector(campo === 'matFrente' ? 'Material de puertas y frentes' : 'Material de estructura', obj[campo],
+  abrirSelector(campo === 'matFrente' ? 'Material de puertas y frentes' : campo === 'matTapa' ? 'Material de la tapa superior' : 'Material de estructura', obj[campo],
     id => { obj[campo] = id; refrescar(); }, vacio);
 });
 document.addEventListener('change', e => {
@@ -3043,6 +3227,54 @@ function campo(m, f, label, unidad = ''){
   return `<label class="f"><span>${label}${esCm ? ' (cm)' : ''}</span><input type="number" min="0" ${esCm ? 'step="0.1" data-cm="1"' : ''} data-f="${f}" value="${esc(esCm ? cmVal(m[f]) : m[f])}"></label>`;
 }
 const esFlexible = m => !!m.espacio && m.ajusta && pr.espacios.some(e => e.id === m.espacio);
+function camposTV(m){
+  const sel = (f, label, ops) => `<label class="f wide"><span>${label}</span><select data-f="${f}" data-pills="1">${ops.map(([v, t]) => `<option value="${v}" ${String(m[f]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  const elev = campo(m, 'elev', 'Altura desde el piso', 'cm');
+  const desde = `<label class="f"><span>Distancia desde la izquierda (cm)</span><input type="number" min="0" step="0.1" data-desde="1" value="${fijoTV(m) ? cmVal(m.desde) : ''}" placeholder="Vacío = automático"></label>`;
+  const ayuda = t => `<small class="hint" style="grid-column:1/-1">${t}</small>`;
+  if (m.tipo === 'televisor') return sel('pulgadas', 'Tamaño del TV', [43, 50, 55, 60, 65, 70, 75, 85, 98].map(v => [v, v + ' pulgadas']))
+    + sel('base', 'Base del TV', [['taller', 'La ponemos nosotros'], ['cliente', 'La trae el cliente'], ['no', 'Sin base']]) + elev + desde
+    + ayuda('El televisor no se cobra, solo se dibuja. Base: nosotros = base + instalación; la trae el cliente = solo la instalación. Altura = del piso al borde de abajo del TV.');
+  if (m.tipo === 'rackTV') return sel('frente', 'Frentes (todas las secciones)', [['abajo', 'Puertas que bajan'], ['abatible', 'Puertas abatibles'], ['gavetas', 'Gavetas'], ['abierto', 'Abierto (nichos)']])
+    + sel('secciones', 'Secciones', [[0, `Automático (${seccionesRack(Object.assign({}, m, {secciones:0}))})`], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']])
+    + (seccionesRack(m) > 1 ? [...Array(seccionesRack(m))].map((_, k) => `<label class="f wide"><span>Sección ${k + 1} (de izquierda a derecha)</span><select data-f="fs${k}" data-pills="1">`
+        + [['abajo', 'Puerta que baja'], ['abatible', 'Abatible'], ['gavetas', 'Gaveta'], ['abierto', 'Abierta']].map(([v, t]) => `<option value="${v}" ${frenteSec(m, k) === v ? 'selected' : ''}>${t}</option>`).join('') + '</select></label>').join('') : '')
+    + elev
+    + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="tapaSup" ${m.tapaSup ? 'checked' : ''}> Tapa superior de 15 mm (de otro material)</label>`
+    + (m.tapaSup ? `<div class="f wide"><span>Material de la tapa</span><button type="button" class="matbtn" data-owner="m:${m.id}" data-campo="matTapa">${m.matTapa ? `<span>${esc(matLabel(matInfo(m.matTapa)))}</span>` : '<span class="muted">Escoger material…</span><span>▾</span>'}</button></div>` : '')
+    + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="tubo" ${m.tubo ? 'checked' : ''}> Base en tubo de hierro de 1"</label>`
+    + ayuda('Va colgado a la pared (o sobre la base de tubo). Abre con push. Techo, base y costados con reengruese: se ven de 3 cm.');
+  if (m.tipo === 'panelTV') return sel('acabado', 'Acabado', [['', 'Liso en melamina'], ['wallpanel', 'Wallpanel (listones)']])
+    + (esWallpanel(m) ? `<label class="f wide"><span>Referencia del wallpanel</span><input type="text" data-f="refWP" value="${esc(m.refWP || '')}" placeholder="Ej: color o código del catálogo"></label>`
+      + ayuda(`Lleva ${listonesWP(m)} listones de 12 × 284,5 cm (mínimo ${WP_MIN}; se cuentan solos con el ancho y el alto). Se cobran aparte con su utilidad, y el envío desde Barranquilla una vez por cotización.`) : '')
+    + elev + desde + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="led" ${m.led ? 'checked' : ''}> Con luz LED indirecta detrás (arriba y a los lados)</label>` + ayuda('Si pasa de 183 cm de ancho se arma con varios tableros. El material se escoge abajo, en Material.');
+  if (m.tipo === 'nichoTV') return elev + desde + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="led" ${m.led ? 'checked' : ''}> Con luz LED cálida</label>`
+    + ayuda('Caja para decoración: costados, techo, piso y fondo. La luz va bajo el techo (se cobra por metro). Cambia ancho, alto y fondo arriba.');
+  if (m.tipo === 'repisaTV') return campo(m, 'repisas', 'Cuántas repisas') + campo(m, 'sep', 'Separación entre repisas', 'cm') + elev + desde + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="led" ${m.led ? 'checked' : ''}> Con luz LED cálida</label>`
+    + ayuda('Altura = la repisa de abajo. Cada repisa lleva reengruese (se ve de 3 cm). Vacío en distancia = al lado del TV.');
+  const pt = puertasTorre(m);
+  const tab = +cfg.tablero.largo || 2440;
+  return campo(m, 'entrepanos', 'Repisas')
+    + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="conRack" ${m.conRack ? 'checked' : ''}> A la misma altura del rack (flotando)</label>`
+    + (m.conRack ? '' : campo(m, 'elev', 'Altura desde el piso', 'cm'))
+    + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="hastaTab" ${m.hastaTab ? 'checked' : ''}> Hasta el final del tablero (${cm(tab)} cm de alto)</label>`
+    + sel('puertasT', 'Puertas', [['', 'Sin puertas'], ['abajo', 'Solo abajo'], ['toda', 'Toda la torre']])
+    + (pt ? sel('matPuertaT', 'Material de las puertas', [['', 'Melamina'], ['alu', 'Aluminio y vidrio']]) : '')
+    + (pt === 'abajo' ? campo(m, 'altoPuerta', 'Alto de las puertas', 'cm') : '')
+    + ayuda('Cambia el ancho y el alto de la torre arriba. Costados, techo y base con reengruese (se ven de 3 cm). Las puertas de aluminio y vidrio se cobran aparte por m² (herraje especial).');
+}
+// Material de cada mueble o pieza, a la vista en su editor (pedido del usuario). Panel, repisas y nicho: un solo material.
+const UN_MAT = ['panelTV', 'repisaTV', 'nichoTV'];
+function matModHTML(m){
+  if (m.tipo === 'televisor' || esHueco(m) || m.tipo === 'panelesIsla') return '';
+  const un = UN_MAT.includes(m.tipo), mm = materialesDe(pr, m), nom = id => esc(matLabel(matInfo(id)));
+  const ahora = un ? nom(m.tipo === 'panelTV' ? mm.fre : mm.est) : nom(mm.est) + (mm.fre !== mm.est ? ' · puertas: ' + nom(mm.fre) : '');
+  const btn = `<button type="button" class="matbtn" data-owner="m:${m.id}" data-campo="matEstructura">${m.matEstructura ? `<span>${nom(m.matEstructura)}</span>` : '<span class="muted">Escoger material…</span><span>▾</span>'}</button>`;
+  return `<div class="g-blq" style="grid-column:1/-1"><div class="g-tit">Material</div>
+    <label class="chk"><input type="checkbox" data-f="matPropio" ${m.matPropio ? 'checked' : ''}> Material diferente ${un ? 'para esta pieza' : 'para este mueble'}</label>
+    ${m.matPropio ? (un ? `<div class="f"><span>Material</span>${btn}</div>` : bloqueMat(m, 'm:' + m.id, 'Igual que su espacio'))
+      : `<small class="hint">Usa el material del espacio: ${ahora}</small>`}</div>`;
+}
 function editorHTML(m){
   const flex = esFlexible(m), e = pr.espacios.find(x => x.id === m.espacio);
   const cats = Object.entries(cfg.manoObra).map(([k, v]) => `<option value="${k}" ${m.categoria === k ? 'selected' : ''}>${esc(v.n)} (${fmt(v.p)}/ml)</option>`).join('');
@@ -3051,6 +3283,7 @@ function editorHTML(m){
   const esps = '<option value="">Sin espacio</option>' + pr.espacios.map(x => `<option value="${x.id}" ${m.espacio === x.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
   let campos;
   if (m.tipo === 'escritorio') campos = campo(m, 'entrepanos', 'Entrepaños');
+  else if (esTV(m)) campos = camposTV(m);
   else if (esDilat(m)) campos = `<span class="hint" style="grid-column:1/-1">Tabla de melamina (material de las puertas) para llenar el espacio, sobre todo en las esquinas. Cambia el ancho (normal 2 cm) y el alto aquí.</span>`;
   else if (esForro(m)) campos = `<span class="muted" style="grid-column:span 3;padding-bottom:6px">${m.tipo === 'columna'
       ? (detras(m) ? 'Columna poco profunda (sale 20 cm o menos): los muebles pasan por delante y solo se les saca el pedazo; se forra lo que se ve entre el mesón y los superiores.'
@@ -3159,7 +3392,8 @@ function editorHTML(m){
           <option value="" ${!m.abre ? 'selected' : ''}>Automático (hacia la pared o la torre)</option>
           <option value="izq" ${m.abre === 'izq' ? 'selected' : ''}>A la izquierda</option>
           <option value="der" ${m.abre === 'der' ? 'selected' : ''}>A la derecha</option></select></label>` : ''}
-        <details class="g-det mas-op" style="grid-column:1/-1" data-mas="${m.id}" ${MAS_OP.has(m.id) ? 'open' : ''}><summary class="g-tit">Más opciones <span>dónde va, si se ajusta, mano de obra y material</span><em>Ver</em></summary>
+        ${matModHTML(m)}
+        <details class="g-det mas-op" style="grid-column:1/-1" data-mas="${m.id}" ${MAS_OP.has(m.id) ? 'open' : ''}><summary class="g-tit">Más opciones <span>dónde va, si se ajusta y mano de obra</span><em>Ver</em></summary>
         <div class="grid">
         <div class="ajuste">
           <label class="f"><span>Espacio</span><select data-f="espacio">${esps}</select></label>
@@ -3172,10 +3406,6 @@ function editorHTML(m){
             <label class="f"><span>Ancho final</span><input type="text" readonly data-fin value=""></label>` : ''}
         </div>
         <label class="f wide"><span>Mano de obra (metro lineal)</span><select data-f="categoria">${cats}</select></label>
-        <div style="grid-column:1/-1">
-          <label class="chk" style="padding:0"><input type="checkbox" data-f="matPropio" ${m.matPropio ? 'checked' : ''}> Material diferente para este mueble</label>
-          ${m.matPropio ? `<div style="margin-top:6px;padding:8px;background:#faf7f2;border:1px solid #ece4d8;border-radius:8px">${bloqueMat(m, 'm:' + m.id, 'Igual que su espacio')}</div>` : ''}
-        </div>
         </div></details>
       </div>
     </div>
@@ -3202,8 +3432,8 @@ function filaHTML(m){
 }
 function addbarHTML(eid, e){
   // Cocina: los módulos del taller. Escritorio / closet / TV: los de esa categoría (genéricos mientras se cargan los del taller).
-  const propio = v => libreEsp(e) && v.d.categoria === tipoEsp(e);
-  const lista = Object.entries(PLANTILLAS).filter(([, v]) => libreEsp(e) ? (propio(v) || cfg.mostrarGenericos) : (!v.oculto || cfg.mostrarGenericos));
+  const esTv = tipoEsp(e) === 'tv', propio = v => libreEsp(e) && v.d.categoria === tipoEsp(e) && !(esTv && v.oculto);
+  const lista = Object.entries(PLANTILLAS).filter(([, v]) => libreEsp(e) ? (propio(v) || (cfg.mostrarGenericos && !esTv)) : ((!v.oculto && v.d.categoria !== 'tv') || cfg.mostrarGenericos));
   // En orden: inferiores, superiores, de piso a techo y lo demás (pedido del usuario)
   const GRUPOS_ADD = ['Inferiores', 'Superiores', 'De piso a techo', 'Otros'];
   const grupoAdd = v => ({cocina_inf:0, cocina_sup:1, torre:2}[v.d.categoria] ?? 3);
@@ -3238,7 +3468,7 @@ function grupoHTML(e){
           <option value="izq" ${e.alinear === 'izq' ? 'selected' : ''}>A la izquierda</option>
           <option value="centro" ${!e.alinear || e.alinear === 'centro' ? 'selected' : ''}>Al centro</option>
           <option value="der" ${e.alinear === 'der' ? 'selected' : ''}>A la derecha</option></select></label>
-        ${tipoEsp(e) === 'closet' ? '' : `<label class="f"><span>Arriba empiezan a (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"><small class="hint">Repisas y aéreos, medido desde el piso</small></label>`}
+        ${tipoEsp(e) === 'closet' || tipoEsp(e) === 'tv' ? '' : `<label class="f"><span>Arriba empiezan a (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"><small class="hint">Repisas y aéreos, medido desde el piso</small></label>`}
       </div></div>` : `<div class="g-sec g-blq"><div class="g-tit">Paredes</div><div class="grid">
         <label class="f g-forma"><span>Forma de la cocina</span><select data-e="forma" data-pills="forma">
           <option value="recta" ${!varios(e) ? 'selected' : ''}>Recta (una pared)</option>
@@ -3295,7 +3525,7 @@ function grupoHTML(e){
       <div class="alz ${suelto ? '' : 'con-pal'}">
         <div class="alz-izq"><div class="elevs g-sec" data-eel style="${mods.length ? '' : 'display:none'}"></div>
           ${suelto || mods.length ? '' : '<div class="alz-vacio" data-vacio>Arrastra aquí el primer módulo</div>'}
-          ${suelto || !mods.length ? '' : `<details class="g-det g-blq lista-mods" data-mas="lst-${e.id}" ${MAS_OP.has('lst-' + e.id) ? 'open' : ''}><summary class="lst-sum"><i class="lst-fl" aria-hidden="true"></i><b>Muebles de esta ${tipoEsp(e) === 'cocina' ? 'cocina' : TIPOS_ESP[tipoEsp(e)].toLowerCase()} (${mods.filter(m => !esHueco(m)).length})</b>
+          ${suelto || !mods.length ? '' : `<details class="g-det g-blq lista-mods" data-mas="lst-${e.id}" ${MAS_OP.has('lst-' + e.id) ? 'open' : ''}><summary class="lst-sum"><i class="lst-fl" aria-hidden="true"></i><b>${{cocina:'Muebles de esta cocina', closet:'Muebles de este closet', escritorio:'Muebles de este escritorio', tv:'Partes del mueble de TV'}[tipoEsp(e)] || 'Muebles'} (${mods.filter(m => !esHueco(m)).length})</b>
             <span class="lst-mini">${mods.filter(m => !esHueco(m) && !esDilat(m)).slice(0, 10).map(m => `<i>${vistaFrontal(m, 26, 26)}</i>`).join('')}${mods.length > 10 ? '<i class="lst-mas">…</i>' : ''}</span>
             <small>Toca para ver la lista y cambiar medidas, puertas o gavetas</small></summary>
           <div class="mlist" data-mlist>${!mods.length ? '<div class="vacio">Aún no hay muebles aquí. Agrégalos con los botones de arriba.</div>'
@@ -4168,10 +4398,16 @@ $('#grupos').addEventListener('input', ev => {
   const m = pr.modulos.find(x => x.id === row.dataset.id); if (!m) return;
   m[f] = f === 'lado' ? +t.value : val();
   if (f === 'espacio') m.lado = 1;
+  if (f === 'matPropio' && m.matPropio && UN_MAT.includes(m.tipo)) m.mismoFrente = true;   // una sola pieza: un solo material
+  if (f === 'pulgadas'){ const tv = tvMedidas(+m.pulgadas || 65); m.ancho = m.anchoPedido = tv.w; m.alto = tv.h; }   // el TV toma la medida de su pantalla
+  if (f === 'repisas' || f === 'sep') m.alto = altoRepisa(m);
+  if (f === 'hastaTab' && m.hastaTab) m.alto = +cfg.tablero.largo || 2440;   // la torre llega al largo del tablero
+  if (f === 'alto' && m.hastaTab){ m.hastaTab = false; }
+  if (f === 'frente') for (let k = 0; k < 10; k++) delete m['fs' + k];   // "Frentes" cambia todas las secciones
   // Mueble útil con puertas abatibles: 2 puertas (a todo el ancho de 70 una sola no sirve); se puede cambiar
   if (f === 'tipoPuerta' && m.tipo === 'utilElev' && m.tipoPuerta === 'abatible' && (+m.puertas || 1) < 2) m.puertas = 2;
   if (f === 'alto' && (usaAltoAuto(m) || m.tipo === 'columna') && m.altoAuto !== false){ m.altoAuto = false; const c = row.querySelector('[data-f="altoAuto"]'); if (c) c.checked = false; }   // la editó a mano: queda fija
-  if (['espacio', 'ajusta', 'altoAuto', 'categoria', 'fila', 'matPropio', 'lado', 'tipoPuerta', 'canecas', 'hornoGas', 'microondas', 'puertasProv', 'tpArriba', 'tpHorno', 'tpMicro', 'interior', 'ladoCiego'].includes(f)){ refrescar(); return; }
+  if (['espacio', 'ajusta', 'altoAuto', 'categoria', 'fila', 'matPropio', 'lado', 'tipoPuerta', 'canecas', 'hornoGas', 'microondas', 'puertasProv', 'tpArriba', 'tpHorno', 'tpMicro', 'interior', 'ladoCiego', 'pulgadas', 'base', 'frente', 'secciones', 'tubo', 'puertasAbajo', 'puertasT', 'matPuertaT', 'repisas', 'sep', 'led', 'conRack', 'hastaTab', 'acabado', 'tapaSup'].includes(f) || /^fs\d$/.test(f)){ refrescar(); return; }
   if (f === 'nombre'){ const b = row.querySelector('.nm b'); if (b) b.textContent = m.nombre; }
   recalc();
 });
@@ -4335,6 +4571,8 @@ function soltarModulo(tipo, eid, svg, ev){
 function moverModulo(id, eid, lado, dx){
   const e = eid ? pr.espacios.find(x => x.id === eid) : SUELTOS(pr);
   const mc = pr.modulos.find(x => x.id === id);
+  if (mc && flotaTV(mc)){ const it = disposicion(pr, e, lado).find(o => o.m === mc);
+    mc.desde = Math.max(0, Math.min(Math.round((it ? it.x : 0) + dx), largoLado(e, lado) - (+mc.ancho || 0))); renderGrupos(); return; }
   if (mc && detras(mc)){ mc.desde = Math.max(0, Math.min(Math.round((+mc.desde || 0) + dx), largoLado(e, lado) - (+mc.ancho || 0))); renderGrupos(); return; }
   const items = disposicion(pr, e, lado), it = items.find(i => i.m.id === id);
   if (!it){ renderGrupos(); return; }
@@ -4641,7 +4879,7 @@ function renderCfg(){
   };
   const usados = [...new Set([...cfg.favoritos, pr.matEstructura, pr.matFrente,
       ...pr.espacios.flatMap(e => [e.matEstructura, e.matFrente, ...Object.values(e.filaMat || {}).flatMap(f => f.activo ? [f.matEstructura, f.matFrente] : [])]),
-      ...pr.modulos.flatMap(m => m.matPropio ? [m.matEstructura, m.matFrente] : []), ...Object.keys(cfg.preciosMat)])]
+      ...pr.modulos.flatMap(m => m.matPropio ? [m.matEstructura, m.matFrente] : []), ...pr.modulos.map(m => m.tapaSup && m.matTapa).filter(Boolean), ...Object.keys(cfg.preciosMat)])]
     .filter(id => CATALOGO.some(c => c.id === id));
   const mesonesUsados = [...new Set([...pr.espacios.map(e => e.meson), ...Object.keys(cfg.preciosMeson || {})])].filter(id => mesonInfo(id));
   $('#cfgForm').innerHTML = `
@@ -5319,7 +5557,7 @@ function cajas3D(p, e, conMeson){
         add(gF, 'Forro frente', fre, X, Math.max(0, D - T), Z0, W, T, Ht);
         return;
       }
-      if (W < 120 || Ht < 150 || D < 150) return;
+      if (!esTV(m) && (W < 120 || Ht < 150 || D < 150)) return;   // el panel y el TV son delgados
       const g = `${m.nombre} (${m.id.slice(0, 4)}-${Math.round(X)})`;
       const tir = (x, y, z, vertical, largo = 128) => vertical ? add(g, 'Tirador', 'TIR', x - 6, y, z, 12, 22, largo)
                                                                 : add(g, 'Tirador', 'TIR', x - largo / 2, y, z - 6, largo, 22, 12);
@@ -5344,6 +5582,44 @@ function cajas3D(p, e, conMeson){
       if (decorOn(p, 'poceta') && m.tipo === 'poceta') deco('poceta', X + (W - Math.min(760, W - 120)) / 2, 50, topeMeson, Math.min(760, W - 120), 460, 0);
       if (decorOn(p, 'campana') && m.tipo === 'campana') deco('campana', X + T + 5, 0, Z0, W - 2*T - 10, 500, Math.max(60, huecoCampana(m) - 5));
       if (decorOn(p, 'nevera') && m.tipo === 'nevera') deco('nevera', X + T + 15, 30, Z0 + 10, W - 2*T - 30, Math.min(700, D + 50), Math.max(300, (+m.hueco || 0) - 40));
+      if (esTV(m)){
+        if (m.tipo === 'televisor'){ if (decorOn(p, 'tv')) deco('tv', X, 40, Z0, W, 50, Ht); return; }
+        if (esWallpanel(m)){ add(g, 'Wallpanel', fre, X, 0, Z0, W, 8, Ht); for (let x = 10; x + 20 <= W; x += 40) add(g, 'Wallpanel', fre, X + x, 8, Z0, 20, 12, Ht);
+          if (m.led) add(g, 'Luz LED', 'LED', X + 10, 2, Z0 + Ht - 4, W - 20, 10, 8); return; }
+        if (m.tipo === 'panelTV'){ add(g, 'Listón de fijación', est, X, 0, Z0 + Ht / 2 - 35, W, T, 70); add(g, 'Panel', fre, X, T, Z0, W, T, Ht);
+          if (m.led){ add(g, 'Luz LED', 'LED', X + 10, 2, Z0 + Ht - 4, W - 20, 10, 8); add(g, 'Luz LED', 'LED', X - 2, 2, Z0 + 20, 6, 10, Ht - 40); add(g, 'Luz LED', 'LED', X + W - 4, 2, Z0 + 20, 6, 10, Ht - 40); }
+          return; }
+        if (m.tipo === 'repisaTV'){ const n = Math.max(1, Math.floor(+m.repisas || 1)), sep = Math.max(0, +m.sep || 0);
+          for (let k = 0; k < n; k++){ add(g, 'Repisa flotante', est, X, 0, Z0 + k * sep, W, D, 30); if (m.led) add(g, 'Luz LED', 'LED', X + 30, D - 60, Z0 + k * sep - 6, W - 60, 12, 6); } return; }
+        if (m.tipo === 'nichoTV'){
+          add(g, 'Costado', est, X, 0, Z0, T, D, Ht); add(g, 'Costado', est, X + W - T, 0, Z0, T, D, Ht);
+          add(g, 'Piso', est, X + T, 0, Z0, W - 2*T, D, T); add(g, 'Techo', est, X + T, 0, Z0 + Ht - T, W - 2*T, D, T);
+          add(g, 'Fondo', 'FON', X + T, 0, Z0 + T, W - 2*T, F, Ht - 2*T);
+          if (m.led) add(g, 'Luz LED', 'LED', X + T + 10, D - 60, Z0 + Ht - T - 6, W - 2*T - 20, 12, 6);
+          return; }
+        if (m.tipo === 'rackTV'){
+          const n = seccionesRack(m), ab = [...Array(n)].every((_, k) => frenteSec(m, k) === 'abierto'), Dc = ab ? D : D - T, wi = (W - 2*T - (n - 1)*T) / n, Hi = Ht - 2*T;
+          add(g, 'Base', est, X, 0, Z0, W, Dc, T); add(g, 'Techo', est, X, 0, Z0 + Ht - T, W, Dc, T);
+          add(g, 'Costado', est, X, 0, Z0 + T, T, Dc, Hi); add(g, 'Costado', est, X + W - T, 0, Z0 + T, T, Dc, Hi);
+          for (let k = 1; k < n; k++) add(g, 'División', est, X + T + k * wi + (k - 1) * T, F, Z0 + T, T, Dc - F, Hi);
+          add(g, 'Fondo', 'FON', X + T, 0, Z0 + T, W - 2*T, F, Hi);
+          const wf = (W - GAP * n) / n;
+          for (let k = 0; k < n; k++){ const fr = frenteSec(m, k); if (fr !== 'abierto') add(g, fr === 'gavetas' ? 'Frente de cajón' : 'Puerta', fre, X + GAP / 2 + k * (wf + GAP), Dc, Z0 + GAP / 2, wf, T, Ht - GAP); }
+          if (m.tapaSup) add(g, 'Tapa superior', m.matTapa || est, X, 0, Z0 + Ht, W, D, T);
+          if (m.tubo && Z0 > 30) [[X + 40, 40], [X + W - 65, 40], [X + 40, Dc - 65], [X + W - 65, Dc - 65]].forEach(([x, y]) => add(g, 'Tubo de hierro', 'TIR', x, y, 0, 25, 25, Z0));
+          return;
+        }
+        if (m.tipo === 'torreTV'){
+          const ne = Math.max(0, Math.floor(+m.entrepanos || 0)), pa = !!puertasTorre(m), Dc = pa ? D - T : D, hp = altoPuertaT(m, Ht), hs = hp >= Ht ? 0 : hp;
+          add(g, 'Costado', est, X, 0, Z0, T, Dc, Ht); add(g, 'Costado', est, X + W - T, 0, Z0, T, Dc, Ht);
+          add(g, 'Base', est, X + T, 0, Z0, W - 2*T, Dc, T); add(g, 'Techo', est, X + T, 0, Z0 + Ht - T, W - 2*T, Dc, T);
+          add(g, 'Fondo', 'FON', X + T, 0, Z0 + T, W - 2*T, F, Ht - 2*T);
+          for (let k = 1; k <= ne; k++) add(g, 'Repisa', est, X + T, F, Z0 + hs + k * (Ht - hs) / (ne + 1) - T / 2, W - 2*T, Dc - 10 - F, T);
+          if (pa){ const np = W > 600 ? 2 : 1, wp = (W - GAP * np) / np;
+            for (let k = 0; k < np; k++) add(g, 'Puerta', m.matPuertaT === 'alu' ? 'VIDRIO' : fre, X + GAP / 2 + k * (wp + GAP), Dc, Z0 + GAP / 2, wp, m.matPuertaT === 'alu' ? 6 : T, hp - GAP); }
+          return;
+        }
+      }
       if (m.tipo === 'escritorio'){
         add(g, 'Tapa', est, X, 0, Z0 + Ht - T, W, D, T);
         add(g, 'Costado', est, X, 0, Z0, T, D, Ht - T);
@@ -5779,6 +6055,8 @@ async function materialDe(id){
   if (id === 'ACERO') return matCache[id] = std({color:col('#dcdfe1'), metalness:0.8, roughness:0.32, envMapIntensity:1.5});
   if (id === 'ACERO_OSC') return matCache[id] = std({color:col('#5d6063'), metalness:1, roughness:0.45});
   if (id === 'CROMO') return matCache[id] = std({color:col('#eceeef'), metalness:1, roughness:0.08, envMapIntensity:1.4});
+  if (id === 'LED') return matCache[id] = new THREE.MeshStandardMaterial({color:col('#ffd27a'), emissive:col('#ffb648'), emissiveIntensity:2.2});   // tira de luz LED cálida
+  if (id === 'VIDRIO') return matCache[id] = new THREE.MeshPhysicalMaterial({color:col('#cfe3ea'), roughness:0.05, metalness:0, transparent:true, opacity:0.35, clearcoat:1, depthWrite:false});   // vidrio claro (puertas de aluminio)
   if (id === 'VIDRIO_N') return matCache[id] = new THREE.MeshPhysicalMaterial({color:col('#0c0d0e'), roughness:0.04, metalness:0.1, clearcoat:1, clearcoatRoughness:0.03, envMapIntensity:1.3});
   if (id === 'NEGRO') return matCache[id] = std({color:col('#1c1c1c'), roughness:0.55});
   if (id === 'AZULEJO') return matCache[id] = std({map:texturaAzulejo(), roughness:0.22, envMapIntensity:1.1});
@@ -5948,6 +6226,9 @@ async function ponerDeco(sc, d){
     caja('ACERO', 0, h / 2, 0, w, h, dd);
     caja('ACERO_OSC', 0, 0.002, 0.03, w - 0.05, 0.004, dd - 0.1);
     caja('VIDRIO_N', 0, h * 0.55, dd / 2 + 0.002, w * 0.35, h * 0.35, 0.004);   // mandos al frente
+  } else if (d.tipo === 'tv'){   // televisor: marco negro y pantalla de vidrio
+    caja('NEGRO', 0, h / 2, 0, w, h, dd * 0.5);
+    caja('VIDRIO_N', 0, h / 2, dd * 0.25 + 0.002, w - 0.02, h - 0.02, 0.004);
   } else if (d.tipo === 'nevera'){   // nevera de acero de dos puertas (congelador arriba)
     caja('ACERO', 0, h / 2, 0, w, h, dd);
     caja('NEGRO', 0, h * 0.7, dd / 2 + 0.001, w, 0.006, 0.004);
