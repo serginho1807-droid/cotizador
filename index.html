@@ -446,6 +446,31 @@ body.arrastrando,body.arrastrando *{cursor:grabbing !important}
 .mod-s>span{background:#f4f1ec;border-radius:999px;padding:4px 12px}
 .mod-s>span.err{background:#fcebeb}
 [hidden]{display:none !important}
+#colocarBar{position:fixed;left:10px;right:10px;bottom:12px;z-index:60;background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 8px 28px #0004}
+#colocarBar span{flex-basis:100%;font-size:15px}
+#colocarBar button{background:#ffffff1a;color:#fff;border-color:#ffffff40}
+body.colocando .elev svg{outline:3px dashed #d85a30;outline-offset:4px;border-radius:8px}
+body.colocando #fab{display:none}
+/* Teléfono: nada se sale por la derecha, encabezado de un renglón, botones de forma en una fila */
+.layout{grid-template-columns:minmax(0,1fr) 330px}
+.layout > *{min-width:0}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){
+  header{flex-wrap:nowrap;gap:10px;padding:8px 12px}
+  header h1{font-size:18px;flex:none}
+  header h1 small{display:none}
+  nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:none;padding:6px 12px;font-size:14px}
+  main{padding:14px 10px 100px}
+  .card{padding:14px}
+  .pills-forma{flex-wrap:nowrap}
+  .pills-forma button{flex:1;min-width:0;padding:8px 4px;font-size:12.5px;text-align:center}
+  .pills-forma button span{white-space:normal;line-height:1.2}
+  .g-h{gap:6px}
+  .g-sum{flex-basis:100%;font-size:12.5px}
+  .ini-tipos{grid-template-columns:1fr 1fr}
+}
 /* el panel de módulos toma la altura de la pared + plano (no deja hueco a la izquierda); se desplaza por dentro */
 .pal-wrap{position:relative;min-height:560px;align-self:stretch}
 .pal-wrap .paleta{position:absolute;top:14px;left:0;right:0;bottom:0;margin-top:0;overflow:auto}
@@ -3913,6 +3938,7 @@ $('#grupos').addEventListener('click', ev => {
     renderGrupos(); return;
   }
   const add = t.closest('[data-add]');
+  if (add && add.classList.contains('pal-mod') && esTactil() && !palSuprimir){ empezarColocar(add.dataset.add, eid); return; }   // teléfono: tocar y colocar
   if (add){
     const m = nuevoModulo(add.dataset.add); m.espacio = eid || '';
     if (libreEsp(es)) m.ajusta = false;   // fuera de la cocina se respeta la medida del mueble (no llena la pared)
@@ -6067,6 +6093,37 @@ document.addEventListener('wheel', ev => {
   const up = ev.deltaY < 0, punta = s.scrollHeight <= s.clientHeight + 1 || (up && s.scrollTop <= 0) || (!up && s.scrollTop + s.clientHeight >= s.scrollHeight - 1);
   if (punta){ ev.preventDefault(); window.scrollBy(0, ev.deltaY); }
 }, {passive:false});
+
+/* ---------- Teléfono: "tocar y colocar" (más fácil que arrastrar desde el panel de abajo hasta la pared de arriba) ----------
+   1) Se toca un módulo del panel  2) la página sube a la pared  3) se toca el punto de la pared donde va. */
+const esTactil = () => matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 && innerWidth < 900;
+let PONER = null;
+function empezarColocar(tipo, eid){
+  PONER = {tipo, eid};
+  const nom = (PLANTILLAS[tipo] || {}).label || 'módulo';
+  let b = document.getElementById('colocarBar');
+  if (!b){ b = document.createElement('div'); b.id = 'colocarBar'; document.body.appendChild(b); }
+  b.innerHTML = `<span>Toca en la pared dónde va <b>${esc(nom)}</b></span><button type="button" data-col="fin">Ponerlo al final</button><button type="button" data-col="no">Cancelar</button>`;
+  b.hidden = false; document.body.classList.add('colocando');
+  const pared = document.querySelector(`.grupo[data-eid="${eid}"] .elev`) || document.querySelector(`.grupo[data-eid="${eid}"] [data-vacio]`);
+  if (pared) pared.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function terminarColocar(){ PONER = null; const b = document.getElementById('colocarBar'); if (b) b.hidden = true; document.body.classList.remove('colocando'); }
+document.addEventListener('click', ev => {
+  const c = ev.target.closest && ev.target.closest('#colocarBar [data-col]'); if (!c || !PONER) return;
+  const q = PONER; terminarColocar();
+  if (c.dataset.col === 'fin'){ const b = document.querySelector(`.grupo[data-eid="${q.eid}"] .pal-mod[data-add="${q.tipo}"]`); if (b){ palSuprimir = false; soltarModulo(q.tipo, q.eid, null, null); } }
+});
+// Mientras se está colocando, tocar la pared pone el módulo ahí (y no abre ni mueve el mueble que haya debajo)
+document.addEventListener('pointerdown', ev => {
+  if (!PONER) return;
+  const gr = ev.target.closest && ev.target.closest('.grupo'); if (!gr || gr.dataset.eid !== PONER.eid) return;
+  const svg = ev.target.closest('.elev svg'), vacio = ev.target.closest('[data-vacio]');
+  if (!svg && !vacio) return;
+  ev.stopPropagation(); ev.preventDefault();
+  const q = PONER; terminarColocar();
+  soltarModulo(q.tipo, q.eid, svg && !svg.dataset.estatico ? svg : null, {clientX:ev.clientX, clientY:ev.clientY});
+}, true);
 </script>
 </body>
 </html>
