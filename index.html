@@ -444,6 +444,21 @@ body.arrastrando,body.arrastrando *{cursor:grabbing !important}
 .mod-s>span{background:#f4f1ec;border-radius:999px;padding:4px 12px}
 .mod-s>span.err{background:#fcebeb}
 [hidden]{display:none !important}
+.inicio{padding:22px}
+.inicio h2{font-size:22px;margin-bottom:16px}
+.inicio h3{font-size:17px;margin:22px 0 12px}
+.ini-tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.ini-tipos button{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 10px;border-radius:20px;border:2px solid #ece5da;background:#faf8f4;font-size:16px}
+.ini-tipos button svg{width:54px;height:54px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ini-tipos button:hover,.ini-tipos button.on{border-color:var(--ink);background:#fff}
+.ini-tipos button.on{box-shadow:0 0 0 3px #1c1c1c22}
+.ini-modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.ini-modos button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:18px;border-radius:18px;border:2px solid #ece5da;background:#fff;position:relative}
+.ini-modos button b{font-size:17px}
+.ini-modos button span{font-size:13.5px;color:#68635b;font-weight:400;line-height:1.4}
+.ini-modos .ini-rec{background:var(--ink);border-color:var(--ink);color:#fff}
+.ini-modos .ini-rec span{color:#d8d3ca}
+.ini-modos button i{font-style:normal;font-size:11.5px;background:var(--oro);color:#fff;border-radius:999px;padding:2px 10px;position:absolute;top:-10px;right:14px}
 .dz-dibu{background:#fff;border-radius:14px;padding:8px 10px;margin-bottom:14px}
 .dz-dibu svg{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
 .dz-dibu svg + svg{margin-top:10px;padding-top:10px;border-top:1px dashed #e3d6c3}   /* que lo oculto quede oculto aunque tenga display:flex */
@@ -500,18 +515,25 @@ button.danger{border-color:#f3d3cf}
 <section class="tab on" id="t-cot">
   <div class="layout">
     <div>
-      <div class="card">
-        <div class="grid" id="datos">
-          <label class="f"><span>N.º cotización</span><input data-p="numero" type="text"></label>
-          <label class="f"><span>Fecha</span><input data-p="fecha" type="date"></label>
-          <label class="f wide"><span>Cliente</span><input data-p="cliente" type="text" placeholder="Nombre del cliente"></label>
-          <label class="f wide"><span>Proyecto</span><input data-p="proyecto" type="text" placeholder="Ej: Cocina apto 502"></label>
-          <label class="f wide"><span>Dirección / ciudad</span><input data-p="direccion" type="text"></label>
+      <!-- Inicio a prueba de errores: en una cotización nueva, lo primero que se ve -->
+      <div class="card inicio" id="inicio" hidden>
+        <h2>¿Qué vas a cotizar?</h2>
+        <div class="ini-tipos">
+          <button data-ini="cocina"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="24" width="36" height="16" rx="2"/><rect x="6" y="8" width="36" height="10" rx="2"/><path d="M14 30h6M28 30h6M22 21v-3"/></svg><b>Cocina</b></button>
+          <button data-ini="closet"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="36" rx="2"/><path d="M24 6v36M20 22v4M28 22v4"/></svg><b>Closet</b></button>
+          <button data-ini="escritorio"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 20h36M10 20v20M38 20v20"/><rect x="28" y="20" width="10" height="12" rx="1"/><rect x="16" y="8" width="14" height="9" rx="1"/></svg><b>Escritorio</b></button>
+          <button data-ini="tv"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="6" width="24" height="15" rx="2"/><rect x="6" y="30" width="36" height="10" rx="2"/><path d="M24 21v9"/></svg><b>Mueble de TV</b></button>
+        </div>
+        <div id="iniCocina" hidden>
+          <h3>¿Cómo quieres armar la cocina?</h3>
+          <div class="ini-modos">
+            <button class="ini-rec" data-inimodo="disenar"><b>Diseñar por mí</b><span>Escribes las medidas y te proponemos 3 cocinas armadas</span><i>Recomendado</i></button>
+            <button data-inimodo="yo"><b>Armarla yo</b><span>Mueble por mueble, arrastrándolos a la pared</span></button>
+            <button data-inimodo="texto"><b>Escribirla en texto</b><span>Una lista con los muebles de cada pared</span></button>
+          </div>
         </div>
       </div>
-
-      <div id="grupos"></div>
-      <div class="bar" style="margin:-4px 0 14px">
+      <div class="bar" id="barIni" style="margin:0 0 14px">
         <button id="nuevoEsp" class="pri">+ Nuevo espacio ▾</button>
         <button id="desdeTexto">📝 Crear desde texto</button>
         <button id="disenar" class="pri">Diseñar por mí</button>
@@ -605,6 +627,17 @@ button.danger{border-color:#f3d3cf}
         </div>
       </div>
 
+      <div class="card">
+        <div class="grid" id="datos">
+          <label class="f"><span>N.º cotización</span><input data-p="numero" type="text"></label>
+          <label class="f"><span>Fecha</span><input data-p="fecha" type="date"></label>
+          <label class="f wide"><span>Cliente</span><input data-p="cliente" type="text" placeholder="Nombre del cliente"></label>
+          <label class="f wide"><span>Proyecto</span><input data-p="proyecto" type="text" placeholder="Ej: Cocina apto 502"></label>
+          <label class="f wide"><span>Dirección / ciudad</span><input data-p="direccion" type="text"></label>
+        </div>
+      </div>
+
+      <div id="grupos"></div>
       <div class="card">
         <div class="plg-h"><h2>Otros ítems y cobros del proyecto</h2><button class="plg-b" data-plg="otros"></button></div>
         <div data-plgc="otros">
@@ -3002,8 +3035,7 @@ function grupoHTML(e){
   const suelto = !e.id, abierto = suelto ? pr.sueltosAbierto !== false : e.abierto !== false;
   const mods = suelto ? modsDe(pr, e, 1) : pr.modulos.filter(m => m.espacio === e.id);
   // "Muebles sin espacio" solo se muestra si alguna cotización vieja tiene muebles ahí
-  if (suelto && !mods.length) return pr.espacios.length ? '' : `<div class="card grupo" data-eid=""><div class="g-h">
-    <span class="muted">Empieza con <b>+ Nuevo espacio</b> (abajo) y elige qué vas a cotizar: cocina, escritorio, closet o mueble de TV.</span></div></div>`;
+  if (suelto && !mods.length) return '';   // la cotización vacía muestra arriba la tarjeta "¿Qué vas a cotizar?"
   const mesonOps = '<option value="">Sin mesón</option>' + TIPOS_MESON.map(t => `<optgroup label="${t}">${MESONES.filter(x => x.tipo === t)
     .map(x => `<option value="${x.id}" ${e.meson === x.id ? 'selected' : ''}>${esc(x.nombre)}${x.marca !== t && x.marca !== 'Granito natural' && x.marca !== 'Cuarzo' ? ' · ' + esc(x.marca) : ''}</option>`).join('')}</optgroup>`).join('');
   return `<div class="card grupo" data-eid="${e.id}">
@@ -3093,8 +3125,20 @@ function renderGrupos(){
   $('#grupos').innerHTML = pr.espacios.map(grupoHTML).join('') + grupoHTML(SUELTOS(pr));
   $$('#grupos img[data-foto]').forEach(async img => { try { img.src = await fotosDB.get(img.dataset.foto) || ''; } catch(err){} });
   ubicarDz();
+  const vacia = !pr.espacios.length && !pr.modulos.length;   // cotización nueva: la tarjeta grande de inicio y nada más
+  $('#inicio').hidden = !vacia || !$('#disenoCard').hidden || !$('#textoCard').hidden; $('#barIni').hidden = vacia;
   recalc();
 }
+$('#inicio').addEventListener('click', ev => {
+  const t = ev.target.closest('[data-ini]'), m = ev.target.closest('[data-inimodo]');
+  if (t){ $$('#inicio [data-ini]').forEach(b => b.classList.toggle('on', b === t));
+    if (t.dataset.ini === 'cocina'){ $('#iniCocina').hidden = false; return; }
+    nuevoEspacio(t.dataset.ini); return; }
+  if (!m) return;
+  if (m.dataset.inimodo === 'disenar'){ $('#inicio').hidden = true; abrirDisenoEn(null); }
+  else if (m.dataset.inimodo === 'yo') nuevoEspacio('cocina');
+  else { $('#inicio').hidden = true; $('#desdeTexto').click(); }
+});
 // "Diseñar por mí" se abre dentro de la cocina donde se tocó (o abajo, si la cotización aún no tiene cocina)
 var DZ = {eid:null, card:null, ancla:null};
 function ubicarDz(){
