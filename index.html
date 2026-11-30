@@ -354,6 +354,15 @@ table.tb td{padding:8px 6px}
 .txt-ayuda{font-size:14px;line-height:1.55;border-radius:14px;padding:14px 16px}
 .tf-r b{font-size:14px}
 #toast{font-size:14.5px;padding:12px 16px}
+/* Aviso más agradable: tarjeta clara, ancha, el texto en una línea cómoda y "Deshacer" como enlace dorado */
+#toast{background:#fff;color:var(--ink);border:1px solid #ece5da;border-radius:18px;box-shadow:0 10px 34px #2a221626;
+  width:min(520px,calc(100% - 24px));max-width:none;padding:12px 12px 12px 14px;gap:12px;z-index:70;line-height:1.35}
+#toast span{flex:1;min-width:0}
+#toast .t-ok{flex:none;width:30px;height:30px;border-radius:50%;background:#f4ece0;position:relative}
+#toast .t-ok::after{content:'';position:absolute;left:10px;top:7px;width:7px;height:12px;border:solid #b08a5a;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+#toast button{background:transparent;border:0;color:#b08a5a;font-weight:700;padding:8px 10px;border-radius:12px}
+#toast button:hover{background:#f4ece0}
+#toast{bottom:16px}
 /* Avisos: cada uno en su propio banner de color */
 .esp-st{display:flex;flex-direction:column;gap:8px;margin:14px 0 6px;font-size:14.5px}
 .esp-st>div,.esp-st>span,#resumen p.err,#textoRes p,.aviso{display:block;border-radius:12px;padding:11px 14px;line-height:1.45;margin:0}
@@ -6019,7 +6028,7 @@ $('#v3dSkp').onclick = () => exportarSketchUp($('#v3dEsp').value);
 let avisoTimer = null;
 function avisoDeshacer(msg, deshacer){
   const t = $('#toast');
-  t.innerHTML = `<span>${esc(msg)}</span>${deshacer ? '<button>Deshacer</button>' : ''}`;
+  t.innerHTML = `<i class="t-ok" aria-hidden="true"></i><span>${esc(msg)}</span>${deshacer ? '<button type="button">Deshacer</button>' : ''}`;
   t.classList.add('on');
   if (deshacer) t.querySelector('button').onclick = () => { t.classList.remove('on'); deshacer(); };
   clearTimeout(avisoTimer); avisoTimer = setTimeout(() => t.classList.remove('on'), 8000);
@@ -6074,6 +6083,7 @@ document.addEventListener('mousedown', ev => {
   const cerrar = guardar => { if (listo) return; listo = true; if (inp.isConnected) inp.remove();
     const v = parseFloat(String(inp.value).replace(',', '.')); if (!guardar || !(v > 0)) return;
     const mm = Math.round(v * 10), k = t.dataset.kind, lado = +t.dataset.lado;
+    if (mm === Math.round(parseFloat(String(t.dataset.val).replace(',', '.')) * 10)) return;   // no cambió nada: sin aviso
     const fila = m => k === 'arriba' ? filaDe(m) === 'arriba' : filaDe(m) === 'abajo' && !esForro(m);
     const mods = pr.modulos.filter(m => m.espacio === e.id && (!conLados(e) || ladoDe(e, m) === lado) && fila(m));
     const antes = {alturaAltos:e.alturaAltos, altos:mods.map(m => m.alto)};
