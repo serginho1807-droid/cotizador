@@ -1162,8 +1162,8 @@ const MIS_MODULOS = {
   cubiertaHorno: {label:'Mueble cubierta con horno', d:{tipo:'cubiertaHorno', nombre:'Mueble cubierta con horno', categoria:'cocina_inf', ancho:630, alto:900, prof:585, zocalo:100, ajusta:false, min:600, max:900, hornoGas:false}},
   dilatacion:    {label:'Dilatación abajo', d:{tipo:'dilatacion', nombre:'Dilatación', categoria:'cocina_inf', fila:'abajo', ancho:20, alto:900, prof:20, zocalo:100, ajusta:false, min:5, max:300}},
   dilatacionSup: {label:'Dilatación arriba', d:{tipo:'dilatacionSup', nombre:'Dilatación superior', categoria:'cocina_sup', fila:'arriba', ancho:20, alto:720, prof:20, zocalo:0, ajusta:false, min:5, max:300}},
-  columna:     {label:'Columna (forro)', d:{tipo:'columna', nombre:'Columna', categoria:'columna', fila:'completo', ancho:400, alto:2220, prof:300, zocalo:0, ajusta:false, min:50, max:3000}},
-  antepecho:   {label:'Antepecho (forro)', d:{tipo:'antepecho', nombre:'Antepecho', categoria:'columna', fila:'abajo', ancho:300, alto:1000, prof:300, zocalo:0, ajusta:false, min:50, max:5000}},
+  columna:     {label:'Columna', d:{tipo:'columna', nombre:'Columna', categoria:'columna', fila:'completo', ancho:400, alto:2220, prof:300, zocalo:0, ajusta:false, min:50, max:3000}},
+  antepecho:   {label:'Antepecho (muro bajo)', d:{tipo:'antepecho', nombre:'Antepecho', categoria:'columna', fila:'abajo', ancho:300, alto:1000, prof:300, zocalo:0, ajusta:false, min:50, max:5000}},
   torreHornos: {label:'Torre de hornos', d:{tipo:'torreHornos', nombre:'Torre de hornos', categoria:'torre', ancho:600, alto:2220, prof:650, zocalo:100, hornoGas:false, microondas:false, ajusta:false, min:500, max:1000}}
 };
 const esCubierta = m => m.tipo === 'cubiertaGola' || m.tipo === 'cubiertaCub' || m.tipo === 'cubiertaHorno';                       // muebles de la cubierta (mín. 60 cm)
@@ -1243,6 +1243,27 @@ const esAltoMP = m => m.tipo === 'condAlto' || m.tipo === 'platillero' || m.tipo
 const esAlacena = m => m.tipo === 'alacena' || m.tipo === 'alacenaRiel';                              // alacenas de piso a techo (MBA001)
 const puertasAlacena = m => m.tipo === 'alacena' && (+m.ancho || 0) > 700 ? 2 : 1;                    // 1 puerta; 2 si pasa de 70 cm (con riel siempre 1)
 const esForro = m => m.tipo === 'columna' || m.tipo === 'antepecho';
+// Columna o antepecho fijo en la pared: "desde" = distancia (mm) desde el borde izquierdo de la pared (como se ve en el dibujo)
+const anclado = m => esForro(m) && m.desde !== '' && m.desde != null && isFinite(+m.desde);
+// Fila de abajo con columnas fijas: tramos entre ellas (como los tramos de arriba entre torres).
+// Cada mueble va en orden en el primer tramo donde quepa; si el usuario lo arrastró a un tramo (m.tramoAb), arranca desde ese.
+function tramosAbajo(p, e, lado, x0, x1){
+  const mods = modsDe(p, e, lado).filter(m => filaDe(m) !== 'arriba');
+  const fijos = mods.filter(anclado).sort((a, b) => +a.desde - +b.desde), ts = [];
+  let cur = x0;
+  fijos.forEach(a => { ts.push({ini:cur, fin:Math.max(cur, +a.desde), mods:[]}); cur = Math.max(cur, +a.desde + (+a.ancho || 0) * qty(a)); });
+  ts.push({ini:cur, fin:Math.max(cur, x1), mods:[], ultimo:true});
+  let i = 0, pos = ts[0].ini;
+  mods.filter(m => !anclado(m)).forEach(m => {
+    const base = +m.anchoPedido || +m.ancho || 0, w = (m.ajusta && +m.min > 0 ? Math.min(base, +m.min) : base) * qty(m);
+    const pedido = Number.isInteger(m.tramoAb) ? Math.min(m.tramoAb, ts.length - 1) : -1;
+    if (pedido > i){ i = pedido; pos = ts[i].ini; }
+    while (i < ts.length - 1 && pos + w > ts[i].fin + 0.5){ i++; pos = ts[i].ini; }
+    ts[i].mods.push(m); pos += w;
+  });
+  return {ts, fijos};
+}
+const finAbajo = (p, e, lado) => Math.max(0, largoLado(e, lado)) - (lado === 1 ? sepEsquinas(p, e).der + reservaEsquinas(p, e).der : 0);
 const esDilat = m => m.tipo === 'dilatacion' || m.tipo === 'dilatacionSup';
 // la dilatación es una tablita de 2 cm de fondo: va al frente, al ras de las puertas de su fila
 const frenteDilat = m => m.tipo === 'dilatacionSup' ? 350 : 585;
@@ -1518,7 +1539,12 @@ function ajustarEspacios(p){
       const mods = modsDe(p, e, lado);
       const abajo = mods.filter(m => filaDe(m) !== 'arriba'), arriba = mods.filter(m => filaDe(m) !== 'abajo');
       const sp = lado === 1 ? sepEsquinas(p, e) : {izq:0, der:0}, rs = lado === 1 ? reservaEsquinas(p, e) : {izq:0, der:0};
-      const rAb = ajustarFila(L - inicioLado(p, e, lado, 'abajo') - sp.izq - sp.der - rs.izq - rs.der, abajo, new Set());
+      let rAb;
+      if (abajo.some(anclado)){   // columna fija: cada tramo entre columnas se ajusta aparte
+        const x0 = inicioLado(p, e, lado, 'abajo') + sp.izq + rs.izq, {ts} = tramosAbajo(p, e, lado, x0, finAbajo(p, e, lado));
+        const dif = sum(ts, t => t.mods.length ? ajustarFila(t.fin - t.ini, t.mods, new Set()).dif : t.fin - t.ini);
+        rAb = {dif, total:L - dif, n:abajo.length};
+      } else rAb = ajustarFila(L - inicioLado(p, e, lado, 'abajo') - sp.izq - sp.der - rs.izq - rs.der, abajo, new Set());
       const hayAltos = arriba.some(m => filaDe(m) === 'arriba');
       // Arriba se ajusta por tramos (huecos entre torres): "Se ajusta al espacio" llena solo el tramo de ese mueble
       let rAr = {dif:0, n:0};
@@ -1568,13 +1594,20 @@ function disposicion(p, e, lado = 1){
   let xa = e.id ? inicioLado(p, e, lado, 'abajo') + corre('abajo') + (lado === 1 ? sepEsquinas(p, e).izq + reservaEsquinas(p, e).izq : 0) : 0;
   // Lado 1 con el esquinero del taller al final y la esquina a la derecha: la fila arranca desde la esquina
   // (si no llenan la pared, el hueco queda al otro extremo y no entre el esquinero y la esquina)
-  if (lado === 1 && alDerEsq(p, e, 'abajo')){
+  const conFijos = e.id && !libreEsp(e) && mods.some(m => filaDe(m) !== 'arriba' && anclado(m));
+  if (lado === 1 && !conFijos && alDerEsq(p, e, 'abajo')){
     const tot = sum(mods.filter(m => filaDe(m) !== 'arriba'), m => (+m.ancho || 0) * qty(m));
     xa = Math.max(xa, (+e.ancho || 0) - sepEsquinas(p, e).der - tot);
   }
   const out = [], ocup = [];
-  mods.forEach(m => { const f = filaDe(m); if (f === 'arriba') return; const W = +m.ancho || 0;
-    for (let i = 0; i < qty(m); i++){ out.push({m, x:xa, z0:0, f, lado}); if (f === 'completo') ocup.push([xa, xa + W]); xa += W; } });
+  const poner = (m, x) => { const f = filaDe(m), W = +m.ancho || 0;
+    for (let i = 0; i < qty(m); i++){ out.push({m, x, z0:0, f, lado}); if (f === 'completo') ocup.push([x, x + W]); x += W; } return x; };
+  if (conFijos){
+    const {ts, fijos} = tramosAbajo(p, e, lado, xa, finAbajo(p, e, lado));
+    ts.forEach(t => { let x = t.ini; t.mods.forEach(m => { x = poner(m, x); }); });
+    fijos.forEach(m => poner(m, +m.desde));
+    out.sort((a, b) => a.x - b.x);
+  } else mods.forEach(m => { if (filaDe(m) !== 'arriba') xa = poner(m, xa); });
   // Arriba: cada hueco entre torres (de piso a techo) es un tramo; cada mueble va en su tramo, uno tras otro
   const xb0 = e.id ? inicioLado(p, e, lado, 'arriba') + corre('arriba') : 0;
   const derArriba = lado === 1 && alDerEsq(p, e, 'arriba');
@@ -2311,6 +2344,7 @@ function dibujo(m){
     g += `<rect x="0" y="0" width="${W}" height="${TH}" fill="#ece6da" ${ST}/>`;
     const fs = Math.min(90, W / 4.5);
     g += `<text x="${W/2}" y="${Math.min(TH/2, 260)}" font-size="${fs}" text-anchor="middle" fill="#8a8175" transform="rotate(-90 ${W/2} ${Math.min(TH/2, 260)})">${m.tipo === 'columna' ? 'columna' : 'antepecho'}</text>`;
+    if (anclado(m)) g += `<text x="${W/2}" y="${TH - fs * 0.8}" font-size="${fs * 0.85}" text-anchor="middle" fill="#5f5a52" font-weight="700">a ${cm(m.desde)}</text>`;
     return {g, W, TH};
   }
   if (m.tipo === 'torreHornos'){   // de abajo arriba: 2 gavetas, horno entre tapas fijas, microondas abierto, puerta arriba; golas oscuras
@@ -2599,7 +2633,7 @@ const RX_CACHE = {};
 function paletaHTML(eid, e){
   const propio = v => libreEsp(e) && v.d.categoria === tipoEsp(e);
   const lista = Object.entries(PLANTILLAS).filter(([, v]) => libreEsp(e) ? (propio(v) || cfg.mostrarGenericos) : (!v.oculto || cfg.mostrarGenericos));
-  const GR = ['Inferiores', 'Superiores', 'De piso a techo', 'Otros'];
+  const GR = ['Inferiores', 'Superiores', 'De piso a techo', 'Columnas y espacios'];
   const grupoDe = v => ({cocina_inf:0, cocina_sup:1, torre:2}[v.d.categoria] ?? 3);
   const img = k => RX_CACHE[k] || (RX_CACHE[k] = rayosX(nuevoModulo(k)) || '<span class="muted">—</span>');
   return `<aside class="paleta" data-pal="${eid}">
@@ -2726,6 +2760,8 @@ function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo)
       zonas.filter(z => z[3] === 'sep' && z[2] === fila).forEach(([a, b]) => { g += cotaH(a, b, y, `separación ${cm(b - a)}`, GR); });
       if (cur > L + 5) g += cotaH(L, cur, y, `faltan ${cm(cur - L)}`, R);
     });
+    // columna o antepecho fijo: cota desde el borde izquierdo de la pared hasta su borde (a media altura, en azul)
+    items.filter(it => anclado(it.m) && it.x > 5).forEach(it => { g += cotaH(0, it.x, Hmax - Math.min(1200, it.d.TH * 0.6), `${it.m.tipo === 'columna' ? 'columna' : 'antepecho'} a ${cm(it.x)}`, '#2f6db3'); });
   }
   if (interactivo){   // guía: la campana debe quedar encima de la cubierta
     const cub = items.find(o => o.f === 'abajo' && esCubierta(o.m)), cam = items.find(o => o.m.tipo === 'campana');
@@ -2960,6 +2996,8 @@ function editorHTML(m){
   else if (esForro(m)) campos = `<span class="muted" style="grid-column:span 3;padding-bottom:6px">${m.tipo === 'columna'
       ? 'Columna de la obra: ocupa su lugar abajo y arriba (los muebles se acomodan a los lados).' : 'Antepecho (muro bajo): ocupa su lugar en la fila de abajo.'}
       Se cotiza solo el forro del frente en melamina (material de las puertas). "Profundidad" = cuánto sale de la pared.</span>
+    <label class="f" style="grid-column:span 3"><span>Distancia desde la izquierda de la pared (cm)</span><input type="number" min="0" step="0.1" data-desde="1" value="${anclado(m) ? cmVal(m.desde) : ''}" placeholder="Vacío = va en orden con los muebles">
+      <small class="hint">Se mide desde el borde izquierdo de la pared (como se ve en el dibujo) hasta el borde de la ${m.tipo === 'columna' ? 'columna' : 'antepecho'}. Los muebles se acomodan a los lados.</small></label>
     ${m.tipo === 'columna' ? `<label class="chk" style="grid-column:span 3"><input type="checkbox" data-f="altoAuto" ${m.altoAuto !== false ? 'checked' : ''}> Alto automático: hasta el techo (o hasta donde llegan los superiores si no pusiste la altura de la pared)</label>` : ''}`;
   else if (m.tipo === 'cubiertaHorno') campos = `${campo(m, 'zocalo', 'Alto zócalo', 'cm')}
     <label class="chk"><input type="checkbox" data-f="hornoGas" ${m.hornoGas ? 'checked' : ''}> Incluir horno (lo cotizamos nosotros)</label>
@@ -3928,6 +3966,8 @@ $('#grupos').addEventListener('input', ev => {
     if (t.dataset.e === 'nombre'){ recalc(); return; }
     recalc(); return;
   }
+  if (t.dataset.desde){ const row = t.closest('.mrow'), m = row && pr.modulos.find(x => x.id === row.dataset.id); if (!m) return;
+    const v = parseFloat(String(t.value).replace(',', '.')); m.desde = t.value === '' || !(v >= 0) ? '' : Math.round(v * 10); recalc(); return; }
   const f = t.dataset.f, row = t.closest('.mrow'); if (!f || !row) return;
   const m = pr.modulos.find(x => x.id === row.dataset.id); if (!m) return;
   m[f] = f === 'lado' ? +t.value : val();
@@ -4089,7 +4129,9 @@ function soltarModulo(tipo, eid, svg, ev){
   pr.modulos.push(m); renderGrupos();
   if (svg){   // lo corre al lugar donde lo soltaron (misma lógica que arrastrar un mueble en la pared)
     const s2 = document.querySelector(`.grupo[data-eid="${eid}"] .elev svg[data-lado="${m.lado}"]`), g = s2 && s2.querySelector(`g.emod[data-mid="${m.id}"]`);
-    if (g){ const p = aSvg(s2, ev), bb = g.getBBox(), dx = p.x - (+g.dataset.x + bb.x + bb.width / 2); moverModulo(m.id, eid, m.lado, s2.dataset.mir === '1' ? -dx : dx); }
+    if (g){ const p = aSvg(s2, ev), bb = g.getBBox(), dx = p.x - (+g.dataset.x + bb.x + bb.width / 2);
+      if (esForro(m)) m.desde = 0;   // columna / antepecho: queda fija donde la sueltan
+      moverModulo(m.id, eid, m.lado, s2.dataset.mir === '1' ? -dx : dx); }
   }
   const el = document.querySelector(`.mrow[data-id="${m.id}"]`); if (el) el.classList.add('flash');
   avisoDeshacer(`Agregaste "${m.nombre}" a ${es.nombre}. Tócalo en el dibujo para editarlo.`, () => { pr.modulos = pr.modulos.filter(x => x !== m); renderGrupos(); });
@@ -4100,6 +4142,15 @@ function moverModulo(id, eid, lado, dx){
   if (!it){ renderGrupos(); return; }
   const arriba = it.f === 'arriba', m = it.m;
   const centro = it.x + (+m.ancho || 0) * qty(m) / 2 + dx;
+  if (e.id && !arriba && anclado(m)){   // columna fija: se corre a donde la soltaron (queda medida desde la pared)
+    m.desde = Math.max(0, Math.min(Math.round(it.x + dx), largoLado(e, lado) - (+m.ancho || 0)));
+    renderGrupos(); return;
+  }
+  if (e.id && !arriba && items.some(i => i.f !== 'arriba' && anclado(i.m))){
+    const {ts} = tramosAbajo(pr, e, lado, 0, finAbajo(pr, e, lado));
+    const dist = t => centro < t.ini ? t.ini - centro : centro > t.fin ? centro - t.fin : 0;
+    m.tramoAb = ts.reduce((k, t, j) => dist(t) < dist(ts[k]) ? j : k, 0);
+  }
   const otros = []; items.forEach(i => { if ((i.f === 'arriba') === arriba && i.m !== m && !otros.some(o => o.m === i.m)) otros.push(i); });
   const destino = otros.find(o => o.x + (+o.m.ancho || 0) * qty(o.m) / 2 > centro);
   if (arriba){   // se queda en el tramo (hueco entre torres) donde lo soltaron
