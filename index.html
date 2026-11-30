@@ -1262,6 +1262,16 @@ const anclado = m => esForro(m) && m.desde !== '' && m.desde != null && isFinite
 // Columna poco profunda (sale 20 cm o menos, regla del taller): no ocupa lugar en las filas; los muebles de abajo y de arriba
 // pasan por delante y solo se les saca el pedazo de la columna. Se forra solo lo que se ve entre el mesón y los superiores.
 const COL_DELGADA = 200;
+// Regla del taller: la cubierta (estufa) nunca va pegada a la poceta; entre las dos, mínimo 30 cm de mesón
+const SEP_POCETA = 300;
+function cubiertaPegada(p){
+  const out = [];
+  (p.espacios || []).forEach(e => ladosDe(e).forEach(l => { const its = disposicion(p, e, l).filter(o => o.f === 'abajo');
+    its.filter(o => esCubierta(o.m)).forEach(c => its.filter(o => o.m.tipo === 'poceta').forEach(q => {
+      const sep = Math.max(c.x, q.x) - Math.min(c.x + (+c.m.ancho || 0), q.x + (+q.m.ancho || 0));
+      if (sep < SEP_POCETA - 5) out.push({e, m:c.m, msg:`"${c.m.nombre}" queda ${sep > 5 ? 'a ' + cm(sep) + ' cm de' : 'pegado a'} la poceta: entre la cubierta y la poceta deben quedar mínimo ${cm(SEP_POCETA)} cm de mesón (pon un mueble entre las dos).`}); })); }));
+  return out;
+}
 const detras = m => m.tipo === 'columna' && +m.prof > 0 && +m.prof <= COL_DELGADA;
 const detrasDe = (p, e, lado) => e.id ? p.modulos.filter(m => m.espacio === e.id && ladoDe(e, m) === lado && detras(m)) : [];
 const altoForroVisto = m => { const e = (pr.espacios || []).find(x => x.id === m.espacio); return Math.max(0, (e ? +e.alturaAltos || 1500 : 1500) - 900); };
@@ -2282,7 +2292,7 @@ function calcular(p){
   const r = {
     esp, esquinas, mods, mesones,
     // Alertas por mueble: esquinas tapadas + mueble de la cubierta de menos de 60 cm
-    alertas: [...esquinas, ...mods.filter(x => esCubierta(x.m) && (+x.m.ancho || 0) < 600).map(x => ({
+    alertas: [...esquinas, ...cubiertaPegada(p), ...mods.filter(x => esCubierta(x.m) && (+x.m.ancho || 0) < 600).map(x => ({
       e:(p.espacios || []).find(es => es.id === x.m.espacio), m:x.m,
       msg:`"${x.m.nombre}" mide ${cm(x.m.ancho)} cm: el mueble de la cubierta no puede ser menor de 60 cm porque no entra la cubierta (estufa).`})),
       ...mods.filter(x => x.m.tipo === 'campana' && (+x.m.ancho || 0) - 30 < 600).map(x => ({
@@ -3425,6 +3435,7 @@ function leerPedido(txt){
       if (neg && /nevera|nevecon|refrigerador/.test(t)){ pide.sinNevera = true; ok.push('Sin mueble de nevera'); }
       else if (lado){ pide.torres = lado; ok.push(`Nevera y torres ${LADO[lado]}`); } else no.push(fr); }
     else if (/alacena|despensa/.test(t)){ if (lado && !neg){ pide.torres = lado; pide.alacena = true; ok.push(`Alacena ${LADO[lado]}`); } else { pide.alacena = !neg; ok.push(neg ? 'Sin alacena' : 'Con alacena'); } }
+    else if (/estufa|cubierta|fogon|parrilla/.test(t) && /poceta|lavaplatos|fregadero/.test(t) && !lado){ ok.push('Estufa separada de la poceta (siempre, mínimo 30 cm)'); }
     else if (/estufa|cubierta|fogon|parrilla/.test(t)){ if (lado){ pide.estufa = lado; ok.push(`Estufa ${lado === 'izq' || lado === 'der' ? LADO[lado] + ' de la poceta' : LADO[lado]}`); } else no.push(fr); }
     else if (/basurero|caneca/.test(t)){ pide.basurero = !neg; ok.push(neg ? 'Sin basurero' : 'Con basurero'); }
     else if (/condimentero|especiero/.test(t)){ pide.cond = !neg; ok.push(neg ? 'Sin condimentero' : 'Con condimentero'); }
@@ -3451,13 +3462,14 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const d0 = d, lv = {eco:0, equi:1, comp:2}[nivel], tips = compacta ? ['Cocina pequeña: se usaron muebles más angostos (esquinero 90, poceta 60, cubierta 60).'] : [];
   const pide = d.pide || {}, noSe = [];   // lo que pidió el cliente; noSe: lo que no se pudo cumplir
   if (pide.sinNevera) d = {...d, nevera:0};
+  if (d._sinAl) tips.push('Se quitó la alacena para que quepa la estufa con su mesón a los lados.');
   const meson = (MESONES.find(x => x.tipo === (pide.meson || (lv === 0 ? 'Granito' : lv === 1 ? 'Cuarzo' : 'Piedra sinterizada'))) || MESONES[0] || {}).id || '';
   const prev = pr.espacios[pr.espacios.length - 1];
   const e = {id:uid(), nombre:'Cocina', tipoEsp:'cocina', alinear:'centro', forma:d.forma, ancho:d.L1 * 10, ancho2:(d.L2 || 200) * 10, ancho3:(d.L3 || 200) * 10,
     esquina:d.esquina, alturaAltos:1500, altoPared:d.techo ? d.techo * 10 : '', meson, salpicadero:'normal', abierto:true,
     matEstructura:prev ? prev.matEstructura : pr.matEstructura || '', mismoFrente:prev ? prev.mismoFrente !== false : true, matFrente:prev ? prev.matFrente : '', filaMat:filaMatVacia()};
   const fill = pide.relleno || (lv === 0 ? 'bajoPuertas' : 'gavetero');
-  const torres = [], conAlacena = pide.alacena !== undefined ? pide.alacena : lv >= 1;
+  const torres = [], conAlacena = d._sinAl ? false : pide.alacena !== undefined ? pide.alacena : lv >= 1;
   if (conAlacena) torres.push({t:lv === 2 ? 'alacenaRiel' : 'alacena', w:45});
   // Horno: en la torre de hornos en la propuesta Completa; en las otras, debajo de la cubierta (mueble cubierta con horno)
   // ¿Cabe la torre de hornos (60) junto a las otras torres? En recta: que quede pared para poceta + estufa + mesón;
@@ -3512,7 +3524,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const posCub = (lado, prep) => lado === 'der' ? x0 + w + P / 2 + prep : x0 + w - P / 2 - prep - C;
   const otroL = l => l === 'der' ? 'izq' : 'der', largo = l => l === 'der' ? der : izq;
   const vecEsq = l => ((l === 'der' ? derFin[0] : izqFin[izqFin.length - 1]) || {}).t === 'esqGola';
-  const PREP_MIN = [45, 30, 15], APOYO = [30, 15, 0];
+  const PREP_MIN = [45, 30, SEP_POCETA / 10], APOYO = [30, 15, 0];   // nunca menos de 30 cm entre la poceta y la estufa
   const apoyoMin = (l, tol) => vecEsq(l) ? 0 : APOYO[tol];
   const libre2 = d.forma === 'recta' ? 0 : d.L2 - 60 - (torresEn === 'lado2' ? sum(torres, x => x.w) : 0), libre3 = d.forma === 'U' ? d.L3 - 60 : 0;
   let ladoCub = null, tolCub = 0, enL2 = false;   // enL2: número de la pared (2 o 3) donde va la estufa si no cabe en la 1
@@ -3536,11 +3548,11 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   if (d.gas > 0){
     const gx = d.gas - x0, lg = gx > w ? 'der' : 'izq';
     const pg = lg === 'der' ? gx - C / 2 - (w + P / 2) : (w - P / 2) - (gx + C / 2), resto = largo(lg) - pg - C;
-    if (pg >= 0 && resto >= 0){ ladoCub = lg; prepFijo = Math.round(pg * 10) / 10; enL2 = false;
+    if (pg >= SEP_POCETA / 10 && resto >= 0){ ladoCub = lg; prepFijo = Math.round(pg * 10) / 10; enL2 = false;
       const k = tips.findIndex(t => t.startsWith('Cocina pequeña')); if (k >= 0) tips.splice(k, 1); tips.push('La estufa quedó donde está el gas.'); }
-    else tips.push('Con el gas donde está, la estufa no cabe: quedó en el mejor lugar; habría que correr el gas.');
+    else tips.push(pg >= 0 && pg < SEP_POCETA / 10 ? 'El gas está muy cerca del agua: la estufa no puede ir pegada a la poceta (mínimo 30 cm de mesón); habría que correr el gas.' : 'Con el gas donde está, la estufa no cabe: quedó en el mejor lugar; habría que correr el gas.');
   }
-  const cubEnL1 = !enL2 && (prepFijo !== null || largo(ladoCub) >= C + 15);
+  const cubEnL1 = !enL2 && (prepFijo !== null || largo(ladoCub) >= C + SEP_POCETA / 10);
   if (tolCub > 0) tips.push('Cocina pequeña: el mesón alrededor de la estufa quedó justo.');
   if (!cubEnL1 && !enL2) tips.push('No cupo la estufa con estas medidas: revisa las paredes o quita una torre.');
   const lCub = largo(ladoCub), lOtro = largo(otroL(ladoCub));
@@ -3674,6 +3686,9 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const triOk = !!lad && tri >= 4 && tri <= 7.95 && lad.every(x => x >= 1.2 && x <= 2.75);   // recomendación usual: total 4 a 7,9 m, cada lado 1,2 a 2,7 m
   const gav = sum(mods.filter(m => esGavetero(m)), m => gavetasDe(m)) + 2 * mods.filter(m => dosCajones(m)).length;
   if (!compacta && !mods.some(m => esCubierta(m))) return proponerCocina(d0, nivel, true);
+  // aún sin estufa: se quita la alacena para que quepa (si el cliente no la pidió)
+  if (compacta && !mods.some(m => esCubierta(m)) && conAlacena && pide.alacena !== true && !d0._sinAl)
+    return proponerCocina({...d0, _sinAl:true}, nivel, true);
   // qué falla del triángulo, en palabras (lado demasiado largo o corto, o el total)
   const NOMS = ['nevera–poceta', 'poceta–estufa', 'estufa–nevera'];
   const triMal = !lad || triOk ? '' : lad.map((x, k) => x > 2.75 ? `${NOMS[k]} lejos (${num(x, 1)} m)` : x < 1.2 ? `${NOMS[k]} muy cerca (${num(x, 1)} m)` : '').filter(Boolean)[0]
