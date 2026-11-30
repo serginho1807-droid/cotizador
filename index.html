@@ -455,6 +455,10 @@ body.arrastrando,body.arrastrando *{cursor:grabbing !important}
 .mod-s>span{background:#f4f1ec;border-radius:999px;padding:4px 12px}
 .mod-s>span.err{background:#fcebeb}
 [hidden]{display:none !important}
+.dz-herr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px}
+.dz-herr span{font-size:12px;color:#68635b;text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+.dz-herr button{border-radius:999px;padding:6px 12px;font-size:13px;background:#fff;border:1.5px solid #e3d6c3}
+.dz-herr button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .dz-pide{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .dz-pide span{font-size:13px;padding:5px 11px;border-radius:999px;background:#e3f3ec;color:#0f5a45}
 .dz-pide span.no{background:#fdf0d9;color:#8a5a12}
@@ -972,7 +976,9 @@ const DEFAULT_CONFIG = {
   retroZocalo: 82,     // retroceso del zócalo desde el frente (mm)
   kerf: 4, refilado: 10,
   herrajes: {
-    bisagra:  {n:'Par de bisagras cierre lento', p:5000},
+    bisagra:  {n:'Par de bisagras sencillas', p:5000},
+    bisagraInox:{n:'Par de bisagras inoxidables', p:11000},
+    rielPesado:{n:'Par de rieles tipo pesado de extensión (cajón)', p:30000},
     corredera:{n:'Par de rieles telescópicos (cubiertero)', p:38000},
     rielExtraible:{n:'Par de rieles montaje bajo', p:45000},
     rielCond: {n:'Riel condimentero', p:196000},
@@ -1047,6 +1053,7 @@ function migrarCfg(c){
 let cfg = migrarCfg(mergeDeep(clone(DEFAULT_CONFIG), store.get('cotizador.config', {})));
 if (cfg.empresa.nombre === 'Tu empresa de diseño interior') cfg.empresa.nombre = 'Armoniza';   // la empresa del usuario
 if (cfg.fondo.nombre === 'Fondo 5 mm') cfg.fondo.nombre = 'Fondo MDF 3 mm';
+if (cfg.herrajes.bisagra && cfg.herrajes.bisagra.n === 'Par de bisagras cierre lento') cfg.herrajes.bisagra.n = 'Par de bisagras sencillas';   // nombre del taller
 if (cfg.tablero.nombre === 'Melamina RH 15 mm') cfg.tablero.nombre = 'Melamina RH 15 mm (genérica)';
 
 /* ---------- Materiales ---------- */
@@ -1556,6 +1563,7 @@ function revisarEsquinas(p){
 // la diferencia con la pared se reparte en partes iguales entre ellos, sin pasar su mínimo ni su máximo.
 function ajustarEspacios(p){
   const res = {};
+  p.modulos.forEach(m => { const e = (p.espacios || []).find(x => x.id === m.espacio); m._calHerr = e ? e.calHerr || '' : ''; });   // calidad de herrajes del espacio
   p.modulos.forEach(m => { m.ancho = +m.anchoPedido || 0; });
   // Alacenas con alto automático: llegan justo a la altura de arriba de los superiores de su espacio
   p.modulos.forEach(m => { if (usaAltoAuto(m) && m.altoAuto !== false) m.alto = altoAlacenaAuto(p, m); });
@@ -1744,6 +1752,9 @@ function generar(m){
   if (cfg.cantoTodo) out.pz.forEach(p => { if (p.mat === 'M15'){ p.cl = 2; p.ca = 2; } });
   // Las bisagras se compran por pares: los generadores cuentan bisagras sueltas y aquí se pasan a pares
   if (out.hj.bisagra) out.hj.bisagra = Math.ceil(out.hj.bisagra / 2);
+  // Calidad de herrajes del espacio: inoxidables (bisagras) o rieles pesados de extensión (en vez de montaje bajo)
+  if (m._calHerr === 'inox' && out.hj.bisagra){ out.hj.bisagraInox = out.hj.bisagra; delete out.hj.bisagra; }
+  if (m._calHerr === 'eco' && out.hj.correderaOculta){ out.hj.rielPesado = out.hj.correderaOculta; delete out.hj.correderaOculta; }
   return out;
 }
 function generarPiezas(m){
@@ -2842,6 +2853,7 @@ function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo)
     data-eid="${e.id}" data-lado="${lado}" data-mir="${mir ? 1 : 0}" ${interactivo ? '' : 'data-estatico="1"'}>${g}</svg>`;
 }
 
+const bisTxt = m => m._calHerr === 'inox' ? 'bisagras inoxidables' : 'bisagras sencillas';
 function descripcion(m, mm){ return descripcion0(m, mm) + notaColumna(m); }
 function notaColumna(m){   // mueble que pasa por delante de una columna poco profunda: lleva el corte atrás
   const e = (pr.espacios || []).find(x => x.id === m.espacio); if (!e || esForro(m)) return '';
@@ -2879,7 +2891,7 @@ function descripcion0(m, mm){
     const np = puertasAlacena(m);
     if (m.tipo === 'alacenaRiel') d.push(`Alacena de piso a techo con ${pl(np, 'puerta', 'puertas')} y torre extraíble de 5 niveles (10 canastas cromadas)`, 'repisa fija encima de la torre');
     else d.push(`Alacena de piso a techo con ${pl(np, 'puerta', 'puertas')}`, pl(+m.entrepanos || 0, 'entrepaño', 'entrepaños'));
-    d.push('bisagras cierre lento', 'apertura con sistema push (sin tirador)', `zócalo de ${cm(+m.zocalo || 0)} cm`);
+    d.push(bisTxt(m), 'apertura con sistema push (sin tirador)', `zócalo de ${cm(+m.zocalo || 0)} cm`);
   } else if (esAltoMP(m)){
     const np = Math.max(1, Math.floor(+m.puertas || 1)), tp = puertaSup(m);
     const pu = tp === 'plegable' ? 'puerta elevable de 2 hojas (se pliega hacia arriba) con gato especial'
@@ -2889,20 +2901,20 @@ function descripcion0(m, mm){
     else d.push(`Mueble superior con ${pu}`);
     if (m.tipo === 'platillero') d.push('platillero (escurridor de platos)');
     if (+m.entrepanos) d.push(pl(+m.entrepanos, 'repisa', 'repisas'));
-    d.push('bisagras cierre lento', 'sin tirador (la puerta sobresale abajo para abrirla)');
+    d.push(bisTxt(m), 'sin tirador (la puerta sobresale abajo para abrirla)');
   } else if (m.tipo === 'gavCub'){
     d.push(`Gavetero con ${pl(gavetasDe(m), 'gaveta', 'gavetas')} de extracción total y cubiertero interno (gaveta pequeña dentro de la gaveta superior)`, 'correderas ocultas de 55 cm', 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'gavetero'){
     d.push(`Gavetero con ${pl(gavetasDe(m), 'gaveta', 'gavetas')} de extracción total`, 'correderas ocultas de 55 cm', 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'esqSup'){
     d.push('Mueble esquinero superior con frente ciego y 1 puerta abatible', pl(+m.entrepanos || 0, 'repisa', 'repisas'),
-      'bisagras cierre lento', 'sin tirador (la puerta sobresale abajo para abrirla)');
+      bisTxt(m), 'sin tirador (la puerta sobresale abajo para abrirla)');
   } else if (m.tipo === 'esqGola'){
     d.push('Mueble esquinero bajo con frente ciego y 1 puerta abatible',
       magicaEsq(m) ? 'canasta mágica de cierre suave (acero gris antracita)' : pl(+m.entrepanos || 0, 'entrepaño', 'entrepaños'),
-      'bisagras cierre lento', 'apertura con gola en melamina (sin tirador)');
+      bisTxt(m), 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'bajoPuertas'){
-    d.push(`Mueble bajo con ${pl(puertasBajo(m), 'puerta abatible', 'puertas abatibles')}`, pl(+m.entrepanos || 0, 'entrepaño', 'entrepaños'), 'bisagras cierre lento', 'apertura con gola en melamina (sin tirador)');
+    d.push(`Mueble bajo con ${pl(puertasBajo(m), 'puerta abatible', 'puertas abatibles')}`, pl(+m.entrepanos || 0, 'entrepaño', 'entrepaños'), bisTxt(m), 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'condGola'){
     d.push(`Condimentero extraíble con ${pl(+m.bandejas || 3, 'bandeja', 'bandejas')}`, 'correderas telescópicas de 55 cm', 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'poceta'){
@@ -2919,7 +2931,7 @@ function descripcion0(m, mm){
   } else if (m.tipo === 'escritorio'){
     if (+m.entrepanos) d.push(pl(+m.entrepanos, 'entrepaño', 'entrepaños'));
   } else if (m.tipo === 'esquinero'){
-    d.push(`Esquinero con 1 puerta y frente ciego de ${cm(anchoCiego(m))} cm`, 'bisagras cierre lento');
+    d.push(`Esquinero con 1 puerta y frente ciego de ${cm(anchoCiego(m))} cm`, bisTxt(m));
     if (+m.entrepanos) d.push(pl(+m.entrepanos, 'entrepaño', 'entrepaños'));
   } else {
     if (+m.puertas) d.push(m.tipoPuerta === 'arriba' ? 'puerta abatible hacia arriba con gato (pistón)' : pl(+m.puertas, 'puerta', 'puertas'));
@@ -2927,7 +2939,7 @@ function descripcion0(m, mm){
     if (+m.divisiones) d.push(pl(+m.divisiones, 'división', 'divisiones'));
     if (+m.entrepanos) d.push(pl((+m.entrepanos) * ((+m.divisiones || 0) + 1), 'entrepaño', 'entrepaños'));
     if (m.tubo) d.push('tubo colgador');
-    if (+m.puertas) d.push('bisagras cierre lento');
+    if (+m.puertas) d.push(bisTxt(m));
   }
   return `${cm(m.ancho)} × ${cm(m.alto)} × ${cm(m.prof)} cm (ancho × alto × fondo). ${d.length ? d.join(', ') + '. ' : ''}${mm ? `En ${descMat(mm.est)}${mm.fre !== mm.est ? `; puertas y frentes en ${descMat(mm.fre)}` : ''}.` : ''}`;
 }
@@ -3250,6 +3262,13 @@ function grupoHTML(e){
           <option value="normal" ${e.salpicadero !== 'alto' ? 'selected' : ''}>Normal, 7 cm (incluido)</option>
           <option value="alto" ${e.salpicadero === 'alto' ? 'selected' : ''}>Alto, 60 cm (se cobra)</option></select></label>` : ''}
       </div></div>
+      <div class="g-sec g-blq"><div class="g-tit">Herrajes</div><div class="grid">
+        <label class="f wide"><span>Calidad de herrajes</span><select data-e="calHerr" data-pills="1">
+          <option value="" ${!e.calHerr ? 'selected' : ''}>Normal</option>
+          <option value="eco" ${e.calHerr === 'eco' ? 'selected' : ''}>Económica</option>
+          <option value="inox" ${e.calHerr === 'inox' ? 'selected' : ''}>Inoxidable</option></select>
+          <small class="hint">Normal: bisagras sencillas y rieles de montaje bajo. Económica: bisagras sencillas y rieles tipo pesado de extensión. Inoxidable: bisagras inoxidables y rieles de montaje bajo.</small></label>
+      </div></div>
       <div class="g-sec g-blq"><div class="g-tit">Isla</div>
         <label class="chk" style="padding:0"><input type="checkbox" data-isla="activa" ${tieneIsla(e) ? 'checked' : ''}> <b>Lleva isla</b></label>
         ${tieneIsla(e) ? (() => { const ig = islaGeo(pr, e), is = e.isla;
@@ -3466,7 +3485,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const meson = (MESONES.find(x => x.tipo === (pide.meson || (lv === 0 ? 'Granito' : lv === 1 ? 'Cuarzo' : 'Piedra sinterizada'))) || MESONES[0] || {}).id || '';
   const prev = pr.espacios[pr.espacios.length - 1];
   const e = {id:uid(), nombre:'Cocina', tipoEsp:'cocina', alinear:'centro', forma:d.forma, ancho:d.L1 * 10, ancho2:(d.L2 || 200) * 10, ancho3:(d.L3 || 200) * 10,
-    esquina:d.esquina, alturaAltos:1500, altoPared:d.techo ? d.techo * 10 : '', meson, salpicadero:'normal', abierto:true,
+    esquina:d.esquina, calHerr:lv === 0 ? 'eco' : 'inox', alturaAltos:1500, altoPared:d.techo ? d.techo * 10 : '', meson, salpicadero:'normal', abierto:true,
     matEstructura:prev ? prev.matEstructura : pr.matEstructura || '', mismoFrente:prev ? prev.mismoFrente !== false : true, matFrente:prev ? prev.matFrente : '', filaMat:filaMatVacia()};
   const fill = pide.relleno || (lv === 0 ? 'bajoPuertas' : 'gavetero');
   const torres = [], conAlacena = d._sinAl ? false : pide.alacena !== undefined ? pide.alacena : lv >= 1;
@@ -3711,12 +3730,17 @@ function verPropuestas(){
   const d = leerDz();
   if (!(d.L1 >= 150)){ $('#dzRes').innerHTML = '<p class="aviso">Escribe la medida de la pared 1 (mínimo 150 cm).</p>'; return; }
   PROPS_DZ = NIVELES_DZ.map(n => { try { return proponerCocina(d, n.k); } catch(err){ console.error(err); return null; } });
+  pintarPropsDz();
+}
+const HERR_DZ = [['', 'Normal'], ['eco', 'Económica'], ['inox', 'Inoxidable']];
+function pintarPropsDz(){
   $('#dzRes').innerHTML = `<div class="dz-props">${PROPS_DZ.map((q, i) => { const n = NIVELES_DZ[i];
     if (!q) return `<div class="dz-p"><h3>${n.n}</h3><p class="aviso">No se pudo armar con estas medidas.</p></div>`;
     return `<div class="dz-p ${i === 1 ? 'rec' : ''}">
       <h3>${n.n}${i === 1 ? ' <span class="tag fijo">Recomendada</span>' : ''}</h3>
       <div class="hint">${n.d}</div>
       <div class="dz-tot">${q.R ? fmt(q.R.total) : '—'}</div>
+      <div class="dz-herr"><span>Herrajes</span>${HERR_DZ.map(([k, t]) => `<button type="button" class="${(q.e.calHerr || '') === k ? 'on' : ''}" data-dzherr="${i}:${k}">${t}</button>`).join('')}</div>
       <div class="dz-chips">${q.tri ? `<span class="${q.triOk ? 'ok' : 'mal'}" title="Triángulo de trabajo nevera–poceta–estufa: lo ideal es 4 a 7,9 m en total y cada lado de 1,2 a 2,7 m">Triángulo ${num(q.tri, 1)} m${q.triOk ? ' ✓' : ': ' + esc(q.triMal)}</span>` : ''}<span>Mesón para picar ${num(q.prep)} cm</span><span>${q.gav} gavetas</span><span>${q.mods.filter(m => !esHueco(m) && !esDilat(m)).length} módulos</span></div>
       ${ladosDe(q.e).map(l => `<div class="dz-dib">${elevacion(q.e, l, q.p2, false, true)}</div>`).join('')}
       <div class="dz-dib">${plantaSVG(q.e, q.p2)}</div>
@@ -3803,7 +3827,9 @@ $('#disenoCard').addEventListener('change', formaDz);
 $('#disenoCard').addEventListener('input', dibujoDz);
 $('#disenoCard').addEventListener('input', ev => { if (ev.target.id === 'dzPide') pedidoDz(); });
 $('#dzVer').onclick = verPropuestas;
-$('#dzRes').addEventListener('click', ev => { const b = ev.target.closest('[data-dzescoger]'); if (b) escogerPropuesta(+b.dataset.dzescoger); });
+$('#dzRes').addEventListener('click', ev => { const b = ev.target.closest('[data-dzescoger]'); if (b) escogerPropuesta(+b.dataset.dzescoger);
+  const h = ev.target.closest('[data-dzherr]'); if (h){ const [i, k] = h.dataset.dzherr.split(':'), q = PROPS_DZ[+i]; if (!q) return;   // cambiar los herrajes de esa propuesta: el precio se recalcula
+    q.e.calHerr = k; try { q.R = calcular(q.p2); } catch(err){ console.warn(err); } const y = scrollY; pintarPropsDz(); scrollTo(0, y); } });
 /* ---------- Crear un espacio desde texto (sin inteligencia artificial: renglones con palabras clave) ----------
    Pared / Pared 2 / Pared 3 / Esquina / Techo / Nombre / Abajo / Arriba / Torre / Mesón / Salpicadero.
    Cada mueble se reconoce por palabras (ALIAS_TXT + el nombre del módulo); la fila del renglón ayuda a elegir
@@ -4830,7 +4856,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     const est = [...new Set(ms.map(x => x.mm.est))], fre = [...new Set(ms.map(x => x.mm.fre))];
     const rh = ids => ids.map(lab).map(s => /^melamina/i.test(s) ? s : 'melamina RH ' + s).join(', ');
     return fre.join() === est.join() ? cap(rh(est)) + '.' : `Estructura en ${rh(est)}; frentes en ${rh(fre)}.`; };
-  const hj = R.hjTot, hjTxt = [hj.correderaOculta && 'rieles ocultos de cierre lento', hj.bisagra && 'bisagras de cierre lento', hj.corredera && 'cubiertero con riel telescópico',
+  const hj = R.hjTot, hjTxt = [hj.correderaOculta && 'rieles ocultos de montaje bajo', hj.rielPesado && 'rieles tipo pesado de extensión', hj.bisagraInox && 'bisagras inoxidables', hj.bisagra && 'bisagras sencillas', hj.corredera && 'cubiertero con riel telescópico',
     hj.rielCond && 'condimentero extraíble', hj.platillero && 'platillero escurridor', hj.piston && 'pistones para puertas que abren hacia arriba', hj.push && 'apertura push'].filter(Boolean);
   const gola = mods.some(x => esGola(x.m));
   const specs = [
