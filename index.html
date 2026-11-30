@@ -2548,7 +2548,7 @@ function plantaSVG(e, p = pr){
 }
 // Alzado de un lado de la pared, a escala real: muebles arrastrables, anchos abajo/arriba, alturas a la derecha.
 // En una L con la esquina a la izquierda, el lado 2 se ve con la esquina a la derecha (espejo).
-function elevacion(e, lado = 1, p = pr, interactivo = true){
+function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo){   // rayos: dibujar en rayos X aunque no sea interactivo (propuestas)
   const L = Math.max(largoLado(e, lado), 1);
   const mir = paredDe(e, lado) === 'izq' || lado === 4;   // la isla vista desde la cocina queda en espejo respecto a la planta
   const items = disposicion(p, e, lado).map(it => ({...it, d:dibujo(it.m)})).filter(it => it.d);
@@ -2574,7 +2574,7 @@ function elevacion(e, lado = 1, p = pr, interactivo = true){
   const dilN = {};
   items.forEach((it, k) => {
     const x = dx(it), y = Hmax - it.z0 - it.d.TH, col = it.m.ajusta && it.m.espacio ? '#1d4a3e' : '#7a4a00';
-    g += `<g class="emod" data-mid="${it.m.id}" data-x="${x}" data-y="${y}" transform="translate(${x},${y})">${interactivo ? rxMueble(it.m, it.d) + sobreMueble(it.m, it.d.W) + (esDilat(it.m) || esHueco(it.m) ? '' : nombrePared(it.m, it.d, fs)) : it.d.g + `
+    g += `<g class="emod" data-mid="${it.m.id}" data-x="${x}" data-y="${y}" transform="translate(${x},${y})">${rayos ? rxMueble(it.m, it.d) + sobreMueble(it.m, it.d.W) + (esDilat(it.m) || esHueco(it.m) ? '' : nombrePared(it.m, it.d, fs)) : it.d.g + `
       <text x="${it.d.W/2}" y="${it.d.TH/2}" font-size="${fs*0.62}" text-anchor="middle" fill="#9a958c">↕ ${cm(it.d.TH)}</text>`}</g>`;
     if (esDilat(it.m)){   // dilatación: su medida en una etiqueta propia, para que no se pierda entre las otras
       const nD = (dilN[it.f] = (dilN[it.f] || 0) + 1), off = (nD % 2 ? 0 : fs * 1.25);
@@ -3362,7 +3362,7 @@ function verPropuestas(){
       <div class="hint">${n.d}</div>
       <div class="dz-tot">${q.R ? fmt(q.R.total) : '—'}</div>
       <div class="dz-chips">${q.tri ? `<span class="${q.triOk ? 'ok' : 'mal'}">Triángulo ${num(q.tri, 1)} m${q.triOk ? ' ✓' : ' (revisar)'}</span>` : ''}<span>Mesón para picar ${num(q.prep)} cm</span><span>${q.gav} gavetas</span><span>${q.mods.filter(m => !esHueco(m) && !esDilat(m)).length} módulos</span></div>
-      ${ladosDe(q.e).map(l => `<div class="dz-dib">${elevacion(q.e, l, q.p2, false)}</div>`).join('')}
+      ${ladosDe(q.e).map(l => `<div class="dz-dib">${elevacion(q.e, l, q.p2, false, true)}</div>`).join('')}
       <div class="dz-dib">${plantaSVG(q.e, q.p2)}</div>
       <ul>${q.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <button class="pri" data-dzescoger="${i}">Escoger esta</button></div>`; }).join('')}</div>`;
