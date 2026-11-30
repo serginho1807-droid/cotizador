@@ -443,6 +443,10 @@ body.arrastrando,body.arrastrando *{cursor:grabbing !important}
 .mod-s{border-top:0;gap:6px 8px;margin-top:14px}
 .mod-s>span{background:#f4f1ec;border-radius:999px;padding:4px 12px}
 .mod-s>span.err{background:#fcebeb}
+[hidden]{display:none !important}
+.dz-dibu{background:#fff;border-radius:14px;padding:8px 10px;margin-bottom:14px}
+.dz-dibu svg{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
+.dz-dibu svg + svg{margin-top:10px;padding-top:10px;border-top:1px dashed #e3d6c3}   /* que lo oculto quede oculto aunque tenga display:flex */
 .dz-props{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
 .dz-p{background:#faf8f4;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .dz-p.rec{outline:2px solid var(--oro)}
@@ -534,12 +538,14 @@ button.danger{border-color:#f3d3cf}
             <label class="f dz-l dz-solo-l"><span>La esquina queda a la</span><select id="dzEsq"><option value="der">Derecha</option><option value="izq">Izquierda</option></select></label>
             <label class="f dz-u"><span>Pared 3 (cm)</span><input type="number" id="dzL3" min="100" value="200"></label>
           </div></div>
-        <div class="g-blq"><div class="g-tit">Agua, ventana y techo</div><div class="grid">
-          <label class="f"><span>Centro del agua (cm)</span><input type="number" id="dzAgua" min="0" value="120"><small class="hint">Desde la izquierda de la pared 1. Ahí va la poceta</small></label>
-          <label class="f"><span>Techo (cm)</span><input type="number" id="dzTecho" min="0" placeholder="Opcional"></label>
-          <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="dzVen"> Hay ventana en la pared 1</label>
-          <label class="f dz-ven"><span>Ventana desde (cm)</span><input type="number" id="dzVenDesde" min="0" value="80"><small class="hint">Desde la izquierda de la pared 1</small></label>
-          <label class="f dz-ven"><span>Ancho de la ventana (cm)</span><input type="number" id="dzVenAncho" min="0" value="100"></label>
+        <div class="g-blq"><div class="g-tit">Agua, ventana y techo</div><div id="dzDib" class="dz-dibu"></div><div class="grid">
+          <label class="f"><span>Centro del agua (cm)</span><input type="number" id="dzAgua" min="0" placeholder="Opcional"><small class="hint">Desde la izquierda de la pared 1. Ahí va la poceta. Vacío: no hay punto de agua</small></label>
+          <label class="f"><span>Centro del gas (cm)</span><input type="number" id="dzGas" min="0" placeholder="Opcional"><small class="hint">Desde la izquierda de la pared 1. Ahí va la estufa. Vacío: el cotizador la ubica</small></label>
+          <label class="f"><span>Altura de la pared (cm)</span><input type="number" id="dzTecho" min="0" placeholder="Ej: 240"><small class="hint">Del piso al techo. Opcional: sirve para ver si las torres caben</small></label>
+          <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="dzVen"> Hay ventana</label>
+          <label class="f dz-ven"><span>¿En qué pared?</span><select id="dzVenPared"><option value="1">Pared 1</option><option value="2" class="dz-op2">Pared 2</option><option value="3" class="dz-op3">Pared 3</option></select></label>
+          <label class="f dz-ven"><span>Ancho de la ventana (cm)</span><input type="number" id="dzVenAncho" min="0" placeholder="Opcional (100)"></label>
+          <label class="f dz-ven"><span>Distancia desde la izquierda de esa pared (cm)</span><input type="number" id="dzVenDesde" min="0" placeholder="Opcional: centrada"><small class="hint">Mirando esa pared de frente</small></label>
         </div></div>
         <div class="g-blq"><div class="g-tit">Electrodomésticos</div><div class="grid">
           <label class="f"><span>Nevera</span><select id="dzNevera"><option value="86">Normal (86 cm)</option><option value="100">Grande (100 cm)</option><option value="0">Sin mueble de nevera</option></select></label>
@@ -1040,14 +1046,16 @@ const MIS_MODULOS = {
   // Espacio libre: no es mueble, no se cotiza. "Se ajusta" y toma lo que sobra de la pared; se arrastra para ver dónde queda el hueco.
   hueco:    {label:'Espacio libre abajo', d:{tipo:'hueco', nombre:'Espacio libre', categoria:'columna', fila:'abajo', ancho:100, alto:900, prof:585, zocalo:0, ajusta:true, min:0, max:9000}},
   huecoSup: {label:'Espacio libre arriba', d:{tipo:'huecoSup', nombre:'Espacio libre', categoria:'columna', fila:'arriba', ancho:100, alto:720, prof:350, zocalo:0, ajusta:true, min:0, max:9000}},
+  // Mueble cubierta con horno (sin CSV, por analogía con el mueble cubierta): gola arriba, hueco de 60 para el horno y un cajón bajo
+  cubiertaHorno: {label:'Mueble cubierta con horno', d:{tipo:'cubiertaHorno', nombre:'Mueble cubierta con horno', categoria:'cocina_inf', ancho:630, alto:900, prof:585, zocalo:100, ajusta:false, min:600, max:900, hornoGas:false}},
   dilatacion:    {label:'Dilatación abajo', d:{tipo:'dilatacion', nombre:'Dilatación', categoria:'cocina_inf', fila:'abajo', ancho:20, alto:900, prof:20, zocalo:100, ajusta:false, min:5, max:300}},
   dilatacionSup: {label:'Dilatación arriba', d:{tipo:'dilatacionSup', nombre:'Dilatación superior', categoria:'cocina_sup', fila:'arriba', ancho:20, alto:720, prof:20, zocalo:0, ajusta:false, min:5, max:300}},
   columna:     {label:'Columna (forro)', d:{tipo:'columna', nombre:'Columna', categoria:'columna', fila:'completo', ancho:400, alto:2220, prof:300, zocalo:0, ajusta:false, min:50, max:3000}},
   antepecho:   {label:'Antepecho (forro)', d:{tipo:'antepecho', nombre:'Antepecho', categoria:'columna', fila:'abajo', ancho:300, alto:1000, prof:300, zocalo:0, ajusta:false, min:50, max:5000}},
   torreHornos: {label:'Torre de hornos', d:{tipo:'torreHornos', nombre:'Torre de hornos', categoria:'torre', ancho:600, alto:2220, prof:650, zocalo:100, hornoGas:false, microondas:false, ajusta:false, min:500, max:1000}}
 };
-const esCubierta = m => m.tipo === 'cubiertaGola' || m.tipo === 'cubiertaCub';                       // muebles de la cubierta (mín. 60 cm)
-const dosCajones = m => esCubierta(m) || m.tipo === 'poceta';                                          // gaveteros de 2 cajones con gola intermedia
+const esCubierta = m => m.tipo === 'cubiertaGola' || m.tipo === 'cubiertaCub' || m.tipo === 'cubiertaHorno';                       // muebles de la cubierta (mín. 60 cm)
+const dosCajones = m => (esCubierta(m) && m.tipo !== 'cubiertaHorno') || m.tipo === 'poceta';                                          // gaveteros de 2 cajones con gola intermedia
 const esGavetero = m => m.tipo === 'gavetero' || m.tipo === 'gavCub';
 // Gavetero con cubiertero: alto de la caja de la gaveta de arriba para que quepa encima el cubiertero. Su tapa (12 cm,
 // 2 cm por debajo de su caja de 8) tiene que quedar bajo el amarre de la gola (alto − 5,7), con 1 cm de holgura sobre la caja.
@@ -1056,7 +1064,7 @@ function cajaArribaGavCub(m){
   const n = gavetasDe(m), hf = tapaGav(m), zb = (n - 1) * (hf + 30) + T + 10;
   return Math.min(altoCajonGav(hf), Math.floor((altoCaja(m) - 57 - 100 - HOLGURA_CUB - zb) / 10) * 10);
 }
-const esGola = m => m.tipo === 'condGola' || m.tipo === 'basurero' || esGavetero(m) ||m.tipo === 'bajoPuertas' || m.tipo === 'esqGola' || dosCajones(m);
+const esGola = m => m.tipo === 'condGola' || m.tipo === 'cubiertaHorno' || m.tipo === 'basurero' || esGavetero(m) ||m.tipo === 'bajoPuertas' || m.tipo === 'esqGola' || dosCajones(m);
 // Esquinero inferior: frente ciego + L de unión fijos; la puerta es lo que queda del ancho
 const CIEGO_ESQ = 435, UNION_ESQ = 65, RETORNO_ESQ = 50;
 // Frente ciego del esquinero: 43,5 + lo que haga falta para cubrir el fondo del mueble de enfrente (el esquinero va pegado a la pared)
@@ -1126,6 +1134,8 @@ const esForro = m => m.tipo === 'columna' || m.tipo === 'antepecho';
 const esDilat = m => m.tipo === 'dilatacion' || m.tipo === 'dilatacionSup';
 // la dilatación es una tablita de 2 cm de fondo: va al frente, al ras de las puertas de su fila
 const frenteDilat = m => m.tipo === 'dilatacionSup' ? 350 : 585;
+const HUECO_HORNO = 600;   // alto del hueco para el horno empotrable (60 cm)
+const tapaHorno = m => altoCaja(m) - 30 - HUECO_HORNO - 4;   // tapa del cajón bajo el horno
 const esHueco = m => m.tipo === 'hueco' || m.tipo === 'huecoSup';   // espacio libre (no se cotiza)
 // alto de la tabla: abajo, del zócalo al mesón; arriba, como las puertas (2 cm más abajo de la caja)
 const altoDilat = m => m.tipo === 'dilatacionSup' ? (+m.alto || 0) + Math.max(0, +m.bajaPuerta || 20) : (+m.alto || 0) - Math.max(0, +m.zocalo || 0);                                  // partes de la obra forradas en melamina
@@ -1800,6 +1810,19 @@ function generarPiezas(m){
       pz.push(P('Listón', 'M15', H - 57, 26, 2, 1, 0));
       if (ne > 0){ pz.push(P('Entrepaño', 'M15', Wi, D - 39, ne, 1, 0)); add('soporte', 4*ne); }
       add('bisagra', 2 * np);
+    } else if (m.tipo === 'cubiertaHorno'){
+      // Sin CSV (por analogía con el mueble cubierta; medidas confirmadas por el usuario): misma caja con gola arriba, hueco de 60 cm para el horno
+      // sobre una repisa, y debajo un cajón bajo con corredera oculta.
+      const hf = tapaHorno(m), Lc = largoRiel(D) - 10, hc = 100, bw = Wi - 10;
+      pz.push(PV('Frente de cajón', 'M15', hf, W - GAP, 1, 2, 2));
+      pz.push(P('Listón', 'M15', hf - 21, 26, 2, 1, 0));
+      pz.push(P('Repisa horno', 'M15', Wi, D - 39, 1, 1, 0));
+      pz.push(P('Costado cajón', 'M15', Lc, hc, 2, 1, 0));
+      pz.push(P('Frontal/posterior cajón', 'M15', bw - 2*T, hc, 2, 1, 0));
+      pz.push(P('Fondo de cajón', 'M15', bw - 2*T, Lc - 2*T, 1, 1, 0));
+      add('correderaOculta', 1);
+      if (m.hornoGas) add('hornoGas', 1);
+      if (W < 600) avisos.push('El mueble del horno debe medir mínimo 60 cm.');
     } else if (dosCajones(m)){
       // MBAJ2CAJ002 — 2 cajones (50 % | 50 %): 2 tapas, gola intermedia (perfil C) y listones partidos
       const hf = (H - 60) / 2, lAbajo = hf - 21, lArriba = H - 57 - 72 - lAbajo;
@@ -2263,6 +2286,12 @@ function dibujo(m){
       for (let j = 0; j < np; j++) g += `<rect x="${GAP/2 + j * (wp + GAP)}" y="30" width="${wp}" height="${H - 30}" fill="#fff" ${ST}/>`;
       return {g, W, TH};
     }
+    if (m.tipo === 'cubiertaHorno'){   // horno (oscuro) bajo la gola y la tapa del cajón abajo
+      const hf = tapaHorno(m);
+      g += `<rect x="${GAP/2}" y="34" width="${W - GAP}" height="${HUECO_HORNO - 4}" fill="#55585c" ${ST}/>`;
+      g += `<rect x="${GAP/2}" y="${H - hf}" width="${W - GAP}" height="${hf}" fill="#fff" ${ST}/>`;
+      return {g, W, TH};
+    }
     if (dosCajones(m)){   // dos tapas de cajón con la gola intermedia en medio
       const hf = (H - 60) / 2;
       g += `<rect x="${GAP/2}" y="30" width="${W - GAP}" height="${hf}" fill="#fff" ${ST}/>`;
@@ -2423,6 +2452,8 @@ function rxInterior(m, d){
     if (magicaEsq(m)){ const xp = ciegoIzqEsq(m) ? W * 0.45 : W * 0.1; for (let j = 0; j < 2; j++) g += `<ellipse cx="${xp + W * 0.22}" cy="${H * (0.38 + j * 0.3)}" rx="${W * 0.2}" ry="${H * 0.09}" ${IN}/>`; }
     else g += repisas(Math.max(0, +m.entrepanos || 0), 30, H);
   }
+  else if (m.tipo === 'cubiertaHorno'){ g += caja(T + 15, 44, W - 2*T - 30, HUECO_HORNO - 30, 'stroke-dasharray="0" stroke="#6b7076"');
+    g += `<text x="${W / 2}" y="${44 + HUECO_HORNO / 2}" font-size="70" text-anchor="middle" fill="#6b7076">horno</text>`; cajon(H - tapaHorno(m), tapaHorno(m), {alto:100}); }
   else if (esGola(m)) g += repisas(Math.max(0, +m.entrepanos || 0), 30, H);
   else if (esAlacena(m)){
     if (m.tipo === 'alacenaRiel'){ const x = T + 30, w = W - 2*T - 60, y0 = 120, y1 = H - 60, n = 5, hc = (y1 - y0) / n;
@@ -2623,6 +2654,7 @@ function elevacion(e, lado = 1, p = pr, interactivo = true){
 }
 
 function descripcion(m, mm){
+  if (m.tipo === 'cubiertaHorno') return `Mueble para la cubierta con horno empotrado debajo (${cm(m.ancho)} cm): hueco de 60 cm para el horno, cajón bajo con corredera oculta, apertura con gola${m.hornoGas ? '; incluye el horno' : '; el horno lo pone el cliente'}.`;
   if (m.tipo === 'panelesIsla') return `${m._isla.trasero ? 'Panel trasero y costados vistos' : 'Costados vistos'} de la isla (${cm(m.ancho)} × ${cm(m.alto)} cm)${mm ? `, en ${descMat(mm.fre)}` : ''}.`;
   const d = [];
   const pl = (n, s, p) => `${n} ${n == 1 ? s : p}`;
@@ -2814,6 +2846,9 @@ function editorHTML(m){
       ? 'Columna de la obra: ocupa su lugar abajo y arriba (los muebles se acomodan a los lados).' : 'Antepecho (muro bajo): ocupa su lugar en la fila de abajo.'}
       Se cotiza solo el forro del frente en melamina (material de las puertas). "Profundidad" = cuánto sale de la pared.</span>
     ${m.tipo === 'columna' ? `<label class="chk" style="grid-column:span 3"><input type="checkbox" data-f="altoAuto" ${m.altoAuto !== false ? 'checked' : ''}> Alto automático: hasta el techo (o hasta donde llegan los superiores si no pusiste la altura de la pared)</label>` : ''}`;
+  else if (m.tipo === 'cubiertaHorno') campos = `${campo(m, 'zocalo', 'Alto zócalo', 'cm')}
+    <label class="chk"><input type="checkbox" data-f="hornoGas" ${m.hornoGas ? 'checked' : ''}> Incluir horno (lo cotizamos nosotros)</label>
+    <span class="hint" style="grid-column:1/-1">Hueco de 60 cm para el horno bajo la gola y un cajón abajo. Mínimo 60 cm de ancho.</span>`;
   else if (m.tipo === 'torreHornos') campos = `${campo(m, 'zocalo', 'Alto zócalo', 'cm')}
     <span class="muted" style="grid-column:span 2;align-self:end;padding-bottom:6px">2 gavetas · horno de 60 · espacio del microondas: ${cm(libreMicroondas(m))} cm de alto · puerta arriba con gato</span>
     <label class="chk"><input type="checkbox" data-f="hornoGas" ${m.hornoGas ? 'checked' : ''}> Incluir horno a gas (lo cotizamos nosotros)</label>
@@ -3003,7 +3038,7 @@ function grupoHTML(e){
         ${esL(e) ? `<label class="f g-lado"><span>Esquina</span><select data-e="esquina"><option value="der" ${e.esquina !== 'izq' ? 'selected' : ''}>A la derecha</option><option value="izq" ${e.esquina === 'izq' ? 'selected' : ''}>A la izquierda</option></select><small class="hint">Vista de frente al lado 1</small></label>` : ''}
       </div>` : ''}</div>
       <div class="g-sec g-blq"><div class="g-tit">Alturas</div><div class="grid">
-        <label class="f"><span>Techo (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="altoPared" value="${+e.altoPared ? cmVal(e.altoPared) : ''}" placeholder="Ej: 240"><small class="hint">Del piso al techo. Opcional</small></label>
+        <label class="f"><span>Altura de la pared (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="altoPared" value="${+e.altoPared ? cmVal(e.altoPared) : ''}" placeholder="Ej: 240"><small class="hint">Del piso al techo. Opcional</small></label>
         <label class="f"><span>Arriba empiezan a (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"><small class="hint">Normal 150: bajo de 90 + 60 libres</small></label>
       </div></div>
       <div class="g-sec g-blq"><div class="g-tit">Mesón</div><div class="grid">
@@ -3117,8 +3152,11 @@ const NIVELES_DZ = [
   {k:'comp', n:'Completa', d:'Casi todo en gavetas, canasta mágica y torre de canastas.'}];
 function leerDz(){
   const v = id => +($('#' + id).value) || 0, forma = (document.querySelector('[name=dzForma]:checked') || {}).value || 'recta';
-  return {forma, L1:v('dzL1'), L2:v('dzL2'), L3:v('dzL3'), esquina:$('#dzEsq').value, agua:v('dzAgua'), techo:v('dzTecho'),
-    ven:$('#dzVen').checked ? {a:v('dzVenDesde'), b:v('dzVenDesde') + v('dzVenAncho')} : null, nevera:v('dzNevera'), horno:$('#dzHorno').checked, micro:$('#dzMicro').checked};
+  return {forma, L1:v('dzL1'), L2:v('dzL2'), L3:v('dzL3'), esquina:$('#dzEsq').value, agua:v('dzAgua'), gas:v('dzGas'), techo:v('dzTecho'),
+    ven:(() => { if (!$('#dzVen').checked) return null;   // ventana: pared, ancho (100 si no se pone) y distancia desde la izquierda (centrada si no se pone)
+      const lado = Math.min(+$('#dzVenPared').value || 1, forma === 'U' ? 3 : forma === 'L' ? 2 : 1), L = lado === 1 ? v('dzL1') : lado === 2 ? v('dzL2') : v('dzL3');
+      const ancho = v('dzVenAncho') || 100, a = $('#dzVenDesde').value === '' ? Math.max(0, (L - ancho) / 2) : v('dzVenDesde');
+      return {lado, a, b:a + ancho, L}; })(), nevera:v('dzNevera'), horno:$('#dzHorno').checked, micro:$('#dzMicro').checked};
 }
 function partirDz(len, tipo){   // reparte un largo (cm) en módulos de 30 a 90 cm; lo que no alcanza va como espacio libre
   if (len < 0.5) return [];
@@ -3137,11 +3175,22 @@ function proponerCocina(d, nivel){
   const fill = lv === 0 ? 'bajoPuertas' : 'gavetero';
   const torres = [];
   if (lv >= 1) torres.push({t:lv === 2 ? 'alacenaRiel' : 'alacena', w:45});
-  if (d.horno) torres.push({t:'torreHornos', w:60});
+  // Horno: en la torre de hornos en la propuesta Completa; en las otras, debajo de la cubierta (mueble cubierta con horno)
+  // ¿Cabe la torre de hornos (60) junto a las otras torres? En recta: que quede pared para poceta + estufa + mesón;
+  // en L/U: que las torres quepan en la pared 2 después de la esquina.
+  const nEsq = d.forma === 'U' ? 2 : d.forma === 'L' ? 1 : 0, tOtras = (lv >= 1 ? 45 : 0) + (d.nevera || 0);
+  const espTorres = d.forma === 'recta' ? d.L1 - 100 * nEsq - (80 + 63 + 45 + 30) : (d.L2 || 0) - 60;
+  const hornoTorre = d.horno && lv === 2 && tOtras + 60 <= espTorres, CUB = d.horno && !hornoTorre ? 'cubiertaHorno' : 'cubiertaCub';
+  if (d.horno && lv === 2 && !hornoTorre) tips.push('No cabía la torre de hornos: el horno va debajo de la cubierta.');
+  if (hornoTorre) torres.push({t:'torreHornos', w:60});
   if (d.nevera) torres.push({t:'nevera', w:d.nevera});
   const esqIzq = d.forma === 'U' || (d.forma === 'L' && d.esquina === 'izq'), esqDer = d.forma === 'U' || (d.forma === 'L' && d.esquina === 'der');
   const ESQ = {t:'esqGola', w:100, extra:lv === 2 ? {interior:'magica'} : {}};   // 100: con el ciego de 53,5 la puerta queda de ~40 cm
   // dónde van las torres: recta → el extremo más lejos del agua; L/U → al final de la pared 2
+  // Sin punto de agua: la poceta va bajo la ventana de la pared 1, o a un 40 % de la pared
+  const aguaDada = d.agua > 0;
+  if (!aguaDada){ d = {...d, agua:d.ven && d.ven.lado === 1 ? (d.ven.a + d.ven.b) / 2 : d.L1 * 0.4};
+    tips.push(d.ven && d.ven.lado === 1 ? 'No hay punto de agua indicado: la poceta quedó bajo la ventana.' : 'No hay punto de agua indicado: la poceta quedó en el lugar recomendado; ahí habría que llevar el agua.'); }
   const torresEn = d.forma === 'recta' ? (d.agua < d.L1 / 2 ? 'der' : 'izq') : 'lado2';
   const izqFin = [...(esqIzq ? [ESQ] : []), ...(torresEn === 'izq' ? [...torres].reverse() : [])];
   const derFin = [...(torresEn === 'der' ? torres : []), ...(esqDer ? [ESQ] : [])];
@@ -3150,8 +3199,12 @@ function proponerCocina(d, nivel){
   const P = 80, C = 63;
   const w = Math.min(Math.max(d.agua - x0, P / 2), R - P / 2);   // centro de la poceta dentro del tramo libre
   const izq = w - P / 2, der = R - w - P / 2;
-  if (Math.abs(w + x0 - d.agua) > 5) tips.push(`La poceta quedó a ${cm(Math.round(Math.abs(w + x0 - d.agua) * 10))} cm del punto de agua: revisa el desagüe.`);
-  const bajoVen = (a, b) => d.ven && a < d.ven.b && b > d.ven.a;
+  if (aguaDada && Math.abs(w + x0 - d.agua) > 5) tips.push(`La poceta quedó a ${cm(Math.round(Math.abs(w + x0 - d.agua) * 10))} cm del punto de agua: revisa el desagüe.`);
+  const venW = d.ven ? (() => { const l = d.ven.lado; if (l === 1) return {l, a:d.ven.a, b:d.ven.b};
+    const izqP = (l === 2 ? (d.forma === 'U' ? 'der' : d.esquina) : 'izq') === 'izq';   // en la pared de la izquierda, la esquina queda a la derecha al mirarla
+    return izqP ? {l, a:d.ven.L - d.ven.b, b:d.ven.L - d.ven.a} : {l, a:d.ven.a, b:d.ven.b}; })() : null;
+  const venEn = (l, a, b) => venW && venW.l === l && a < venW.b && b > venW.a;
+  const bajoVen = (a, b) => venEn(1, a, b);
   // ¿Dónde va la estufa? Se prueba de lo ideal a lo más apretado: mesón para picar 45 → 30 → 15 cm y apoyo al otro lado
   // 30 → 15 → 0 cm (0 si ahí sigue el esquinero, cuyo mesón sirve de apoyo). Primero la pared del agua, luego la pared 2.
   const posCub = (lado, prep) => lado === 'der' ? x0 + w + P / 2 + prep : x0 + w - P / 2 - prep - C;
@@ -3169,15 +3222,24 @@ function proponerCocina(d, nivel){
     else if (libre3 >= C + PREP_MIN[tol]){ enL2 = 3; tolCub = tol; }
   }
   if (!ladoCub) ladoCub = der >= izq ? 'der' : 'izq';
-  const cubEnL1 = !enL2 && largo(ladoCub) >= C + 15;
+  // Si hay punto de gas, la estufa va centrada ahí (si cabe en la pared del agua)
+  let prepFijo = null;
+  if (d.gas > 0){
+    const gx = d.gas - x0, lg = gx > w ? 'der' : 'izq';
+    const pg = lg === 'der' ? gx - C / 2 - (w + P / 2) : (w - P / 2) - (gx + C / 2), resto = largo(lg) - pg - C;
+    if (pg >= 0 && resto >= 0){ ladoCub = lg; prepFijo = Math.round(pg * 10) / 10; enL2 = false;
+      const k = tips.findIndex(t => t.startsWith('Cocina pequeña')); if (k >= 0) tips.splice(k, 1); tips.push('La estufa quedó donde está el gas.'); }
+    else tips.push('Con el gas donde está, la estufa no cabe: quedó en el mejor lugar; habría que correr el gas.');
+  }
+  const cubEnL1 = !enL2 && (prepFijo !== null || largo(ladoCub) >= C + 15);
   if (tolCub > 0) tips.push('Cocina pequeña: el mesón alrededor de la estufa quedó justo.');
   if (!cubEnL1 && !enL2) tips.push('No cupo la estufa con estas medidas: revisa las paredes o quita una torre.');
   const lCub = largo(ladoCub), lOtro = largo(otroL(ladoCub));
   let haciaCub = [], prep = 45;
   if (cubEnL1){
-    prep = Math.max(PREP_MIN[tolCub], Math.min(lv === 2 ? 80 : 60, lCub - C - apoyoMin(ladoCub, tolCub)));
+    prep = prepFijo !== null ? prepFijo : Math.max(PREP_MIN[tolCub], Math.min(lv === 2 ? 80 : 60, lCub - C - apoyoMin(ladoCub, tolCub)));
     const apoyo = lCub - prep - C, conCond = lv >= 1 && apoyo >= 23.5;
-    haciaCub = [{t:lv === 2 && prep >= 60 ? 'gavCub' : prep < 45 ? 'bajoPuertas' : fill, w:prep}, {t:'cubiertaCub', w:C}, ...(conCond ? [{t:'condGola', w:23}] : []), ...partirDz(apoyo - (conCond ? 23 : 0), fill)];
+    haciaCub = [...(prep < 30 ? partirDz(prep, fill) : [{t:lv === 2 && prep >= 60 ? 'gavCub' : prep < 45 ? 'bajoPuertas' : fill, w:prep}]), {t:CUB, w:C}, ...(conCond ? [{t:'condGola', w:23}] : []), ...partirDz(apoyo - (conCond ? 23 : 0), fill)];
     tips.push(`Entre la poceta y la estufa quedan ${cm(prep * 10)} cm de mesón para picar.`);
     if (bajoVen(posCub(ladoCub, prep), posCub(ladoCub, prep) + C)) tips.push('Ojo: la estufa queda bajo la ventana; no había otro lugar.');
   } else haciaCub = partirDz(lCub, fill);
@@ -3193,7 +3255,7 @@ function proponerCocina(d, nivel){
     const libre = L - 60 - sum(tor, x => x.w);
     let arr;
     if (enL2 === l && libre >= C + 15){
-      arr = [{t:fill, w:Math.min(45, libre - C)}, {t:'cubiertaCub', w:C}, ...(lv >= 1 && libre - 45 - C >= 23.5 ? [{t:'condGola', w:23}] : [])];
+      arr = [{t:fill, w:Math.min(45, libre - C)}, {t:CUB, w:C}, ...(lv >= 1 && libre - 45 - C >= 23.5 ? [{t:'condGola', w:23}] : [])];
       arr.push(...partirDz(libre - sum(arr, x => x.w), fill));
       tips.push(`La estufa quedó en la pared ${l}: no cabía bien en la pared del agua.`);
     } else arr = partirDz(Math.max(0, libre), fill);
@@ -3209,11 +3271,12 @@ function proponerCocina(d, nivel){
     f.forEach(b => {
       const a = x, z = x + b.w; x = z;
       if (['nevera', 'alacena', 'alacenaRiel', 'torreHornos'].includes(b.t)) return;
-      let t = b.t === 'esqGola' ? 'esqSup' : b.t === 'poceta' ? 'platillero' : b.t === 'cubiertaCub' ? 'campana' : b.t === 'condGola' ? 'condAlto' : b.t === 'hueco' ? 'huecoSup' : 'utilElev';
-      let ww = b.w;
-      if (+l > 1 && !ups.length){ ww = z + 60 - ini; }   // la primera de la pared 2/3 llena desde el esquinero superior
-      if (+l === 1 && bajoVen(a, z)){   // se corta en los bordes de la ventana: superiores a los lados, hueco del ancho de la ventana
-        const va = Math.max(a, d.ven.a), vb = Math.min(z, d.ven.b), antes = va - a, despues = z - vb;
+      let t = b.t === 'esqGola' ? 'esqSup' : b.t === 'poceta' ? 'platillero' : (b.t === 'cubiertaCub' || b.t === 'cubiertaHorno') ? 'campana' : b.t === 'condGola' ? 'condAlto' : b.t === 'hueco' ? 'huecoSup' : 'utilElev';
+      // en coordenadas de la pared (en la 2/3 la fila de abajo arranca a 60 de la esquina y la de arriba a 36,5)
+      const off = +l === 1 ? 0 : 60, aw = +l > 1 && !ups.length ? ini : a + off, zw = z + off;
+      let ww = zw - aw;
+      if (venEn(+l, aw, zw)){   // se corta en los bordes de la ventana: superiores a los lados, hueco del ancho de la ventana
+        const va = Math.max(aw, venW.a), vb = Math.min(zw, venW.b), antes = va - aw, despues = zw - vb;
         const tl = t === 'platillero' || t === 'campana' || t === 'condAlto' ? 'utilElev' : t, VEN = {nombre:'Ventana', ventana:true};
         if (antes >= 20) ups.push({t:antes < 30 ? 'huecoSup' : tl, w:antes});
         const vw = vb - va + (antes < 20 ? antes : 0) + (despues < 20 ? despues : 0), prevU = ups[ups.length - 1];
@@ -3227,14 +3290,16 @@ function proponerCocina(d, nivel){
     ups.forEach(u => { const m = M(u, +l);
       if (u.t === 'utilElev'){ m.tipoPuerta = lv === 2 ? 'plegable' : 'abatible'; m.puertas = m.tipoPuerta === 'abatible' ? (u.w > 50 ? 2 : 1) : m.puertas; } });
   });
-  if (d.ven) tips.push('Sobre la ventana no van muebles de arriba.');
+  if (d.horno) tips.push(hornoTorre ? 'El horno va en la torre de hornos.' : 'El horno va empotrado debajo de la cubierta.');
+  if (d.micro && !hornoTorre) tips.push('El microondas va sobre el mesón o en un superior (esta propuesta no lleva torre de hornos).');
+  if (d.ven) tips.push(`Sobre la ventana (pared ${d.ven.lado}) no van muebles de arriba.`);
   if (torres.length) tips.push(`${torres.map(x => ({nevera:'nevera', alacena:'alacena', alacenaRiel:'alacena con canastas', torreHornos:'torre de hornos'}[x.t])).join(', ')} al extremo, para no cortar el mesón.`);
   // calificación: triángulo de trabajo (nevera–poceta–estufa) y precio
   const p2 = Object.assign(clone(pr), {espacios:[e], modulos:mods, otros:[]});
   let R2 = null; try { R2 = calcular(p2); } catch(err){ console.warn(err); }
   const centro = tipo => { for (const l of [1, 2, 3]){ if (l > 1 && !ladosDe(e).includes(l)) continue; const it = disposicion(p2, e, l).find(o => o.m.tipo === tipo); if (it){ const xc = it.x + (+it.m.ancho || 0) / 2;
       if (l === 1) return [xc, 300]; return paredDe(e, l) === 'der' ? [+e.ancho - 300, xc] : [300, xc]; } } return null; };
-  const a1 = centro('nevera'), b1 = centro('poceta'), c1 = centro('cubiertaCub');
+  const a1 = centro('nevera'), b1 = centro('poceta'), c1 = centro(CUB);
   const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) / 1000;
   const lad = a1 && b1 && c1 ? [dist(a1, b1), dist(b1, c1), dist(c1, a1)] : null, tri = lad ? sum(lad, x => x) : 0;
   const triOk = !!lad && tri >= 3.6 && tri <= 7.5 && lad.every(x => x >= 0.9 && x <= 3);
@@ -3277,12 +3342,59 @@ function escogerPropuesta(i){
   avisoDeshacer(`${viejas.length ? 'Se reemplazó la cocina por' : 'Se armó'} la propuesta "${NIVELES_DZ[i].n}" (${q.mods.length} módulos).${modsV.length ? ' Deshacer recupera la anterior.' : ''}`, () => {
     pr.espacios = antesE; pr.modulos = antesM; renderGrupos(); });
 }
+// Dibujitos de las paredes vistas de frente: desde dónde se miden el agua, el gas y la ventana (se actualizan al escribir)
+function dibujoDz(){
+  const d = leerDz(), out = [];
+  const pared = (n, L0) => {
+    const L = Math.max(100, L0 || 100), W = 520, k = (W - 40) / L, X = x => 20 + Math.max(0, Math.min(L, x)) * k;
+    const piso = 150, mes = 104, C = '#d85a30', G = '#6b6f76';
+    let g = `<rect x="20" y="20" width="${W - 40}" height="${piso - 20}" fill="#f6f4ef" stroke="#cfc9bf"/>`
+      + `<rect x="20" y="${mes}" width="${W - 40}" height="${piso - mes}" fill="#faeeda" stroke="#c9b79c"/>`
+      + `<text x="24" y="16" font-size="11" fill="${G}">izquierda de la pared ${n}</text>`
+      + `<text x="${W - 24}" y="16" font-size="11" fill="${G}" text-anchor="end">derecha</text>`;
+    let alto = piso + 8;
+    if (d.ven && d.ven.lado === n){ const a = X(d.ven.a), b = X(d.ven.b);
+      g += `<rect x="${a}" y="34" width="${Math.max(2, b - a)}" height="52" fill="#e6f1fb" stroke="#378add"/><text x="${(a + b) / 2}" y="64" font-size="11" fill="#185fa5" text-anchor="middle">ventana ${num(d.ven.b - d.ven.a)}</text>`
+        + `<line x1="20" y1="93" x2="${a}" y2="93" stroke="#378add" stroke-dasharray="4 3"/><text x="${(20 + a) / 2}" y="101" font-size="10.5" fill="#185fa5" text-anchor="middle">${num(d.ven.a)}</text>`; }
+    if (n === 1 && d.gas > 0){ const gx = X(d.gas);
+      g += `<rect x="${gx - 26}" y="${mes - 6}" width="52" height="6" rx="1" fill="#2b2b2b"/><circle cx="${gx - 12}" cy="${mes - 8}" r="3" fill="#2b2b2b"/><circle cx="${gx + 12}" cy="${mes - 8}" r="3" fill="#2b2b2b"/>`
+        + `<line x1="20" y1="${piso + 34}" x2="${gx}" y2="${piso + 34}" stroke="#185fa5" stroke-width="2"/><line x1="${gx}" y1="${mes}" x2="${gx}" y2="${piso + 38}" stroke="#185fa5" stroke-width="1.5" stroke-dasharray="4 3"/>`
+        + `<text x="${(20 + gx) / 2}" y="${piso + 48}" font-size="12" font-weight="700" fill="#185fa5" text-anchor="middle">centro del gas: ${num(d.gas)} cm</text>`; alto = piso + 54; }
+    if (n === 1 && d.agua > 0){ const ag = X(d.agua);
+      g += `<path d="M${ag - 3} ${mes} V${mes - 26} Q${ag - 3} ${mes - 34} ${ag + 6} ${mes - 34} H${ag + 16} V${mes - 28}" fill="none" stroke="#6b7076" stroke-width="3"/>`
+        + `<rect x="${ag - 22}" y="${mes - 4}" width="44" height="8" rx="2" fill="#c9ccd0" stroke="#6b7076"/>`
+        + `<line x1="20" y1="${piso + 14}" x2="${ag}" y2="${piso + 14}" stroke="${C}" stroke-width="2"/><line x1="20" y1="${piso + 8}" x2="20" y2="${piso + 20}" stroke="${C}" stroke-width="2"/><line x1="${ag}" y1="${mes}" x2="${ag}" y2="${piso + 20}" stroke="${C}" stroke-width="1.5" stroke-dasharray="4 3"/>`
+        + `<text x="${(20 + ag) / 2}" y="${piso + 30}" font-size="12" font-weight="700" fill="${C}" text-anchor="middle">centro del agua: ${num(d.agua)} cm</text>`; alto = Math.max(alto, piso + 38); }
+    // Sin agua o sin gas: se dibujan igual, en gris punteado, para que se vea que falta definirlos
+    const falta = (x, txt, icono, col) => `<g>${icono}<rect x="${x - 62}" y="${mes - 56}" width="124" height="20" rx="10" fill="#fff" stroke="${col}" stroke-dasharray="4 3"/><text x="${x}" y="${mes - 42}" font-size="11.5" font-weight="700" fill="${col}" text-anchor="middle">${txt}</text></g>`;
+    if (n === 1 && !(d.agua > 0)){ const ag = X(L * 0.35);
+      g += falta(ag, '¿Dónde está el agua?', `<path d="M${ag - 3} ${mes} V${mes - 26} Q${ag - 3} ${mes - 34} ${ag + 6} ${mes - 34} H${ag + 16} V${mes - 28}" fill="none" stroke="${C}" stroke-width="2.5" stroke-dasharray="5 3"/><rect x="${ag - 22}" y="${mes - 4}" width="44" height="8" rx="2" fill="#fff4ef" stroke="${C}" stroke-dasharray="4 3"/>`, C); }
+    if (n === 1 && !(d.gas > 0)){ const gx = X(L * 0.72);
+      g += falta(gx, '¿Dónde está el gas?', `<rect x="${gx - 26}" y="${mes - 7}" width="52" height="7" rx="1" fill="#e6f1fb" stroke="#185fa5" stroke-dasharray="4 3"/><circle cx="${gx - 12}" cy="${mes - 10}" r="3" fill="none" stroke="#185fa5"/><circle cx="${gx + 12}" cy="${mes - 10}" r="3" fill="none" stroke="#185fa5"/>`, '#185fa5'); }
+    // cota de la medida de la pared, arriba del dibujo
+    const cota = `<text x="20" y="12" font-size="12" font-weight="700" fill="#1c1c1c">Pared ${n}</text>`
+      + `<line x1="20" y1="22" x2="${W - 20}" y2="22" stroke="#1c1c1c" stroke-width="1.5"/><line x1="20" y1="16" x2="20" y2="28" stroke="#1c1c1c" stroke-width="1.5"/><line x1="${W - 20}" y1="16" x2="${W - 20}" y2="28" stroke="#1c1c1c" stroke-width="1.5"/>`
+      + `<rect x="${W / 2 - 38}" y="13" width="76" height="18" rx="9" fill="#fff" stroke="#1c1c1c"/><text x="${W / 2}" y="26.5" font-size="12.5" font-weight="700" fill="#1c1c1c" text-anchor="middle">${L0 ? num(L0) + ' cm' : '¿medida?'}</text>`;
+    // cota de la altura de la pared (del piso al techo), a la derecha
+    const xv = W + 4, y1 = 26 + 20, y2 = 26 + piso, ym = (y1 + y2) / 2;
+    const cotaV = `<line x1="${xv}" y1="${y1}" x2="${xv}" y2="${y2}" stroke="#1c1c1c" stroke-width="1.5"/><line x1="${xv - 6}" y1="${y1}" x2="${xv + 6}" y2="${y1}" stroke="#1c1c1c" stroke-width="1.5"/><line x1="${xv - 6}" y1="${y2}" x2="${xv + 6}" y2="${y2}" stroke="#1c1c1c" stroke-width="1.5"/>`
+      + `<rect x="${xv - 30}" y="${ym - 10}" width="60" height="20" rx="10" fill="#fff" stroke="#1c1c1c"/><text x="${xv}" y="${ym + 4.5}" font-size="12" font-weight="700" fill="#1c1c1c" text-anchor="middle">${d.techo ? num(d.techo) + ' cm' : '¿altura?'}</text>`;
+    return `<svg viewBox="0 0 ${W + 40} ${alto + 26}" role="img" aria-label="Pared ${n} vista de frente">${cota}${cotaV}<g transform="translate(0,26)">${g}</g></svg>`;
+  };
+  out.push(pared(1, d.L1));
+  if (d.ven && d.ven.lado > 1) out.push(pared(d.ven.lado, d.ven.L));
+  $('#dzDib').innerHTML = out.join('');
+}
 function formaDz(){ const f = (document.querySelector('[name=dzForma]:checked') || {}).value;
+  $$('.dz-op2').forEach(o => o.hidden = f === 'recta'); $$('.dz-op3').forEach(o => o.hidden = f !== 'U');
+  if ((f === 'recta' && $('#dzVenPared').value !== '1') || (f === 'L' && $('#dzVenPared').value === '3')) $('#dzVenPared').value = '1';
+  dibujoDz();
   $$('.dz-l').forEach(x => x.hidden = f === 'recta'); $$('.dz-solo-l').forEach(x => x.hidden = f !== 'L'); $$('.dz-u').forEach(x => x.hidden = f !== 'U');
   $$('.dz-ven').forEach(x => x.hidden = !$('#dzVen').checked); }
 $('#disenar').onclick = () => { $('#disenoCard').hidden = !$('#disenoCard').hidden; formaDz(); if (!$('#disenoCard').hidden) $('#disenoCard').scrollIntoView({behavior:'smooth', block:'start'}); };
 $('#dzCerrar').onclick = () => { $('#disenoCard').hidden = true; };
 $('#disenoCard').addEventListener('change', formaDz);
+$('#disenoCard').addEventListener('input', dibujoDz);
 $('#dzVer').onclick = verPropuestas;
 $('#dzRes').addEventListener('click', ev => { const b = ev.target.closest('[data-dzescoger]'); if (b) escogerPropuesta(+b.dataset.dzescoger); });
 /* ---------- Crear un espacio desde texto (sin inteligencia artificial: renglones con palabras clave) ----------
@@ -4921,6 +5033,18 @@ function cajas3D(p, e, conMeson){
         }
         const mvExtra = movAct; movAct = null;
         if (!sinFondo(m)) add(g, 'Fondo', 'FON', X + T, 0, zc + T, Wi, F, H - 2*T);
+        if (m.tipo === 'cubiertaHorno'){   // cajón bajo + repisa + horno ilustrativo en el hueco
+          const hf = tapaHorno(m), Lc = largoRiel(D) - 10, hc = 100, bw = Wi - 10, xb = X + T + 5, yb = Dc - Lc, zb = zc + T + 10;
+          gaveta('g0', () => {
+            add(g, 'Frente de cajón', fre, X + GAP/2, Dc, zc, W - GAP, T, hf);
+            rielesGaveta(add, g, xb, yb, zb, bw, Lc);
+            add(g, 'Costado cajón', est, xb, yb, zb, T, Lc, hc); add(g, 'Costado cajón', est, xb + bw - T, yb, zb, T, Lc, hc);
+            add(g, 'Frontal/posterior cajón', est, xb + T, Dc - T, zb, bw - 2*T, T, hc); add(g, 'Frontal/posterior cajón', est, xb + T, yb, zb, bw - 2*T, T, hc);
+            add(g, 'Fondo de cajón', est, xb + T, yb + T, zb, bw - 2*T, Lc - 2*T, T);
+          });
+          add(g, 'Repisa horno', est, X + T, Dc - (D - 39), zc + hf, Wi, D - 39, T);
+          if (decorOn(p, 'hornos')) deco('horno', X + GAP/2 + 5, Dc - 540, zc + hf + T + 2, W - GAP - 10, 540, HUECO_HORNO - 10);
+        }
         if (dosCajones(m)){   // 2 cajones, 2 tapas y la gola intermedia (+ cubiertero o cajón en U arriba)
           const hf = (H - 60) / 2, Lc = largoRiel(D) - 10, hc = 150, bw = Wi - 10, xb = X + T + 5, yb = Dc - Lc;
           [zc + T + 10, zc + hf + 30 + T + 10].forEach((zb, k) => gaveta('g' + k, () => {
