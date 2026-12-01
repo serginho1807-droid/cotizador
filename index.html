@@ -4490,7 +4490,8 @@ document.addEventListener('pointerdown', ev => {
   const g = ev.target.closest('.elev g.emod'); if (!g) return;
   const svg = g.ownerSVGElement; if (svg.dataset.estatico) return;
   const p0 = aSvg(svg, ev), tactil = ev.pointerType === 'touch';
-  arr = {g, svg, x0:p0.x, y0:p0.y, cx0:ev.clientX, cy0:ev.clientY, gx:+g.dataset.x, gy:+g.dataset.y, dx:0, mov:false, fuera:false, id:g.dataset.mid, listo:!tactil};
+  const mv = pr.modulos.find(x => x.id === g.dataset.mid);
+  arr = {g, svg, x0:p0.x, y0:p0.y, cx0:ev.clientX, cy0:ev.clientY, gx:+g.dataset.x, gy:+g.dataset.y, dx:0, dy:0, vert:!!(mv && alLado(mv)), mov:false, fuera:false, id:g.dataset.mid, listo:!tactil};
   // En el teléfono: deslizar el dedo mueve la página; hay que mantener presionado medio segundo para arrastrar el mueble
   if (tactil){ const a = arr; a.t = setTimeout(() => { if (arr === a){ a.listo = true; a.g.style.opacity = 0.6; if (navigator.vibrate) navigator.vibrate(25); } }, 400); }
   else { g.setPointerCapture(ev.pointerId); ev.preventDefault(); }
@@ -4504,9 +4505,9 @@ document.addEventListener('pointermove', ev => {
   const p = aSvg(arr.svg, ev), dx = p.x - arr.x0, dy = p.y - arr.y0;
   if (Math.hypot(dx, dy) > 25) arr.mov = true;
   if (!arr.mov) return;
-  arr.dx = dx; arr.fuera = fueraDePared(arr.svg, ev);
+  arr.dx = dx; arr.dy = arr.vert ? dy : 0; arr.fuera = fueraDePared(arr.svg, ev);
   // Dentro de la pared se corre a lo largo; si lo sacan, sigue al puntero y se pone rojo: al soltarlo se elimina
-  arr.g.setAttribute('transform', `translate(${arr.gx + dx},${arr.gy + (arr.fuera ? dy : 0)})`);
+  arr.g.setAttribute('transform', `translate(${arr.gx + dx},${arr.gy + (arr.fuera || arr.vert ? dy : 0)})`);   // repisas y nichos también suben y bajan
   arr.g.style.opacity = arr.fuera ? 0.45 : 0.7;
   arr.g.classList.toggle('quitar', arr.fuera);
   arr.svg.closest('.elev').classList.toggle('quitando', arr.fuera);
@@ -4523,7 +4524,7 @@ document.addEventListener('pointerup', ev => {
     avisoDeshacer(`Se quitó "${x.nombre}" de la pared.`, () => { pr.modulos.splice(i, 0, x); renderGrupos(); });
     return;
   }
-  moverModulo(a.id, a.svg.dataset.eid, +a.svg.dataset.lado, a.svg.dataset.mir === '1' ? -a.dx : a.dx);
+  moverModulo(a.id, a.svg.dataset.eid, +a.svg.dataset.lado, a.svg.dataset.mir === '1' ? -a.dx : a.dx, a.dy);
 });
 // Arrastrar un módulo del panel hasta la pared: queda en el lado y en el lugar donde lo sueltan
 let palArr = null, palSuprimir = false;
@@ -4582,16 +4583,19 @@ function soltarModulo(tipo, eid, svg, ev){
     const s2 = document.querySelector(`.grupo[data-eid="${eid}"] .elev svg[data-lado="${m.lado}"]`), g = s2 && s2.querySelector(`g.emod[data-mid="${m.id}"]`);
     if (g){ const p = aSvg(s2, ev), bb = g.getBBox(), dx = p.x - (+g.dataset.x + bb.x + bb.width / 2);
       if (esForro(m)) m.desde = 0;   // columna / antepecho: queda fija donde la sueltan
-      moverModulo(m.id, eid, m.lado, s2.dataset.mir === '1' ? -dx : dx); }
+      moverModulo(m.id, eid, m.lado, s2.dataset.mir === '1' ? -dx : dx, alLado(m) ? p.y - (+g.dataset.y + bb.y + bb.height / 2) : 0); }
   }
   const el = document.querySelector(`.mrow[data-id="${m.id}"]`); if (el) el.classList.add('flash');
   avisoDeshacer(`Agregaste "${m.nombre}" a ${es.nombre}. Tócalo en el dibujo para editarlo.`, () => { pr.modulos = pr.modulos.filter(x => x !== m); renderGrupos(); });
 }
-function moverModulo(id, eid, lado, dx){
+function moverModulo(id, eid, lado, dx, dy = 0){
   const e = eid ? pr.espacios.find(x => x.id === eid) : SUELTOS(pr);
   const mc = pr.modulos.find(x => x.id === id);
   if (mc && flotaTV(mc)){ const it = disposicion(pr, e, lado).find(o => o.m === mc);
-    mc.desde = Math.max(0, Math.min(Math.round((it ? it.x : 0) + dx), largoLado(e, lado) - (+mc.ancho || 0))); renderGrupos(); return; }
+    mc.desde = Math.max(0, Math.min(Math.round((it ? it.x : 0) + dx), largoLado(e, lado) - (+mc.ancho || 0)));
+    if (dy && alLado(mc)){ const techo = +e.altoPared || 2400;   // repisas y nichos: subir o bajar (dy hacia abajo = menos altura)
+      mc.elev = Math.max(0, Math.min(Math.round(((+mc.elev || 0) - dy) / 10) * 10, techo - (+mc.alto || 0))); }
+    renderGrupos(); return; }
   if (mc && detras(mc)){ mc.desde = Math.max(0, Math.min(Math.round((+mc.desde || 0) + dx), largoLado(e, lado) - (+mc.ancho || 0))); renderGrupos(); return; }
   const items = disposicion(pr, e, lado), it = items.find(i => i.m.id === id);
   if (!it){ renderGrupos(); return; }
