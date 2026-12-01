@@ -1138,6 +1138,7 @@ const MIS_MODULOS = {
   // Muebles de TV (sin CSV, armados por el taller con Claude, 30-11-2026). Melamina RH 15, canto en los 4 lados.
   // Lo que se ve grueso (techo, base y costados del rack y de la torre, repisas) lleva reengruese a vuelta redonda.
   rackTV:    {label:'Rack bajo flotante', pg:0, d:{tipo:'rackTV', nombre:'Rack bajo', categoria:'tv', fila:'abajo', ancho:1800, alto:400, prof:400, zocalo:0, elev:200, secciones:0, frente:'abajo', tubo:false, ajusta:false, min:600, max:2700}},
+  panelWP:   {label:'Panel de listones (wallpanel)', pg:1, d:{tipo:'panelTV', acabado:'wallpanel', nombre:'Panel de listones', categoria:'tv', ancho:900, alto:2400, prof:30, zocalo:0, elev:0, desde:'', ajusta:false, min:300, max:3600}},
   televisor: {label:'Televisor y su base', pg:1, d:{tipo:'televisor', nombre:'Televisor', categoria:'tv', ancho:1439, alto:809, prof:60, zocalo:0, pulgadas:65, base:'taller', elev:750, desde:'', ajusta:false, min:0, max:3000}},
   panelTV:   {label:'Panel detrás del TV', pg:1, d:{tipo:'panelTV', nombre:'Panel detrás del TV', categoria:'tv', ancho:1800, alto:1800, prof:30, zocalo:0, elev:500, desde:'', ajusta:false, min:300, max:3600}},
   repisaTV:  {label:'Repisas flotantes', pg:1, d:{tipo:'repisaTV', nombre:'Repisas flotantes', categoria:'tv', ancho:800, alto:380, prof:250, zocalo:0, repisas:2, sep:350, elev:1000, desde:'', led:true, ajusta:false, min:200, max:2400}},
@@ -4491,7 +4492,7 @@ document.addEventListener('pointerdown', ev => {
   const svg = g.ownerSVGElement; if (svg.dataset.estatico) return;
   const p0 = aSvg(svg, ev), tactil = ev.pointerType === 'touch';
   const mv = pr.modulos.find(x => x.id === g.dataset.mid);
-  arr = {g, svg, x0:p0.x, y0:p0.y, cx0:ev.clientX, cy0:ev.clientY, gx:+g.dataset.x, gy:+g.dataset.y, dx:0, dy:0, vert:!!(mv && alLado(mv)), mov:false, fuera:false, id:g.dataset.mid, listo:!tactil};
+  arr = {g, svg, x0:p0.x, y0:p0.y, cx0:ev.clientX, cy0:ev.clientY, gx:+g.dataset.x, gy:+g.dataset.y, dx:0, dy:0, vert:!!(mv && esTV(mv)), mov:false, fuera:false, id:g.dataset.mid, listo:!tactil};
   // En el teléfono: deslizar el dedo mueve la página; hay que mantener presionado medio segundo para arrastrar el mueble
   if (tactil){ const a = arr; a.t = setTimeout(() => { if (arr === a){ a.listo = true; a.g.style.opacity = 0.6; if (navigator.vibrate) navigator.vibrate(25); } }, 400); }
   else { g.setPointerCapture(ev.pointerId); ev.preventDefault(); }
@@ -4583,7 +4584,7 @@ function soltarModulo(tipo, eid, svg, ev){
     const s2 = document.querySelector(`.grupo[data-eid="${eid}"] .elev svg[data-lado="${m.lado}"]`), g = s2 && s2.querySelector(`g.emod[data-mid="${m.id}"]`);
     if (g){ const p = aSvg(s2, ev), bb = g.getBBox(), dx = p.x - (+g.dataset.x + bb.x + bb.width / 2);
       if (esForro(m)) m.desde = 0;   // columna / antepecho: queda fija donde la sueltan
-      moverModulo(m.id, eid, m.lado, s2.dataset.mir === '1' ? -dx : dx, alLado(m) ? p.y - (+g.dataset.y + bb.y + bb.height / 2) : 0); }
+      moverModulo(m.id, eid, m.lado, s2.dataset.mir === '1' ? -dx : dx, esTV(m) ? p.y - (+g.dataset.y + bb.y + bb.height / 2) : 0); }
   }
   const el = document.querySelector(`.mrow[data-id="${m.id}"]`); if (el) el.classList.add('flash');
   avisoDeshacer(`Agregaste "${m.nombre}" a ${es.nombre}. Tócalo en el dibujo para editarlo.`, () => { pr.modulos = pr.modulos.filter(x => x !== m); renderGrupos(); });
@@ -4591,10 +4592,13 @@ function soltarModulo(tipo, eid, svg, ev){
 function moverModulo(id, eid, lado, dx, dy = 0){
   const e = eid ? pr.espacios.find(x => x.id === eid) : SUELTOS(pr);
   const mc = pr.modulos.find(x => x.id === id);
+  if (mc && dy && esTV(mc)){   // muebles de TV: subir o bajar (dy hacia abajo = menos altura), entre el piso y el techo
+    const techo = +e.altoPared || 2400, z = elevTV(pr, mc);
+    mc.conRack = false; mc.elev = Math.max(0, Math.min(Math.round((z - dy) / 10) * 10, techo - (+mc.alto || 0)));
+    if (mc.tipo === 'rackTV') pr.modulos.forEach(x => { if (x.espacio === mc.espacio && x.tipo === 'rackTV') x.elev = mc.elev; });   // un rack en 2 partes sube parejo
+    if (Math.abs(dx) < 20){ renderGrupos(); return; } }
   if (mc && flotaTV(mc)){ const it = disposicion(pr, e, lado).find(o => o.m === mc);
     mc.desde = Math.max(0, Math.min(Math.round((it ? it.x : 0) + dx), largoLado(e, lado) - (+mc.ancho || 0)));
-    if (dy && alLado(mc)){ const techo = +e.altoPared || 2400;   // repisas y nichos: subir o bajar (dy hacia abajo = menos altura)
-      mc.elev = Math.max(0, Math.min(Math.round(((+mc.elev || 0) - dy) / 10) * 10, techo - (+mc.alto || 0))); }
     renderGrupos(); return; }
   if (mc && detras(mc)){ mc.desde = Math.max(0, Math.min(Math.round((+mc.desde || 0) + dx), largoLado(e, lado) - (+mc.ancho || 0))); renderGrupos(); return; }
   const items = disposicion(pr, e, lado), it = items.find(i => i.m.id === id);
