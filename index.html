@@ -4701,7 +4701,9 @@ function recalc(){
   R = calcular(pr);
   R.mods.forEach(x => {
     const row = document.querySelector(`.mrow[data-id="${x.m.id}"]`); if (!row) return;
-    row.querySelector('[data-precio]').textContent = fmt(x.precio);
+    // Lo que va en herrajes especiales (wallpanel, base del TV, torre de alacena…) también se ve en el renglón del mueble
+    const pEsp = Object.entries(x.hj || {}).reduce((t, [k, q]) => { const s = HERRAJES_ESP.includes(k) && R.especiales.find(e => e.k === k); return t + (s ? q * s.unit : 0); }, 0);
+    row.querySelector('[data-precio]').innerHTML = fmt(x.precio + pEsp) + (pEsp ? `<small class="muted" style="display:block;font-weight:400;font-size:11px">${x.precio ? 'incluye ' + fmt(pEsp) + ' en' : 'va en'} herrajes especiales</small>` : '');
     row.querySelector('[data-dims]').textContent = `${cm(x.m.ancho)} × ${cm(x.m.alto)} × ${cm(x.m.prof)} cm`;
     row.querySelector('[data-mini]').innerHTML = vistaFrontal(x.m, 46, 36);
     row.querySelector('[data-mini]').className = 'mini f-' + filaDe(x.m);
