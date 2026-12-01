@@ -5434,6 +5434,17 @@ $('#importar').onchange = e => {
   rd.onload = () => {
     try {
       const d = JSON.parse(rd.result);
+      if (d.cotizacion && !d.proyectos){   // archivo con UNA cotización: se suma a las que hay (no borra nada)
+        Object.entries(d.fotos || {}).forEach(([k, v]) => fotosDB.set(k, v).catch(() => {}));
+        const c = migrar(clone(d.cotizacion)), sn = siguienteNumero(); c.id = uid(); c._n = sn.n; c.numero = sn.txt;
+        const mapa = {}; (c.espacios || []).forEach(es => { const n = uid(); mapa[es.id] = n; es.id = n; });
+        (c.modulos || []).forEach(m => { m.id = uid(); if (m.espacio) m.espacio = mapa[m.espacio] || ''; });
+        const antes = pr; pr = c; guardar(); abrir(c); renderProyectos();
+        avisoDeshacer(`Se agregó la cotización ${c.numero}${c.proyecto ? ' · ' + c.proyecto : ''}.`, () => {
+          const i = proyectos.indexOf(c); if (i >= 0) proyectos.splice(i, 1); store.set('cotizador.proyectos', proyectos);
+          pr = proyectos.includes(antes) ? antes : proyectos[0] || nuevoProyecto(); renderTodo(); renderProyectos(); });
+        return;
+      }
       if (!Array.isArray(d.proyectos)) throw new Error('formato');
       Object.entries(d.fotos || {}).forEach(([k, v]) => fotosDB.set(k, v).catch(() => {}));
       if (Array.isArray(d.disenos)){ d.disenos.forEach(x => { if (x && x.id && !DISENOS.some(y => y.id === x.id)) DISENOS.push(x); }); guardarDisenos(); }   // los diseños se suman (no se borran los que ya hay)
