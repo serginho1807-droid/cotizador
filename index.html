@@ -549,6 +549,7 @@ select[data-pills]{display:none !important}
 .dz-props{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
 .dz-p{background:#faf8f4;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .dz-p.rec{outline:2px solid var(--oro)}
+.dz-por{background:#fff;border-radius:12px;padding:8px 12px;font-size:12.5px}.dz-por b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--oro)}.dz-por ul{margin:4px 0 0;padding-left:18px}
 .dz-p h3{margin:0;font-size:17px;color:var(--ink)}
 .dz-p .dz-tot{font-size:24px;font-weight:600;letter-spacing:-.5px}
 .dz-p .dz-chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -634,6 +635,42 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
         <button data-nuevo="escritorio">Escritorio</button>
         <button data-nuevo="closet">Closet</button>
         <button data-nuevo="tv">Mueble de TV</button>
+      </div>
+      <div id="dzTV" class="card" hidden>
+        <h2>Diseñar por mí · Mueble de TV</h2>
+        <p class="hint" style="margin:-8px 0 14px">Escribe la medida de la pared y lo que pide el cliente. El cotizador te propone 3 muebles armados; escoges uno y lo ajustas. El que escojas reemplaza el mueble de TV de esta cotización.</p>
+        <div class="g-blq"><div class="g-tit">Pared y televisor</div><div class="grid">
+          <label class="f"><span>Ancho de la pared (cm)</span><input type="number" id="dztAncho" min="150" value="376"></label>
+          <label class="f"><span>Alto de la pared (cm)</span><input type="number" id="dztAlto" min="200" value="240"><small class="hint">Del piso al techo</small></label>
+          <label class="f"><span>Televisor (pulgadas)</span><select id="dztPulg"><option>43</option><option>50</option><option>55</option><option selected>65</option><option>75</option><option>85</option><option>98</option></select></label>
+        </div></div>
+        <div class="g-blq"><div class="g-tit">Foto de guía</div>
+          <div class="bar"><button type="button" id="dztFotoBtn">Subir foto</button><button type="button" id="dztFotoX" hidden>Quitar foto</button></div>
+          <input type="file" id="dztFoto" accept="image/*" hidden>
+          <img id="dztImg" alt="Foto de guía" hidden style="max-width:100%;max-height:260px;border-radius:14px;margin-top:10px;display:block">
+          <small class="hint">La foto o idea que mandó el cliente. Queda a la vista para comparar con las propuestas y, al escoger una, sale grande en la propuesta (PDF).</small></div>
+        <div class="g-blq"><div class="g-tit">Lo que pide el cliente</div>
+          <div class="f"><span>Panel detrás del TV</span><div class="bar">
+            <label class="chk"><input type="radio" name="dztPanel" value="" checked> Lo que proponga</label>
+            <label class="chk"><input type="radio" name="dztPanel" value="liso"> Liso</label>
+            <label class="chk"><input type="radio" name="dztPanel" value="wallpanel"> Listones (wallpanel)</label>
+            <label class="chk"><input type="radio" name="dztPanel" value="no"> Sin panel</label></div></div>
+          <div class="f"><span>Torres a los lados</span><div class="bar">
+            <label class="chk"><input type="radio" name="dztTorres" value="" checked> Lo que proponga</label>
+            <label class="chk"><input type="radio" name="dztTorres" value="si"> Sí</label>
+            <label class="chk"><input type="radio" name="dztTorres" value="no"> No</label></div></div>
+          <div class="f"><span>Repisas y nichos con luz</span><div class="bar">
+            <label class="chk"><input type="radio" name="dztRep" value="" checked> Lo que proponga</label>
+            <label class="chk"><input type="radio" name="dztRep" value="si"> Sí</label>
+            <label class="chk"><input type="radio" name="dztRep" value="no"> No</label></div></div>
+          <div class="f"><span>Rack con</span><div class="bar">
+            <label class="chk"><input type="radio" name="dztFrente" value="" checked> Lo que proponga</label>
+            <label class="chk"><input type="radio" name="dztFrente" value="abajo"> Puertas</label>
+            <label class="chk"><input type="radio" name="dztFrente" value="gavetas"> Gavetas</label>
+            <label class="chk"><input type="radio" name="dztFrente" value="abierto"> Abierto (nichos)</label></div></div>
+        </div>
+        <div class="bar"><button class="pri" id="dztVer">Ver propuestas</button><button id="dztCerrar">Cerrar</button></div>
+        <div id="dztRes"></div>
       </div>
       <div id="disenoCard" class="card" hidden>
         <h2>Diseñar por mí</h2>
@@ -1502,6 +1539,8 @@ function ladoDe(e, m){
   return Math.min(ladosDe(e).length, l);
 }
 // Tipo de espacio: en la cocina los muebles llenan la pared; en los demás no, se ve lo libre y se alinean (izq/centro/der)
+// Cotización de mueble de TV (todos sus espacios son de TV): el rollo de luz LED de la cocina no se cobra
+const cotTV = p => (p.espacios || []).length > 0 && p.espacios.every(e => e.tipoEsp === 'tv');
 const TIPOS_ESP = {cocina:'Cocina', escritorio:'Escritorio', closet:'Closet', tv:'Mueble de TV'};
 const tipoEsp = e => (e && e.tipoEsp) || 'cocina';
 const libreEsp = e => !!(e && e.id) && tipoEsp(e) !== 'cocina';
@@ -1680,6 +1719,7 @@ function disposicion(p, e, lado = 1){
     if (!libreEsp(e)) return 0;
     const L = largoLado(e, lado), tot = sum(mods.filter(m => fila === 'arriba' ? filaDe(m) === 'arriba' : filaDe(m) !== 'arriba'), m => (+m.ancho || 0) * qty(m));
     const resto = Math.max(0, L - tot);
+    if (e.alinear === 'libre' && fila !== 'arriba') return Math.max(0, Math.min(+e.corrAbajo || 0, resto));   // TV: la fila se corrió a mano (arrastrando el rack)
     return e.alinear === 'der' ? resto : e.alinear === 'izq' ? 0 : resto / 2;
   };
   let xa = e.id ? inicioLado(p, e, lado, 'abajo') + corre('abajo') + (lado === 1 ? sepEsquinas(p, e).izq + reservaEsquinas(p, e).izq : 0) : 0;
@@ -2424,7 +2464,7 @@ function calcular(p){
     co.transporte && {k:'transporte', n:nc('transporte'), det:+p.transporte > 0 ? 'valor escrito a mano' : 'por proyecto', v:+p.transporte > 0 ? +p.transporte : pc('transporte')},
     co.gasolina && {k:'gasolina', n:nc('gasolina'), det:'por proyecto', v:pc('gasolina')},
     dias > 0 && {k:'ayudante', n:nc('ayudante'), det:`${num(dias)} día${dias === 1 ? '' : 's'} × ${fmt(pc('ayudante'))}`, v:dias * pc('ayudante')},
-    co.luzLed && {k:'luzLed', n:nc('luzLed'), det:'1 rollo por proyecto', v:pc('luzLed')},
+    co.luzLed && !cotTV(p) && {k:'luzLed', n:nc('luzLed'), det:'1 rollo por proyecto', v:pc('luzLed')},   // en TV la luz va en cada repisa, nicho y panel
     co.rielLed && tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'} para ${num(mlSup, 2)} ml de muebles de arriba`, v:tramosLed * pc('rielLed')}
   ].filter(c => c && c.v > 0)
    // A los cobros también se les gana utilidad (pedido del usuario): v = lo que nos cuesta, precio = con su margen
@@ -2764,6 +2804,7 @@ function sobreMueble(m, W){
   return '';
 }
 // Nombre del módulo dentro de su dibujo en la pared (y su alto debajo). Si el mueble es angosto, el nombre va de pie.
+var NP_BOX = null;   // caja (local) del último nombre dibujado
 function nombrePared(m, d, fs){
   const f = fs * 0.9, W = d.W, TH = d.TH, cw = f * 0.58;   // cw ≈ ancho de una letra
   const nom = String(m.nombre || '').replace(/^Mueble /, '').replace(/^\w/, c => c.toUpperCase());
@@ -2772,9 +2813,11 @@ function nombrePared(m, d, fs){
   const deP = Math.max(...nom.split(" ").map(p => p.length)) * cw > W * 0.92;   // si la palabra más larga no cabe a lo ancho, va de pie
   const ls = partir(Math.max(4, Math.floor((deP ? TH * 0.8 : W * 0.9) / cw)));
   const BL = `fill="#1c1c1c" font-weight="600" stroke="#fff" stroke-width="${f * 0.28}" paint-order="stroke" stroke-linejoin="round"`;
-  const lh = f * 1.15, cx = W / 2, cy = TH * (TH > 1500 ? 0.4 : 0.5);
+  const lh = f * 1.15, cx = W / 2, cy = m.tipo === 'panelTV' ? Math.min(TH * 0.5, f * 1.3 + ls.length * lh / 2) : TH * (TH > 1500 ? 0.4 : 0.5);
+  const lmax = Math.max(...ls.map(l => l.length)) * cw, bw = deP ? ls.length * lh : lmax, bh = deP ? lmax : ls.length * lh;
+  NP_BOX = [cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2 + (TH > 1500 ? f * 1.2 : 0)];
   const tx = ls.map((l, i) => `<tspan x="${cx}" dy="${i ? lh : -(ls.length - 1) * lh / 2}">${esc(l)}</tspan>`).join('');
-  const alto = `<text x="${cx}" y="${Math.min(TH - f * 0.4, (deP ? TH * 0.92 : cy + ls.length * lh / 2 + f * 1.1))}" font-size="${f * 0.8}" text-anchor="middle" fill="#7a746b" stroke="#fff" stroke-width="${f * 0.22}" paint-order="stroke">↕ ${cm(TH)}</text>`;
+  const alto = `<text x="${cx}" y="${Math.min(TH - f * 0.4, (deP ? TH * 0.92 : cy + ls.length * lh / 2 + f * 1.1))}" font-size="${f * 0.8}" text-anchor="middle" fill="#7a746b" stroke="#fff" stroke-width="${f * 0.22}" paint-order="stroke">alto ${cm(TH)}</text>`;
   const al = TH > 1500 ? alto : '';   // el alto solo en las torres (el de las filas ya está en las cotas de la derecha)
   return deP ? `<text font-size="${f}" text-anchor="middle" ${BL} transform="rotate(-90 ${cx} ${cy})" y="${cy + f * 0.35}">${tx}</text>` + al
     : `<text font-size="${f}" text-anchor="middle" ${BL} y="${cy + f * 0.35}">${tx}</text>` + al;
@@ -2943,11 +2986,14 @@ function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo)
   tras.forEach(c => { const H = Math.min(Hmax, +c.m.alto || Hmax), x = mir ? anchoTot - c.x - c.W : c.x, y = Hmax - H, hA = +e.alturaAltos || 1500;
     g += `<g class="emod" data-mid="${c.m.id}" data-x="${x}" data-y="${y}" transform="translate(${x},${y})"><rect x="0" y="0" width="${c.W}" height="${H}" fill="#d9d3c8" stroke="#8a8175" stroke-dasharray="8 5" vector-effect="non-scaling-stroke"/>`
       + `<text x="${c.W / 2}" y="${H - (900 + hA) / 2}" font-size="${Math.min(fs * 0.7, c.W / 3)}" text-anchor="middle" fill="#5f5a52" font-weight="600" transform="rotate(-90 ${c.W / 2} ${H - (900 + hA) / 2})">columna</text></g>`; });
-  const dilN = {};
+  const dilN = {}, cajas = [];   // cajas de los textos ya puestos (nombres, medidas, cotas) para no montar uno encima de otro
+  const choca = (x0, y0, x1, y1) => cajas.some(c => x0 < c[2] && c[0] < x1 && y0 < c[3] && c[1] < y1);
   items.forEach((it, k) => {
     const x = dx(it), y = Hmax - it.z0 - it.d.TH, col = it.m.ajusta && it.m.espacio ? '#1d4a3e' : '#7a4a00';
+    NP_BOX = null;
     g += `<g class="emod" data-mid="${it.m.id}" data-x="${x}" data-y="${y}" transform="translate(${x},${y})">${rayos ? rxMueble(it.m, it.d) + sobreMueble(it.m, it.d.W) + (esDilat(it.m) || esHueco(it.m) ? '' : nombrePared(it.m, it.d, fs)) : it.d.g + `
       <text x="${it.d.W/2}" y="${it.d.TH/2}" font-size="${fs*0.62}" text-anchor="middle" fill="#9a958c">↕ ${cm(it.d.TH)}</text>`}</g>`;
+    if (NP_BOX) cajas.push([x + NP_BOX[0], y + NP_BOX[1], x + NP_BOX[2], y + NP_BOX[3]]);
     if (esDilat(it.m)){   // dilatación: su medida en una etiqueta propia, para que no se pierda entre las otras
       const nD = (dilN[it.f] = (dilN[it.f] || 0) + 1), off = (nD % 2 ? 0 : fs * 1.25);
       const yb = it.f === 'arriba' ? y - fs * 1.6 - off : Hmax + fs * 2.6 + off, wE = fs * 2.3, cx0 = x + it.d.W / 2, cx = Math.min(Math.max(cx0, wE / 2), anchoTot - wE / 2);   // la etiqueta no se sale del dibujo
@@ -2960,6 +3006,7 @@ function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo)
     const ty = it.f === 'arriba' || it.f === 'flota' ? y - fs * 0.4 : Hmax + fs * 1.3;
     if (esHueco(it.m)){ g += `<text x="${x + it.d.W/2}" y="${ty}" font-size="${fs * 0.9}" text-anchor="middle" fill="#d85a30" font-weight="700">${it.m.ventana ? 'ventana' : 'libre'} ${cm(it.d.W)}</text>`
       + `<text x="${x + it.d.W/2}" y="${y + it.d.TH/2}" font-size="${Math.min(fs * 0.8, it.d.W / 4)}" text-anchor="middle" fill="#a0401c" font-weight="600" pointer-events="none">${it.d.W >= fs * 3 && !it.m.ventana ? 'arrástralo' : ''}</text>`; return; }
+    { const tw = cm(it.d.W).length * fs * 0.6; cajas.push([x + it.d.W / 2 - tw / 2, ty - fs, x + it.d.W / 2 + tw / 2, ty + fs * 0.2]); }
     g += `<text x="${x + it.d.W/2}" y="${ty}" font-size="${fs}" text-anchor="middle" fill="${col}" font-weight="600"${interactivo ? ` class="emed" data-mid="${it.m.id}"` : ''}>${cm(it.d.W)}</text>`;
   });
   if (interactivo && e.id){   // cotas de lo que sobra (o falta) de pared en cada fila, para saber cuánto cambiar
@@ -2988,6 +3035,42 @@ function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo)
     // columna o antepecho fijo: cota desde el borde izquierdo de la pared hasta su borde (a media altura, en azul)
     tras.filter(c => c.x > 5).forEach(c => { g += cotaH(0, c.x, Hmax - Math.min(1200, (+e.alturaAltos || 1500) - 100), `columna a ${cm(c.x)} (sale ${cm(c.m.prof)})`, '#2f6db3'); });
     items.filter(it => anclado(it.m) && it.x > 5).forEach(it => { g += cotaH(0, it.x, Hmax - Math.min(1200, it.d.TH * 0.6), `${it.m.tipo === 'columna' ? 'columna' : 'antepecho'} a ${cm(it.x)}`, '#2f6db3'); });
+    // Muebles que flotan en la pared (TV: panel, televisor, repisas, nichos): separación a cada lado y altura sobre lo de abajo (o el piso), en morado
+    const MOR = '#6b4fa3', vistos = new Set();
+    const solV = (a, b) => a.z0 < b.z0 + b.d.TH - 1 && b.z0 < a.z0 + a.d.TH - 1, solH = (a, b) => a.x < b.x + b.d.W - 1 && b.x < a.x + a.d.W - 1;
+    items.filter(it => it.f === 'flota').forEach(it => {
+      const x0 = it.x, x1 = it.x + it.d.W, yv = Hmax - it.z0 - it.d.TH / 2;
+      const lat = items.filter(o => o !== it && solV(o, it) && !solH(o, it));
+      const izq = Math.max(0, ...lat.filter(o => o.x + o.d.W <= x0 + 1).map(o => o.x + o.d.W)), der = Math.min(L, ...lat.filter(o => o.x >= x1 - 1).map(o => o.x));
+      const yTop = Hmax - it.z0 - it.d.TH, yBot = Hmax - it.z0;
+      [[izq, x0], [x1, der]].forEach(([a, b]) => { const k = Math.round(a) + ':' + Math.round(b);
+        if (!(b - a > 5) || vistos.has(k)) return; vistos.add(k);
+        const t = cm(b - a), tw = t.length * fs * 0.52, xa = mir ? anchoTot - b : a, xb = mir ? anchoTot - a : b, xm = (xa + xb) / 2, ang = xb - xa < fs * 3;
+        const caja = y2 => ang ? [xm - tw / 2, y2 + fs * 0.3, xm + tw / 2, y2 + fs * 1.35] : [xm - tw / 2, y2 - fs * 1.45, xm + tw / 2, y2 - fs * 0.35];
+        let yy = yv;
+        for (const o of [0, 1.4, -1.4, 2.8, -2.8, 4.2, -4.2]){ const y2 = yv + o * fs;
+          if (y2 < yTop + fs * 0.3 || y2 > yBot - fs * 0.3) continue;
+          if (!choca(...caja(y2))){ yy = y2; break; } }
+        cajas.push(caja(yy)); g += cotaH(a, b, yy, t, MOR); });
+      // hacia abajo: hasta el mueble de debajo o el piso (si algo queda delante o detrás, solo se escribe la altura)
+      const abajo = items.filter(o => o !== it && solH(o, it) && o.z0 + o.d.TH <= it.z0 + 1), base = Math.max(0, ...abajo.map(o => o.z0 + o.d.TH)), gap = it.z0 - base;
+      const tapa = items.some(o => o !== it && o.m.tipo !== 'panelTV' && solH(o, it) && solV(o, {z0:base, d:{TH:Math.max(1, gap)}}) && o.z0 + o.d.TH > base + 1);
+      if (gap <= 5) return;
+      const xc = dx(it) + it.d.W * (it.m.tipo === 'televisor' ? 0.5 : 0.25), yA = Hmax - it.z0, yB = Hmax - base, txt = `${cm(gap)}${base ? '' : ' del piso'}`;
+      if (tapa){ const tw = (txt.length + 2) * fs * 0.45; let ty2 = yA + fs * 1.1;
+        for (const o of [0, -1.2, -2.4, -3.6]){ const y2 = yA + fs * 1.1 + o * fs; if (!choca(dx(it) + fs * 0.3, y2 - fs * 0.8, dx(it) + fs * 0.3 + tw, y2 + fs * 0.2)){ ty2 = y2; break; } }
+        cajas.push([dx(it) + fs * 0.3, ty2 - fs * 0.8, dx(it) + fs * 0.3 + tw, ty2 + fs * 0.2]);
+        g += `<text x="${dx(it) + fs * 0.3}" y="${ty2}" font-size="${fs * 0.75}" fill="${MOR}" font-weight="700" stroke="#fff" stroke-width="${fs * 0.15}" paint-order="stroke" pointer-events="none">a ${txt}</text>`; return; }
+      g += `<g class="hueco">${linea(xc, yA, xc, yB, MOR, 1.5)}${linea(xc - fs * 0.45, yA, xc + fs * 0.45, yA, MOR, 1.5)}${linea(xc - fs * 0.45, yB, xc + fs * 0.45, yB, MOR, 1.5)}
+        ${(() => { const tw = txt.length * fs * 0.55, ym = (yA + yB) / 2 + fs * 0.3;
+          let pos = null;   // a la derecha de la línea; si choca, a la izquierda; si no, más arriba o más abajo
+          for (const [lado, o] of [[1, 0], [-1, 0], [1, -1.2], [1, 1.2], [-1, -1.2], [-1, 1.2]]){ const yy = ym + o * fs, x0 = lado > 0 ? xc + fs * 0.35 : xc - fs * 0.35 - tw;
+            if (yy - fs * 0.8 < yA - fs * 0.5 || yy > yB + fs * 0.5) continue;
+            if (!choca(x0, yy - fs * 0.85, x0 + tw, yy + fs * 0.15)){ pos = [lado, yy, x0]; break; } }
+          if (!pos) pos = [1, ym, xc + fs * 0.35];
+          cajas.push([pos[2], pos[1] - fs * 0.85, pos[2] + tw, pos[1] + fs * 0.15]);
+          return `<text x="${pos[0] > 0 ? xc + fs * 0.35 : xc - fs * 0.35}" y="${pos[1]}" font-size="${fs}" text-anchor="${pos[0] > 0 ? 'start' : 'end'}" fill="${MOR}" font-weight="700" stroke="#fff" stroke-width="${fs * 0.15}" paint-order="stroke">${txt}</text>`; })()}</g>`;
+    });
   }
   if (interactivo){   // guía: la campana debe quedar encima de la cubierta
     const cub = items.find(o => o.f === 'abajo' && esCubierta(o.m)), cam = items.find(o => o.m.tipo === 'campana');
@@ -3476,9 +3559,10 @@ function grupoHTML(e){
       ${suelto ? '' : e.foto ? `<img class="g-foto" data-foto="${esc(e.foto)}" alt="Foto de ${esc(e.nombre)}" title="Foto para la propuesta (PDF)"><button data-ea="foto">Cambiar foto</button><button data-ea="sinfoto">Quitar foto</button>`
         : '<button data-ea="foto" title="La foto sale grande arriba en la propuesta (PDF)">📷 Subir foto</button>'}
       ${suelto || tipoEsp(e) !== 'cocina' ? '' : '<button data-ea="disenar" class="pri" title="Propuestas armadas con las medidas de esta cocina">Diseñar por mí</button>'}
+      ${!suelto && tipoEsp(e) === 'tv' ? '<button data-ea="disenartv" class="pri" title="Propuestas de mueble de TV armadas con la medida de esta pared">Diseñar por mí</button>' : ''}
       ${suelto ? '' : '<button data-ea="del" class="danger">Eliminar</button>'}
     </div>
-    ${!suelto && DZ.eid === e.id ? '<div data-dzslot></div>' : ''}
+    ${!suelto && DZ.eid === e.id ? '<div data-dzslot></div>' : ''}${!suelto && DZT.eid === e.id ? '<div data-dztslot></div>' : ''}
     <div ${abierto ? '' : 'hidden'}>
       ${suelto ? `<p class="muted" style="margin:6px 0 0">Estos muebles no están en ningún espacio. Pásalos a uno desde cada mueble (campo "Espacio").</p>` : libreEsp(e) ? `<div class="g-sec g-blq"><div class="g-tit">Medidas</div><div class="grid">
         <label class="f"><span>Pared (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho" value="${cmVal(e.ancho)}"></label>
@@ -3567,19 +3651,25 @@ function renderGrupos(){
   $('#grupos').innerHTML = pr.espacios.map(grupoHTML).join('') + grupoHTML(SUELTOS(pr));
   $$('#grupos img[data-foto]').forEach(async img => { try { img.src = await fotosDB.get(img.dataset.foto) || ''; } catch(err){} });
   pildoras($('#grupos'));
-  ubicarDz();
+  ubicarDz(); ubicarDzTV();
   const vacia = !pr.espacios.length && !pr.modulos.length;   // cotización nueva: la tarjeta grande de inicio y nada más
-  $('#inicio').hidden = !vacia || !$('#disenoCard').hidden || !$('#textoCard').hidden; $('#barIni').hidden = vacia;
+  $('#inicio').hidden = !vacia || !$('#disenoCard').hidden || !$('#dzTV').hidden || !$('#textoCard').hidden; $('#barIni').hidden = vacia;
   recalc();
 }
+var INI_TIPO = 'cocina';
 $('#inicio').addEventListener('click', ev => {
   const t = ev.target.closest('[data-ini]'), m = ev.target.closest('[data-inimodo]');
   if (t){ $$('#inicio [data-ini]').forEach(b => b.classList.toggle('on', b === t));
-    if (t.dataset.ini === 'cocina'){ $('#iniCocina').hidden = false; return; }
+    if (t.dataset.ini === 'cocina' || t.dataset.ini === 'tv'){ INI_TIPO = t.dataset.ini; const tv = INI_TIPO === 'tv', c = $('#iniCocina');
+      c.querySelector('h3').textContent = tv ? '¿Cómo quieres armar el mueble de TV?' : '¿Cómo quieres armar la cocina?';
+      c.querySelector('[data-inimodo="disenar"] span').textContent = tv ? 'Escribes la medida de la pared y te proponemos 3 muebles armados' : 'Escribes las medidas y te proponemos 3 cocinas armadas';
+      c.querySelector('[data-inimodo="yo"] b').textContent = tv ? 'Armarlo yo' : 'Armarla yo';
+      c.querySelector('[data-inimodo="texto"]').hidden = tv; c.hidden = false; return; }
     nuevoEspacio(t.dataset.ini); return; }
   if (!m) return;
-  if (m.dataset.inimodo === 'disenar'){ $('#inicio').hidden = true; abrirDisenoEn(null); }
-  else if (m.dataset.inimodo === 'yo') nuevoEspacio('cocina');
+  if (m.dataset.inimodo === 'disenar' && INI_TIPO === 'tv'){ nuevoEspacio('tv'); abrirDzTV(pr.espacios[pr.espacios.length - 1]); }
+  else if (m.dataset.inimodo === 'disenar'){ $('#inicio').hidden = true; abrirDisenoEn(null); }
+  else if (m.dataset.inimodo === 'yo') nuevoEspacio(INI_TIPO);
   else { $('#inicio').hidden = true; $('#desdeTexto').click(); }
 });
 // Bloques plegables ("Más opciones", "Alturas"): recuerdan si se dejaron abiertos aunque se vuelva a dibujar
@@ -3675,9 +3765,20 @@ $('#nuevoEsp').onclick = () => { $('#menuEsp').hidden = !$('#menuEsp').hidden; }
    (mín. 30 cm) ni bajo la ventana; torres (nevera, alacena, hornos) en el extremo; esquinero en las esquinas; basurero junto
    a la poceta; condimentero junto a la estufa; arriba: platillero sobre la poceta, campana sobre la cubierta, nada sobre la ventana. */
 const NIVELES_DZ = [
-  {k:'eco', n:'Económica', d:'Puertas con entrepaño, lo justo para funcionar bien.'},
-  {k:'equi', n:'Equilibrada', d:'Gaveteros junto a la estufa, basurero y condimentero.'},
-  {k:'comp', n:'Completa', d:'Casi todo en gavetas, canasta mágica y torre de canastas.'}];
+  {k:'eco', n:'Económica', d:'Puertas con entrepaño, lo justo para funcionar bien.', por:['Melamina de promoción: 15 % de descuento en las láminas.',
+    'Herrajes económicos: rieles de extensión tipo pesado.', 'Sin herrajes especiales: sin torre de canastas, condimentero, basurero, gato especial ni canasta mágica.',
+    'Mueble de la estufa sin cubiertero; bajos de puertas con entrepaño en lugar de gaveteros.', 'Sí lleva luz LED bajo los superiores: es económica y luce.']},
+  {k:'equi', n:'Equilibrada', d:'Gaveteros junto a la estufa, basurero y condimentero.', por:['Herrajes inoxidables.', 'Gaveteros junto a la estufa y, si caben, basurero y condimentero.',
+    'Alacena con entrepaños.', 'Melamina a precio normal.']},
+  {k:'comp', n:'Completa', d:'Casi todo en gavetas, canasta mágica y torre de canastas.', por:['Herrajes inoxidables.',
+    'Herrajes especiales: torre de canastas en la alacena, gato especial en el mueble útil y canasta mágica en el esquinero.', 'Casi todo en gavetas.', 'Torre de hornos si cabe.']}];
+// Por qué cada propuesta vale lo que vale (se ve antes de escoger, para que cualquiera lo entienda)
+const porQueDz = (n, i) => n.por ? `<div class="dz-por"><b>${['Por qué vale menos', 'Qué lleva', 'Por qué vale más'][i]}</b><ul>${n.por.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '';
+// Económico: melamina de promoción (descuento en láminas) y, en cocina, luz LED; los demás niveles quitan la promoción si la puso el económico
+const cobrosNivel = (co, lv, cocina) => { const c = Object.assign({}, co || {});
+  if (lv === 0) Object.assign(c, {descLam:true, descPct:+c.descPct || +cfg.descLaminas || 15, _dzEco:true}, cocina ? {luzLed:true, rielLed:true} : {});
+  else if (c._dzEco){ c.descLam = false; delete c._dzEco; }
+  return c; };
 function leerDz(){
   const v = id => +($('#' + id).value) || 0, forma = (document.querySelector('[name=dzForma]:checked') || {}).value || 'recta';
   return {forma, L1:v('dzL1'), L2:v('dzL2'), L3:v('dzL3'), esquina:$('#dzEsq').value, agua:v('dzAgua'), gas:v('dzGas'), techo:v('dzTecho'),
@@ -3750,7 +3851,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const quiereTorre = pide.torreHornos !== undefined ? pide.torreHornos : lv === 2;
   const sinAlacena = quiereTorre && pide.alacena !== true && conAlacena && tOtras + 60 > espTorres && (d.nevera || 0) + 60 <= espTorres;
   if (sinAlacena){ torres.splice(0, 1); tips.push('Para que quepa la torre de hornos se quitó la alacena.'); }
-  const hornoTorre = quiereTorre && (sinAlacena ? (d.nevera || 0) : tOtras) + 60 <= espTorres, CUB = d.horno && !hornoTorre ? 'cubiertaHorno' : 'cubiertaCub';
+  const hornoTorre = quiereTorre && (sinAlacena ? (d.nevera || 0) : tOtras) + 60 <= espTorres, CUB = d.horno && !hornoTorre ? 'cubiertaHorno' : lv === 0 ? 'cubiertaGola' : 'cubiertaCub';
   if (pide.torreHornos === true && !hornoTorre) noSe.push('torre de hornos (no cabe)');
   if (quiereTorre && pide.torreHornos === undefined && !hornoTorre) tips.push(d.horno ? 'No cabía la torre de hornos: el horno va debajo de la cubierta.' : 'No cabía la torre de hornos en esta cocina.');
   if (hornoTorre) torres.push({t:'torreHornos', w:60});
@@ -3866,7 +3967,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   if (colDelg) tips.push(`La columna sale ${cm(Math.round(d.col.fondo * 10))} cm: los muebles pasan por delante y solo se les saca el pedazo; se forra lo que se ve entre el mesón y los superiores.`);
   if (colW && !colDelg && filas[colW.l]){
     const off = colW.l === 1 ? 0 : 60, ca = colW.a - off, cb = colW.b - off, lista = filas[colW.l], total = sum(lista, x => x.w);
-    const NOMB = {poceta:'la poceta', cubiertaCub:'la estufa', cubiertaHorno:'la estufa', esqGola:'el esquinero', nevera:'la nevera', alacena:'la alacena', alacenaRiel:'la alacena', torreHornos:'la torre de hornos', condGola:'el condimentero', basurero:'el basurero'};
+    const NOMB = {poceta:'la poceta', cubiertaCub:'la estufa', cubiertaGola:'la estufa', cubiertaHorno:'la estufa', esqGola:'el esquinero', nevera:'la nevera', alacena:'la alacena', alacenaRiel:'la alacena', torreHornos:'la torre de hornos', condGola:'el condimentero', basurero:'el basurero'};
     if (d.col.sinPos) tips.push('No pusiste dónde está la columna: se dibujó en la mitad de la pared; escribe su distancia para que la propuesta sea real.');
     if (ca < 0 || ca >= total){ tips.push(ca < 0 ? 'La columna queda en la esquina: revisa esa esquina a mano.' : 'La columna queda después de los muebles.'); }
     else {
@@ -3904,7 +4005,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   }
   // En el taller no se dejan espacios libres: lo que sobra se le suma a un mueble vecino
   // (primero el esquinero, luego gaveteros / bajos de puertas / superiores útiles, luego la poceta, y la cubierta de último).
-  const PRIO = {esqGola:6, esqSup:6, gavetero:5, gavCub:5, bajoPuertas:5, utilElev:5, poceta:3, platillero:3, nevera:2, alacena:2, cubiertaCub:1, cubiertaHorno:1, campana:1};
+  const PRIO = {esqGola:6, esqSup:6, gavetero:5, gavCub:5, bajoPuertas:5, utilElev:5, poceta:3, platillero:3, nevera:2, alacena:2, cubiertaCub:1, cubiertaGola:1, cubiertaHorno:1, campana:1};
   const absorber = lista => { for (let i = 0; i < lista.length; i++){ const h = lista[i];
       if (!(h.t === 'hueco' || (h.t === 'huecoSup' && !(h.extra && h.extra.ventana)))) continue;
       let vec = [lista[i - 1], lista[i + 1]].filter(Boolean).filter(v => PRIO[v.t]).sort((a, b) => PRIO[b.t] - PRIO[a.t])[0];
@@ -3926,7 +4027,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
       const a = x, z = x + b.w; x = z;
       if (b.t === 'columna'){ ups.push({t:'_corte', w:0}); return; }   // arriba la columna también corta (los superiores a sus lados)
       if (['nevera', 'alacena', 'alacenaRiel', 'torreHornos'].includes(b.t)) return;
-      let t = b.t === 'esqGola' ? 'esqSup' : b.t === 'poceta' ? 'platillero' : (b.t === 'cubiertaCub' || b.t === 'cubiertaHorno') ? 'campana' : b.t === 'condGola' ? 'condAlto' : b.t === 'hueco' ? 'huecoSup' : 'utilElev';
+      let t = b.t === 'esqGola' ? 'esqSup' : b.t === 'poceta' ? 'platillero' : (b.t === 'cubiertaCub' || b.t === 'cubiertaGola' || b.t === 'cubiertaHorno') ? 'campana' : b.t === 'condGola' ? 'condAlto' : b.t === 'hueco' ? 'huecoSup' : 'utilElev';
       // en coordenadas de la pared (en la 2/3 la fila de abajo arranca a 60 de la esquina y la de arriba a 36,5)
       const off = +l === 1 ? 0 : 60, aw = +l > 1 && !ups.length ? ini : a + off, zw = z + off;
       let ww = zw - aw;
@@ -3952,7 +4053,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   if (d.ven) tips.push(`Sobre la ventana (pared ${d.ven.lado}) no van muebles de arriba.`);
   if (torres.length) tips.push(`${torres.map(x => ({nevera:'nevera', alacena:'alacena', alacenaRiel:'alacena con canastas', torreHornos:'torre de hornos'}[x.t])).join(', ')} al extremo, para no cortar el mesón.`);
   // calificación: triángulo de trabajo (nevera–poceta–estufa) y precio
-  const p2 = Object.assign(clone(pr), {espacios:[e], modulos:mods, otros:[]});
+  const p2 = Object.assign(clone(pr), {espacios:[e], modulos:mods, otros:[], cobros:cobrosNivel(pr.cobros, lv, e.tipoEsp === 'cocina')});
   let R2 = null; try { R2 = calcular(p2); } catch(err){ console.warn(err); }
   const centro = tipo => { for (const l of [1, 2, 3]){ if (l > 1 && !ladosDe(e).includes(l)) continue; const it = disposicion(p2, e, l).find(o => o.m.tipo === tipo); if (it){ const xc = it.x + (+it.m.ancho || 0) / 2;
       if (l === 1) return [xc, 300]; return paredDe(e, l) === 'der' ? [+e.ancho - 300, xc] : [300, xc]; } } return null; };
@@ -3988,7 +4089,7 @@ function pintarPropsDz(){
     if (!q) return `<div class="dz-p"><h3>${n.n}</h3><p class="aviso">No se pudo armar con estas medidas.</p></div>`;
     return `<div class="dz-p ${i === 1 ? 'rec' : ''}">
       <h3>${n.n}${i === 1 ? ' <span class="tag fijo">Recomendada</span>' : ''}</h3>
-      <div class="hint">${n.d}</div>
+      <div class="hint">${n.d}</div>${porQueDz(n, i)}
       <div class="dz-tot">${q.R ? fmt(q.R.total) : '—'}</div>
       <div class="dz-herr"><span>Herrajes</span>${HERR_DZ.map(([k, t]) => `<button type="button" class="${(q.e.calHerr || '') === k ? 'on' : ''}" data-dzherr="${i}:${k}">${t}</button>`).join('')}</div>
       <div class="dz-chips">${q.tri ? `<span class="${q.triOk ? 'ok' : 'mal'}" title="Triángulo de trabajo nevera–poceta–estufa: lo ideal es 4 a 7,9 m en total y cada lado de 1,2 a 2,7 m">Triángulo ${num(q.tri, 1)} m${q.triOk ? ' ✓' : ': ' + esc(q.triMal)}</span>` : ''}<span>Mesón para picar ${num(q.prep)} cm</span><span>${q.gav} gavetas</span><span>${q.mods.filter(m => !esHueco(m) && !esDilat(m)).length} módulos</span></div>
@@ -4003,7 +4104,8 @@ function escogerPropuesta(i){
   // La propuesta escogida REEMPLAZA la cocina de esta cotización (no se cotizan dos cocinas a la vez); closets, TV, etc. se quedan
   const viejas = pr.espacios.filter(x => tipoEsp(x) === 'cocina'), idsV = new Set(viejas.map(x => x.id));
   const posE = viejas.length ? pr.espacios.indexOf(viejas[0]) : pr.espacios.length, modsV = pr.modulos.filter(m => idsV.has(m.espacio));
-  const antesE = pr.espacios.slice(), antesM = pr.modulos.slice();
+  const antesE = pr.espacios.slice(), antesM = pr.modulos.slice(), antesC = clone(pr.cobros || {});
+  pr.cobros = clone(q.p2.cobros);
   const nomForma = 'Cocina' + (q.e.forma === 'L' ? ' en L' : q.e.forma === 'U' ? ' en U' : '');
   q.e.nombre = viejas.length === 1 && !/^Cocina( en [LU])?( \d+)?$/.test(viejas[0].nombre) ? viejas[0].nombre : nomForma;   // si el nombre era el automático, se pone el de la forma nueva
   if (viejas[0]){ q.e.foto = viejas[0].foto || ''; }
@@ -4014,8 +4116,113 @@ function escogerPropuesta(i){
   renderGrupos();
   const el = document.querySelector(`.grupo[data-eid="${q.e.id}"]`); if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
   avisoDeshacer(`${viejas.length ? 'Se reemplazó la cocina por' : 'Se armó'} la propuesta "${NIVELES_DZ[i].n}" (${q.mods.length} módulos).${modsV.length ? ' Deshacer recupera la anterior.' : ''}`, () => {
-    pr.espacios = antesE; pr.modulos = antesM; renderGrupos(); });
+    pr.espacios = antesE; pr.modulos = antesM; pr.cobros = antesC; renderGrupos(); });
 }
+/* ---------- "Diseñar por mí" para mueble de TV (sin IA: reglas del taller) ----------
+   Propone 3 muebles (básico, equilibrado, completo) con los módulos de TV; lo que pide el cliente manda sobre el nivel. */
+var DZT = {eid:null, foto:'', card:null, ancla:null};
+function ubicarDzTV(){   // la tarjeta se guarda aparte: #grupos se vuelve a dibujar y la borraría
+  if (!DZT.card){ DZT.card = document.getElementById('dzTV'); if (!DZT.card) return; DZT.ancla = document.createElement('div'); DZT.ancla.hidden = true; DZT.card.before(DZT.ancla); }
+  const slot = DZT.eid && document.querySelector(`.grupo[data-eid="${DZT.eid}"] [data-dztslot]`);
+  if (slot) slot.appendChild(DZT.card); else { DZT.eid = null; DZT.card.hidden = true; DZT.ancla.after(DZT.card); } }
+function abrirDzTV(e){
+  if (!e){ cotizacionPara('tv'); nuevoEspacio('tv'); e = pr.espacios[pr.espacios.length - 1]; }
+  DZT.eid = e.id; $('#dzTV').hidden = false;
+  $('#dztAncho').value = cmVal(+e.ancho || 3760); if (+e.altoPared) $('#dztAlto').value = cmVal(e.altoPared);
+  const tv = pr.modulos.find(m => m.espacio === e.id && m.tipo === 'televisor'); if (tv) $('#dztPulg').value = String(tv.pulgadas || 65);
+  renderGrupos(); $('#dzTV').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function cerrarDzTV(){ $('#dzTV').hidden = true; DZT.eid = null; $('#dztRes').innerHTML = ''; renderGrupos(); }
+const radioDzt = n => (document.querySelector(`[name=${n}]:checked`) || {}).value || '';
+const NIVELES_TV = [{k:'eco', n:'Económico', d:'Rack, un panel justo detrás del TV y repisas con luz.', por:['Melamina de promoción: 15 % de descuento en las láminas.',
+    'Herrajes económicos.', 'Sin tablero grande: solo un panel justo detrás del TV, para que no se vean los cables.', 'Sin torres ni wallpanel.',
+    'Repisas con luz LED (es económica), para no sacrificar el diseño.']},
+  {k:'equi', n:'Equilibrado', d:'Rack, panel liso detrás del TV, repisas y nicho con luz.', por:['Panel liso detrás del TV, más grande, con luz LED.', 'Repisas y nicho con luz.', 'Melamina y herrajes a precio normal.']},
+  {k:'comp', n:'Completo', d:'Torres a los lados, panel de listones (wallpanel) con luz y rack con gavetas y tapa.', por:['2 torres hasta el tablero, con puertas abajo.',
+    'Panel de listones (wallpanel) a todo lo alto: se compra aparte y lleva envío desde Barranquilla.', 'Rack con gavetas y tapa de otro material.', 'Luz LED en el panel.']}];
+function proponerTV(d, nivel){
+  const lv = {eco:0, equi:1, comp:2}[nivel], W = d.ancho * 10, H = d.alto * 10, tips = [], pide = d.pide;
+  const base = pr.espacios.find(x => x.id === DZT.eid) || {};
+  const e = {id:uid(), nombre:base.nombre || 'Mueble de TV', tipoEsp:'tv', alinear:'centro', forma:'recta', ancho:W, ancho2:2000, ancho3:2000, esquina:'der', alturaAltos:1500,
+    altoPared:H, meson:'', abierto:true, calHerr:lv === 0 ? 'eco' : '', matEstructura:base.matEstructura || pr.matEstructura || '', mismoFrente:base.mismoFrente !== undefined ? base.mismoFrente : true,
+    matFrente:base.matFrente || '', filaMat:base.filaMat || filaMatVacia(), foto:base.foto || ''};
+  const mods = [], M = (k, o) => { const m = Object.assign(nuevoModulo(k), o || {}); m.espacio = e.id; m.lado = 1; m.ajusta = false; m.anchoPedido = m.ancho; mods.push(m); return m; };
+  const r10 = x => Math.round(x / 100) * 100;
+  // torres a los lados (40 cm), si caben
+  let torres = pide.torres ? pide.torres === 'si' : lv === 2;
+  if (torres && W < 2400){ torres = false; tips.push('Las torres no caben: la pared es angosta (necesita 240 cm o más).'); }
+  const libre = W - (torres ? 800 : 0) - 200;   // 10 cm libres a cada lado
+  const rackW = Math.max(1000, Math.min(2400, torres ? r10(libre) : r10(W * [0.55, 0.65, 0.75][lv])));
+  const frente = pide.frente || (lv === 2 ? 'gavetas' : 'abajo');
+  const tAlto = Math.min(H || 2400, +cfg.tablero.largo || 2440);
+  if (torres) M('torreTV', {nombre:'Torre izquierda', alto:tAlto, hastaTab:tAlto >= (+cfg.tablero.largo || 2440), puertasT:lv === 2 ? 'abajo' : ''});
+  const rack = M('rackTV', {ancho:rackW, frente, tapaSup:lv === 2});
+  if (torres) M('torreTV', {nombre:'Torre derecha', alto:tAlto, hastaTab:tAlto >= (+cfg.tablero.largo || 2440), puertasT:lv === 2 ? 'abajo' : ''});
+  const topeRack = (+rack.elev || 0) + (+rack.alto || 0);
+  // televisor: la base de la pantalla a 15 cm o más sobre el rack
+  const tvm = tvMedidas(d.pulg), tv = M('televisor', {pulgadas:d.pulg, ancho:tvm.w, alto:tvm.h, elev:Math.max(750, topeRack + 150)});
+  if (tvm.w > rackW) tips.push(`El TV de ${d.pulg}" (${cm(tvm.w)} cm) es más ancho que el rack: mira si conviene un TV más pequeño o una pared más ancha.`);
+  if (H && +tv.elev + tvm.h > H - 100) tips.push('El TV queda muy cerca del techo: revisa la altura.');
+  // panel detrás del TV
+  const panel = pide.panel || ['justo', 'liso', 'wallpanel'][lv];
+  // económico: un panel apenas más grande que el TV (10 cm a cada lado), para tapar los cables
+  if (panel === 'justo') M('panelTV', {nombre:'Panel justo detrás del TV', ancho:r10(tvm.w + 200), alto:r10(tvm.h + 200), elev:Math.max(0, +tv.elev - 100), led:true});
+  if (panel === 'liso') M('panelTV', {ancho:Math.max(rackW, r10(tvm.w + 400)) > W - (torres ? 800 : 0) ? r10(W - (torres ? 900 : 100)) : Math.max(rackW, r10(tvm.w + 400)),
+    alto:Math.min(1800, Math.max(1200, r10(H - 500 - 300))), elev:500, led:lv >= 1});
+  if (panel === 'wallpanel') M('panelWP', {ancho:Math.min(rackW, W - (torres ? 800 : 0)), alto:H || 2400, elev:0, led:lv >= 1});
+  // repisas y nicho a los lados del TV (si hay espacio entre el TV y las torres / la pared)
+  const rep = pide.rep ? pide.rep === 'si' : !torres, lado = (W - (torres ? 800 : 0) - tvm.w) / 2 - 200;   // con torres no van: las torres ya tienen repisas
+  if (rep && lado >= 350){
+    const a = Math.min(800, r10(lado));
+    M('repisaTV', {ancho:a, led:true});
+    if (lv >= 1 && lado >= 350) M('nichoTV', {ancho:Math.min(400, a), alto:400, led:true});
+  } else if (rep) tips.push('No hay espacio para repisas a los lados del TV.');
+  if (torres) tips.push('Las torres llevan repisas para decoración, por eso no van repisas flotantes aparte.');
+  if (pide.torres || pide.panel || pide.rep || pide.frente) tips.unshift('Respeta lo que pidió el cliente.');
+  if (pide.panel === 'liso' || pide.panel === 'wallpanel') if (lv === 0) tips.push('El cliente pidió un panel más grande: sube el precio del económico.');
+  tips.push(`Rack de ${cm(rackW)} cm con ${({abajo:'puertas que bajan', gavetas:'gavetas', abierto:'nichos abiertos', abatible:'puertas'})[frente] || frente}${lv === 2 ? ' y tapa de otro material' : ''}.`);
+  if (H) tips.push(`Queda ${cm(Math.max(0, W - (torres ? 800 : 0) - rackW))} cm de pared libre a los lados del rack.`);
+  const p2 = Object.assign(clone(pr), {espacios:[e], modulos:mods, otros:[], cobros:cobrosNivel(pr.cobros, lv, e.tipoEsp === 'cocina')});
+  let R2 = null; try { R2 = calcular(p2); } catch(err){ console.warn(err); }
+  return {nivel, e, mods, p2, R:R2, tips};
+}
+let PROPS_TV = [];
+$('#dztVer').onclick = () => {
+  const d = {ancho:+$('#dztAncho').value || 0, alto:+$('#dztAlto').value || 0, pulg:+$('#dztPulg').value || 65,
+    pide:{panel:radioDzt('dztPanel'), torres:radioDzt('dztTorres'), rep:radioDzt('dztRep'), frente:radioDzt('dztFrente')}};
+  if (!(d.ancho >= 150)){ $('#dztRes').innerHTML = '<p class="aviso">Escribe el ancho de la pared (mínimo 150 cm).</p>'; return; }
+  PROPS_TV = NIVELES_TV.map(n => { try { return proponerTV(d, n.k); } catch(err){ console.error(err); return null; } });
+  $('#dztRes').innerHTML = `<div class="dz-props">${PROPS_TV.map((q, i) => { const n = NIVELES_TV[i];
+    if (!q) return `<div class="dz-p"><h3>${n.n}</h3><p class="aviso">No se pudo armar con estas medidas.</p></div>`;
+    return `<div class="dz-p ${i === 1 ? 'rec' : ''}"><h3>${n.n}${i === 1 ? ' <span class="tag fijo">Recomendado</span>' : ''}</h3>
+      <div class="hint">${n.d}</div>${porQueDz(n, i)}<div class="dz-tot">${q.R ? fmt(q.R.total) : '—'}</div>
+      <div class="dz-dib">${elevacion(q.e, 1, q.p2, false, true)}</div>
+      <div class="dz-chips">${q.mods.map(m => `<span>${esc(m.nombre)}</span>`).join('')}</div>
+      <ul>${q.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      <button class="pri" data-dztesc="${i}">Escoger este</button></div>`; }).join('')}</div>`;
+  $('#dztRes').scrollIntoView({behavior:'smooth', block:'start'});
+};
+$('#dztCerrar').onclick = cerrarDzTV;
+$('#dztFotoBtn').onclick = () => $('#dztFoto').click();
+$('#dztFoto').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  try { DZT.foto = await reducirFoto(f); $('#dztImg').src = DZT.foto; $('#dztImg').hidden = false; $('#dztFotoX').hidden = false; }
+  catch(err){ avisoDeshacer('No se pudo cargar esa foto. Prueba con otra imagen (JPG o PNG).'); } };
+$('#dztFotoX').onclick = () => { DZT.foto = ''; $('#dztImg').hidden = true; $('#dztFotoX').hidden = true; };
+$('#dztRes').addEventListener('click', async ev => { const b = ev.target.closest('[data-dztesc]'); if (!b) return;
+  const i = +b.dataset.dztesc, q = PROPS_TV[i]; if (!q) return;
+  if (DZT.foto){ try { const k = 'f-' + uid(); await fotosDB.set(k, DZT.foto); q.e.foto = k; } catch(err){} }
+  // reemplaza el mueble de TV de esta cotización (Deshacer lo recupera)
+  const antesE = pr.espacios.slice(), antesM = pr.modulos.slice(), antesC = clone(pr.cobros || {}), viejo = pr.espacios.find(x => x.id === DZT.eid);
+  pr.cobros = clone(q.p2.cobros);
+  const pos = viejo ? pr.espacios.indexOf(viejo) : pr.espacios.length, nV = viejo ? pr.modulos.filter(m => m.espacio === viejo.id).length : 0;
+  if (viejo){ pr.espacios.splice(pos, 1); pr.modulos = pr.modulos.filter(m => m.espacio !== viejo.id); }
+  pr.espacios.forEach(x => { x.abierto = false; });
+  pr.espacios.splice(pos, 0, q.e); pr.modulos.push(...q.mods);
+  $('#dzTV').hidden = true; DZT.eid = null; DZT.foto = ''; $('#dztImg').hidden = true; $('#dztFotoX').hidden = true; PROPS_TV = []; $('#dztRes').innerHTML = '';
+  renderGrupos();
+  const el = document.querySelector(`.grupo[data-eid="${q.e.id}"]`); if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  avisoDeshacer(`Se armó el mueble de TV "${NIVELES_TV[i].n}" (${q.mods.length} partes).${nV ? ' Deshacer recupera el anterior.' : ''}`, () => { pr.espacios = antesE; pr.modulos = antesM; pr.cobros = antesC; renderGrupos(); });
+});
 // Dibujitos de las paredes vistas de frente: desde dónde se miden el agua, el gas y la ventana (se actualizan al escribir)
 function dibujoDz(){
   const d = leerDz(), out = [];
@@ -4071,7 +4278,8 @@ function formaDz(){ const f = (document.querySelector('[name=dzForma]:checked') 
   dibujoDz();
   $$('.dz-l').forEach(x => x.hidden = f === 'recta'); $$('.dz-solo-l').forEach(x => x.hidden = f !== 'L'); $$('.dz-u').forEach(x => x.hidden = f !== 'U');
   $$('.dz-ven').forEach(x => x.hidden = !$('#dzVen').checked); $$('.dz-col').forEach(x => x.hidden = !$('#dzCol').checked); }
-$('#disenar').onclick = () => { ubicarDz(); if (!DZ.card.hidden){ DZ.card.hidden = true; DZ.eid = null; renderGrupos(); return; } abrirDisenoEn(pr.espacios.find(x => tipoEsp(x) === 'cocina') || null); };   // si ya hay cocina, se abre dentro de ella
+$('#disenar').onclick = () => { if (tipoCotizacion() === 'tv'){ const e = pr.espacios.find(x => tipoEsp(x) === 'tv'); if (DZT.eid && !$('#dzTV').hidden) cerrarDzTV(); else abrirDzTV(e); return; }
+  ubicarDz(); if (!DZ.card.hidden){ DZ.card.hidden = true; DZ.eid = null; renderGrupos(); return; } abrirDisenoEn(pr.espacios.find(x => tipoEsp(x) === 'cocina') || null); };   // si ya hay cocina, se abre dentro de ella
 $('#dzCerrar').onclick = () => { DZ.card.hidden = true; DZ.eid = null; renderGrupos(); };
 $('#disenoCard').addEventListener('change', formaDz);
 $('#disenoCard').addEventListener('input', dibujoDz);
@@ -4452,6 +4660,7 @@ $('#grupos').addEventListener('click', ev => {
       pr.modulos = pr.modulos.filter(x => x !== m); renderGrupos(); });
     return;
   }
+  if (t.closest('[data-ea="disenartv"]') && es){ if (DZT.eid === es.id && !$('#dzTV').hidden) cerrarDzTV(); else abrirDzTV(es); return; }
   if (t.closest('[data-ea="disenar"]') && es){ if (DZ.eid === es.id && !DZ.card.hidden){ DZ.card.hidden = true; DZ.eid = null; renderGrupos(); } else abrirDisenoEn(es); return; }
   if (t.closest('[data-ea="foto"]') && es){ fotoEspacio = es; $('#fotoInput').click(); return; }
   if (t.closest('[data-ea="sinfoto"]') && es){
@@ -4589,16 +4798,47 @@ function soltarModulo(tipo, eid, svg, ev){
   const el = document.querySelector(`.mrow[data-id="${m.id}"]`); if (el) el.classList.add('flash');
   avisoDeshacer(`Agregaste "${m.nombre}" a ${es.nombre}. Tócalo en el dibujo para editarlo.`, () => { pr.modulos = pr.modulos.filter(x => x !== m); renderGrupos(); });
 }
+// Imán (pedido del usuario): al soltar un mueble de TV cerca (menos de IMAN) del borde de otro, de la pared, del piso o del techo, queda pegado
+const IMAN = 60;
+function imanTV(e, lado, mc, enX, enZ){
+  // 1.º se UNE (toca) al mueble de al lado, de abajo o de arriba, a la pared, al piso o al techo; 2.º se alinea con el borde de otro mueble; 3.º con el panel de fondo
+  const todos = disposicion(pr, e, lado).filter(o => o.m !== mc), L = largoLado(e, lado), techo = +e.altoPared || 2400;
+  const fondo = o => o.m.tipo === 'panelTV' && mc.tipo !== 'panelTV', reales = todos.filter(o => !fondo(o));
+  const W = +mc.ancho || 0, H = +mc.alto || 0, ancho = o => (+o.m.ancho || 0) * qty(o.m), alto = o => +o.m.alto || 0;
+  const mejor = pares => { let b = null; pares.forEach(([v, c]) => { const d = c - v; if (Math.abs(d) <= IMAN && (b === null || Math.abs(d) < Math.abs(b))) b = d; }); return b; };   // null: nada cerca
+  const x = +mc.desde || 0, z = +mc.elev || 0;
+  const solV = o => o.z0 < z + H && z < o.z0 + alto(o), solH = o => o.x < x + W && x < o.x + ancho(o);
+  const todas = (mios, cs) => mios.flatMap(v => cs.map(c => [v, c]));
+  if (enX && mc.desde !== '' && mc.desde !== undefined){
+    const lat = reales.filter(solV);
+    const d = mejor([[x, 0], [x + W, L], ...lat.flatMap(o => [[x, o.x + ancho(o)], [x + W, o.x]])])
+      ?? mejor(todas([x, x + W], reales.flatMap(o => [o.x, o.x + ancho(o)])))
+      ?? mejor(todas([x, x + W], todos.filter(fondo).flatMap(o => [o.x, o.x + ancho(o)]))) ?? 0;
+    mc.desde = Math.max(0, Math.min(Math.round(x + d), L - W)); }
+  if (enZ){
+    const ver = reales.filter(solH);
+    const d = mejor([[z, 0], [z + H, techo], ...ver.flatMap(o => [[z, o.z0 + alto(o)], [z + H, o.z0]])])
+      ?? mejor(todas([z, z + H], reales.flatMap(o => [o.z0, o.z0 + alto(o)])))
+      ?? mejor(todas([z, z + H], todos.filter(fondo).flatMap(o => [o.z0, o.z0 + alto(o)]))) ?? 0;
+    mc.elev = Math.max(0, Math.min(Math.round(z + d), techo - H)); }
+}
 function moverModulo(id, eid, lado, dx, dy = 0){
   const e = eid ? pr.espacios.find(x => x.id === eid) : SUELTOS(pr);
   const mc = pr.modulos.find(x => x.id === id);
   if (mc && dy && esTV(mc)){   // muebles de TV: subir o bajar (dy hacia abajo = menos altura), entre el piso y el techo
     const techo = +e.altoPared || 2400, z = elevTV(pr, mc);
     mc.conRack = false; mc.elev = Math.max(0, Math.min(Math.round((z - dy) / 10) * 10, techo - (+mc.alto || 0)));
+    imanTV(e, lado, mc, Math.abs(dx) < 20 && flotaTV(mc), true);   // si casi no se corrió a lo largo, igual se pega a lo largo (p. ej. el panel con la punta del rack)
     if (mc.tipo === 'rackTV') pr.modulos.forEach(x => { if (x.espacio === mc.espacio && x.tipo === 'rackTV') x.elev = mc.elev; });   // un rack en 2 partes sube parejo
     if (Math.abs(dx) < 20){ renderGrupos(); return; } }
+  if (mc && mc.tipo === 'rackTV' && e && e.id && Math.abs(dx) >= 20){   // el rack corre toda la fila de abajo (no cambia el orden) y se pega con imán a los bordes del panel, el TV o la pared
+    const its = disposicion(pr, e, lado), fila = its.filter(o => o.f !== 'flota' && o.f !== 'arriba'), L = largoLado(e, lado);
+    const x0 = Math.min(...fila.map(o => o.x)), tot = sum(fila, o => (+o.m.ancho || 0) * qty(o.m)), S = Math.max(0, Math.min(x0 + dx, L - tot));
+    let b = null; [0, L, ...its.filter(o => o.f === 'flota').flatMap(o => [o.x, o.x + (+o.m.ancho || 0)])].forEach(c => [c - S, c - (S + tot)].forEach(d => { if (Math.abs(d) <= IMAN && (b === null || Math.abs(d) < Math.abs(b))) b = d; }));
+    e.alinear = 'libre'; e.corrAbajo = Math.round(Math.max(0, Math.min(S + (b || 0), L - tot))); renderGrupos(); return; }
   if (mc && flotaTV(mc)){ const it = disposicion(pr, e, lado).find(o => o.m === mc);
     mc.desde = Math.max(0, Math.min(Math.round((it ? it.x : 0) + dx), largoLado(e, lado) - (+mc.ancho || 0)));
+    imanTV(e, lado, mc, true, false);
     renderGrupos(); return; }
   if (mc && detras(mc)){ mc.desde = Math.max(0, Math.min(Math.round((+mc.desde || 0) + dx), largoLado(e, lado) - (+mc.ancho || 0))); renderGrupos(); return; }
   const items = disposicion(pr, e, lado), it = items.find(i => i.m.id === id);
@@ -4765,7 +5005,7 @@ function recalc(){
   const pc = k => +((cfg.cobros || {})[k] || {}).p || 0, tramos = Math.ceil(R.mlSup / 3 - 1e-9);
   const det = {instalacion:`(${fmt(pc('instalacion'))} por ml · ${num(R.mlMods, 2)} ml = ${fmt(redondear(R.mlMods * pc('instalacion')))})`,
     transporte:`(${fmt(pc('transporte'))} por proyecto)`, gasolina:`(${fmt(pc('gasolina'))} por proyecto)`, ayudante:`(${fmt(pc('ayudante'))} por día)`,
-    luzLed:`(1 rollo de 10 m · ${fmt(pc('luzLed'))})`, rielLed:`(${tramos} tramo${tramos === 1 ? '' : 's'} de 3 m para ${num(R.mlSup, 2)} ml de arriba · ${fmt(tramos * pc('rielLed'))})`};
+    luzLed:cotTV(pr) ? '(no se cobra en muebles de TV: la luz va en cada repisa, nicho y panel)' : `(1 rollo de 10 m · ${fmt(pc('luzLed'))})`, rielLed:`(${tramos} tramo${tramos === 1 ? '' : 's'} de 3 m para ${num(R.mlSup, 2)} ml de arriba · ${fmt(tramos * pc('rielLed'))})`};
   $$('[data-cod]').forEach(el => el.textContent = det[el.dataset.cod] || '');
   $('#resTotal').textContent = pr.modulos.length || pr.otros.length ? 'Total ' + fmt(R.total) : '';   // se ve con el resumen oculto
   renderHero();
@@ -4797,7 +5037,7 @@ function actualizarGrupos(){
     if (sm) sm.textContent = `${mods.length} mueble(s)${e.id ? ` · ${ladosDe(e).map(l => cm(largoLado(e, l))).join(' + ')} cm${esU(e) ? ' (U)' : esL(e) ? ' (L)' : ''}` : ''}${e.meson && mesonInfo(e.meson) ? ` · mesón ${num(mlMeson(pr, e), 2)} ml` : ''} · ${fmt(sub)}`;
     const st = R.esp[e.id], est = box.querySelector('[data-est]');
     if (est){
-      const AL = {izq:'a la izquierda', der:'a la derecha', centro:'centrados'};
+      const AL = {izq:'a la izquierda', der:'a la derecha', centro:'centrados', libre:'corridos a mano: arrastra el rack para moverlos'};
       const linea_ = (nom, r, L) => !r || !r.n ? ''
         : libreEsp(e) && r.dif >= 0 ? `<div class="ok">✓ ${nom}: ${r.dif > 0 ? `quedan <b>${cm(r.dif)} cm libres</b> (muebles ${AL[e.alinear || 'centro']}${(e.alinear || 'centro') === 'centro' ? `: ${cm(r.dif / 2)} cm a cada lado` : ''})` : 'los muebles ocupan toda la pared'}.</div>`
         : r.dif === 0 ? `<div class="ok">✓ ${nom}: cuadra exacto.</div>`
@@ -5134,7 +5374,8 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
                  : [{k:'mue', i:'mueble', t:'Muebles', d:matTxt(mods)}]),
     ...R.mesones.filter((x, i, a) => a.findIndex(y => y.info.id === x.info.id) === i).map((x, j) => ({k:'meson' + j, i:'meson', t:'Mesón', d:`${x.info.tipo} ${x.info.nombre}${x.info.marca !== x.info.tipo && x.info.marca !== 'Granito natural' ? ' (' + x.info.marca + ')' : ''}${x.isla ? '' : x.mlSalp ? ', con salpicadero alto de 60 cm' : ', con salpicadero de 7 cm'}.`})),
     {k:'herr', i:'herraje', t:'Herrajes', d:hjTxt.length ? cap(hjTxt.join(', ')) + '.' + (gola ? ' Apertura con gola, sin tiradores.' : '') : (gola ? 'Apertura con gola, sin tiradores.' : '')},
-    co.luzLed && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED integrada bajo el mueble superior.'},
+    cotTV(pr) ? (pr.modulos.some(m => m.led) && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida integrada' + (() => { const q = [...new Set(pr.modulos.filter(m => m.led).map(m => ({repisaTV:'en las repisas', nichoTV:'en los nichos', panelTV:'detrás del panel'})[m.tipo]).filter(Boolean))]; return q.length ? ' ' + q.join(', ').replace(/, ([^,]*)$/, ' y $1') : ''; })() + '.'})
+      : co.luzLed && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED integrada bajo el mueble superior.'},
     R.especiales.length && {k:'esp', i:R.especiales.some(x => x.k === 'torreAlacena') ? 'canasta' : 'herraje', t:'Herrajes especiales',
       d:R.especiales.map(x => `${TIT_ESP[x.k] ? TIT_ESP[x.k] + ': ' : ''}${x.n.replace(/\s*\(.*\)\s*$/, '').toLowerCase()}`).join(' · ') + '.'},
     pr.notas && {k:'notas', i:'lapiz', t:'Notas', d:pr.notas}   // "Notas para el cliente" de la cotización
