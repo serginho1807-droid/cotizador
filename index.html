@@ -402,6 +402,9 @@ select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer
 .m-lado span{font-size:13px;color:#9a948a}
 .mlist .m-lado:first-child{padding-top:6px}
 /* Panel de módulos (rayos X) al lado del dibujo de la pared */
+.guia-f img{display:block;width:100%;max-height:300px;object-fit:contain;border-radius:12px;background:#f6f3ee;cursor:zoom-in;margin:6px 0 8px}
+.guia-f img.grande{max-height:none;cursor:zoom-out}
+.guia-add{margin-bottom:10px;font-size:13px}
 .alz.con-pal{display:grid;grid-template-columns:minmax(0,1fr) 248px;gap:16px;align-items:start}
 @media (max-width:760px){.alz.con-pal{grid-template-columns:1fr}}
 .alz-izq{min-width:0}
@@ -627,6 +630,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
         <button id="nuevoEsp" class="pri">+ Nuevo espacio ▾</button>
         <button id="desdeTexto">📝 Crear desde texto</button>
         <button id="disenar" class="pri">Diseñar por mí</button>
+        <button id="misDisenos" title="Los diseños que guardaste con &quot;Guardar diseño&quot;, para usarlos en otra cotización">Mis diseños</button>
         <span class="muted">Cada espacio es una cocina, un escritorio, un closet o un mueble de TV, con sus muebles y materiales.</span>
       </div>
       <div id="menuEsp" class="bar" hidden style="margin:-6px 0 14px">
@@ -635,6 +639,12 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
         <button data-nuevo="escritorio">Escritorio</button>
         <button data-nuevo="closet">Closet</button>
         <button data-nuevo="tv">Mueble de TV</button>
+      </div>
+      <div id="misDzCard" class="card" hidden>
+        <h2>Mis diseños</h2>
+        <p class="hint" style="margin:-8px 0 14px">Los espacios que guardaste con "Guardar diseño" (sus muebles, medidas y materiales). "Usar este diseño" lo agrega a la cotización abierta; el precio se calcula con los precios de hoy.</p>
+        <div id="misDzLista"></div>
+        <div class="bar" style="margin-top:12px"><button id="misDzCerrar">Cerrar</button></div>
       </div>
       <div id="dzTV" class="card" hidden>
         <h2>Diseñar por mí · Mueble de TV</h2>
@@ -3559,6 +3569,7 @@ function grupoHTML(e){
       ${suelto ? '' : e.foto ? `<img class="g-foto" data-foto="${esc(e.foto)}" alt="Foto de ${esc(e.nombre)}" title="Foto para la propuesta (PDF)"><button data-ea="foto">Cambiar foto</button><button data-ea="sinfoto">Quitar foto</button>`
         : '<button data-ea="foto" title="La foto sale grande arriba en la propuesta (PDF)">📷 Subir foto</button>'}
       ${suelto || tipoEsp(e) !== 'cocina' ? '' : '<button data-ea="disenar" class="pri" title="Propuestas armadas con las medidas de esta cocina">Diseñar por mí</button>'}
+      ${suelto ? '' : '<button data-ea="guardardz" title="Guarda este espacio con sus muebles y materiales en Mis diseños, para usarlo en otra cotización">Guardar diseño</button>'}
       ${!suelto && tipoEsp(e) === 'tv' ? '<button data-ea="disenartv" class="pri" title="Propuestas de mueble de TV armadas con la medida de esta pared">Diseñar por mí</button>' : ''}
       ${suelto ? '' : '<button data-ea="del" class="danger">Eliminar</button>'}
     </div>
@@ -3625,7 +3636,12 @@ function grupoHTML(e){
       </div>
       ${suelto ? '' : '<div class="esp-st" data-est></div>'}
       <div class="alz ${suelto ? '' : 'con-pal'}">
-        <div class="alz-izq"><div class="elevs g-sec" data-eel style="${mods.length ? '' : 'display:none'}"></div>
+        <div class="alz-izq">${suelto ? '' : e.guia
+          ? `<details class="g-det g-blq guia-f" data-mas="guia-${e.id}" ${MAS_OP.has('guia-' + e.id) ? 'open' : ''}><summary class="g-tit">Foto de guía <span>lo que pidió el cliente</span><em>Ver</em></summary>
+              <img data-foto="${esc(e.guia)}" alt="Foto de guía" data-ea="guiaZoom" title="Toca para verla más grande o más pequeña">
+              <div class="bar"><button data-ea="guia">Cambiar foto</button><button data-ea="singuia">Quitar</button></div></details>`
+          : '<button class="guia-add" data-ea="guia" title="Sube la foto o idea que mandó el cliente; queda aquí arriba de la pared para ir diseñando">+ Foto de guía (lo que pidió el cliente)</button>'}
+          <div class="elevs g-sec" data-eel style="${mods.length ? '' : 'display:none'}"></div>
           ${suelto || mods.length ? '' : '<div class="alz-vacio" data-vacio>Arrastra aquí el primer módulo</div>'}
           ${suelto || !mods.length ? '' : `<details class="g-det g-blq lista-mods" data-mas="lst-${e.id}" ${MAS_OP.has('lst-' + e.id) ? 'open' : ''}><summary class="lst-sum"><i class="lst-fl" aria-hidden="true"></i><b>${{cocina:'Muebles de esta cocina', closet:'Muebles de este closet', escritorio:'Muebles de este escritorio', tv:'Partes del mueble de TV'}[tipoEsp(e)] || 'Muebles'} (${mods.filter(m => !esHueco(m)).length})</b>
             <span class="lst-mini">${mods.filter(m => !esHueco(m) && !esDilat(m)).slice(0, 10).map(m => `<i>${vistaFrontal(m, 26, 26)}</i>`).join('')}${mods.length > 10 ? '<i class="lst-mas">…</i>' : ''}</span>
@@ -3653,7 +3669,7 @@ function renderGrupos(){
   pildoras($('#grupos'));
   ubicarDz(); ubicarDzTV();
   const vacia = !pr.espacios.length && !pr.modulos.length;   // cotización nueva: la tarjeta grande de inicio y nada más
-  $('#inicio').hidden = !vacia || !$('#disenoCard').hidden || !$('#dzTV').hidden || !$('#textoCard').hidden; $('#barIni').hidden = vacia;
+  $('#inicio').hidden = !vacia || !$('#disenoCard').hidden || !$('#dzTV').hidden || !$('#misDzCard').hidden || !$('#textoCard').hidden; $('#barIni').hidden = vacia;
   recalc();
 }
 var INI_TIPO = 'cocina';
@@ -3736,11 +3752,14 @@ function reducirFoto(file, max = 1800, tipo = 'image/jpeg'){
   });
 }
 let fotoEspacio = null;
+var fotoModo = '';
 $('#fotoInput').onchange = async ev => {
   const f = ev.target.files[0], es = fotoEspacio; ev.target.value = ''; if (!f || !es) return;
   try {
     const datos = await reducirFoto(f), k = 'f-' + uid();
     await fotosDB.set(k, datos);
+    if (fotoModo === 'guia'){ const antes = es.guia; es.guia = k; MAS_OP.add('guia-' + es.id); renderGrupos();   // foto de guía: solo para mirar mientras se diseña (no sale en el PDF)
+      avisoDeshacer(`Foto de guía puesta arriba de la pared de ${es.nombre}.`, () => { es.guia = antes; renderGrupos(); }); return; }
     const antes = es.foto; es.foto = k; renderGrupos();
     avisoDeshacer(`Foto agregada a ${es.nombre}. Sale grande arriba en la propuesta (PDF).`, () => { es.foto = antes; renderGrupos(); });
   } catch(err){ avisoDeshacer('No se pudo cargar esa foto. Prueba con otra imagen (JPG o PNG).'); }
@@ -4118,6 +4137,48 @@ function escogerPropuesta(i){
   avisoDeshacer(`${viejas.length ? 'Se reemplazó la cocina por' : 'Se armó'} la propuesta "${NIVELES_DZ[i].n}" (${q.mods.length} módulos).${modsV.length ? ' Deshacer recupera la anterior.' : ''}`, () => {
     pr.espacios = antesE; pr.modulos = antesM; pr.cobros = antesC; renderGrupos(); });
 }
+/* ---------- Mis diseños (pedido del usuario): guardar un espacio con sus muebles y materiales para usarlo después ----------
+   Van en el navegador (cotizador.disenos) y en la copia de seguridad .json. */
+let DISENOS = store.get('cotizador.disenos', []);
+const guardarDisenos = () => store.set('cotizador.disenos', DISENOS);
+function guardarDiseno(e){
+  const d = {id:uid(), nombre:`${e.nombre}${pr.cliente ? ' · ' + pr.cliente : ''}`, tipo:tipoEsp(e), fecha:new Date().toISOString().slice(0, 10),
+    e:clone(e), mods:clone(pr.modulos.filter(m => m.espacio === e.id)),
+    mat:{matEstructura:pr.matEstructura, mismoFrente:pr.mismoFrente, matFrente:pr.matFrente}};
+  DISENOS.unshift(d); guardarDisenos(); if (!$('#misDzCard').hidden) pintarMisDz();
+  avisoDeshacer(`Se guardó "${d.nombre}" en Mis diseños (botón "Mis diseños" arriba).`, () => { DISENOS = DISENOS.filter(x => x !== d); guardarDisenos(); if (!$('#misDzCard').hidden) pintarMisDz(); });
+}
+const p2Diseno = d => { const e = clone(d.e); return {e, p2:Object.assign(clone(pr), d.mat || {}, {espacios:[e], modulos:clone(d.mods), otros:[]})}; };
+function pintarMisDz(){
+  $('#misDzLista').innerHTML = DISENOS.length ? `<div class="dz-props">${DISENOS.map(d => { let tot = '—', dib = '';
+      try { const {e, p2} = p2Diseno(d); tot = fmt(calcular(p2).total); dib = ladosDe(e).map(l => `<div class="dz-dib">${elevacion(e, l, p2, false, true)}</div>`).join(''); } catch(err){ console.warn(err); }
+      return `<div class="dz-p"><input class="dz-nom" data-dznom="${d.id}" value="${esc(d.nombre)}" title="Toca para cambiar el nombre" style="font-weight:700;font-size:16px;border:0;background:transparent;padding:0">
+        <div class="hint">${esc(TIPOS_ESP[d.tipo] || d.tipo)} · guardado el ${esc(d.fecha)} · ${d.mods.length} mueble${d.mods.length === 1 ? '' : 's'}</div>
+        <div class="dz-tot">${tot}</div>${dib}
+        <div class="bar"><button class="pri" data-dzusar="${d.id}">Usar este diseño</button><button data-dzquitar="${d.id}">Quitar</button></div></div>`; }).join('')}</div>`
+    : '<p class="muted">Aún no tienes diseños guardados. En cualquier espacio toca "Guardar diseño" y aparece aquí.</p>';
+}
+function abrirMisDz(){ const c = $('#misDzCard'); if (!c.hidden){ c.hidden = true; renderGrupos(); return; }
+  c.hidden = false; pintarMisDz(); renderGrupos(); c.scrollIntoView({behavior:'smooth', block:'start'}); }
+$('#misDisenos').onclick = abrirMisDz;
+$('#misDzCerrar').onclick = () => { $('#misDzCard').hidden = true; renderGrupos(); };
+$('#misDzLista').addEventListener('change', ev => { const i = ev.target.closest('[data-dznom]'); if (!i) return;
+  const d = DISENOS.find(x => x.id === i.dataset.dznom); if (d && i.value.trim()){ d.nombre = i.value.trim(); guardarDisenos(); } });
+$('#misDzLista').addEventListener('click', ev => {
+  const u = ev.target.closest('[data-dzusar]'), q = ev.target.closest('[data-dzquitar]');
+  if (q){ const i = DISENOS.findIndex(x => x.id === q.dataset.dzquitar); if (i < 0) return; const [d] = DISENOS.splice(i, 1); guardarDisenos(); pintarMisDz();
+    avisoDeshacer(`Se quitó "${d.nombre}" de Mis diseños.`, () => { DISENOS.splice(i, 0, d); guardarDisenos(); pintarMisDz(); }); return; }
+  if (!u) return; const d = DISENOS.find(x => x.id === u.dataset.dzusar); if (!d) return;
+  cotizacionPara(d.tipo);   // una cotización = un solo tipo de mueble
+  const antesE = pr.espacios.slice(), antesM = pr.modulos.slice(), vacia = !pr.espacios.length && !pr.modulos.length;
+  const e = Object.assign(clone(d.e), {id:uid(), abierto:true}), mapa = {};
+  const mods = clone(d.mods).map(m => { const n = uid(); mapa[m.id] = n; return Object.assign(m, {id:n, espacio:e.id}); });
+  if (vacia && d.mat) Object.assign(pr, d.mat);   // cotización nueva: toma también los materiales generales del diseño
+  pr.espacios.forEach(x => { x.abierto = false; }); pr.espacios.push(e); pr.modulos.push(...mods);
+  $('#misDzCard').hidden = true; renderGrupos();
+  const el = document.querySelector(`.grupo[data-eid="${e.id}"]`); if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  avisoDeshacer(`Se agregó el diseño "${d.nombre}" (${mods.length} muebles).`, () => { pr.espacios = antesE; pr.modulos = antesM; renderGrupos(); });
+});
 /* ---------- "Diseñar por mí" para mueble de TV (sin IA: reglas del taller) ----------
    Propone 3 muebles (básico, equilibrado, completo) con los módulos de TV; lo que pide el cliente manda sobre el nivel. */
 var DZT = {eid:null, foto:'', card:null, ancla:null};
@@ -4210,7 +4271,7 @@ $('#dztFoto').onchange = async ev => { const f = ev.target.files[0]; ev.target.v
 $('#dztFotoX').onclick = () => { DZT.foto = ''; $('#dztImg').hidden = true; $('#dztFotoX').hidden = true; };
 $('#dztRes').addEventListener('click', async ev => { const b = ev.target.closest('[data-dztesc]'); if (!b) return;
   const i = +b.dataset.dztesc, q = PROPS_TV[i]; if (!q) return;
-  if (DZT.foto){ try { const k = 'f-' + uid(); await fotosDB.set(k, DZT.foto); q.e.foto = k; } catch(err){} }
+  if (DZT.foto){ try { const k = 'f-' + uid(); await fotosDB.set(k, DZT.foto); q.e.foto = k; q.e.guia = k; MAS_OP.add('guia-' + q.e.id); } catch(err){} }
   // reemplaza el mueble de TV de esta cotización (Deshacer lo recupera)
   const antesE = pr.espacios.slice(), antesM = pr.modulos.slice(), antesC = clone(pr.cobros || {}), viejo = pr.espacios.find(x => x.id === DZT.eid);
   pr.cobros = clone(q.p2.cobros);
@@ -4660,9 +4721,14 @@ $('#grupos').addEventListener('click', ev => {
       pr.modulos = pr.modulos.filter(x => x !== m); renderGrupos(); });
     return;
   }
+  if (t.closest('[data-ea="guardardz"]') && es){ guardarDiseno(es); return; }
   if (t.closest('[data-ea="disenartv"]') && es){ if (DZT.eid === es.id && !$('#dzTV').hidden) cerrarDzTV(); else abrirDzTV(es); return; }
   if (t.closest('[data-ea="disenar"]') && es){ if (DZ.eid === es.id && !DZ.card.hidden){ DZ.card.hidden = true; DZ.eid = null; renderGrupos(); } else abrirDisenoEn(es); return; }
-  if (t.closest('[data-ea="foto"]') && es){ fotoEspacio = es; $('#fotoInput').click(); return; }
+  if (t.closest('[data-ea="foto"]') && es){ fotoEspacio = es; fotoModo = ''; $('#fotoInput').click(); return; }
+  if (t.closest('[data-ea="guia"]') && es){ ev.preventDefault(); fotoEspacio = es; fotoModo = 'guia'; $('#fotoInput').click(); return; }
+  if (t.closest('[data-ea="guiaZoom"]')){ t.classList.toggle('grande'); return; }
+  if (t.closest('[data-ea="singuia"]') && es){ ev.preventDefault(); const antes = es.guia; es.guia = ''; renderGrupos();
+    avisoDeshacer(`Se quitó la foto de guía de ${es.nombre}.`, () => { es.guia = antes; renderGrupos(); }); return; }
   if (t.closest('[data-ea="sinfoto"]') && es){
     const antes = es.foto; es.foto = ''; renderGrupos();
     avisoDeshacer(`Se quitó la foto de ${es.nombre}.`, () => { es.foto = antes; renderGrupos(); });
@@ -5280,10 +5346,10 @@ $('#nuevo').onclick = () => { pr = nuevoProyecto(); renderTodo(); mostrarTab('co
 $('#exportar').onclick = async () => {
   // La copia lleva también las fotos de los espacios (están guardadas aparte, en IndexedDB)
   const fotos = {};
-  for (const k of new Set(proyectos.flatMap(p => [...(p.espacios || []).map(e => e.foto), (p.imgsProp || {}).hero, ...((p.imgsProp || {}).g || [])].filter(Boolean)))){
+  for (const k of new Set([...proyectos.flatMap(p => [...(p.espacios || []).flatMap(e => [e.foto, e.guia]), (p.imgsProp || {}).hero, ...((p.imgsProp || {}).g || [])]), ...DISENOS.flatMap(d => [d.e.foto, d.e.guia])].filter(Boolean))){
     try { const d = await fotosDB.get(k); if (d) fotos[k] = d; } catch(err){}
   }
-  descargar(`cotizador_copia_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({config:cfg, proyectos, consecutivo:store.get('cotizador.consecutivo', 0), fotos}, null, 1), 'application/json');
+  descargar(`cotizador_copia_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({config:cfg, proyectos, consecutivo:store.get('cotizador.consecutivo', 0), fotos, disenos:DISENOS}, null, 1), 'application/json');
 };
 $('#importarBtn').onclick = () => $('#importar').click();
 $('#importar').onchange = e => {
@@ -5294,6 +5360,7 @@ $('#importar').onchange = e => {
       const d = JSON.parse(rd.result);
       if (!Array.isArray(d.proyectos)) throw new Error('formato');
       Object.entries(d.fotos || {}).forEach(([k, v]) => fotosDB.set(k, v).catch(() => {}));
+      if (Array.isArray(d.disenos)){ d.disenos.forEach(x => { if (x && x.id && !DISENOS.some(y => y.id === x.id)) DISENOS.push(x); }); guardarDisenos(); }   // los diseños se suman (no se borran los que ya hay)
       const antes = {cfg, proyectos, pr, cons:store.get('cotizador.consecutivo', 0)};
       const aplicar = (c, ps, cons, actual) => {
         cfg = c; proyectos = ps; store.set('cotizador.config', cfg); store.set('cotizador.proyectos', proyectos);
