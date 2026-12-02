@@ -506,6 +506,11 @@ body.arrastrando,body.arrastrando *{cursor:grabbing !important}
 .dz-pide span{font-size:13px;padding:5px 11px;border-radius:999px;background:#e3f3ec;color:#0f5a45}
 .dz-pide span.no{background:#fdf0d9;color:#8a5a12}
 .dz-pide b{font-size:12px;color:#68635b;align-self:center;margin-right:2px}
+.instr{margin-bottom:12px}
+.instr textarea{width:100%;resize:vertical;font:inherit;border:0;background:var(--crema,#f6f2ea);border-radius:12px;padding:10px 12px;margin-top:8px}
+.instr .dz-pide:empty{display:none}
+.instr .dz-pide small{flex-basis:100%;color:#68635b;font-size:13px}
+.instr .bar{margin:10px 0 4px}
 #dzPide{width:100%;resize:vertical;font:inherit;border:0;background:var(--crema,#f6f2ea);border-radius:12px;padding:10px 12px}
 #colocarBar{position:fixed;left:10px;right:10px;bottom:12px;z-index:60;background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 8px 28px #0004}
 #colocarBar span{flex-basis:100%;font-size:15px}
@@ -3914,6 +3919,7 @@ function grupoHTML(e){
               <img data-foto="${esc(e.guia)}" alt="Foto de guía" data-ea="guiaZoom" title="Toca para verla más grande o más pequeña">
               <div class="bar"><button data-ea="guia">Cambiar foto</button><button data-ea="singuia">Quitar</button></div></details>`
           : '<button class="guia-add" data-ea="guia" title="Sube la foto o idea que mandó el cliente; queda aquí arriba de la pared para ir diseñando">+ Foto de guía (lo que pidió el cliente)</button>'}
+          ${!suelto && mods.length && ['cocina', 'tv'].includes(tipoEsp(e)) ? instrHTML(e) : ''}
           <div class="elevs g-sec" data-eel style="${mods.length ? '' : 'display:none'}"></div>
           ${suelto || mods.length ? '' : '<div class="alz-vacio" data-vacio>Arrastra aquí el primer módulo</div>'}
           ${suelto || !mods.length ? '' : `<details class="g-det g-blq lista-mods" data-mas="lst-${e.id}" ${MAS_OP.has('lst-' + e.id) ? 'open' : ''}><summary class="lst-sum"><i class="lst-fl" aria-hidden="true"></i><b>${{cocina:'Muebles de esta cocina', closet:'Muebles de este closet', escritorio:'Muebles de este escritorio', tv:'Partes del mueble de TV'}[tipoEsp(e)] || 'Muebles'} (${mods.filter(m => !esHueco(m)).length})</b>
@@ -4817,6 +4823,450 @@ function crearDesdeTexto(texto, destino){
   renderGrupos();
   return {e, hechos, avisos};
 }
+/* ---------- Instrucciones adicionales: cambiar con palabras el diseño que ya se está editando (sin IA) ----------
+   Se escriben dentro de la cocina o del mueble de TV. Cada frase es un cambio sobre lo que hay: no se arma otro diseño ni se
+   pierde lo editado a mano. Se prueba en una copia de la cotización; si una frase no se puede, queda como estaba y se dice por qué. */
+const COSAS_IN = [   // lo más específico primero: clave, cómo se dice, nombre, módulos que nombra, el que se agrega
+  ['torreHornos', /torres? (?:de |para )?(?:el |los )?hornos?/, 'torre de hornos', ['torreHornos'], 'torreHornos'],
+  ['condAlto', /superior condimentero|condimentero (?:superior|de arriba)/, 'superior condimentero', ['condAlto'], 'condAlto'],
+  ['esqSup', /esquinero (?:superior|de arriba)/, 'esquinero superior', ['esqSup'], 'esqSup'],
+  ['campana', /campana|extractor/, 'campana', ['campana'], 'campana'],
+  ['platillero', /platillero|escurridor/, 'platillero', ['platillero'], 'platillero'],
+  ['nevera', /nevera|nevecon|refrigerador/, 'nevera', ['nevera'], 'nevera'],
+  ['alacena', /alacena|despensa/, 'alacena', ['alacena', 'alacenaRiel'], 'alacena'],
+  ['estufa', /estufa|\bcubierta\b|fogon(?:es)?\b|parrilla/, 'estufa', ['cubiertaGola', 'cubiertaCub', 'cubiertaHorno'], 'cubiertaCub'],
+  ['poceta', /poceta|lavaplatos|fregadero/, 'poceta', ['poceta'], 'poceta'],
+  ['basurero', /basurero|canecas?\b/, 'basurero', ['basurero'], 'basurero'],
+  ['cond', /condimentero|especiero/, 'condimentero', ['condGola'], 'condGola'],
+  ['gavCub', /gavetero con cubiertero/, 'gavetero con cubiertero', ['gavCub'], 'gavCub'],
+  ['gavetero', /gaveteros?\b|cajoner[oa]s?\b/, 'gavetero', ['gavetero', 'gavCub'], 'gavetero'],
+  ['esquinero', /esquinero/, 'esquinero', ['esqGola'], 'esqGola'],
+  ['util', /mueble util|\butil(?:es)?\b|superior(?:es)?\b|aereos?\b|muebles? de arriba/, 'superior', ['utilElev'], 'utilElev'],
+  ['bajo', /\bbajos?\b(?: (?:de|con) puertas?)?|mueble (?:de|con) puertas?/, 'bajo con puertas', ['bajoPuertas'], 'bajoPuertas']];
+const COSAS_TV = [
+  ['televisor', /televisor|\btv\b|pantalla/, 'televisor', ['televisor'], 'televisor'],
+  ['torre', /torres?\b|bibliotecas?\b/, 'torre', ['torreTV'], 'torreTV'],
+  ['panel', /panel|wallpanel|listones/, 'panel', ['panelTV'], 'panelTV'],
+  ['nicho', /nichos?\b/, 'nicho', ['nichoTV'], 'nichoTV'],
+  ['repisa', /repisas?\b/, 'repisas', ['repisaTV'], 'repisaTV'],
+  ['rack', /\brack\b|mueble (?:bajo|de abajo)/, 'rack', ['rackTV'], 'rackTV']];
+const FEM_IN = new Set(['torreHornos', 'campana', 'nevera', 'alacena', 'estufa', 'poceta', 'torre']);
+const elIn = c => `${FEM_IN.has(c.k) ? 'la' : c.k === 'repisa' ? 'las' : 'el'} ${c.n}`, mayIn = s => s[0].toUpperCase() + s.slice(1);
+const TORRES_IN = new Set(['nevera', 'alacena', 'alacenaRiel', 'torreHornos']), FLEX_IN = new Set(['gavetero', 'gavCub', 'bajoPuertas']);
+const RE_QUITAR = /^(?:sin|ni|no)\b|\bquit\w*|\belimin\w*|\bsac(?:a|ar|ale|arle)\b|\bborr\w*|\bya no\b/;
+const RE_PONER = /\b(?:agreg\w*|anad\w*|incluy\w*|incluir|pon(?:er|ga|gale|le|erle)?|met(?:e|er|erle)|con|quier[eo]|falta|otr[oa]|lleve)\b/;
+const RE_MOVER = /\b(?:muev\w*|mover\w*|pas(?:a|ar|e|arla|arlo|ala|alo)|corr(?:e|er|a|erla|erlo)|lleva(?:r|la|lo)?|ubic\w*)\b/;
+const RE_CUAL = /primer|segund|tercer|cuart|ultim|(?:gaveter|bajo|superior)\w*(?: con puertas?)? de la (?:izq|der)/;
+const noIn = t => { throw {instr:t}; };   // la frase no se puede: se dice por qué y todo queda como estaba
+
+function frasesInstr(txt){   // frases separadas por renglones, comas, puntos o " y " (63,5 no se parte); "quita A y B" → las dos se quitan
+  const out = []; let verbo = '';
+  String(txt || '').split(/\n+|;|[.,](?!\d)/).forEach(tr => {
+    tr = tr.replace(/\bentre\s+(.+?)\s+y\s+/i, 'entre $1 & ');
+    tr.split(/\s+(?:y|e)\s+|\s+(?=ni\s)/i).map(x => x.trim()).filter(Boolean).forEach(fr => {
+      const t = normTxt(fr), v = RE_QUITAR.test(t) ? 'sin ' : /\b(?:agreg|anad|pon)/.test(t) ? 'agregar ' : '';
+      const solo = /^(?:(?:el|la|los|las|un|una)\s+)?[a-z]+(?:\s+(?:de|con|para)\s+(?:la\s+|el\s+|los\s+)?[a-z]+)?$/.test(t);   // solo el nombre del mueble: hereda el verbo de antes
+      if (v) verbo = v; else if (!(solo && verbo)) verbo = '';
+      out.push({fr:fr.replace(' & ', ' y '), t:!v && solo && verbo ? verbo + t : t});
+    }); });
+  return out;
+}
+const cosasEn = (t, lista) => { let r = t; const out = [];   // muebles que nombra la frase, en el orden escrito
+  lista.forEach(([k, re, n, tipos, nuevo]) => { const g = new RegExp(re.source, 'g'); let m;
+    while ((m = g.exec(r))){ out.push({k, n, tipos, nuevo, i:m.index}); r = r.slice(0, m.index) + '#'.repeat(m[0].length) + r.slice(m.index + m[0].length); } });
+  return out.sort((a, b) => a.i - b.i); };
+const medidaIn = t => { const m = t.replace(/\b\d+\s*(?:gavetas?|cajones|puertas?|repisas?|entrepanos?|pulg\w*)/g, ' ').replace(/pared\s*\d/g, ' ').match(/(\d+(?:[.,]\d+)?)/); return m ? parseFloat(m[1].replace(',', '.')) : 0; };
+
+// Color de melamina que nombra la frase: {id} · {varios:[…]} si hay que precisar · null
+function colorIn(t, actual){
+  const ts = new Set(tokTxt(t)), marca = ['Masisa', 'Pelíkano', 'Primadera', 'Vesto (Arauco)'].find(b => t.includes(normTxt(b).split(' ')[0]));
+  const lista = CATALOGO.filter(x => !marca || x.marca === marca), ma = (CATALOGO.find(x => x.id === actual) || {}).marca;
+  const comp = lista.map(x => ({x, tk:tokTxt(x.nombre)})).filter(o => o.tk.length && o.tk.every(w => ts.has(w)))
+    .sort((a, b) => b.tk.length - a.tk.length || (b.x.marca === ma) - (a.x.marca === ma));
+  if (comp.length) return {id:comp[0].x.id};
+  const gen = new Set(['color', 'melamina', 'puerta', 'estructura', 'frente', 'mueble', 'todo', 'cocina', 'torre', 'superior', 'arriba', 'abajo']);
+  const par = lista.filter(x => tokTxt(x.nombre).some(w => w.length > 3 && !gen.has(w) && ts.has(w)));
+  return par.length === 1 ? {id:par[0].id} : par.length ? {varios:par.map(x => x.nombre)} : null;
+}
+function ponerColorIn(p, e, t, cosas){
+  const todo = /\btod[oa]s?\b|cocina|mueble de tv/.test(t), pu = /puertas?|frentes?/.test(t), es = /estructura|cajon|por dentro|costados/.test(t);
+  const c = colorIn(t, pu ? e.matFrente || e.matEstructura : e.matEstructura);
+  if (!c) return null;
+  if (c.varios) noIn(`¿cuál? Hay ${c.varios.slice(0, 6).join(', ')}${c.varios.length > 6 ? '…' : ''}`);
+  const nom = matLabel(matInfo(c.id)), fila = libreEsp(e) ? '' : /torres?\b/.test(t) ? 'completo' : /arriba|superiores|aereos/.test(t) ? 'arriba' : '';
+  const pon = (o, base) => {
+    if (pu && !es){ o.matEstructura = o.matEstructura || base; o.mismoFrente = false; o.matFrente = c.id; }
+    else if (es && !pu){ if (o.mismoFrente !== false) o.matFrente = o.matEstructura || base; o.mismoFrente = false; o.matEstructura = c.id; }
+    else Object.assign(o, {matEstructura:c.id, mismoFrente:true, matFrente:''}); };
+  const que = pu && !es ? 'Puertas' : es && !pu ? 'Estructura' : 'Todo';
+  if (fila){ e.filaMat = e.filaMat || filaMatVacia(); const f = e.filaMat[fila]; f.activo = true; pon(f, e.matEstructura);
+    return `${fila === 'arriba' ? 'Muebles de arriba' : 'Torres'}${que === 'Todo' ? '' : ' (' + que.toLowerCase() + ')'} en ${nom}`; }
+  const q = !todo && cosas[0];
+  if (q){ const ms = p.modulos.filter(m => m.espacio === e.id && q.tipos.includes(m.tipo)); if (!ms.length) noIn(`no hay ${q.n} en este diseño`);
+    ms.forEach(m => { m.matPropio = true; pon(m, e.matEstructura); if (UN_MAT.includes(m.tipo)) Object.assign(m, {matEstructura:c.id, mismoFrente:true}); });
+    return `${mayIn(q.n)} en ${nom}`; }
+  pon(e, '');
+  if (que === 'Todo' && todo) Object.values(e.filaMat || {}).forEach(f => { f.activo = false; });
+  return `${que} en ${nom}`;
+}
+
+/* --- Cocina: acomodar los muebles después de un cambio --- */
+const anIn = o => +o.m.ancho || 0;
+const abajoIn = (p, e, l) => disposicion(p, e, l).filter(o => o.f !== 'arriba');
+const arribaIn = (p, e, l) => disposicion(p, e, l).filter(o => o.f === 'arriba');
+const difIn = (p, e, l, f) => ((ajustarEspacios(p)[e.id] || {lados:{}}).lados[l] || {[f]:{dif:0}})[f].dif || 0;
+const masIn = (d, d0) => d > 0 ? d - Math.max(0, d0) : d - Math.min(0, d0);   // lo que sobra o falta de más (lo que ya sobraba antes se respeta)
+const anchoIn = (m, mm) => { m.ancho = m.anchoPedido = Math.round(mm); m.ajusta = false; m.min = Math.min(+m.min || m.ancho, m.ancho); m.max = Math.max(+m.max || m.ancho, m.ancho); };
+const alIzqIn = (e, l) => paredDe(e, l) === 'izq';   // en la pared de la izquierda la fila se guarda desde la esquina (al revés de como se mira)
+const listaIn = (p, e, l, f = 'abajo') => modsDe(p, e, l).filter(m => f === 'arriba' ? filaDe(m) === 'arriba' : filaDe(m) !== 'arriba');
+function ordenarIn(p, e, l, lista, f){   // deja los muebles de esa fila en el orden de la lista
+  const fuera = new Set([...lista, ...listaIn(p, e, l, f)]); p.modulos = p.modulos.filter(m => !fuera.has(m)).concat(lista); }
+// Reparte lo que sobra (+) o falta (−) entre los muebles ajustables más cercanos a "cerca"
+function repartirIn(p, e, l, f, need, cerca, entre, fijos){
+  const w = m => +m.anchoPedido || 0, lst = () => listaIn(p, e, l, f), flex = m => f === 'arriba' ? m.tipo === 'utilElev' : FLEX_IN.has(m.tipo);
+  const cand = () => { const a = lst(), k = Math.max(0, a.indexOf(cerca));
+    return a.map((m, i) => ({m, i, d:Math.abs(i - k)})).filter(o => flex(o.m) && !fijos.has(o.m) && qty(o.m) === 1 && entre(o.m, a)
+      && !a.slice(Math.min(o.i, k), Math.max(o.i, k) + 1).some(x => x.tipo === 'columna')).sort((x, y) => x.d - y.d).map(o => o.m); };
+  if (need > 0){
+    const c = cand(), m = c.find(x => w(x) + need <= 900) || (need < 300 && c.find(x => w(x) + need <= 1000));
+    if (m){ anchoIn(m, w(m) + need); return; }
+    if (need >= 300 && cerca){   // cabe otro mueble: del mismo tipo de los que hay
+      const a = lst(), n = Math.ceil(need / 900), i = a.indexOf(cerca), otro = a.find(flex) || p.modulos.find(x => x.espacio === e.id && flex(x)), t = otro ? otro.tipo : f === 'arriba' ? 'utilElev' : 'bajoPuertas';
+      const nv = Array.from({length:n}, (_, q) => { const x = nuevoModulo(t); Object.assign(x, {espacio:e.id, lado:l}); if (otro && 'gavetas' in x) x.gavetas = otro.gavetas;
+        anchoIn(x, q < n - 1 ? Math.floor(need / n) : need - Math.floor(need / n) * (n - 1)); return x; });
+      a.splice(entre(cerca, a) || (a[i + 1] && entre(a[i + 1], a)) ? i + 1 : i, 0, ...nv); ordenarIn(p, e, l, a, f); return; }
+    for (const x of c){ const g = Math.min(need, 1200 - w(x)); if (g > 0){ anchoIn(x, w(x) + g); need -= g; } if (need < 1) return; }
+    const a = lst(), z = ['esqGola', 'esqSup', 'poceta', 'platillero', 'cubiertaCub', 'cubiertaGola', 'cubiertaHorno', 'campana'].map(k => a.find(x => x.tipo === k && !fijos.has(x) && entre(x, a) && w(x) + need <= (k === 'esqGola' || k === 'esqSup' ? 1100 : 900))).find(Boolean);
+    if (z) anchoIn(z, w(z) + need);
+    return;
+  }
+  let falta = -need;
+  for (const m of cand()){ const g = Math.min(falta, Math.max(0, w(m) - 300)); if (g > 0){ anchoIn(m, w(m) - g); falta -= g; } if (falta < 1) return; }
+  for (const m of cand().sort((a, b) => w(a) - w(b))){   // aún no cabe: se quita uno y lo que sobre vuelve a los vecinos
+    if (m === cerca) continue;
+    if (w(m) - falta >= 200){ anchoIn(m.tipo === 'utilElev' || m.tipo === 'bajoPuertas' ? m : tipoIn(p, m, 'bajoPuertas'), w(m) - falta); return; }   // mueble angosto, de 20 cm o más
+    falta -= w(m); p.modulos = p.modulos.filter(q => q !== m);
+    if (falta < -0.5) repartirIn(p, e, l, f, -falta, cerca, entre, fijos);
+    if (falta <= 0.5) return; }
+}
+const SUP_DE = {esqGola:'esqSup', poceta:'platillero', cubiertaCub:'campana', cubiertaGola:'campana', cubiertaHorno:'campana', condGola:'condAlto'};
+const torresIn = ab => ab.filter(o => o.f === 'completo').map(o => [o.m.id, Math.round(o.x), anIn(o)].join('/')).join();
+// Cómo estaba un lado antes del cambio: lo que sobraba, dónde iba la poceta y qué superior iba encima de cada bajo
+function fotoIn(p, e, l){
+  const dif = difIn(p, e, l, 'abajo'), difA = difIn(p, e, l, 'arriba'), ab = abajoIn(p, e, l), ar = arribaIn(p, e, l), b = ab.filter(o => o.f === 'abajo' && !esHueco(o.m)), pares = new Map();
+  ar.forEach(u => { const q = b.find(o => Math.abs(o.x + anIn(o) - u.x - anIn(u)) <= 15 && (Math.abs(o.x - u.x) <= 15 || (l > 1 && ab[0] === o && ar[0] === u))); if (q) pares.set(q.m.id, u.m.id); });
+  const po = ab.find(o => o.m.tipo === 'poceta');
+  return {dif, difA, pares, nA:ar.length, parejo:ar.length > 0 && pares.size === ar.length && !ar.some(u => esHueco(u.m)), xP:po ? po.x + anIn(po) / 2 : null, idP:po && po.m.id,
+    tipos:new Map(b.map(o => [o.m.id, o.m.tipo])), col:ab.some(o => anclado(o.m)), torres:torresIn(ab)};
+}
+// Después de mover, agregar, quitar o cambiar una medida: la fila vuelve a quedar justa y la poceta no se corre del agua
+function cuadrarIn(p, e, l, F, cerca, fijos, ancla){
+  const sobra = () => masIn(difIn(p, e, l, 'abajo'), F.dif), pedir = (n, entre, c) => { if (c && Math.abs(n) >= 1) repartirIn(p, e, l, 'abajo', n, c, entre, fijos); };
+  const pos = listaIn(p, e, l).find(m => m.id === F.idP);
+  if (ancla && pos && !F.col){
+    const i = m => listaIn(p, e, l).indexOf(m), antes = m => i(m) < i(pos), ult = a => a[a.length - 1];
+    const vec = izq => { const a = listaIn(p, e, l).filter(m => m !== pos && antes(m) === izq); return a.includes(cerca) ? cerca : izq ? ult(a) : a[0]; };
+    if (Math.abs(sobra()) >= 1 && alDerEsq(p, e, 'abajo')) pedir(sobra(), () => true, cerca);   // la fila arranca desde la esquina: primero se completa
+    const o = abajoIn(p, e, l).find(q => q.m === pos), n = Math.round(F.xP - o.x - anIn(o) / 2);   // + → falta largo antes de la poceta
+    pedir(n, antes, vec(true)); pedir(sobra(), m => m !== pos && !antes(m), vec(false));
+  }
+  pedir(sobra(), () => true, cerca || listaIn(p, e, l).slice(-1)[0]);
+}
+function arribaTrasIn(p, e, l, F, notas){   // los superiores siguen a los de abajo
+  if (!F.nA) return;
+  const ab = abajoIn(p, e, l);
+  if (F.parejo){   // cada superior va sobre su bajo: se vuelven a acomodar igual
+    const off = l > 1 ? inicioLado(p, e, l, 'abajo') - inicioLado(p, e, l, 'arriba') : 0, nueva = [], viejos = listaIn(p, e, l, 'arriba');
+    ab.forEach((o, i) => { if (o.f !== 'abajo' || esHueco(o.m) || o.m.tipo === 'antepecho') return;
+      const id0 = F.pares.get(o.m.id); let u = viejos.find(x => x.id === id0);
+      if (!u && F.tipos.has(o.m.id)) return;   // ese bajo no tenía nada encima
+      const t = SUP_DE[o.m.tipo] || (anIn(o) < 300 ? 'condAlto' : 'utilElev');
+      if (!u || (F.tipos.get(o.m.id) !== o.m.tipo && u.tipo !== t)){ const r = viejos.find(x => x.tipo === t); u = nuevoModulo(t); Object.assign(u, {espacio:e.id, lado:l});
+        if (r && t === 'utilElev') Object.assign(u, {tipoPuerta:r.tipoPuerta, puertas:r.puertas}); }
+      const q = anIn(o) + (i === 0 ? off : 0); if (Math.abs((+u.anchoPedido || 0) - q) > 1) anchoIn(u, q);
+      delete u.tramo; nueva.push(u); });
+    ordenarIn(p, e, l, nueva, 'arriba'); return;
+  }
+  if (torresIn(ab) !== F.torres){ const t = ab.find(o => o.f === 'completo'), a = listaIn(p, e, l, 'arriba'); a.forEach(m => { delete m.tramo; });
+    const n = masIn(difIn(p, e, l, 'arriba'), F.difA);
+    if (Math.abs(n) >= 1 && a.length) repartirIn(p, e, l, 'arriba', n, t && t.x < largoLado(e, l) / 2 ? a[0] : a[a.length - 1], () => true, new Set(a.filter(esHueco))); }
+  // la campana sobre la estufa y el platillero sobre la poceta: se cambia el superior que quedó encima
+  [['campana', esCubierta, 600], ['platillero', m => m.tipo === 'poceta', 300]].forEach(([t, es, min]) => {
+    const ar = arribaIn(p, e, l), u = ar.find(o => o.m.tipo === t), b = abajoIn(p, e, l).find(o => es(o.m)); if (!b || !u) return;
+    const c = b.x + anIn(b) / 2, sobre = o => c > o.x && c < o.x + anIn(o); if (sobre(u)) return;
+    const n = ar.find(o => sobre(o) && o.m.tipo === 'utilElev' && anIn(o) >= min);
+    if (n){ tipoIn(p, u.m, 'utilElev'); tipoIn(p, n.m, t); } else notas.add(`Revisa ${t === 'campana' ? 'la campana: no quedó encima de la estufa' : 'el platillero: no quedó encima de la poceta'}`); });
+}
+const chocaIn = (p, e) => ladosDe(e).some(l => ['abajo', 'arriba'].some(f => { const its = disposicion(p, e, l).filter(o => f === 'abajo' ? o.f !== 'arriba' : o.f !== 'abajo').sort((a, b) => a.x - b.x);
+  return its.some((o, i) => o.x + anIn(o) > largoLado(e, l) + 8 || (i && its[i - 1].x + anIn(its[i - 1]) > o.x + 8)); }));
+function estadoIn(p, e){ const dif = {}; ladosDe(e).forEach(l => ['abajo', 'arriba'].forEach(f => { dif[l + f] = difIn(p, e, l, f); })); return {dif, peg:cubiertaPegada(p).length, choca:chocaIn(p, e)}; }
+function fallaIn(p, e, antes){   // qué quedó mal después del cambio ('' = bien)
+  const s = estadoIn(p, e);
+  if (Object.keys(s.dif).some(k => s.dif[k] < -5 && s.dif[k] < antes.dif[k] - 5) || (s.choca && !antes.choca)) return 'no cabe en la pared';
+  return s.peg > antes.peg ? 'la estufa quedaría pegada a la poceta (mínimo 30 cm de mesón)' : '';
+}
+// Prueba varias formas de hacer un cambio y deja la primera que funcione. Cada forma devuelve {lados:[[lado, mueble cercano]], fijos}
+function probarIn(p, e, formas, notas){
+  const ini = JSON.stringify(p.modulos), antes = estadoIn(p, e); let mal = '';
+  // primero sin correr la poceta del agua; si así no se puede, corriéndola (y se avisa)
+  const centro = () => { for (const l of ladosDe(e)){ const o = abajoIn(p, e, l).find(q => q.m.tipo === 'poceta'); if (o) return l * 1e5 + o.x + anIn(o) / 2; } return 0; }, c0 = centro();
+  for (const ancla of [true, false]) for (const f of formas){
+    p.modulos = JSON.parse(ini); ajustarEspacios(p);
+    const F = {}, n2 = new Set(); ladosDe(e).forEach(l => { F[l] = fotoIn(p, e, l); });
+    const r = f(); if (!r) continue;
+    r.lados.forEach(([l, cerca]) => cuadrarIn(p, e, l, F[l], cerca, new Set(r.fijos || []), ancla));
+    ajustarEspacios(p); r.lados.forEach(([l]) => arribaTrasIn(p, e, l, F[l], n2));
+    if (ancla && Math.abs(centro() - c0) > 20) continue;
+    const x = fallaIn(p, e, antes); if (!x){ n2.forEach(q => notas.add(q)); return; }
+    if (!mal || x.length > mal.length) mal = x;
+  }
+  noIn(mal || 'no hay dónde ponerlo');
+}
+function tipoIn(p, m, k){   // cambia un mueble por otro en el mismo lugar y con la misma medida
+  const x = nuevoModulo(k), w = +m.anchoPedido || +m.ancho; Object.assign(x, {id:m.id, espacio:m.espacio, lado:m.lado});
+  ['matPropio', 'matEstructura', 'mismoFrente', 'matFrente', 'tramo'].forEach(f => { if (m[f] !== undefined) x[f] = m[f]; });
+  if (esGavetero(m) && esGavetero(x)) x.gavetas = m.gavetas;
+  anchoIn(x, w); p.modulos[p.modulos.findIndex(q => q.id === m.id)] = x; return x; }
+function hornoIn(p, e, sin){ const ms = p.modulos.filter(m => m.espacio === e.id), q = ms.filter(esCubierta);
+  if (!sin && ms.some(m => m.tipo === 'torreHornos')) return 'Horno: ya hay torre de hornos';
+  if (!q.length) noIn('no hay mueble de la estufa');
+  q.forEach(m => { if (sin === (m.tipo === 'cubiertaHorno')) tipoIn(p, m, sin ? 'cubiertaCub' : 'cubiertaHorno'); }); return sin ? 'Estufa sin horno debajo' : 'Horno debajo de la estufa'; }
+const herrajesIn = (e, t) => { const k = /inox/.test(t) ? 'inox' : /econ|barat/.test(t) ? 'eco' : /normal|sencill/.test(t) ? '' : null; if (k === null) noIn('escribe herrajes normales, económicos o inoxidables');
+  e.calHerr = k; return `Herrajes ${k === 'inox' ? 'inoxidables' : k === 'eco' ? 'económicos' : 'normales'}`; };
+
+/* --- Cocina: qué pide cada frase --- */
+function instrCocina(p, e, t, notas){
+  const mis = () => p.modulos.filter(m => m.espacio === e.id), de = c => mis().filter(m => c.tipos.includes(m.tipo)), igual = m => p.modulos.find(x => x.id === m.id);
+  const quitar = RE_QUITAR.test(t), num = medidaIn(t), C = cosasEn(t, COSAS_IN);
+  if (!C.length && /\btorres?\b/.test(t) && /izq|der|pared/.test(t)) C.push(...cosasEn('nevera', COSAS_IN));   // "torres a la derecha"
+  const c = C[0], pared = /pared\s*(?:2|dos)|segunda pared/.test(t) ? 2 : /pared\s*(?:3|tres)|tercera pared/.test(t) ? 3 : /pared\s*(?:1|uno)|primera pared/.test(t) ? 1 : 0;
+  if (pared && !ladosDe(e).includes(pared)) noIn(`esta cocina no tiene pared ${pared}`);
+  // --- Cosas de toda la cocina ---
+  if (/salpicadero/.test(t)){ if (!e.meson) noIn('primero escoge el mesón'); e.salpicadero = !quitar && /alto|60/.test(t) ? 'alto' : 'normal'; return `Salpicadero ${e.salpicadero === 'alto' ? 'alto, 60 cm' : 'normal, 7 cm'}`; }
+  if (/meson|encimera|granito|cuarzo|sinteriz/.test(t)){
+    if (quitar){ e.meson = ''; return 'Sin mesón'; }
+    const tipo = /granito/.test(t) ? 'Granito' : /cuarzo/.test(t) ? 'Cuarzo' : /sinteriz/.test(t) ? 'Piedra sinterizada' : '', ts = new Set(tokTxt(t)), ms = MESONES.filter(x => !tipo || x.tipo === tipo);
+    const ex = ms.map(x => ({x, k:tokTxt(x.nombre)})).filter(o => o.k.length && o.k.every(w => ts.has(w))).sort((a, b) => b.k.length - a.k.length)[0];
+    const v = ms.filter(q => tokTxt(q.nombre).some(w => w.length > 3 && ts.has(w))), x = ex ? ex.x : v.length === 1 ? v[0] : tipo && !v.length && ms[0];
+    if (!x) noIn(v.length ? `¿cuál? Hay ${v.slice(0, 6).map(q => q.nombre).join(', ')}${v.length > 6 ? '…' : ''}` : 'escribe granito, cuarzo o piedra sinterizada, o el nombre del mesón');
+    e.meson = x.id; return `Mesón en ${x.tipo.toLowerCase()} ${x.nombre}`; }
+  if (/\bherrajes?\b|bisagras?|\brieles?\b/.test(t)) return herrajesIn(e, t);
+  if (/\bled\b|\bluz\b|\bluces\b/.test(t)){ p.cobros.luzLed = p.cobros.rielLed = !quitar; return quitar ? 'Sin luz LED' : 'Con luz LED'; }
+  if (/\btecho\b|alt\w+ de (?:la )?pared/.test(t) && num){ if (num < 200 || num > 500) noIn('la altura de la pared va en cm (por ejemplo 240)'); e.altoPared = Math.round(num * 10); return `Techo a ${cm(e.altoPared)} cm`; }
+  if (/(?:superiores|arriba).*(?:empi|del piso)/.test(t) && num >= 120 && num <= 200){ e.alturaAltos = Math.round(num * 10); return `Muebles de arriba desde ${cm(e.alturaAltos)} cm`; }
+  if (/canasta magica|esquina magica/.test(t)){ const q = mis().filter(m => m.tipo === 'esqGola'); if (!q.length) noIn('no hay esquinero'); const s = quitar || /\bno\b/.test(t); q.forEach(m => { m.interior = s ? 'entrepano' : 'magica'; }); return s ? 'Esquinero con entrepaño' : 'Canasta mágica en el esquinero'; }
+  if (/plegables?|abatibles?|hacia arriba|elevables?/.test(t) && !quitar){ const k = /plegable|elevable/.test(t) ? 'plegable' : /abatible/.test(t) ? 'abatible' : 'arriba', q = mis().filter(m => m.tipo === 'utilElev');
+    if (!q.length) noIn('no hay superiores de ese tipo'); q.forEach(m => { m.tipoPuerta = k; if (k === 'abatible') m.puertas = (+m.anchoPedido || 0) > 500 ? 2 : 1; }); return `Superiores con puerta ${k === 'arriba' ? 'hacia arriba' : k}`; }
+  // --- Colores ---
+  if (!quitar && !num && /\ben\b|color|melamina|tono|puertas?|frentes?|estructura/.test(t) && !RE_MOVER.test(t) && !/gavetas?|pared|\ben vez\b|en lugar|\blado\b/.test(t)){
+    const r = ponerColorIn(p, e, t, C); if (r) return r; if (/color|melamina|tono/.test(t)) noIn('no encontré ese color en el catálogo'); }
+  // --- Gavetas o puertas en todos los bajos ---
+  const numG = t.match(/(\d+)\s*(?:gavetas|cajones)/);
+  if ((!c || (c.k === 'bajo' && C.length === 1 && /gavetas|cajones/.test(t))) && /gavetas?|cajones|puertas/.test(t)){
+    const aGav = /puertas? (?:en vez|en lugar|por)/.test(t) ? false : /gavetas?|cajones/.test(t) ? !quitar : quitar;
+    mis().filter(m => aGav ? m.tipo === 'bajoPuertas' : esGavetero(m)).forEach(m => tipoIn(p, m, aGav ? 'gavetero' : 'bajoPuertas'));
+    if (aGav && numG) mis().filter(esGavetero).forEach(m => { m.gavetas = Math.max(1, Math.min(8, +numG[1])); });
+    return aGav ? `Gavetas en vez de puertas${numG ? ` (${numG[1]} por mueble)` : ''}` : 'Puertas en vez de gavetas'; }
+  const sinCub = /sin cubiertero/.test(t) || quitar, cubiertero = () => { const q = mis().filter(m => m.tipo === 'cubiertaCub' || m.tipo === 'cubiertaGola'); if (!q.length) noIn('el cubiertero va en el mueble de la estufa, y ese lleva horno o no está');
+    q.forEach(m => tipoIn(p, m, sinCub ? 'cubiertaGola' : 'cubiertaCub')); return `Estufa ${sinCub ? 'sin' : 'con'} cubiertero`; };
+  if (!c) return /\bhornos?\b/.test(t) ? hornoIn(p, e, quitar) : /cubiertero/.test(t) ? cubiertero() : noIn('');
+  if (c.k === 'estufa' && C.length === 1 && /\bhornos?\b/.test(t)) return hornoIn(p, e, quitar);
+  if (c.k === 'estufa' && C.length === 1 && /cubiertero/.test(t)) return cubiertero();
+  const uno = (q, txt = t) => {   // cuál de ellos, si hay varios (contados de izquierda a derecha)
+    const ms = []; ladosTodos(e).forEach(l => { const a = disposicion(p, e, l).filter(o => q.tipos.includes(o.m.tipo)); if (alIzqIn(e, l)) a.reverse(); a.forEach(o => { if (!ms.includes(o.m)) ms.push(o.m); }); });
+    const f = pared && !RE_MOVER.test(t) && ms.some(m => ladoDe(e, m) === pared) ? ms.filter(m => ladoDe(e, m) === pared) : ms;
+    if (!f.length) noIn(`no hay ${q.n} en este diseño`);
+    if (f.length === 1) return f[0];
+    const o = /primer|de la izquierda/.test(txt) ? 0 : /segund/.test(txt) ? 1 : /tercer/.test(txt) ? 2 : /cuart/.test(txt) ? 3 : /ultim|de la derecha/.test(txt) ? f.length - 1 : -1;
+    if (o < 0) noIn(`hay ${f.length}: escribe "primer ${q.n}", "segundo ${q.n}"… (de izquierda a derecha)`);
+    return f[o] || noIn(`solo hay ${f.length}`); };
+  // --- Cambiar A por B ---
+  if (/\b(?:cambi|reemplaz|sustitu)\w*/.test(t) && C.length > 1){
+    const a = uno(c, t.slice(0, C[1].i)), b = C[1], nt = b.k === 'alacena' && /canasta/.test(t) ? 'alacenaRiel' : b.nuevo, d = PLANTILLAS[nt].d;
+    if ((filaDe(a) === 'arriba') !== (filaDe(nuevoModulo(nt)) === 'arriba')) noIn('uno va abajo y el otro arriba');
+    if (filaDe(a) === 'arriba'){ tipoIn(p, a, nt); return `${mayIn(b.n)} en lugar ${FEM_IN.has(c.k) ? 'de la' : 'del'} ${c.n}`; }
+    probarIn(p, e, [() => { const m = igual(a), w0 = +m.anchoPedido, l = ladoDe(e, m), x = tipoIn(p, m, nt); anchoIn(x, num ? num * 10 : w0 >= (+d.min || 0) && w0 <= (+d.max || 1200) ? w0 : d.ancho); return {lados:[[l, x]], fijos:[x]}; }], notas);
+    return `${mayIn(b.n)} en lugar ${FEM_IN.has(c.k) ? 'de la' : 'del'} ${c.n}`; }
+  // --- Quitar ---
+  if (quitar){
+    if (c.k === 'util' && !RE_CUAL.test(t) && /superiores|aereos|arriba/.test(t)){ p.modulos = p.modulos.filter(m => m.espacio !== e.id || filaDe(m) !== 'arriba'); return 'Sin muebles de arriba'; }
+    const ms = de(c); if (!ms.length) return `Sin ${c.n} (ya no tenía)`;
+    if (c.k === 'campana' || c.k === 'platillero'){ ms.forEach(m => tipoIn(p, m, 'utilElev')); return `Sin ${c.n}: queda un superior normal`; }
+    const a = uno(c);
+    if (filaDe(a) === 'arriba'){ tipoIn(p, a, 'huecoSup'); return `Sin ${c.n}: ese espacio queda libre`; }
+    probarIn(p, e, [() => { const m = igual(a), l = ladoDe(e, m), L = listaIn(p, e, l), i = L.indexOf(m), v = L[i + 1] && !TORRES_IN.has(L[i + 1].tipo) ? L[i + 1] : L[i - 1] || L[i + 1]; p.modulos = p.modulos.filter(x => x !== m); return {lados:[[l, v]]}; }], notas);
+    return `Sin ${c.n}`; }
+  const agrega = /\b(?:otr[oa]|agreg\w*|anad\w*)\b/.test(t);
+  // --- Número de gavetas ---
+  if (c.k.startsWith('gav') && numG && !agrega){ const n = Math.max(1, Math.min(8, +numG[1])), ms = RE_CUAL.test(t) ? [uno(c)] : de(c); if (!ms.length) noIn('no hay gavetero'); ms.forEach(m => { m.gavetas = n; }); return `${ms.length > 1 ? 'Gaveteros' : 'Gavetero'} con ${n} gavetas`; }
+  const hay = de(c), nuevo = (agrega && (['gavetero', 'gavCub', 'bajo'].includes(c.k) || /\botr[oa]\b/.test(t))) || (!hay.length && !RE_MOVER.test(t));
+  // --- Dónde ---
+  const ref = C[1], izq = /izquierd/.test(t), der = /derech/.test(t), ini = /principio|inicio|comienzo/.test(t), fin = /\bfinal\b|extremo/.test(t), junto = /al lado|junto|pegad|cerca|enseguida|seguid|despues|antes de|entre /.test(t);
+  const donde = !!((ref && (junto || izq || der)) || (!RE_CUAL.test(t) && (izq || der)) || (RE_MOVER.test(t) && (izq || der)) || ini || fin || (pared && (RE_MOVER.test(t) || !num)));
+  // --- Medida ---
+  if (!nuevo && !donde){
+    const mas = /\bmas (?:anch|grand|larg)/.test(t) ? 1 : /\bmas (?:angost|peque|cort|delgad)|menos anch/.test(t) ? -1 : 0;
+    if (num || mas){ const a = uno(c), w = mas ? (+a.anchoPedido || 0) + mas * (num || 10) * 10 : num * 10;
+      if (w < 150 || w > 1500) noIn(`${cm(w)} cm no parece un ancho para ${elIn(c)}`);
+      if (c.k === 'estufa' && w < 600) noIn('el mueble de la estufa mide mínimo 60 cm');
+      if (filaDe(a) === 'arriba'){ const l = ladoDe(e, a), an = estadoIn(p, e); anchoIn(a, w); repartirIn(p, e, l, 'arriba', masIn(difIn(p, e, l, 'arriba'), an.dif[l + 'arriba']), a, () => true, new Set([a])); const x = fallaIn(p, e, an); if (x) noIn(x); }
+      else probarIn(p, e, [() => { const m = igual(a); anchoIn(m, w); return {lados:[[ladoDe(e, m), m]], fijos:[m]}; }], notas);
+      return `${mayIn(c.n)} de ${cm(w)} cm`; }
+    if (c.k === 'alacena' && /canasta|entrepan/.test(t)){ const r = /canasta/.test(t); hay.forEach(m => { if (r !== (m.tipo === 'alacenaRiel')) tipoIn(p, m, r ? 'alacenaRiel' : 'alacena'); }); return r ? 'Alacena con canastas' : 'Alacena con entrepaños'; }
+    return RE_PONER.test(t) || t.split(' ').length <= 3 ? `${mayIn(c.n)}: ya estaba` : noIn(''); }
+  // --- Agregar o mover ---
+  const tn = c.k === 'alacena' && /canasta/.test(t) ? 'alacenaRiel' : c.nuevo;
+  if (c.k === 'campana' || c.k === 'platillero'){ const sobre = c.k === 'campana' ? 'la estufa' : 'la poceta', bajo = c.k === 'campana' ? esCubierta : m => m.tipo === 'poceta';
+    if (hay.length) noIn(`va siempre encima de ${sobre}: mueve ${sobre}`);
+    for (const l of ladosDe(e)){ const D = disposicion(p, e, l), b = D.find(o => o.f === 'abajo' && bajo(o.m)); if (!b) continue; const x = b.x + anIn(b) / 2, u = D.find(o => o.f === 'arriba' && x > o.x && x < o.x + anIn(o));
+      if (u && !u.m.ventana && (c.k !== 'campana' || anIn(u) >= 600)){ tipoIn(p, u.m, c.k); return `Con ${c.n}`; } }
+    noIn(`no hay un superior encima de ${sobre} donde ponerlo`); }
+  if (filaDe(nuevoModulo(tn)) === 'arriba') noIn('los muebles de arriba se agregan o se mueven arrastrándolos en la pared');
+  const a0 = nuevo ? null : uno(c, ref ? t.slice(0, ref.i) : t), vref = donde && ref ? uno(ref, t.slice(Math.max(0, ref.i - 10))) : null, w0 = num * 10;
+  if (c.k === 'estufa' && w0 && w0 < 600) noIn('el mueble de la estufa mide mínimo 60 cm');
+  if (vref && filaDe(vref) === 'arriba') noIn(`${elIn(ref)} va arriba`);
+  const idx = (L, m) => L.findIndex(x => x.id === m.id), largo = l => listaIn(p, e, l).filter(x => !a0 || x.id !== a0.id).length;
+  const sacar = () => { let m, g;
+    if (!a0){ m = nuevoModulo(tn); Object.assign(m, {espacio:e.id, lado:1}); if (w0) anchoIn(m, w0); return {g:[m], l:0, v:null}; }
+    m = igual(a0); g = [m]; const l = ladoDe(e, m), L = listaIn(p, e, l), i = L.indexOf(m);
+    if (c.k === 'estufa') [L[i - 1], L[i + 1]].forEach(x => { if (x && x.tipo === 'condGola') g.push(x); });   // el condimentero se va con la estufa
+    const r = L.filter(x => !g.includes(x)); ordenarIn(p, e, l, r.concat(g), 'abajo'); if (w0) anchoIn(m, w0); return {g, l, v:r[Math.min(i, r.length - 1)] || null}; };
+  const poner = (l, en) => () => { const s = sacar(), L = listaIn(p, e, l).filter(x => !s.g.includes(x)), i = en(L); if (i < 0 || i > L.length) return null;
+    const g = i <= L.findIndex(x => x.tipo === 'poceta') ? [...s.g].reverse() : s.g;   // el condimentero, del lado contrario a la poceta
+    g.forEach(m => { m.lado = l; }); L.splice(i, 0, ...g); ordenarIn(p, e, l, L, 'abajo');
+    return {lados:s.l && s.l !== l ? [[s.l, s.v], [l, s.g[0]]] : [[l, s.g[0]]], fijos:s.g}; };
+  const ini0 = L => { let i = 0; while (L[i] && L[i].tipo === 'esqGola') i++; return i; }, fin0 = L => { let i = L.length; while (i && L[i - 1].tipo === 'esqGola') i--; return i; };
+  const formas = []; let dice = '';
+  const aLadoPoceta = (po, aIzq) => { const l = ladoDe(e, po), antes = aIzq !== alIzqIn(e, l); for (let k = 0; k <= largo(l); k++) formas.push(poner(l, L => antes ? idx(L, po) - k : idx(L, po) + 1 + k)); dice = `a la ${aIzq ? 'izquierda' : 'derecha'} de la poceta`; };
+  if (vref){
+    const l = ladoDe(e, vref), inv = alIzqIn(e, l), A = L => idx(L, vref), D = L => idx(L, vref) + 1;
+    if (C[2] && /entre /.test(t)){ const r2 = uno(C[2]); if (ladoDe(e, r2) !== l) noIn('están en paredes distintas'); formas.push(poner(l, L => idx(L, r2) > A(L) ? D(L) : A(L)), poner(l, L => idx(L, r2) > A(L) ? idx(L, r2) : idx(L, r2) + 1)); dice = `entre ${elIn(ref)} y ${elIn(C[2])}`; }
+    else if (c.k === 'estufa' && ref.k === 'poceta' && (izq || der)) aLadoPoceta(vref, izq);
+    else if (izq || der){ formas.push(poner(l, izq !== inv ? A : D)); dice = `a la ${izq ? 'izquierda' : 'derecha'} de ${elIn(ref)}`; }
+    else { const f = [poner(l, A), poner(l, D)]; formas.push(...(/antes de/.test(t) !== inv ? f : f.reverse())); dice = `al lado de ${elIn(ref)}`; }
+  } else if (donde){
+    const l = pared || 1, aIzq = izq || (ini && !der), lado = izq || der || ini || fin;
+    if (c.k === 'estufa' && !pared){ const po = mis().find(m => m.tipo === 'poceta'); if (!po) noIn('no hay poceta para saber a qué lado va'); aLadoPoceta(po, aIzq); }
+    else if (pared && !lado){ dice = `en la pared ${pared}`; const n = largo(l); if (TORRES_IN.has(tn)) formas.push(poner(l, l === 1 ? fin0 : L => L.length)); if (c.k === 'estufa') for (let k = 1; k < n; k++) formas.push(poner(l, () => k)); for (let k = n; k >= 0; k--) formas.push(poner(l, () => k)); }
+    else { dice = `a la ${aIzq ? 'izquierda' : 'derecha'}${pared ? ` de la pared ${pared}` : ''}`;
+      const esq = !pared && varios(e) && (esU(e) || (e.esquina === 'izq') === aIzq), l2 = esU(e) && aIzq ? 3 : 2;   // del lado de la esquina, las torres van al final de la otra pared
+      if (TORRES_IN.has(tn) && esq){ formas.push(poner(l2, L => L.length)); dice += `, al final de la pared ${l2}`; } else formas.push(poner(l, aIzq !== alIzqIn(e, l) ? ini0 : fin0)); }
+  } else {   // agregar sin decir dónde: el lugar recomendado
+    const busca = k => { const m = mis().find(x => COSAS_IN.find(q => q[0] === k)[3].includes(x.tipo)); return m && {m, l:ladoDe(e, m)}; };
+    const al = (o, tras) => { if (o) formas.push(poner(o.l, L => idx(L, o.m) + (tras ? 1 : 0)), poner(o.l, L => idx(L, o.m) + (tras ? 0 : 1))); };
+    const po = busca('poceta'), es = busca('estufa'), tras = !!(es && po && es.l === po.l && idx(listaIn(p, e, po.l), es.m) > idx(listaIn(p, e, po.l), po.m));
+    if (c.k === 'basurero') al(po, !tras);
+    else if (c.k === 'cond') al(es, tras || !po || po.l !== es.l);
+    else if (TORRES_IN.has(tn)){ const to = mis().filter(m => TORRES_IN.has(m.tipo)).slice(-1)[0];
+      if (to){ const l = ladoDe(e, to), L = listaIn(p, e, l), g = L.filter(m => TORRES_IN.has(m.tipo)); formas.push(poner(l, Q => L.indexOf(to) >= L.length / 2 ? idx(Q, g[0]) : idx(Q, g[g.length - 1]) + 1)); }
+      if (varios(e)) formas.push(poner(2, L => L.length));
+      const o = po && po.l === 1 && abajoIn(p, e, 1).find(q => q.m === po.m), q = [poner(1, fin0), poner(1, ini0)]; formas.push(...(o && o.x > (+e.ancho || 0) / 2 ? q.reverse() : q)); }
+    else if (c.k === 'esquinero'){ if (!varios(e)) noIn('el esquinero va en cocinas en L o en U'); formas.push(poner(1, L => e.esquina === 'izq' && esL(e) ? 0 : L.length), poner(1, () => 0)); }
+    else { mis().filter(m => FLEX_IN.has(m.tipo) && ladoDe(e, m) < 4).sort((x, y) => (+y.anchoPedido || 0) - (+x.anchoPedido || 0)).forEach(m => formas.push(poner(ladoDe(e, m), L => idx(L, m) + 1))); ladosDe(e).forEach(l => formas.push(poner(l, fin0))); }
+  }
+  probarIn(p, e, formas, notas);
+  return `${nuevo ? 'Con ' + c.n : mayIn(c.n)}${w0 ? ` de ${cm(w0)} cm` : ''}${dice ? ' ' + dice : ''}`;
+}
+
+/* --- Mueble de TV --- */
+function instrTV(p, e, t, notas){
+  const mis = k => p.modulos.filter(m => m.espacio === e.id && (!k || m.tipo === k)), quitar = RE_QUITAR.test(t), num = medidaIn(t), C = cosasEn(t, COSAS_TV), c = C[0], W = +e.ancho || 0, H = +e.altoPared || 2400;
+  const M = (k, o) => { const m = Object.assign(nuevoModulo(k), o || {}); m.espacio = e.id; m.lado = 1; anchoIn(m, +m.ancho); p.modulos.push(m); return m; }, r10 = x => Math.round(x / 100) * 100;
+  const tv = mis('televisor')[0], rack = mis('rackTV')[0], anT = () => sum(mis('torreTV'), m => (+m.ancho || 0) * qty(m)), agrega = /\b(?:agreg|anad|otr)/.test(t);
+  const pul = t.match(/(\d{2,3})\s*(?:pulg\w*|"|”|'')/) || (c && c.k === 'televisor' && !/\bcm\b|piso/.test(t) && t.match(/(\d{2,3})/));
+  if (pul){ const n = +pul[1], v = tvMedidas(n), x = mis('panelTV').find(m => m.nombre === 'Panel justo detrás del TV'); if (!tv) noIn('no hay televisor'); if (n < 24 || n > 120) noIn(`${n} pulgadas no parece un TV`);
+    if (x){ anchoIn(x, r10(v.w + 200)); x.alto = r10(v.h + 200); }
+    tv.pulgadas = n; anchoIn(tv, v.w); tv.alto = v.h; if (rack && v.w > +rack.ancho) notas.add('El TV quedó más ancho que el rack'); return `TV de ${n} pulgadas`; }
+  if (/\bherrajes?\b|bisagras?|\brieles?\b/.test(t)) return herrajesIn(e, t);
+  if (/\bled\b|\bluz\b|\bluces\b/.test(t) && !agrega){ const s = quitar || /sin (?:luz|led)/.test(t), q = mis().filter(m => ['panelTV', 'repisaTV', 'nichoTV'].includes(m.tipo) && (!c || c.tipos.includes(m.tipo)));
+    if (q.length){ q.forEach(m => { m.led = !s; }); return `${c ? mayIn(c.n) : 'Todo'} ${s ? 'sin' : 'con'} luz LED`; } if (!c) noIn('no hay panel, repisas ni nichos para ponerle luz'); }
+  if ((c && c.k === 'rack') || !c){
+    if (/\btapa\b/.test(t) && !colorIn(t, '')){ if (!rack) noIn('no hay rack'); rack.tapaSup = !quitar; return quitar ? 'Rack sin tapa' : 'Rack con tapa'; }
+    if (/gavetas?|cajones|puertas?|abiert/.test(t) && !colorIn(t, '')){ if (!rack) noIn('no hay rack'); const f = /abiert/.test(t) || (quitar && /puertas?/.test(t)) ? 'abierto' : /gavetas?|cajones/.test(t) && !quitar ? 'gavetas' : 'abajo';
+      rack.frente = f; for (let k = 0; k < 10; k++) delete rack['fs' + k]; return `Rack ${f === 'abierto' ? 'abierto' : f === 'gavetas' ? 'con gavetas' : 'con puertas'}`; } }
+  if (c && c.k === 'panel' && !num && (quitar || /liso|liston|wallpanel/.test(t) || !mis('panelTV').length)){
+    const v = mis('panelTV')[0], led = v ? v.led : true; p.modulos = p.modulos.filter(m => !(m.espacio === e.id && m.tipo === 'panelTV')); if (quitar) return 'Sin panel';
+    const ancho = Math.min(W - anT(), Math.max(rack ? +rack.ancho : 0, tv ? r10(+tv.ancho + 400) : 1800)), wp = /liston|wallpanel/.test(t);
+    if (wp) M('panelWP', {ancho, alto:H, elev:0, led}); else M('panelTV', {ancho, alto:Math.min(1800, Math.max(1200, r10(H - 800))), elev:500, led});
+    return wp ? 'Panel de listones' : 'Panel liso'; }
+  if (!quitar && !num && /\ben\b|color|melamina|tono|puertas?|estructura/.test(t)){ const r = ponerColorIn(p, e, t, C); if (r) return r; if (/color|melamina|tono/.test(t)) noIn('no encontré ese color en el catálogo'); }
+  if (!c) noIn('');
+  let ms = mis().filter(m => c.tipos.includes(m.tipo)), hecho = '';
+  if (quitar){ if (!ms.length) return `Sin ${c.n} (ya no tenía)`; p.modulos = p.modulos.filter(m => !ms.includes(m)); return `Sin ${c.k === 'torre' ? 'torres' : c.n}`; }
+  if (!ms.length || (agrega && ['repisa', 'nicho'].includes(c.k))){
+    if (c.k === 'torre'){
+      if (W < 2400) noIn('no caben: la pared necesita 240 cm o más');
+      const tab = +cfg.tablero.largo || 2440, alto = Math.min(H, tab), T1 = nombre => M('torreTV', {nombre, alto, hastaTab:alto >= tab}), a = T1('Torre izquierda');
+      p.modulos = [a, ...p.modulos.filter(m => m !== a)]; T1('Torre derecha');
+      if (rack && +rack.ancho > W - 800){ anchoIn(rack, W - 800); notas.add(`El rack quedó de ${cm(rack.ancho)} cm para que quepan las torres`); }
+      mis('panelTV').filter(m => +m.ancho > W - 800).forEach(m => { anchoIn(m, W - 800); notas.add(`El panel quedó de ${cm(m.ancho)} cm`); });
+      const lib = r10((W - 800 - (tv ? +tv.ancho : 0)) / 2 - 200);   // repisas y nichos: que quepan entre el TV y las torres
+      mis().filter(m => alLado(m) && +m.ancho > lib).forEach(m => { if (lib >= 300){ anchoIn(m, lib); notas.add(`${m.nombre}: quedó de ${cm(lib)} cm`); } else { p.modulos = p.modulos.filter(x => x !== m); notas.add(`${m.nombre}: se quitó, no cabe entre el TV y las torres`); } });
+      hecho = 'Con torres a los lados'; }
+    else if (c.k === 'repisa' || c.k === 'nicho'){ const libre = (W - anT() - (tv ? +tv.ancho : 0)) / 2 - 200; if (libre < 350) noIn('no hay espacio al lado del TV');
+      M(c.nuevo, {ancho:Math.min(c.k === 'nicho' ? 400 : 800, r10(libre)), led:!/sin (?:luz|led)/.test(t)}); hecho = `Con ${c.n}`; }
+    else { M(c.nuevo, c.k === 'rack' ? {ancho:Math.min(1800, W - anT())} : {}); hecho = `Con ${c.n}`; }
+    ms = mis(c.nuevo); if (c.k !== 'torre') ms = ms.slice(-1); }
+  const nR = t.match(/(\d+)\s*repisas/), mas = /\bmas (?:anch|grand|larg)/.test(t) ? 1 : /\bmas (?:angost|peque|cort)/.test(t) ? -1 : 0, masA = /\bmas (?:alt|arriba)|\bsub/.test(t) ? 1 : /\bmas (?:baj|abajo)|\bbaja/.test(t) ? -1 : 0;
+  if (c.k === 'repisa' && nR){ ms.forEach(m => { m.repisas = Math.max(1, Math.min(8, +nR[1])); m.alto = altoRepisa(m); }); hecho = `${nR[1]} repisas`; }
+  if ((/del piso/.test(t) && num) || masA){ ms.forEach(m => { m.elev = Math.max(0, /del piso/.test(t) ? num * 10 : (+m.elev || 0) + masA * (num || 10) * 10); }); return `${mayIn(c.n)} a ${cm(ms[0].elev)} cm del piso`; }
+  if (num && /\balt[oa]\b|altura/.test(t)){ if (num * 10 > H) noIn('pasa del techo'); ms.forEach(m => { m.alto = Math.round(num * 10); if (m.hastaTab) m.hastaTab = false; }); return `${mayIn(c.n)} de ${cm(num * 10)} cm de alto`; }
+  if (num || mas){ const w = mas ? +ms[0].ancho + mas * (num || 10) * 10 : num * 10; if (c.k === 'televisor') noIn('el TV se cambia en pulgadas: "TV de 75 pulgadas"'); if (w < 150) noIn(`${cm(w)} cm no parece un ancho`);
+    ms.forEach(m => anchoIn(m, w)); if (w > W || sum(mis().filter(m => !flotaTV(m)), m => (+m.ancho || 0) * qty(m)) > W + 1) noIn(`no cabe: la pared mide ${cm(W)} cm`);
+    return `${mayIn(c.n)} de ${cm(w)} cm`; }
+  return hecho || (RE_PONER.test(t) ? `${mayIn(c.n)}: ya estaba` : noIn(''));
+}
+
+// Aplica el texto sobre una COPIA de la cotización y dice qué se hizo, qué no y qué se ajustó de paso
+function instrEn(eid, txt){
+  const p = clone(pr), e = p.espacios.find(x => x.id === eid), ok = [], no = [], notas = new Set(); if (!e) return null;
+  p.cobros = p.cobros || {}; ajustarEspacios(p);
+  const med = () => new Map(p.modulos.filter(m => m.espacio === eid && !esHueco(m) && filaDe(m) === 'abajo').map(m => [m.id, {n:m.nombre, w:+m.ancho || 0, t:m.tipo}]));
+  const poc = () => { for (const l of ladosDe(e)){ const o = disposicion(p, e, l).find(q => q.m.tipo === 'poceta'); if (o) return [l, o.x + anIn(o) / 2]; } return null; };
+  const a = med(), p0 = libreEsp(e) ? null : poc();
+  frasesInstr(txt).forEach(({fr, t}) => {
+    const sn = JSON.stringify([p.modulos, p.cobros, e]), n2 = new Set();
+    try { ok.push({fr, r:(libreEsp(e) ? instrTV : instrCocina)(p, e, t, n2)}); n2.forEach(x => notas.add(x)); ajustarEspacios(p); }
+    catch (err){ const [m, c, v] = JSON.parse(sn); p.modulos = m; p.cobros = c; Object.keys(e).forEach(k => delete e[k]); Object.assign(e, v); if (err.instr === undefined) console.error(err); no.push({fr, r:err.instr || ''}); }
+  });
+  if (!libreEsp(e)){
+    const b = med(), dif = [], fue = [], vino = [];
+    b.forEach((v, id) => { const q = a.get(id); if (!q){ if (FLEX_IN.has(v.t)) vino.push(`${v.n} de ${cm(v.w)}`); } else if (q.t === v.t && Math.abs(q.w - v.w) >= 5 && FLEX_IN.has(v.t)) dif.push(`${v.n} ${cm(q.w)} → ${cm(v.w)}`); });
+    a.forEach((v, id) => { if (!b.has(id) && FLEX_IN.has(v.t)) fue.push(`${v.n} de ${cm(v.w)}`); });
+    if (dif.length) notas.add(`Medidas que cambiaron: ${dif.join(', ')} cm`);
+    if (fue.length) notas.add(`Salió: ${fue.join(', ')} cm`);
+    if (vino.length) notas.add(`Entró: ${vino.join(', ')} cm`);
+    const x = poc(); if (p0 && x && x[0] !== p0[0]) notas.add('La poceta cambió de pared: revisa el agua y el desagüe');
+    else if (p0 && x && Math.abs(x[1] - p0[1]) > 20) notas.add(`La poceta se corrió ${cm(Math.round(Math.abs(x[1] - p0[1])))} cm: revisa el agua y el desagüe`);
+  }
+  return {p, e, ok, no, notas:[...notas]};
+}
+const INSTR = {txt:{}, res:{}, t:0};   // lo que se está escribiendo en cada espacio (la pantalla se vuelve a dibujar y lo borraría)
+const pillsIn = (q, hecho) => q ? (q.ok.length ? `<b>${hecho ? 'Listo:' : 'Entendí:'}</b>` + q.ok.map(x => `<span>${esc(x.r)}</span>`).join('') : '')
+  + (q.no.length ? `<b>${hecho ? 'No se pudo:' : 'Falta:'}</b>` + q.no.map(x => `<span class="no">${esc(x.fr)}: ${esc(x.r || 'no entendí')}</span>`).join('') : '')
+  + q.notas.map(x => `<small>${esc(x)}</small>`).join('') : '';
+const instrHTML = e => { const tv = tipoEsp(e) === 'tv', h = e.instr || [];
+  return `<div class="g-blq instr" data-instr><div class="g-tit">Instrucciones adicionales</div>
+    <small class="hint">Escribe qué cambiar de este diseño. Lo demás se queda como lo tienes.</small>
+    <textarea data-instrtxt rows="2" aria-label="Instrucciones adicionales" placeholder="${tv ? 'Ej: TV de 75 pulgadas, rack con gavetas, sin torres, panel de listones' : 'Ej: nevera a la izquierda, sin basurero, estufa de 80, agregar alacena, mesón en cuarzo'}">${esc(INSTR.txt[e.id] || '')}</textarea>
+    <div class="dz-pide" data-instrres>${pillsIn(INSTR.res[e.id], true)}</div>
+    <div class="bar"><button type="button" class="pri" data-instrok>Aplicar cambios</button></div>
+    ${h.length ? `<small class="hint">Ya pedido: ${h.slice(-8).map(esc).join(' · ')}</small>` : ''}</div>`; };
+$('#grupos').addEventListener('input', ev => { const ta = ev.target.closest('[data-instrtxt]'); if (!ta) return;
+  const eid = ta.closest('.grupo').dataset.eid, el = ta.parentElement.querySelector('[data-instrres]'); INSTR.txt[eid] = ta.value; delete INSTR.res[eid];
+  clearTimeout(INSTR.t); INSTR.t = setTimeout(() => { if (el.isConnected) el.innerHTML = ta.value.trim() ? pillsIn(instrEn(eid, ta.value), false) : ''; }, 450); });
+$('#grupos').addEventListener('click', ev => { const b = ev.target.closest('[data-instrok]'); if (!b) return;
+  clearTimeout(INSTR.t);
+  const eid = b.closest('.grupo').dataset.eid, txt = INSTR.txt[eid] || ''; if (!txt.trim()){ b.closest('[data-instr]').querySelector('textarea').focus(); return; }
+  const q = instrEn(eid, txt), i = pr.espacios.findIndex(x => x.id === eid); if (!q || i < 0) return;
+  INSTR.res[eid] = q; INSTR.txt[eid] = q.no.map(x => x.fr).join(', ');   // lo que no se pudo queda escrito para corregirlo
+  if (!q.ok.length){ renderGrupos(); return; }
+  const antes = {e:pr.espacios[i], m:pr.modulos, c:pr.cobros, t:txt};
+  q.e.instr = [...(q.e.instr || []), ...q.ok.map(x => x.fr)].slice(-30);
+  pr.espacios[i] = q.e; pr.modulos = q.p.modulos; pr.cobros = q.p.cobros; renderDatos(); renderGrupos();
+  avisoDeshacer(`${q.ok.length === 1 ? 'Cambio aplicado' : q.ok.length + ' cambios aplicados'} en ${q.e.nombre}.`, () => {
+    const k = pr.espacios.findIndex(x => x.id === eid); if (k >= 0) pr.espacios[k] = antes.e; pr.modulos = antes.m; pr.cobros = antes.c; INSTR.txt[eid] = antes.t; delete INSTR.res[eid]; renderDatos(); renderGrupos(); });
+});
 // El formulario (títulos fijos, solo se llena lo que va después de los dos puntos) arma el texto que lee crearDesdeTexto
 const tfCampo = k => $(`#textoForm [data-tf="${k}"]`);
 const tfValor = k => (tfCampo(k).value || '').replace(/\s*\n+\s*/g, ', ').trim();   // un salto de renglón cuenta como coma
