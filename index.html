@@ -152,6 +152,10 @@ button.danger{color:var(--danger)}
   .rs .det{display:block;font-size:11.5px;color:#8b8478;font-weight:400;margin-top:1px}
 }
 .rs tr.h td{font-size:10.5px;color:#9a9284;text-transform:uppercase;letter-spacing:.3px;padding-top:2px}
+.fh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fh{background:#faf8f4;border-radius:12px;padding:8px;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+.fh-img{height:90px;border-radius:8px;background:#efebe4 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#9a9284;font-size:11.5px}
+.fh-bt{display:flex;gap:6px}.fh-bt button{font-size:12px;padding:4px 10px}
 .aviso-rs{background:#fbe9e7;border-radius:12px;padding:8px 12px;margin:0 0 10px;color:#9b2c1d;font-size:13px}
 .aviso-rs summary{cursor:pointer;font-weight:600}
 .aviso-rs summary small{font-weight:400;color:#b0574a}
@@ -987,7 +991,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="print"></div>
 <input type="file" id="fotoInput" accept="image/*" hidden>
-<input type="file" id="fotoPropInput" accept="image/*" hidden>
+<input type="file" id="fotoPropInput" accept="image/*" hidden><input type="file" id="fotoHerrInput" accept="image/*" hidden>
 <input type="file" id="logoInput" accept="image/*" hidden>
 
 <script>
@@ -3807,6 +3811,29 @@ const fotosDB = (() => {
     t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); };
   return {get:k => tx('readonly', s => s.get(k)), set:(k, v) => tx('readwrite', s => s.put(v, k))};
 })();
+// Fotos de herrajes para la propuesta (pedido del usuario): una foto por tipo (Precios → "Fotos de herrajes");
+// en la propuesta se ponen solas abajo, en orden, las de los herrajes que lleva la cotización.
+const FOTOS_HERR = [
+  {k:'plegable', t:'Puerta elevable plegable', usa:hj => hj.gatoEspecial},
+  {k:'canasta', t:'Canasta mágica', usa:hj => hj.canastaMagica},
+  {k:'torre', t:'Torre de alacena', usa:hj => hj.torreAlacena},
+  {k:'cond', t:'Condimentero extraíble', usa:hj => hj.rielCond},
+  {k:'canecas', t:'Basurero con canecas', usa:hj => hj.canecas},
+  {k:'riel', t:'Riel de montaje bajo, cierre lento', usa:hj => hj.correderaOculta || hj.rielExtraible || hj.rielPesado},
+  {k:'telescopico', t:'Riel telescópico', usa:hj => hj.corredera},
+  {k:'led', t:'Luz LED cálida', usa:(hj, co) => hj.ledRiel || co.luzLed || co.rielLed},
+  {k:'piston', t:'Puerta que abre hacia arriba', usa:hj => hj.piston},
+  {k:'bisagra', t:'Bisagras', usa:hj => hj.bisagra || hj.bisagraInox},
+  {k:'push', t:'Apertura push, sin tiradores', usa:hj => hj.push},
+  {k:'wallpanel', t:'Wallpanel', usa:hj => Object.keys(hj).some(x => x === 'wallpanel' || x.startsWith('wp_'))}
+];
+let FOTOS_H = store.get('cotizador.fotosHerr', {}) || {};
+const guardarFotosH = () => store.set('cotizador.fotosHerr', FOTOS_H);
+async function fotosHerrDe(p){   // [{src, txt}] de los herrajes de la cotización que tienen foto
+  const hj = calcular(p).hjTot, co = p.cobros || {}, out = [];
+  for (const f of FOTOS_HERR) if (FOTOS_H[f.k] && f.usa(hj, co)){ try { const src = await fotosDB.get(FOTOS_H[f.k]); if (src) out.push({src, txt:f.t}); } catch(err){} }
+  return out;
+}
 // Achica la foto (máx. 1800 px, JPG) para que no pese tanto
 function reducirFoto(file, max = 1800, tipo = 'image/jpeg'){
   return new Promise((ok, no) => {
@@ -5378,6 +5405,11 @@ function renderCfg(){
     ${inp('margen','Margen de utilidad de los muebles (%)')}${inp('margenMeson','Utilidad del mesón (%)')}${inp('iva','IVA (%)')}${inp('redondeo','Redondear precios a')}</div>
     <label class="f" style="margin-top:10px"><span>Condiciones (salen al final del detalle de la cotización)</span><textarea data-c="condiciones">${esc(cfg.condiciones)}</textarea></label>
   </div>
+  <div class="card"><h2>Fotos de herrajes (propuesta)</h2>
+    <p class="muted" style="margin-top:-6px">Sube una vez la foto de cada herraje (de tu proveedor o de tus trabajos). En la propuesta salen solas abajo, con su nombre, las de los herrajes que lleva cada cotización (hasta 4, en este orden).</p>
+    <div class="fh-grid">${FOTOS_HERR.map(f => `<div class="fh" data-fhk="${f.k}"><div class="fh-img">${FOTOS_H[f.k] ? '' : '<span>Sin foto</span>'}</div><b>${esc(f.t)}</b>
+      <div class="fh-bt"><button type="button" data-fhsubir="${f.k}">${FOTOS_H[f.k] ? 'Cambiar' : 'Subir foto'}</button>${FOTOS_H[f.k] ? `<button type="button" data-fhquitar="${f.k}">Quitar</button>` : ''}</div></div>`).join('')}</div>
+  </div>
   <div class="card"><h2>Propuesta (primera hoja del PDF)</h2>
     <p class="muted" style="margin-top:-6px">Textos de la propuesta comercial. En las listas, un renglón por cada punto. "Transporte" e "Instalación" se quitan solos de "Incluye" si esa cotización no los cobra.</p>
     <div class="grid">
@@ -5393,6 +5425,8 @@ function renderCfg(){
     </div>
   </div>`;
   plegarPrecios();
+  document.querySelectorAll('[data-fhk]').forEach(async el => { const k = FOTOS_H[el.dataset.fhk]; if (!k) return;
+    try { const src = await fotosDB.get(k); if (src) el.querySelector('.fh-img').style.backgroundImage = `url('${src}')`; } catch(err){} });
 }
 // Precios a prueba de errores: cada sección plegada con su título (se abre con un toque y recuerda si quedó abierta)
 function plegarPrecios(){
@@ -5457,10 +5491,10 @@ $('#nuevo').onclick = () => { pr = nuevoProyecto(); renderTodo(); mostrarTab('co
 $('#exportar').onclick = async () => {
   // La copia lleva también las fotos de los espacios (están guardadas aparte, en IndexedDB)
   const fotos = {};
-  for (const k of new Set([...proyectos.flatMap(p => [...(p.espacios || []).flatMap(e => [e.foto, e.guia]), (p.imgsProp || {}).hero, ...((p.imgsProp || {}).g || [])]), ...DISENOS.flatMap(d => [d.e.foto, d.e.guia])].filter(Boolean))){
+  for (const k of new Set([...proyectos.flatMap(p => [...(p.espacios || []).flatMap(e => [e.foto, e.guia]), (p.imgsProp || {}).hero, ...((p.imgsProp || {}).g || [])]), ...DISENOS.flatMap(d => [d.e.foto, d.e.guia]), ...Object.values(FOTOS_H)].filter(Boolean))){
     try { const d = await fotosDB.get(k); if (d) fotos[k] = d; } catch(err){}
   }
-  descargar(`cotizador_copia_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({config:cfg, proyectos, consecutivo:store.get('cotizador.consecutivo', 0), fotos, disenos:DISENOS}, null, 1), 'application/json');
+  descargar(`cotizador_copia_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({config:cfg, proyectos, consecutivo:store.get('cotizador.consecutivo', 0), fotos, disenos:DISENOS, fotosHerr:FOTOS_H}, null, 1), 'application/json');
 };
 $('#importarBtn').onclick = () => $('#importar').click();
 $('#importar').onchange = e => {
@@ -5482,6 +5516,7 @@ $('#importar').onchange = e => {
       }
       if (!Array.isArray(d.proyectos)) throw new Error('formato');
       Object.entries(d.fotos || {}).forEach(([k, v]) => fotosDB.set(k, v).catch(() => {}));
+      if (d.fotosHerr && typeof d.fotosHerr === 'object'){ Object.entries(d.fotosHerr).forEach(([k, v]) => { if (!FOTOS_H[k]) FOTOS_H[k] = v; }); guardarFotosH(); }   // fotos de herrajes: se suman
       if (Array.isArray(d.disenos)){ d.disenos.forEach(x => { if (x && x.id && !DISENOS.some(y => y.id === x.id)) DISENOS.push(x); }); guardarDisenos(); }   // los diseños se suman (no se borran los que ya hay)
       const antes = {cfg, proyectos, pr, cons:store.get('cotizador.consecutivo', 0)};
       const aplicar = (c, ps, cons, actual) => {
@@ -5529,7 +5564,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
   const vistasTodas = grupos.flatMap(g => (v3[g.id] || []).slice(0, 3).map((src, i) => ({src, txt:['Vista frontal', 'Vista desde la izquierda', 'Vista desde la derecha'][i] + (grupos.length > 1 ? ' · ' + g.nombre : '')})));
   const heroAuto = grupos.map(g => (v3[g.id] || [])[3]).find(Boolean);   // toma especial para la imagen grande
   const hero = conFoto ? fotos[conFoto.id] : heroAuto || (vistasTodas[0] || {}).src;
-  const galeria = [...grupos.filter(g => fotos[g.id] && g !== conFoto).map(g => ({src:fotos[g.id], txt:g.nombre})),
+  const galeria = [...grupos.filter(g => fotos[g.id] && g !== conFoto).map(g => ({src:fotos[g.id], txt:g.nombre})), ...(opc.herr || []),
     ...vistasTodas.filter(v => v.src !== hero)].slice(0, 4);
   // Fotos que el usuario puso en la propuesta: mandan sobre las automáticas
   const IP = opc.imgs || {}, prev = !!opc.previa;
@@ -5690,7 +5725,7 @@ async function cargarImgsProp(){
 async function prepararPropuesta(btn){
   if (!pr.modulos.length && !pr.otros.length){ avisoDeshacer('Agrega al menos un módulo para sacar la propuesta.'); return false; }
   const d = await datosPropuesta(btn);
-  $('#print').innerHTML = propuestaHTML(d.grupos, d.v3, d.fotos, {imgs:await cargarImgsProp()});
+  $('#print').innerHTML = propuestaHTML(d.grupos, d.v3, d.fotos, {imgs:await cargarImgsProp(), herr:await fotosHerrDe(pr)});
   await fotoHero($('#print'));
   if ($('#prevCaja .prev-hoja')) renderPrevia();   // de paso refresca la vista previa
   return true;
@@ -5705,7 +5740,7 @@ function limpiarPrevia(){
 async function renderPrevia(recapturar){
   if (!pr.modulos.length && !pr.otros.length){ limpiarPrevia(); avisoDeshacer('Agrega al menos un módulo para ver la propuesta.'); return; }
   const d = !recapturar && prevDatos && prevDatos.pid === pr.id ? prevDatos : await datosPropuesta($('#btnPrevia'));
-  const html = propuestaHTML(d.grupos, d.v3, d.fotos, {previa:true, imgs:await cargarImgsProp()});
+  const html = propuestaHTML(d.grupos, d.v3, d.fotos, {previa:true, imgs:await cargarImgsProp(), herr:await fotosHerrDe(pr)});
   $('#prevCaja').innerHTML = `<div class="prev-hoja">${html}</div>`;
   await fotoHero($('#prevCaja'));
   escalarPrevia();
@@ -5767,6 +5802,20 @@ $('#logoInput').onchange = async ev => {
     cfg.empresa.logo = datos; store.set('cotizador.config', cfg); await renderPrevia();
     avisoDeshacer('Logo cambiado (para todas las propuestas).', () => { cfg.empresa.logo = antes; store.set('cotizador.config', cfg); renderPrevia(); });
   } catch(err){ avisoDeshacer('No se pudo cargar ese logo. Prueba con una imagen PNG o JPG.'); }
+};
+// Fotos de herrajes (Precios): subir, cambiar o quitar
+let fhPendiente = null;
+document.addEventListener('click', ev => {
+  const s = ev.target.closest('[data-fhsubir]'); if (s){ fhPendiente = s.dataset.fhsubir; $('#fotoHerrInput').click(); return; }
+  const q = ev.target.closest('[data-fhquitar]'); if (!q) return;
+  const k = q.dataset.fhquitar, antes = FOTOS_H[k]; delete FOTOS_H[k]; guardarFotosH(); renderCfg();
+  avisoDeshacer('Se quitó la foto del herraje.', () => { FOTOS_H[k] = antes; guardarFotosH(); renderCfg(); });
+});
+$('#fotoHerrInput').onchange = async ev => {
+  const f = ev.target.files[0], k = fhPendiente; ev.target.value = ''; if (!f || !k) return;
+  try { const datos = await reducirFoto(f, 1200), clave = 'fh-' + uid(); await fotosDB.set(clave, datos);
+    FOTOS_H[k] = clave; guardarFotosH(); renderCfg(); avisoDeshacer('Foto del herraje guardada: sale sola en las propuestas que lo lleven.'); }
+  catch(err){ avisoDeshacer('No se pudo cargar esa foto. Prueba con otra imagen (JPG o PNG).'); }
 };
 $('#fotoPropInput').onchange = async ev => {
   const f = ev.target.files[0], k = slotPendiente; ev.target.value = ''; if (!f || !k) return;
@@ -6889,7 +6938,9 @@ async function construirEscena(sel){
   muro.position.set(L/2, HM/2, -0.002); muro.receiveShadow = true; sc.add(muro);
   muros.forEach(mu => mu.laterales.forEach(la => {   // paredes laterales de la cocina en L o en U
     const prof = Math.max(la.largo / 1000, D) + 0.6, izq = la.pared === 'izq';
-    const lat = new THREE.Mesh(new THREE.PlaneGeometry(prof, HM), matLateral);
+    // la pared lateral solo se ve desde adentro: desde afuera no tapa los muebles de ese lado (como en SketchUp)
+    const mLat = matLateral.clone(); mLat.side = izq ? THREE.FrontSide : THREE.BackSide;
+    const lat = new THREE.Mesh(new THREE.PlaneGeometry(prof, HM), mLat);
     lat.rotation.y = Math.PI / 2;
     lat.position.set((izq ? mu.x0 : mu.x0 + mu.L) / 1000 + (izq ? -0.002 : 0.002), HM/2, prof / 2);
     lat.receiveShadow = true; sc.add(lat);
