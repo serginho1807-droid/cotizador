@@ -1960,7 +1960,9 @@ function piezasTV(m, W, Ht, D, pz, hj, avisos, add){
     pz.push(P('Repisa flotante', 'M15', W, D, 2 * n, 2, 2)); add('unionRepisa', n); add('kit', 1);
     if (m.led) add('ledRiel', Math.round(n * W / 100) / 10);   // luz bajo cada repisa   // cada repisa = 2 piezas de 15 unidas (30 mm)
   } else if (m.tipo === 'nichoTV'){   // nicho para decoración: costados, techo, piso y fondo
-    pz.push(P('Costado', 'M15', Ht, D, 2, 2, 2), P('Techo', 'M15', W - 2*T, D, 1, 2, 2), P('Piso', 'M15', W - 2*T, D, 1, 2, 2), P('Fondo', 'FON', Ht - 16, W - 16, 1, 0, 0));
+    pz.push(P('Costado', 'M15', Ht, D, 2, 2, 2), P('Techo', 'M15', W - 2*T, D, 1, 2, 2), P('Piso', 'M15', W - 2*T, D, 1, 2, 2));
+    if (m.cerrado) pz.push(P('Frente y trasera', 'M15', Ht - 2*T, W - 2*T, 2, 2, 2));   // cubo exhibidor: cerrado por los 4 lados, se ve desde todas partes
+    else pz.push(P('Fondo', 'FON', Ht - 16, W - 16, 1, 0, 0));
     add('kit', 1);
     if (m.led) add('ledRiel', Math.round((W - 2*T) / 100) / 10);   // luz bajo el techo
   } else if (m.tipo === 'torreTV'){
@@ -2974,6 +2976,8 @@ function plantaSVG(e, p = pr){
     disposicion(p, e, l).forEach(it => { const dil = esDilat(it.m), r = lugar(l, it.x, +it.m.ancho || 0, dil ? frenteDilat(it.m) : +it.m.prof || 0); if (!r) return;
       if (dil){ const pa = l === 1 ? 'fondo' : paredDe(e, l);   // solo la tablita de 2 cm, al frente
         if (pa === 'fondo' || l >= 4){ r.y += r.h - 20; r.h = 20; } else if (pa === 'der') r.w = 20; else { r.x += r.w - 20; r.w = 20; } }
+      const sp = Math.max(0, +it.m.sepPared || 0);   // cubo separado de la pared: en el centro del local
+      if (sp){ const pa = l === 1 ? 'fondo' : paredDe(e, l); if (pa === 'fondo') r.y += sp; else if (pa === 'der') r.x -= sp; else if (pa === 'izq') r.x += sp; }
       rs.push({...r, f:it.f, m:it.m}); });
     if (l > 1 && l < 4) paredes.push({pa:paredDe(e, l), L:largoLado(e, l)});
   });
@@ -3190,7 +3194,8 @@ function descTV(m){
       [...Array(n)].some((_, k) => frenteSec(m, k) !== 'abierto') ? 'apertura push (sin tirador)' : '', 'techo, base y costados reengruesados (se ven de 3 cm)',
       m.tapaSup ? `tapa superior de 15 mm en ${m.matTapa ? matLabel(matInfo(m.matTapa)) : 'el mismo material'}` : '',
       m.tubo ? 'base en tubo de hierro de 1"' : 'va colgado a la pared'].filter(Boolean); }
-  if (m.tipo === 'nichoTV') return [`Nicho para decoración de ${W} × ${H} × ${D} cm (costados, techo, piso y fondo)`, m.led ? 'con luz LED cálida' : ''].filter(Boolean);
+  if (m.tipo === 'nichoTV') return [m.cerrado ? `Cubo exhibidor cerrado de ${W} × ${H} × ${D} cm` : `Nicho para decoración de ${W} × ${H} × ${D} cm (costados, techo, piso y fondo)`,
+    +m.sepPared > 0 ? `a ${cm(m.sepPared)} cm de la pared` : '', m.led ? 'con luz LED cálida' : ''].filter(Boolean);
   if (esWallpanel(m)){ const w = refWP(m); return [w ? `Panel en wallpanel ${w.mat === 'WPC' ? 'WPC' : 'de poliestireno'} referencia ${w.ref}${w.color ? ' (' + w.color + (w.efecto ? ', ' + w.efecto.toLowerCase() : '') + ')' : ''}, listones de ${cm(w.ancho)} × ${cm(w.largo)} cm, de ${W} × ${H} cm`
       : `Panel en wallpanel de poliestireno (listones de 12 × 284,5 cm) de ${W} × ${H} cm`,
     pl(listonesWP(m), 'listón', 'listones'), m._envioWP ? 'incluye el envío desde Barranquilla' : '', m.led ? 'con luz LED cálida indirecta' : ''].filter(Boolean); }
@@ -3407,7 +3412,9 @@ function camposTV(m){
           `<option value="${w.k}" ${m.refWP === w.k ? 'selected' : ''}>${esc(w.ref)} · ${cm(w.ancho)} cm · ${esc(w.color || w.efecto || '')} · ${fmt(+(cfg.herrajes[w.k] || w).p)}${w.disp ? '' : ' (agotado)'}${w.liq ? ' · liquidación' : ''}</option>`).join('')}</optgroup>`).join('')}</select></label>`
       + ayuda(`Lleva ${listonesWP(m)} listones de ${refWP(m) ? cm(refWP(m).ancho) + ' × ' + cm(refWP(m).largo) : '12 × 284,5'} cm (mínimo ${WP_MIN}; se cuentan solos con el ancho y el alto). Precio sin utilidad; se cobra aparte con la utilidad de los herrajes especiales, y el envío desde Barranquilla una vez por cotización.`) : '')
     + elev + desde + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="led" ${m.led ? 'checked' : ''}> Con luz LED indirecta detrás (arriba y a los lados)</label>` + ayuda('Si pasa de 183 cm de ancho se arma con varios tableros. El material se escoge abajo, en Material.');
-  if (m.tipo === 'nichoTV') return elev + desde + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="led" ${m.led ? 'checked' : ''}> Con luz LED cálida</label>`
+  if (m.tipo === 'nichoTV') return elev + desde + campo(m, 'sepPared', 'Separación de la pared (para ponerlo en el centro)', 'cm')
+    + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="cerrado" ${m.cerrado ? 'checked' : ''}> Cerrado por todos los lados (cubo exhibidor)</label>`
+    + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="led" ${m.led ? 'checked' : ''}> Con luz LED cálida</label>`
     + ayuda('Caja para decoración: costados, techo, piso y fondo. La luz va bajo el techo (se cobra por metro). Cambia ancho, alto y fondo arriba.');
   if (m.tipo === 'repisaTV') return campo(m, 'repisas', 'Cuántas repisas') + campo(m, 'sep', 'Separación entre repisas', 'cm') + elev + desde + `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-f="led" ${m.led ? 'checked' : ''}> Con luz LED cálida</label>`
     + ayuda('Altura = la repisa de abajo. Cada repisa lleva reengruese (se ve de 3 cm). Vacío en distancia = al lado del TV.');
@@ -5623,6 +5630,16 @@ function ajustarHoja(conZoom = true){
   if (h > LIM && conZoom) pp.style.zoom = (LIM / h).toFixed(3);
   pv.style.cssText = antes;
 }
+// Foto grande de la propuesta: el alto se ajusta a la forma de la foto y se ve completa, sin recortes (pedido del usuario)
+async function fotoHero(root){
+  const el = root && root.querySelector('.pp-hero .pp-img'); if (!el) return;
+  const u = /url\(["']?(.*?)["']?\)/.exec(el.style.backgroundImage || ''); if (!u) return;
+  const im = new Image(); im.src = u[1];
+  try { await im.decode(); } catch (err){ return; }
+  if (!im.naturalWidth) return;
+  el.style.height = Math.min(130, Math.max(52, 190 * im.naturalHeight / im.naturalWidth)).toFixed(1) + 'mm';
+  el.style.backgroundSize = 'contain'; el.style.backgroundRepeat = 'no-repeat'; el.style.backgroundColor = '#f4f2ee';
+}
 // Arma la hoja de la propuesta en #print (vistas 3D + fotos). Devuelve false si no hay nada que cotizar.
 // Vistas 3D + fotos de los espacios (lo que tarda). Se guarda en prevDatos para no repetirlo al cambiar fotos en la vista previa.
 let prevDatos = null;
@@ -5646,6 +5663,7 @@ async function prepararPropuesta(btn){
   if (!pr.modulos.length && !pr.otros.length){ avisoDeshacer('Agrega al menos un módulo para sacar la propuesta.'); return false; }
   const d = await datosPropuesta(btn);
   $('#print').innerHTML = propuestaHTML(d.grupos, d.v3, d.fotos, {imgs:await cargarImgsProp()});
+  await fotoHero($('#print'));
   if ($('#prevCaja .prev-hoja')) renderPrevia();   // de paso refresca la vista previa
   return true;
 }
@@ -5661,6 +5679,7 @@ async function renderPrevia(recapturar){
   const d = !recapturar && prevDatos && prevDatos.pid === pr.id ? prevDatos : await datosPropuesta($('#btnPrevia'));
   const html = propuestaHTML(d.grupos, d.v3, d.fotos, {previa:true, imgs:await cargarImgsProp()});
   $('#prevCaja').innerHTML = `<div class="prev-hoja">${html}</div>`;
+  await fotoHero($('#prevCaja'));
   escalarPrevia();
 }
 function escalarPrevia(){
@@ -6025,11 +6044,12 @@ function cajas3D(p, e, conMeson){
           return; }
         if (m.tipo === 'repisaTV'){ const n = Math.max(1, Math.floor(+m.repisas || 1)), sep = Math.max(0, +m.sep || 0);
           for (let k = 0; k < n; k++){ add(g, 'Repisa flotante', est, X, 0, Z0 + k * sep, W, D, 30); if (m.led) add(g, 'Luz LED', 'LED', X + 30, D - 60, Z0 + k * sep - 6, W - 60, 12, 6); } return; }
-        if (m.tipo === 'nichoTV'){
-          add(g, 'Costado', est, X, 0, Z0, T, D, Ht); add(g, 'Costado', est, X + W - T, 0, Z0, T, D, Ht);
-          add(g, 'Piso', est, X + T, 0, Z0, W - 2*T, D, T); add(g, 'Techo', est, X + T, 0, Z0 + Ht - T, W - 2*T, D, T);
-          add(g, 'Fondo', 'FON', X + T, 0, Z0 + T, W - 2*T, F, Ht - 2*T);
-          if (m.led) add(g, 'Luz LED', 'LED', X + T + 10, D - 60, Z0 + Ht - T - 6, W - 2*T - 20, 12, 6);
+        if (m.tipo === 'nichoTV'){ const Y = Math.max(0, +m.sepPared || 0);   // separado de la pared = en el centro del local
+          add(g, 'Costado', est, X, Y, Z0, T, D, Ht); add(g, 'Costado', est, X + W - T, Y, Z0, T, D, Ht);
+          add(g, 'Piso', est, X + T, Y, Z0, W - 2*T, D, T); add(g, 'Techo', est, X + T, Y, Z0 + Ht - T, W - 2*T, D, T);
+          if (m.cerrado){ add(g, 'Trasera', est, X + T, Y, Z0 + T, W - 2*T, T, Ht - 2*T); add(g, 'Frente', est, X + T, Y + D - T, Z0 + T, W - 2*T, T, Ht - 2*T); }
+          else add(g, 'Fondo', 'FON', X + T, Y, Z0 + T, W - 2*T, F, Ht - 2*T);
+          if (m.led) add(g, 'Luz LED', 'LED', X + T + 10, Y + D - 60, Z0 + Ht - T - 6, W - 2*T - 20, 12, 6);
           return; }
         if (m.tipo === 'rackTV'){
           const n = seccionesRack(m), ab = [...Array(n)].every((_, k) => frenteSec(m, k) === 'abierto'), Dc = ab ? D : D - T, wi = (W - 2*T - (n - 1)*T) / n, Hi = Ht - 2*T;
