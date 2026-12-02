@@ -256,6 +256,18 @@ table.tb td.n,table.tb th.n{text-align:right}
 .pp-t2{font-size:22px;font-weight:800;letter-spacing:.6px;color:var(--oro);line-height:1.1}
 .pp-t3{font-size:11px;color:#444;margin-top:4px}
 .pp-t3 span{color:#888}
+.mob-it{display:flex;flex-direction:column;gap:12px}
+.mob-h,.mob-f{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.mob-n{flex:1 1 190px;min-width:0}.mob-c{flex:0 0 92px}.mob-v{flex:1 1 110px;max-width:200px;min-width:0}.mob-d{flex:1 1 100%}
+.mob-p{flex:0 0 auto;min-width:112px;text-align:right;padding-bottom:8px}.mob-p b{font-size:17px;display:block;white-space:nowrap}.mob-p small{color:#68635b}
+.mob-f{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}.g-blq.mob-f{padding-bottom:16px;border-bottom:0;margin-bottom:0}
+.pp-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pp-duo figure{margin:0;position:relative}.pp-duo .pp-img{height:80mm;background-position:50% 80%}.pp-duo [data-fotoesp]{cursor:pointer}
+.pp-duo figcaption{position:absolute;left:8px;top:8px;background:#1c1c1c;color:#fff;font-size:10px;font-weight:600;border-radius:4px;padding:3px 10px}
+.pp-mob{margin-bottom:10px}.pp-mob .pp-caja{padding:18px 14px 4px}.pp-mob table{width:100%;border-collapse:collapse}
+.pp-mob th{font-size:9.5px;color:#666;font-weight:600;text-align:left;padding:0 0 4px;border-bottom:1px solid #e3ddd3}.pp-mob th{background:none !important;padding:0 0 3px !important}.pp-mob td{padding:3.5px 0 !important}.pp-mob td{border-bottom:1px solid #eee;font-size:11.5px}.pp-mob tr:last-child td{border-bottom:0}
+.pp-mob td small{display:block;color:#666;font-size:9.5px}.pp-mob .c{text-align:center;width:20mm}.pp-mob .n{text-align:right;white-space:nowrap;width:30mm}
+.pp-mob .pp-total{display:flex;justify-content:space-between;align-items:center}
+.pp-tres.sin-nota{grid-template-columns:1fr 1.05fr 1.2fr}.pp-aclara{font-size:9.5px;color:#666;margin:8px 0}
 .pp-dos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
 .pp-pill{display:inline-block;color:#fff;font-weight:700;font-size:11.5px;letter-spacing:.6px;padding:5px 22px;border-radius:5px;position:relative;z-index:1;margin-left:12px}
 .pp-pill.oro{background:var(--oro)} .pp-pill.negro{background:var(--negro)}
@@ -660,6 +672,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
           <button data-ini="closet"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="36" rx="2"/><path d="M24 6v36M20 22v4M28 22v4"/></svg><b>Closet</b></button>
           <button data-ini="escritorio"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 20h36M10 20v20M38 20v20"/><rect x="28" y="20" width="10" height="12" rx="1"/><rect x="16" y="8" width="14" height="9" rx="1"/></svg><b>Escritorio</b></button>
           <button data-ini="tv"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="6" width="24" height="15" rx="2"/><rect x="6" y="30" width="36" height="10" rx="2"/><path d="M24 21v9"/></svg><b>Mueble de TV</b></button>
+          <button data-ini="mob"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 22v-7a4 4 0 0 1 4-4h18a4 4 0 0 1 4 4v7"/><path d="M6 25a4 4 0 0 1 8 0v4h20v-4a4 4 0 0 1 8 0v11H6zM10 36v4M38 36v4"/></svg><b>Sofás, sillas y mesas</b></button>
         </div>
         <div id="iniCocina" hidden>
           <h3>¿Cómo quieres armar la cocina?</h3>
@@ -676,7 +689,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
         <button id="desdeTexto">📝 Crear desde texto</button>
         <button id="disenar" class="pri">Diseñar por mí</button>
         <button id="misDisenos" title="Los diseños que guardaste con &quot;Guardar diseño&quot;, para usarlos en otra cotización">Mis diseños</button>
-        <span class="muted">Cada espacio es una cocina, un escritorio, un closet o un mueble de TV, con sus muebles y materiales.</span>
+        <span class="muted">Cada espacio es una cocina, un escritorio, un closet, un mueble de TV o una sala, con sus muebles y materiales.</span>
       </div>
       <div id="menuEsp" class="bar" hidden style="margin:-6px 0 14px">
         <b style="font-size:13px">¿Qué vas a cotizar?</b><span class="hint" style="flex-basis:100%;order:9">Cada cotización es de un solo tipo: si eliges otro, se abre una cotización nueva para el mismo cliente.</span>
@@ -684,6 +697,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
         <button data-nuevo="escritorio">Escritorio</button>
         <button data-nuevo="closet">Closet</button>
         <button data-nuevo="tv">Mueble de TV</button>
+        <button data-nuevo="mob">Sofás, sillas y mesas</button>
       </div>
       <div id="misDzCard" class="card" hidden>
         <h2>Mis diseños</h2>
@@ -828,7 +842,12 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
       </div>
 
       <div id="grupos"></div>
-      <div class="card">
+      <div class="card" id="mobCard" hidden>
+        <div class="plg-h"><h2>Gastos, ítems aparte y retención</h2><button class="plg-b" data-plg="mob"></button></div>
+        <div data-plgc="mob"><div id="mobExtras"></div>
+        <label class="f" style="margin-top:14px"><span>Notas para el cliente</span><textarea data-p="notas" placeholder="Ej: El sofá mide 350 × 90 cm"></textarea></label></div>
+      </div>
+      <div class="card" id="otrosCard">
         <div class="plg-h"><h2>Otros ítems y cobros del proyecto</h2><button class="plg-b" data-plg="otros"></button></div>
         <div data-plgc="otros">
         <p class="muted" style="margin-top:-6px">Iluminación, vidrios, accesorios especiales… Pon el costo; el margen se aplica si marcas la casilla.</p>
@@ -1128,6 +1147,16 @@ const DEFAULT_CONFIG = {
     otro:      {n:'Otros muebles', p:0}
   },
   // Cobros del proyecto (sin margen, van tal cual). Cada cotización elige cuáles aplica (pr.cobros).
+  // Sofás, sillas y mesas (valores del usuario, 02-12-2026): mano de obra y pintura por unidad, tela en metros. Sin utilidad.
+  mob: {tela:65000, margen:70, ret:5,
+    piezas:[
+      {n:'Sofá de sala', desc:'Tapizado en tela, con detalles y base en acabado dorado', mo:3300000, metros:18, pint:400000},
+      {n:'Silla auxiliar', desc:'Tapizada en tela, con patas pintadas en acabado madera', mo:1100000, metros:5, pint:120000},
+      {n:'Mesa de centro imitación mármol', desc:'Tapa pintada imitación mármol, patas en acabado dorado', mo:500000, metros:0, pint:120000},
+      {n:'Mesa de centro acabado madera', desc:'Tapa y base pintadas en acabado madera', mo:500000, metros:0, pint:120000}],
+    fijos:[
+      {n:'Cojines decorativos', desc:'', p:90000},
+      {n:'Póliza de cumplimiento y garantía', desc:'Valor estimado, se ajusta a la cotización de la aseguradora', p:350000}]},
   cobros: {
     instalacion:{n:'Instalación', p:90000, u:'por metro lineal de muebles'},
     transporte: {n:'Transporte', p:100000, u:'por proyecto'},
@@ -1782,9 +1811,13 @@ function ladoDe(e, m){
 // Tipo de espacio: en la cocina los muebles llenan la pared; en los demás no, se ve lo libre y se alinean (izq/centro/der)
 // Cotización de mueble de TV (todos sus espacios son de TV): el rollo de luz LED de la cocina no se cobra
 const cotTV = p => (p.espacios || []).length > 0 && p.espacios.every(e => e.tipoEsp === 'tv');
-const TIPOS_ESP = {cocina:'Cocina', escritorio:'Escritorio', closet:'Closet', tv:'Mueble de TV'};
+const TIPOS_ESP = {cocina:'Cocina', escritorio:'Escritorio', closet:'Closet', tv:'Mueble de TV', mob:'Sofás, sillas y mesas'};
 // Propuesta: lo que cambia según el tipo de espacio (la cocina usa los textos de Precios → Propuesta)
 const TEXTOS_TIPO = {
+  mob:{inv:'Muebles', cierre:'Tus nuevos muebles están a un paso de hacerse realidad',
+      incluye:'Fabricación a la medida.\nTela y tapizado.\nPintura y acabados.\nTransporte local y ubicación en el sitio.',
+      noIncluye:'Pólizas.\nLámparas.\nTapetes.\nDecoración ni plantas.',
+      aclara:'Imágenes de referencia. Las medidas, la tela y los tonos finales se confirman con el cliente antes de fabricar.'},
   tv:{inv:'Mueble de TV', cierre:'Tu nuevo mueble de TV está a un paso de hacerse realidad',
       noIncluye:'Televisor, equipos de sonido y decoración.\nTomas y conexiones eléctricas.\nModificaciones de obra civil.'},
   closet:{inv:'Closet', cierre:'Tu nuevo closet está a un paso de hacerse realidad',
@@ -2639,6 +2672,157 @@ function optimizar(piezas, hoja, rotar){
   return {hojas, noCaben, uso, r};
 }
 
+/* ---------- Sofás, sillas y mesas (pedido del usuario, 02-12-2026) ----------
+   Muebles sin láminas ni despiece: mano de obra + tela + pintura. Van en e.items de los espacios tipo 'mob'; cada uno guarda su propia
+   copia de los valores (se cambian solo para ese cliente). La lista de donde salen es cfg.mob (Precios).
+   pr.mob = {transp, otros, ret, retPct, fijos}: el transporte y los otros gastos se reparten entre los muebles según su costo y llevan
+   utilidad; fijos (cojines, póliza) van aparte, tal cual. Con retención el precio sube lo justo para recibir completo lo de antes. */
+const esMob = (p = pr) => tipoCotizacion(p) === 'mob';
+const mobDe = p => p.mob || (p.mob = {transp:0, otros:0, margen:+cfg.mob.margen || 0, ret:false, retPct:+cfg.mob.ret || 0, fijos:[]});
+const margenMob = p => +((p.mob || {}).margen ?? cfg.mob.margen) || 0;   // cada cotización guarda su utilidad
+const itemsMob = p => (p.espacios || []).filter(e => tipoEsp(e) === 'mob').flatMap(e => (e.items || []).map(it => ({e, it})));
+const hayCot = p => p.modulos.length > 0 || p.otros.length > 0 || itemsMob(p).length > 0 || (esMob(p) && ((p.mob || {}).fijos || []).length > 0);
+const costoMob = it => (+it.mo || 0) + (+it.metros || 0) * (+it.tela || 0) + (+it.pint || 0);
+function calcMob(p){
+  if (!esMob(p)) return null;
+  const M = p.mob || {}, mg = 1 + margenMob(p) / 100, transp = +M.transp || 0, gastos = +M.otros || 0;
+  const items = itemsMob(p).map(({e, it}) => ({e, it, q:qty(it), cu:costoMob(it)}));
+  const base = sum(items, x => x.cu * x.q), n = sum(items, x => x.q), extra = items.length ? transp + gastos : 0;
+  const fijos = (M.fijos || []).map(f => ({f, q:Math.max(0, +f.cant || 0), p:+f.p || 0})), pFijos = sum(fijos, x => x.q * x.p);
+  const costo = base + extra, neto = costo * mg, pct = M.ret ? Math.min(50, Math.max(0, +M.retPct || 0)) / 100 : 0;
+  const meta = pct ? Math.round((neto + pFijos) / (1 - pct)) : 0, k = pct && neto ? (meta - pFijos) / neto : 1;
+  items.forEach(x => {
+    x.costoU = x.cu + (base ? extra * x.cu / base : n ? extra / n : 0);
+    const u = x.costoU * mg * k; x.unit = pct ? Math.round(u) : redondear(u); x.precio = x.unit * x.q;
+  });
+  const uno = pct && neto && items.find(x => x.q === 1);   // los pesos que deja el redondeo se ponen en un mueble de una sola unidad
+  if (uno){ uno.unit += meta - pFijos - sum(items, x => x.precio); uno.precio = uno.unit; }
+  const precio = sum(items, x => x.precio), total = precio + pFijos;
+  return {items, fijos, transp:items.length ? transp : 0, gastos:items.length ? gastos : 0, base, costo, precio, pFijos, pct, total, rete:Math.round(total * pct), tela:sum(items, x => (+x.it.metros || 0) * x.q)};
+}
+const numMob = v => esc(v ?? '');
+const campoMob = (attr, t, v, plata, hint = '') => `<label class="f"><span>${t}</span><input type="number" min="0" ${plata ? 'data-plata' : 'step="0.1"'} ${attr} value="${numMob(v)}">${hint ? `<small class="hint">${hint}</small>` : ''}</label>`;
+function grupoMob(e){
+  const abierto = e.abierto !== false, items = e.items || [];
+  return `<div class="card grupo" data-eid="${e.id}">
+    <div class="g-h">
+      <button class="chev" data-g="toggle" title="${abierto ? 'Ocultar' : 'Mostrar'}">${abierto ? '▾' : '▸'}</button>
+      <input class="g-nom" data-e="nombre" value="${esc(e.nombre)}" aria-label="Nombre del espacio"><span class="tag gris">${TIPOS_ESP.mob}</span>
+      <span class="g-sum" data-gsum></span>
+      ${e.foto ? `<img class="g-foto" data-foto="${esc(e.foto)}" alt="Foto de ${esc(e.nombre)}" title="Foto para la propuesta (PDF)"><button data-ea="foto">Cambiar foto</button><button data-ea="sinfoto">Quitar foto</button>`
+        : '<button data-ea="foto" title="La foto sale grande arriba en la propuesta (PDF)">Subir foto</button>'}
+      <button data-ea="del" class="danger">Eliminar</button>
+    </div>
+    <div ${abierto ? '' : 'hidden'}>
+      <div class="g-sec"><div class="addbar"><b style="font-size:13px">Agregar:</b>${cfg.mob.piezas.map((z, i) => `<button type="button" data-mobadd="${i}">+ ${esc(z.n || 'Mueble')}</button>`).join('')}<button type="button" data-mobadd="otro">+ Otro mueble</button></div></div>
+      ${items.length ? items.map(it => `<div class="g-blq mob-it" data-mobit="${it.id}">
+        <div class="mob-h"><label class="f mob-n"><span>Mueble</span><input type="text" data-mi="n" value="${esc(it.n)}" placeholder="Ej: Poltrona"></label>
+          <label class="f mob-c"><span>Cantidad</span><input type="number" min="1" step="1" data-mi="cant" value="${numMob(it.cant)}"></label>
+          <div class="mob-p"><b data-mip></b><small data-miu></small></div>
+          <button type="button" class="danger" data-mobdel title="Quitar este mueble">×</button></div>
+        <label class="f"><span>Descripción para el cliente</span><input type="text" data-mi="desc" value="${esc(it.desc)}" placeholder="Ej: Tapizada en tela clara, patas en madera"></label>
+        <details class="g-det" data-mas="mob-${it.id}" ${MAS_OP.has('mob-' + it.id) || !costoMob(it) ? 'open' : ''}><summary class="g-tit">Costos <span data-mic></span><em>Cambiar</em></summary>
+          <div class="grid">${campoMob('data-mi="mo"', 'Mano de obra', it.mo, 1)}${campoMob('data-mi="metros"', 'Tela (metros)', it.metros)}${campoMob('data-mi="tela"', 'Precio del metro de tela', it.tela, 1)}${campoMob('data-mi="pint"', 'Pintura y acabado', it.pint, 1)}</div>
+          <p class="hint" style="margin:10px 0 0">Valores de cada uno, sin utilidad. Solo cambian en esta cotización.</p>
+          <div class="bar" style="margin-top:10px"><button type="button" data-moblista>Guardar en mi lista de Precios</button></div></details>
+      </div>`).join('') : '<div class="vacio" style="margin-top:12px">Toca un mueble de arriba para agregarlo.</div>'}
+    </div></div>`;
+}
+// Tarjeta de abajo (reemplaza "Otros ítems y cobros"): transporte, ítems sin aumento y retención
+function renderMob(){
+  const si = esMob(); $('#mobCard').hidden = !si; $('#otrosCard').hidden = si; $$('aside [data-goto="desp"]').forEach(b => b.hidden = si);
+  if (!si) return;
+  const M = mobDe(pr);
+  $('#mobExtras').innerHTML = `<div class="g-blq"><div class="g-tit">Gastos y utilidad</div><div class="grid">
+      ${campoMob('data-mp="transp"', 'Transporte en total', M.transp || '', 1)}${campoMob('data-mp="otros"', 'Otros gastos en total', M.otros || '', 1)}${campoMob('data-mp="margen"', 'Utilidad sobre el costo (%)', margenMob(pr))}</div>
+      <p class="hint" style="margin:10px 0 0">El transporte y los otros gastos se reparten solos entre los muebles y llevan utilidad. El cliente no los ve aparte.</p></div>
+    <div class="g-blq"><div class="g-tit">Ítems aparte, sin aumento</div>
+      ${M.fijos.map(f => `<div class="mob-f" data-mobf="${f.id}"><label class="f mob-n"><span>Ítem</span><input type="text" data-mfi="n" value="${esc(f.n)}"></label>
+        <label class="f mob-c"><span>Cantidad</span><input type="number" min="0" step="1" data-mfi="cant" value="${numMob(f.cant)}"></label>
+        <label class="f mob-v"><span>Valor de cada uno</span><input type="number" min="0" data-plata data-mfi="p" value="${numMob(f.p)}"></label>
+        <button type="button" class="danger" data-mobfdel title="Quitar">×</button>
+        <label class="f mob-d"><span>Descripción para el cliente</span><input type="text" data-mfi="desc" value="${esc(f.desc)}"></label></div>`).join('')}
+      <div class="bar">${cfg.mob.fijos.map((f, i) => `<button type="button" data-mobfadd="${i}">+ ${esc(f.n || 'Ítem')}</button>`).join('')}<button type="button" data-mobfadd="otro">+ Otro ítem</button></div>
+      <p class="hint" style="margin:10px 0 0">Se cobran tal cual, en su propio renglón.</p></div>
+    <div class="g-blq"><div class="g-tit">Retención</div>
+      <div class="co-row"><label class="chk"><input type="checkbox" data-mp="ret" ${M.ret ? 'checked' : ''}> El cliente hace retención</label><span class="muted" data-mobret></span><input type="number" min="0" max="50" step="0.1" data-mp="retPct" value="${numMob(M.retPct)}" aria-label="Porcentaje de retención" ${M.ret ? '' : 'hidden'}></div>
+      <p class="hint" style="margin:10px 0 0">Sube el precio lo justo para que no pierdas utilidad. El cliente no ve la retención.</p></div>`;
+}
+function actualizarMob(){   // precios en pantalla, sin volver a dibujar (no se pierde el cursor)
+  const B = R.mob; if (!B) return;
+  pr.espacios.forEach(e => { const g = document.querySelector(`.grupo[data-eid="${e.id}"] [data-gsum]`), xs = B.items.filter(x => x.e === e), n = sum(xs, x => x.q);
+    if (g) g.textContent = `${n} mueble${n === 1 ? '' : 's'} · ${fmt(sum(xs, x => x.precio))}`; });
+  B.items.forEach(x => { const d = document.querySelector(`[data-mobit="${x.it.id}"]`); if (!d) return;
+    d.querySelector('[data-mip]').textContent = fmt(x.precio); d.querySelector('[data-miu]').textContent = x.q > 1 ? `${fmt(x.unit)} c/u` : '';
+    d.querySelector('[data-mic]').textContent = `${fmt(x.cu)} cada uno, sin utilidad`; });
+  const t = $('[data-mobret]'); if (t) t.textContent = B.pct ? `Te descuentan ${fmt(B.rete)} y recibes ${fmt(B.total - B.rete)} · %` : '';
+}
+function resumenMob(f4, f2, util4, sec4){
+  const B = R.mob; if (!hayCot(pr)) return '<p class="muted">Agrega muebles para ver el precio.</p>';
+  const uM = B.costo * margenMob(pr) / 100, ajuste = B.precio - B.costo - uM;
+  return `<table class="rs">${sec4('1. Muebles')}
+    ${B.items.map(x => f4(x.q, esc(x.it.n || 'Mueble'), fmt(x.cu), fmt(x.cu * x.q))).join('')}
+    ${B.transp ? f4(1, 'Transporte', fmt(B.transp), fmt(B.transp)) : ''}${B.gastos ? f4(1, 'Otros gastos', fmt(B.gastos), fmt(B.gastos)) : ''}
+    ${f2(`Costo muebles${B.tela ? ` <span class="muted">${num(B.tela, B.tela % 1 ? 1 : 0)} m de tela en total</span>` : ''}`, fmt(B.costo), 't')}
+    ${f2(`<b>Utilidad</b> <span class="muted">${num(margenMob(pr), margenMob(pr) % 1 ? 1 : 0)} % sobre el costo</span>`, `<b>${fmt(uM)}</b>`, 'ut')}
+    ${Math.round(ajuste) ? f2(B.pct ? 'Se suma por la retención' : 'Redondeo', fmt(ajuste)) : ''}
+    ${f2('Valor muebles (cliente)', fmt(B.precio), 'val')}
+    ${B.fijos.length ? sec4('2. Aparte, sin aumento') + B.fijos.map(x => f4(num(x.q), esc(x.f.n || 'Ítem'), fmt(x.p), fmt(x.q * x.p))).join('') : ''}
+    <tr class="sec"><td colspan="4">Total del proyecto</td></tr>
+    ${f2('Costo total', fmt(B.costo + B.pFijos), 't')}
+    ${B.pct ? f2(`Retención que te descuentan (${num(B.pct * 100, B.pct * 100 % 1 ? 1 : 0)} %)`, fmt(B.rete)) : ''}
+    ${util4(R.utilidad, R.subtotal, B.costo + B.pFijos)}
+    ${f2('Valor cliente', fmt(R.total), 'big')}</table>`;
+}
+// Precios: la lista de muebles y los ítems sin aumento
+const cfgMobHTML = () => `<div class="card"><h2>Sofás, sillas y mesas</h2>
+  <p class="muted" style="margin-top:-6px">Valores sin utilidad. Los cambios valen de ahora en adelante; las cotizaciones hechas no cambian.</p>
+  <div class="grid">${campoMob('data-c="mob.tela" data-plata', 'Metro de tela', cfg.mob.tela, 0)}${campoMob('data-c="mob.margen"', 'Utilidad sobre el costo (%)', cfg.mob.margen)}${campoMob('data-c="mob.ret"', 'Retención (%)', cfg.mob.ret)}</div>
+  <h3>Muebles</h3>${cfg.mob.piezas.map((z, i) => `<div class="g-blq mob-it"><div class="mob-h"><label class="f mob-n"><span>Mueble</span><input type="text" data-c="mob.piezas.${i}.n" value="${esc(z.n)}" placeholder="Ej: Poltrona"></label><button type="button" class="danger" data-mobq="piezas:${i}" title="Quitar de la lista">×</button></div>
+    <div class="grid">${campoMob(`data-c="mob.piezas.${i}.mo"`, 'Mano de obra', z.mo, 1)}${campoMob(`data-c="mob.piezas.${i}.metros"`, 'Tela (metros)', z.metros)}${campoMob(`data-c="mob.piezas.${i}.pint"`, 'Pintura y acabado', z.pint, 1)}</div>
+    <label class="f" style="margin-top:10px"><span>Descripción para el cliente</span><input type="text" data-c="mob.piezas.${i}.desc" value="${esc(z.desc)}"></label></div>`).join('')}
+  <div class="bar" style="margin-top:12px"><button type="button" class="pri" data-mobn="piezas">+ Agregar mueble</button></div>
+  <h3>Ítems sin aumento</h3>${cfg.mob.fijos.map((f, i) => `<div class="g-blq mob-f"><label class="f mob-n"><span>Ítem</span><input type="text" data-c="mob.fijos.${i}.n" value="${esc(f.n)}"></label>
+    <label class="f mob-v"><span>Valor de cada uno</span><input type="number" min="0" data-c="mob.fijos.${i}.p" value="${numMob(f.p)}"></label><button type="button" class="danger" data-mobq="fijos:${i}" title="Quitar de la lista">×</button>
+    <label class="f mob-d"><span>Descripción para el cliente</span><input type="text" data-c="mob.fijos.${i}.desc" value="${esc(f.desc)}"></label></div>`).join('')}
+  <div class="bar" style="margin-top:12px"><button type="button" data-mobn="fijos">+ Agregar ítem</button></div></div>`;
+const valMob = t => t.type === 'checkbox' ? t.checked : t.type === 'number' ? +t.value || 0 : t.value;
+const itemMob = t => { const d = t.closest('[data-mobit]'), x = d && itemsMob(pr).find(y => y.it.id === d.dataset.mobit); return x || {}; };
+document.addEventListener('input', ev => {
+  const t = ev.target, d = t.dataset || {};
+  if (d.mi){ const {it} = itemMob(t); if (it){ it[d.mi] = valMob(t); recalc(); } return; }
+  if (d.mfi){ const f = mobDe(pr).fijos.find(x => x.id === t.closest('[data-mobf]').dataset.mobf); if (f){ f[d.mfi] = valMob(t); recalc(); } return; }
+  if (d.mp){ mobDe(pr)[d.mp] = valMob(t); if (d.mp === 'ret') renderMob(); recalc(); }
+});
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.mobadd !== undefined){
+    const e = pr.espacios.find(x => x.id === b.closest('.grupo').dataset.eid), z = cfg.mob.piezas[d.mobadd] || {n:'', desc:'', mo:0, metros:0, pint:0};
+    const it = {id:uid(), cant:1, tela:+cfg.mob.tela || 0, ...clone(z)}; (e.items = e.items || []).push(it); renderGrupos();
+    const el = document.querySelector(`[data-mobit="${it.id}"]`); if (el){ el.scrollIntoView({behavior:'smooth', block:'nearest'}); if (!it.n) el.querySelector('[data-mi="n"]').focus(); }
+  } else if (d.mobdel !== undefined){
+    const {e, it} = itemMob(b); if (!it) return; const i = e.items.indexOf(it); e.items.splice(i, 1); renderGrupos();
+    avisoDeshacer(`Se quitó "${it.n || 'mueble'}".`, () => { e.items.splice(i, 0, it); renderGrupos(); });
+  } else if (d.moblista !== undefined){
+    const {it} = itemMob(b); if (!it) return;
+    if (!String(it.n || '').trim()){ avisoDeshacer('Ponle primero un nombre al mueble.'); return; }
+    const antes = clone(cfg.mob.piezas), z = {n:it.n, desc:it.desc || '', mo:it.mo, metros:it.metros, pint:it.pint}, i = cfg.mob.piezas.findIndex(x => x.n.trim().toLowerCase() === it.n.trim().toLowerCase());
+    if (i >= 0) cfg.mob.piezas[i] = z; else cfg.mob.piezas.push(z);
+    const listo = () => { store.set('cotizador.config', cfg); renderCfg(); renderGrupos(); }; listo();
+    avisoDeshacer(i >= 0 ? `"${it.n}" se actualizó en tu lista de Precios.` : `"${it.n}" quedó en tu lista de Precios.`, () => { cfg.mob.piezas = antes; listo(); });
+  } else if (d.mobfadd !== undefined){
+    mobDe(pr).fijos.push({id:uid(), cant:1, n:'', p:0, desc:'', ...clone(cfg.mob.fijos[d.mobfadd] || {})}); renderMob(); recalc();
+  } else if (d.mobfdel !== undefined){
+    const L = mobDe(pr).fijos, i = L.findIndex(x => x.id === b.closest('[data-mobf]').dataset.mobf), [f] = L.splice(i, 1); renderMob(); recalc();
+    avisoDeshacer(`Se quitó "${f.n || 'ítem'}".`, () => { L.splice(i, 0, f); renderMob(); recalc(); });
+  } else if (d.mobn || d.mobq){
+    const [k, i] = (d.mobn || d.mobq).split(':'), L = cfg.mob[k], listo = () => { store.set('cotizador.config', cfg); renderCfg(); renderGrupos(); };
+    if (d.mobn){ L.push(k === 'piezas' ? {n:'', desc:'', mo:0, metros:0, pint:0} : {n:'', desc:'', p:0}); listo();
+      const xs = $$(`#cfgForm [data-c^="mob.${k}."][data-c$=".n"]`); if (xs.length) xs[xs.length - 1].focus(); }
+    else { const [x] = L.splice(+i, 1); listo(); avisoDeshacer(`Se quitó "${x.n || 'el renglón'}" de la lista.`, () => { L.splice(+i, 0, x); listo(); }); }
+  }
+});
+
 /* ---------- Cálculo de la cotización ---------- */
 const redondear = v => { const r = +cfg.redondeo || 1; return Math.ceil(v / r) * r; };
 function calcular(p){
@@ -2721,7 +2905,7 @@ function calcular(p){
   });
   const hjTot = {}; mods.forEach(x => { for (const k in x.hj) hjTot[k] = (hjTot[k] || 0) + x.hj[k]; });
   // Cobros del proyecto (van tal cual, sin margen). Instalación y transporte: si se escribió "otro valor", manda ese.
-  const co = p.cobros || {}, pc = k => +((cfg.cobros || {})[k] || {}).p || 0, nc = k => ((cfg.cobros || {})[k] || {}).n || k;
+  const mob = calcMob(p), co = mob ? {} : p.cobros || {}, pc = k => +((cfg.cobros || {})[k] || {}).p || 0, nc = k => ((cfg.cobros || {})[k] || {}).n || k;
   const mlMods = sum(mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m) && !esHueco(x.m) && !flotaTV(x.m)), x => x.ml);
   const mlSup = sum(mods.filter(x => !esForro(x.m) && !esHueco(x.m) && filaDe(x.m) === 'arriba'), x => x.ml);
   const tramosLed = Math.ceil(mlSup / 3 - 1e-9), dias = Math.max(0, +co.ayudante || 0);
@@ -2794,6 +2978,8 @@ function calcular(p){
   r.cMuebles = c15 + cF + cCorte + r.cCanto + r.herr + r.mo + sum(otros, x => x.costo) + r.cCobros;   // costo de la parte 1
   r.pEsp = sum(especiales, x => x.precio);
   r.pMeson = sum(mesones, x => x.precio);
+  r.mob = mob;
+  if (mob){ r.cMuebles += mob.costo + mob.pFijos; r.pMuebles += mob.total; r.costo += mob.costo + mob.pFijos + mob.rete; }   // la retención se cuenta como un gasto: la utilidad es lo que de verdad queda
   r.subtotal = r.pMuebles + r.pEsp + r.pWP + r.pMeson;
   r.iva = p.aplicarIva ? r.subtotal * (+cfg.iva || 0) / 100 : 0;
   r.total = r.subtotal + r.iva;
@@ -3832,6 +4018,7 @@ function addbarHTML(eid, e){
   </div>`;
 }
 function grupoHTML(e){
+  if (e.id && tipoEsp(e) === 'mob') return grupoMob(e);
   const suelto = !e.id, abierto = suelto ? pr.sueltosAbierto !== false : e.abierto !== false;
   const mods = suelto ? modsDe(pr, e, 1) : pr.modulos.filter(m => m.espacio === e.id);
   // "Muebles sin espacio" solo se muestra si alguna cotización vieja tiene muebles ahí
@@ -3945,7 +4132,7 @@ function grupoHTML(e){
 function renderGrupos(){
   $('#grupos').innerHTML = pr.espacios.map(grupoHTML).join('') + grupoHTML(SUELTOS(pr));
   $$('#grupos img[data-foto]').forEach(async img => { try { img.src = await fotosDB.get(img.dataset.foto) || ''; } catch(err){} });
-  pildoras($('#grupos'));
+  pildoras($('#grupos')); renderMob();
   ubicarDz(); ubicarDzTV();
   const vacia = !pr.espacios.length && !pr.modulos.length;   // cotización nueva: la tarjeta grande de inicio y nada más
   $('#inicio').hidden = !vacia || !$('#disenoCard').hidden || !$('#dzTV').hidden || !$('#misDzCard').hidden || !$('#textoCard').hidden; $('#barIni').hidden = vacia;
@@ -4088,6 +4275,7 @@ $('#fotoInput').onchange = async ev => {
     if (fotoModo === 'guia'){ const antes = es.guia; es.guia = k; MAS_OP.add('guia-' + es.id); renderGrupos();   // foto de guía: solo para mirar mientras se diseña (no sale en el PDF)
       avisoDeshacer(`Foto de guía puesta arriba de la pared de ${es.nombre}.`, () => { es.guia = antes; renderGrupos(); }); return; }
     const antes = es.foto; es.foto = k; renderGrupos();
+    if (tipoEsp(es) === 'mob' && $('#prevCaja .prev-hoja')) renderPrevia(true);
     avisoDeshacer(`Foto agregada a ${es.nombre}. Sale grande arriba en la propuesta (PDF).`, () => { es.foto = antes; renderGrupos(); });
   } catch(err){ avisoDeshacer('No se pudo cargar esa foto. Prueba con otra imagen (JPG o PNG).'); }
 };
@@ -4095,7 +4283,7 @@ const renderModulos = renderGrupos;
 function nuevoEspacio(tipo = 'cocina'){
   const prev = pr.espacios[pr.espacios.length - 1];
   const n = pr.espacios.filter(x => tipoEsp(x) === tipo).length;
-  const e = {id:uid(), nombre:`${TIPOS_ESP[tipo]}${n ? ' ' + (n + 1) : ''}`, tipoEsp:tipo, alinear:'centro', forma:'recta', ancho:2500, ancho2:2000, ancho3:2000, esquina:'der', alturaAltos:1500, meson:'', abierto:true,
+  const e = {id:uid(), nombre:`${tipo === 'mob' ? 'Sala' : TIPOS_ESP[tipo]}${n ? ' ' + (n + 1) : ''}`, tipoEsp:tipo, alinear:'centro', forma:'recta', ancho:2500, ancho2:2000, ancho3:2000, esquina:'der', alturaAltos:1500, meson:'', abierto:true,
     matEstructura:prev ? prev.matEstructura : pr.matEstructura || '', mismoFrente:prev ? prev.mismoFrente : pr.mismoFrente !== false,
     matFrente:prev ? prev.matFrente : pr.matFrente || '', filaMat:filaMatVacia()};
   pr.espacios.forEach(x => { x.abierto = false; });
@@ -5848,7 +6036,7 @@ function recalc(){
     ...(sinPrecio.length ? [`<p class="err">⚠ Sin precio: ${sinPrecio.map(mt => esc(matLabel(mt.info))).join(', ')}. Ponlo en la pestaña Precios.</p>`] : []),
     ...descuadres.map(d => `<p class="err">⚠ ${esc(d.nombre)} no cuadra (${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm).</p>`),
     ...R.alertas.map(q => `<p class="err">⚠ ${esc(q.msg)}</p>`)];
-  $('#resumen').innerHTML = pr.modulos.length || pr.otros.length ? `${avisos.join('')}<table class="rs">
+  $('#resumen').innerHTML = R.mob ? resumenMob(f4, f2, util4, sec4) : pr.modulos.length || pr.otros.length ? `${avisos.join('')}<table class="rs">
     ${sec4('1. Muebles')}
     ${R.mats.map(mt => f4(mt.n, `Lámina ${esc(matLabel(mt.info))}`, mt.info.precio ? fmt(mt.info.precio) : 'sin precio', fmt(mt.costo))).join('')}
     ${R.nF ? f4(R.nF, 'Fondo MDF 3 mm', fmt(cfg.fondo.precio), fmt(R.cF)) : ''}
@@ -5886,7 +6074,7 @@ function recalc(){
     luzLed:cotTV(pr) ? '(en muebles de TV no va el rollo: la luz se cobra por metro, con su riel, en cada repisa, nicho y panel que la lleva)' : `(1 rollo de 10 m · ${fmt(pc('luzLed'))})`,
     rielLed:cotTV(pr) ? '(en muebles de TV no va aparte: el riel ya está incluido en la luz de cada repisa, nicho y panel)' : `(${tramos} tramo${tramos === 1 ? '' : 's'} de 3 m para ${num(R.mlSup, 2)} ml de arriba · ${fmt(tramos * pc('rielLed'))})`};
   $$('[data-cod]').forEach(el => el.textContent = det[el.dataset.cod] || '');
-  $('#resTotal').textContent = pr.modulos.length || pr.otros.length ? 'Total ' + fmt(R.total) : '';   // se ve con el resumen oculto
+  $('#resTotal').textContent = hayCot(pr) ? 'Total ' + fmt(R.total) : '';   // se ve con el resumen oculto
   renderHero();
   if ($('#t-desp').classList.contains('on')) renderDespiece();
   guardar();
@@ -5894,7 +6082,7 @@ function recalc(){
 /* Total grande arriba con una barra por parte (estilo MonAi). La altura de cada barra = cuánto pesa en el total. */
 function renderHero(){
   const h = $('#hero'); if (!h) return;
-  const hay = pr.modulos.length || pr.otros.length;
+  const hay = hayCot(pr);
   const corto = v => v >= 1e6 ? '$ ' + num(v / 1e6, 1) + ' M' : fmt(v);
   const quien = [pr.proyecto, pr.cliente].filter(Boolean).map(esc).join(' · ') || 'Cotización ' + esc(pr.numero || '');
   const partes = [{n:'Muebles', v:R.pMuebles, c:'am'}, {n:'Herrajes especiales', v:R.pEsp, c:'ro'}, {n:'Wallpanel', v:R.pWP, c:'ro'}, {n:'Mesón', v:R.pMeson, c:'ve'}].filter((x, i) => !i || x.v > 0);
@@ -5908,7 +6096,9 @@ function renderHero(){
       : `<p class="hero-vacio">Empieza con <b>+ Nuevo espacio</b> (cocina, closet, escritorio o TV) y agrega los muebles con el botón <b>+</b>.</p>`}`;
 }
 function actualizarGrupos(){
+  actualizarMob();
   [...pr.espacios, SUELTOS(pr)].forEach(e => {
+    if (tipoEsp(e) === 'mob') return;
     const box = document.querySelector(`.grupo[data-eid="${e.id}"]`); if (!box) return;
     const mods = e.id ? pr.modulos.filter(m => m.espacio === e.id) : modsDe(pr, e, 1);
     const sub = sum(R.mods.filter(x => e.id ? x.m.espacio === e.id : mods.includes(x.m)), x => x.precio) + sum(R.mesones.filter(x => x.e === e), x => x.precio);
@@ -6042,6 +6232,7 @@ function renderCfg(){
     ${usados.length ? `<div class="grid">${usados.map(id => { const c = matInfo(id); return `<label class="f"><span>${esc(c.nombre)} · ${esc(c.marca)}</span><input type="number" min="0" data-pm="${id}" value="${(cfg.preciosMat || {})[id] || ''}" placeholder="${(cfg.marcas[c.marca] || {}).precio || ''} (de la marca)"></label>`; }).join('')}</div>`
       : '<p class="muted">Aparecen aquí los materiales que uses en la cotización y los que marques como favoritos ★.</p>'}
   </div>
+  ${cfgMobHTML()}
   <div class="card"><h2>Mesones (precio por metro lineal)</h2>
     <p class="muted" style="margin-top:-6px">Instalado, de 60 cm de fondo aprox. Se cobra por los metros lineales de bajos de cocina de cada espacio.</p>
     <div class="grid">${TIPOS_MESON.map(t => inp(`mesones.${t}.precio`, t)).join('')}</div>
@@ -6122,7 +6313,7 @@ $('#cfgForm').addEventListener('input', e => {
   const p = e.target.dataset.c; if (!p) return;
   setPath(cfg, p, e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value || 0 : e.target.value);
   store.set('cotizador.config', cfg);
-  recalc();
+  if (p.startsWith('mob.')) renderGrupos(); else recalc();
 });
 $('#resetCfg').onclick = () => {
   const antes = clone(cfg);
@@ -6136,7 +6327,7 @@ function renderProyectos(){
   $('#listaProy').innerHTML = `<table class="tb"><tr><th>N.º</th><th>Cliente</th><th>Proyecto</th><th>Fecha</th><th class="n">Módulos</th><th class="n">Total</th><th></th></tr>
     ${proyectos.map(p => `<tr data-id="${p.id}" ${p === pr ? 'style="background:#f2f8f5"' : ''}>
       <td>${esc(p.numero)}</td><td>${esc(p.cliente) || '<span class="muted">—</span>'}</td><td>${esc(p.proyecto)}</td><td>${esc(p.fecha)}</td>
-      <td class="n">${p.modulos.length}</td><td class="n">${fmt(calcular(p).total)}</td>
+      <td class="n">${p.modulos.length + sum(itemsMob(p), x => qty(x.it))}</td><td class="n">${fmt(calcular(p).total)}</td>
       <td class="bar" style="justify-content:flex-end"><button data-pa="abrir">Abrir</button><button data-pa="dup">Duplicar</button><button data-pa="del" class="danger">Eliminar</button></td></tr>`).join('')}</table>`;
 }
 function abrir(p){ pr = p; store.set('cotizador.actualId', p.id); renderTodo(); mostrarTab('cot'); }
@@ -6239,11 +6430,12 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
   const vistasTodas = grupos.flatMap(g => (v3[g.id] || []).slice(0, 3).map((src, i) => ({src, txt:['Vista frontal', 'Vista desde la izquierda', 'Vista desde la derecha'][i] + (grupos.length > 1 ? ' · ' + g.nombre : '')})));
   const heroAuto = grupos.map(g => (v3[g.id] || [])[3]).find(Boolean);   // toma especial para la imagen grande
   const hero = conFoto ? fotos[conFoto.id] : heroAuto || (vistasTodas[0] || {}).src;
-  const galeria = [...grupos.filter(g => fotos[g.id] && g !== conFoto).map(g => ({src:fotos[g.id], txt:g.nombre})), ...(opc.herr || []),
+  const galeria = [...grupos.filter(g => fotos[g.id] && g !== conFoto && !(R.mob && !(opc.imgs || {}).hero && g === grupos.filter(x => fotos[x.id])[1])).map(g => ({src:fotos[g.id], txt:g.nombre})), ...(opc.herr || []),
     ...vistasTodas.filter(v => v.src !== hero)].slice(0, 4);
   // Fotos que el usuario puso en la propuesta: mandan sobre las automáticas
   const IP = opc.imgs || {}, prev = !!opc.previa;
   const heroSrc = IP.hero || hero;
+  const MB = R.mob, duo = MB && !IP.hero ? grupos.filter(g => fotos[g.id]).slice(0, 2) : [];   // sofás y sillas: dos salas con foto → las dos arriba, lado a lado
   // Con fotos de herrajes, una foto propia no se come la del herraje: pasa a la casilla siguiente. El título de un herraje va con el herraje (capH), no con la casilla.
   let sig = 0;
   const gal = [0, 1, 2, 3].map(i => { const propia = (IP.g || [])[i], a = (opc.herr || []).length ? (propia ? null : galeria[sig++]) : galeria[i], herr = !propia && a && a.k || '',
@@ -6287,7 +6479,8 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
   ].filter(s => s && s.d);
   // Incluye: "Transporte" e "Instalación" solo si la cotización los cobra (i = renglón en el texto guardado, para poder editarlo)
   const tiene = k => R.cobros.some(c => c.k === k);
-  const incluye = lineas(P.incluye).map((l, i) => ({l, i})).filter(({l}) => !(/^transporte/i.test(l) && !tiene('transporte')) && !(/^instalaci/i.test(l) && !tiene('instalacion')));
+  const kInc = MB ? 'incluye_mob' : 'incluye';
+  const incluye = lineas(MB ? listaProp(kInc) : P.incluye).map((l, i) => ({l, i})).filter(({l}) => !(/^transporte/i.test(l) && !(MB ? MB.transp : tiene('transporte'))) && !(/^instalaci/i.test(l) && !tiene('instalacion')));
   const contacto = [E.telefono, E.correo, E.ciudad].filter(Boolean).map(esc).join(' · ');
   // TODOS los textos se pueden cambiar haciendo clic en la vista previa:
   //  G  = textos fijos de la propuesta (valen para todas las cotizaciones): cfg.propuesta.{campo} o cfg.propuesta.textos.{clave}
@@ -6303,14 +6496,21 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
   const logoImg = E.logo ? `<img class="pp-logo-img" src="${E.logo}" alt="">` : logoSVG(false);
   const logoPie = E.logo ? `<img class="pp-logo-img pie" src="${E.logo}" alt="">` : logoSVG(true);
   const invK = (r, j) => r.k || 'fila' + j;
+  // Sofás, sillas y mesas: cada mueble en su renglón, con cantidad y valor unitario, a todo el ancho de la hoja
+  const tablaMob = () => `<div class="pp-mob"><div class="pp-pill oro">${G('pillRes', 'RESUMEN DE INVERSIÓN')}</div><div class="pp-caja"><table>
+      <tr><th>Descripción</th><th class="c">Cantidad</th><th class="n">Valor unitario</th><th class="n">Valor total</th></tr>
+      ${[...MB.items.map(x => ({k:x.it.id, t:x.it.n, s:x.it.desc, q:x.q, u:x.unit})), ...MB.fijos.filter(x => x.q && x.p).map(x => ({k:x.f.id, t:x.f.n, s:x.f.desc, q:x.q, u:x.p}))].map(x =>
+        `<tr><td><b>${esc(x.t || 'Mueble')}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</td><td class="c">${num(x.q)}</td><td class="n">${fmt(x.u)}</td><td class="n"><b>${fmt(x.u * x.q)}</b></td></tr>`).join('')}</table></div>
+    <div class="pp-total"><div>${G('total', 'TOTAL INVERSIÓN')}</div><b>${fmt(R.total)}</b></div></div>`;
+  const notaV = !(MB && MB.pct) && (P.nota || prev);   // si se hace retención, no va la nota "no admiten ningún tipo de retención"
   return `<div class="pp">
-    ${heroSrc || prev ? `<div class="pp-hero">${imgSlot('hero', heroSrc, 'height:72mm', !!IP.hero)}</div>` : ''}
+    ${duo.length === 2 ? `<div class="pp-duo">${duo.map(g => `<figure><div class="pp-img"${prev ? ` data-fotoesp="${g.id}" title="Clic para cambiar la foto"` : ''} style="background-image:url('${fotos[g.id]}')"></div><figcaption>${esc(g.nombre)}</figcaption></figure>`).join('')}</div>` : heroSrc || prev ? `<div class="pp-hero">${imgSlot('hero', heroSrc, 'height:72mm', !!IP.hero)}</div>` : ''}
     <div class="pp-marca">
       <div class="pp-logo${prev ? ' pp-slot-logo' : ''}"${prev ? ' data-logo="1" title="Clic para cambiar el logo"' : ''}>${logoImg}${prev && E.logo ? '<button class="pp-quitar" data-quitarlogo="1" title="Volver al logo de Armoniza">×</button>' : ''}</div>
-      <div class="pp-tit"><div class="pp-t1">${G('propTit', 'PROPUESTA COMERCIAL')}</div><div class="pp-t2">${Pp('tipoTit', 'DISEÑO DE ' + tipoTxt)}</div>
+      <div class="pp-tit"><div class="pp-t1">${G('propTit', 'PROPUESTA COMERCIAL')}</div><div class="pp-t2">${Pp('tipoTit', MB ? 'MOBILIARIO A LA MEDIDA' : 'DISEÑO DE ' + tipoTxt)}</div>
         <div class="pp-t3">${Pp('sub', 'Proyecto personalizado' + (pr.cliente ? ' para ' + pr.cliente : ''))} <span>· ${esc(pr.numero)} · ${esc(pr.fecha)}</span></div></div>
     </div>
-    <div class="pp-dos">
+    ${MB ? tablaMob() : `<div class="pp-dos">
       <div class="pp-col">
         <div class="pp-pill oro">${G('pillRes', 'RESUMEN DE INVERSIÓN')}</div>
         <div class="pp-caja pp-inv">
@@ -6324,20 +6524,22 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
           ${specs.map(s => `<div class="pp-spec-f">${ico(s.i, 20)}<div><b>${Pp(`spec:${s.k}:t`, s.t)}:</b><br>${Pp(`spec:${s.k}:d`, s.d)}</div></div>`).join('')}
         </div>
       </div>
-    </div>
+    </div>`}
     ${galVer.length ? `<div class="pp-gal" style="grid-template-columns:repeat(${galVer.length},1fr)">${galVer.map(g => `<figure>${imgSlot(g.k, g.src, g.entera ? 'background-size:contain;background-repeat:no-repeat;background-color:#fff' : '', g.propia)}<figcaption${prev ? ` class="pp-ed" contenteditable="true" data-cap="${g.herr || g.i}"` : ''}>${esc(g.txt)}</figcaption></figure>`).join('')}</div>` : ''}
-    <div class="pp-tres">
-      <div><div class="pp-pill oro chica">${G('pillInc', 'INCLUYE')}</div><ul class="pp-lista si">${incluye.map(({l, i}) => `<li>${ico('check', 15)}${L('incluye', i, l)}</li>`).join('')}</ul></div>
-      <div><div class="pp-pill negro chica">${G('pillNo', 'NO INCLUYE')}</div><ul class="pp-lista no">${conIdx(listaProp(tt ? 'noIncluye_' + tt : 'noIncluye')).map(({l, i}) => `<li>${ico('equis', 15)}${L(tt ? 'noIncluye_' + tt : 'noIncluye', i, l)}</li>`).join('')}</ul></div>
+    <div class="pp-tres${notaV ? '' : ' sin-nota'}">
+      <div><div class="pp-pill oro chica">${G('pillInc', 'INCLUYE')}</div><ul class="pp-lista si">${incluye.map(({l, i}) => `<li>${ico('check', 15)}${L(kInc, i, l)}</li>`).join('')}</ul></div>
+      <div><div class="pp-pill negro chica">${G('pillNo', 'NO INCLUYE')}</div><ul class="pp-lista no">${conIdx(listaProp(tt ? 'noIncluye_' + tt : 'noIncluye')).filter(({l}) => !(MB && /^p[oó]liza/i.test(l) && MB.fijos.some(x => x.q && /p[oó]liza/i.test(x.f.n)))).map(({l, i}) => `<li>${ico('equis', 15)}${L(tt ? 'noIncluye_' + tt : 'noIncluye', i, l)}</li>`).join('')}</ul></div>
       <div><div class="pp-pill oro chica">${G('pillCond', 'CONDICIONES COMERCIALES')}</div>
         <div class="pp-cond">${ico('calendario', 20)}<div><b>${G('tEnt', 'TIEMPO DE ENTREGA')}</b><br>${G('entrega', P.entrega)}</div></div>
         ${tiene('instalacion') ? `<div class="pp-cond">${ico('llave', 20)}<div><b>${G('tIns', 'TIEMPO DE INSTALACIÓN')}</b><br>${G('instalacion', P.instalacion)}</div></div>` : ''}
         <div class="pp-cond">${ico('pago', 20)}<div><b>${G('tPago', 'FORMA DE PAGO')}</b><br>${conIdx(P.pago).map(({l, i}) => L('pago', i, l)).join('<br>')}</div></div>
+        ${MB ? `<div class="pp-cond">${ico('escudo', 20)}<div><b>${G('tVal', 'VALIDEZ DE LA OFERTA')}</b><br>${G('validez', '15 días.')}</div></div>` : ''}
       </div>
-      ${P.nota || prev ? `<div class="pp-nota">${ico('escudo', 30)}<div><b>${G('tNota', 'NOTA IMPORTANTE')}</b><br>${G('nota', P.nota)}</div></div>` : ''}
+      ${notaV ? `<div class="pp-nota">${ico('escudo', 30)}<div><b>${G('tNota', 'NOTA IMPORTANTE')}</b><br>${G('nota', P.nota)}</div></div>` : ''}
     </div>
-    <div class="pp-sellos">${[['diseno', 'Diseño personalizado'], ['hoja', 'Materiales RH de alta resistencia'], ['herraje', 'Herrajes premium'], ['lapiz', 'Acabados de alta calidad'], ['escudo', 'Garantía de fabricación'], ['regla', 'Proyecto hecho a la medida']]
-      .map(([i, t], j) => `<div>${ico(i, 20)}<span>${G('sello' + j, t)}</span></div>`).join('')}</div>
+    ${MB ? `<p class="pp-aclara">${Pp('aclara', TEXTOS_TIPO.mob.aclara)}${pr.notas ? ' ' + Pp('spec:notas:d', pr.notas) : ''}</p>` : ''}
+    ${MB ? '' : `<div class="pp-sellos">${[['diseno', 'Diseño personalizado'], ['hoja', 'Materiales RH de alta resistencia'], ['herraje', 'Herrajes premium'], ['lapiz', 'Acabados de alta calidad'], ['escudo', 'Garantía de fabricación'], ['regla', 'Proyecto hecho a la medida']]
+      .map(([i, t], j) => `<div>${ico(i, 20)}<span>${G('sello' + j, t)}</span></div>`).join('')}</div>`}
     <div class="pp-pie"><div><div class="pp-cierre">${tt ? G('cierre_' + tt, TEXTOS_TIPO[tt].cierre) : G('cierre', P.cierre)}</div><div class="pp-frase">${G('frase', P.frase)}</div></div>
       <div class="pp-pie-emp">${logoPie}${contacto ? `<div class="pp-lema">${contacto}</div>` : ''}</div></div>
   </div>`;
@@ -6368,6 +6570,8 @@ function ajustarHoja(conZoom = true){
   let h = mm(pp.getBoundingClientRect().height);
   const img = pp.querySelector('.pp-hero .pp-img');
   if (h > LIM && img){ img.style.height = Math.max(52, mm(img.getBoundingClientRect().height) - (h - LIM)) + 'mm'; h = mm(pp.getBoundingClientRect().height); }
+  const duo = [...pp.querySelectorAll('.pp-duo .pp-img')];
+  if (h > LIM && duo.length){ const a = Math.max(45, mm(duo[0].getBoundingClientRect().height) - (h - LIM)) + 'mm'; duo.forEach(i => { i.style.height = a; }); h = mm(pp.getBoundingClientRect().height); }
   if (h > LIM && conZoom) pp.style.zoom = (LIM / h).toFixed(3);
   pv.style.cssText = antes;
 }
@@ -6385,11 +6589,11 @@ async function fotoHero(root){
 // Vistas 3D + fotos de los espacios (lo que tarda). Se guarda en prevDatos para no repetirlo al cambiar fotos en la vista previa.
 let prevDatos = null;
 async function datosPropuesta(btn){
-  const grupos = [...pr.espacios, SUELTOS(pr)].filter(es => (es.id ? pr.modulos.some(m => m.espacio === es.id) : modsDe(pr, es, 1).length));
+  const grupos = [...pr.espacios, SUELTOS(pr)].filter(es => (tipoEsp(es) === 'mob' && es.id ? (es.items || []).length : es.id ? pr.modulos.some(m => m.espacio === es.id) : modsDe(pr, es, 1).length));
   const txtBtn = btn && btn.textContent; if (btn){ btn.textContent = 'Preparando vistas 3D…'; btn.disabled = true; }
   const v3 = {}, fotos = {};
   try {
-    try { for (const es of grupos) v3[es.id] = await capturas(es.id); } catch (err){ /* sin internet: sale sin las vistas 3D */ }
+    try { for (const es of grupos) if (!es.id || tipoEsp(es) !== 'mob') v3[es.id] = await capturas(es.id); } catch (err){ /* sin internet: sale sin las vistas 3D */ }
     for (const es of grupos) if (es.foto){ try { fotos[es.id] = await fotosDB.get(es.foto); } catch(err){} }
   } finally { if (btn){ btn.textContent = txtBtn; btn.disabled = false; } }
   return prevDatos = {pid:pr.id, grupos, v3, fotos};
@@ -6401,7 +6605,7 @@ async function cargarImgsProp(){
   return {hero:await get(ip.hero), g:await Promise.all([0, 1, 2, 3].map(i => get((ip.g || [])[i]))), cap:(ip.cap || []).slice(), capH:{...ip.capH}};
 }
 async function prepararPropuesta(btn){
-  if (!pr.modulos.length && !pr.otros.length){ avisoDeshacer('Agrega al menos un módulo para sacar la propuesta.'); return false; }
+  if (!hayCot(pr)){ avisoDeshacer('Agrega al menos un módulo para sacar la propuesta.'); return false; }
   const d = await datosPropuesta(btn);
   $('#print').innerHTML = propuestaHTML(d.grupos, d.v3, d.fotos, {imgs:await cargarImgsProp(), herr:await fotosHerrDe(pr)});
   await fotoHero($('#print'));
@@ -6416,7 +6620,7 @@ function limpiarPrevia(){
   const c = $('#prevCaja'); if (c) c.innerHTML = '<p class="muted" style="margin:0">Toca "Ver / actualizar vista previa" para armarla (tarda unos segundos por las vistas 3D).</p>';
 }
 async function renderPrevia(recapturar){
-  if (!pr.modulos.length && !pr.otros.length){ limpiarPrevia(); avisoDeshacer('Agrega al menos un módulo para ver la propuesta.'); return; }
+  if (!hayCot(pr)){ limpiarPrevia(); avisoDeshacer('Agrega al menos un módulo para ver la propuesta.'); return; }
   const d = !recapturar && prevDatos && prevDatos.pid === pr.id ? prevDatos : await datosPropuesta($('#btnPrevia'));
   const html = propuestaHTML(d.grupos, d.v3, d.fotos, {previa:true, imgs:await cargarImgsProp(), herr:await fotosHerrDe(pr)});
   $('#prevCaja').innerHTML = `<div class="prev-hoja">${html}</div>`;
@@ -6449,6 +6653,8 @@ $('#prevCaja').addEventListener('click', ev => {
     avisoDeshacer('Se quitó la foto.', () => { if (i < 0) ip.hero = antes; else ip.g[i] = antes; guardar(); renderPrevia(); });
     return;
   }
+  const fe = ev.target.closest('[data-fotoesp]');
+  if (fe){ fotoEspacio = pr.espacios.find(x => x.id === fe.dataset.fotoesp); fotoModo = ''; $('#fotoInput').click(); return; }
   const s = ev.target.closest('[data-slot]'); if (!s) return;
   slotPendiente = s.dataset.slot; $('#fotoPropInput').click();
 });
@@ -6547,7 +6753,7 @@ $('#btnPdf').onclick = async () => {
 let xlsLib = null;
 const cargarExcelJS = () => xlsLib || (xlsLib = cargarScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js').catch(err => { xlsLib = null; throw err; }));
 async function excelResumen(){
-  if (!pr.modulos.length && !pr.otros.length){ avisoDeshacer('Agrega al menos un mueble para sacar el resumen.'); return; }
+  if (!hayCot(pr)){ avisoDeshacer('Agrega al menos un mueble para sacar el resumen.'); return; }
   try { await cargarExcelJS(); } catch(err){ avisoDeshacer('Se necesita internet la primera vez para crear el Excel.'); return; }
   R = calcular(pr);
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Resumen de costos', {views:[{state:'frozen', ySplit:5}], pageSetup:{orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0}});
@@ -6596,7 +6802,11 @@ async function excelResumen(){
   // 1. Muebles
   const hjN = Object.entries(R.hjTot).filter(([k, q]) => q && !HERRAJES_ESP.includes(k));
   const moCat = {}; R.mods.forEach(x => { if (!x.mo) return; const k = x.m.categoria; moCat[k] = moCat[k] || {ml:0, mo:0}; moCat[k].ml += x.ml; moCat[k].mo += x.mo; });
-  const items1 = [
+  const MB = R.mob, items1 = MB ? [
+    ...MB.items.flatMap(({it, q}) => [['Mano de obra', it.mo, q, 'und'], ['Tela', it.tela, (+it.metros || 0) * q, 'm'], ['Pintura y acabado', it.pint, q, 'und']].filter(a => +a[1] && a[2])
+      .map(([c, v, n, u]) => [`${it.n || 'Mueble'}: ${c.toLowerCase()}`, n, u, v * n, `${fmt(v)} ${u === 'm' ? 'por metro' : 'c/u'}`])),
+    ...(MB.transp ? [['Transporte', 1, 'und', MB.transp, '']] : []), ...(MB.gastos ? [['Otros gastos', 1, 'und', MB.gastos, '']] : []),
+    ...(MB.rete ? [['Retención que descuenta el cliente', '', '', MB.rete, `${num(MB.pct * 100, 1)} % del total`]] : [])] : [
     ...R.mats.map(mt => [`Lámina ${matLabel(mt.info)}`, mt.n, 'láminas', mt.costo, `${fmt(mt.info.precio)} c/u`]),
     ...(R.nF ? [[`${cfg.fondo.nombre}`, R.nF, 'láminas', R.cF, `${fmt(cfg.fondo.precio)} c/u`]] : []),
     [`Corte`, R.n15 + R.nF, 'tableros', R.cCorte, `${fmt(cfg.corte)} por tablero`],
@@ -6607,8 +6817,9 @@ async function excelResumen(){
     ...R.otros.filter(x => x.q).map(x => [`Otro: ${x.o.desc || 'ítem'}`, x.q, 'und', x.costo, '']),
     ...R.cobros.map(c => [c.n, '', '', c.costo, c.det])
   ];
-  const b1 = bloque('1. Muebles', items1, R.pMuebles, R.desc ? `ya con el descuento en láminas de ${fmt(R.desc)}` : '');
+  const b1 = bloque('1. Muebles', items1, MB ? MB.precio : R.pMuebles, R.desc ? `ya con el descuento en láminas de ${fmt(R.desc)}` : '');
   const bloques = [b1];
+  if (MB && MB.pFijos) bloques.push(bloque('2. Aparte, sin aumento', MB.fijos.filter(x => x.q && x.p).map(x => [x.f.n || 'Ítem', x.q, 'und', x.q * x.p, `${fmt(x.p)} c/u`]), MB.pFijos));
   if (R.especiales.length) bloques.push(bloque('2. Herrajes especiales', R.especiales.map(x => [x.n, x.q, 'und', x.costo, `${fmt(cfg.herrajes[x.k].p)} c/u`]), R.pEsp));
   if (R.wallpanel.length) bloques.push(bloque(`${bloques.length + 1}. Wallpanel`, R.wallpanel.map(x => [x.n, x.q, 'listones', x.costo, `${fmt(cfg.herrajes[x.k].p)} c/u${x.incl ? ' + envío' : ''}`]), R.pWP));
   if (R.mesones.length) bloques.push(bloque(`${bloques.length + 1}. Mesón`, R.mesones.map(x => [`Mesón ${x.isla ? 'isla ' : ''}${x.info.tipo} ${x.info.nombre}${x.mlSalp ? ' + salpicadero alto' : ''}`, +(x.ml + (x.mlSalp || 0)).toFixed(2), 'ml', x.costo, `${fmt(x.info.precio)} por ml`]), R.pMeson));
