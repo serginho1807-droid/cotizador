@@ -142,6 +142,14 @@ button.danger{color:var(--danger)}
 .rs tr.ut td{background:#f8f3ea}
 .rs tr.ut .muted{font-size:11.5px;font-weight:400}
 .rs tr.val td{font-weight:700}
+.rs td.u{white-space:nowrap;color:#6b6559;padding-right:8px;font-variant-numeric:tabular-nums}
+.rs td.n{text-align:right;white-space:nowrap;padding-left:8px;font-variant-numeric:tabular-nums}
+.rs tr.h td{font-size:10.5px;color:#9a9284;text-transform:uppercase;letter-spacing:.3px;padding-top:2px}
+.aviso-rs{background:#fbe9e7;border-radius:12px;padding:8px 12px;margin:0 0 10px;color:#9b2c1d;font-size:13px}
+.aviso-rs summary{cursor:pointer;font-weight:600}
+.aviso-rs summary small{font-weight:400;color:#b0574a}
+.pz-nc{display:block;width:100%;text-align:left;margin:4px 0;padding:6px 10px;border:1px solid #f1c9c2;border-radius:8px;background:#fff;color:#7a2417;font-size:12.5px;cursor:pointer}
+.pz-nc:hover{background:#fff6f4}
 .muted{color:var(--muted);font-size:12px}
 table.tb{width:100%;border-collapse:collapse;font-size:13px}
 table.tb th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);padding:6px}
@@ -5115,40 +5123,53 @@ function recalc(){
   const pct = (u, base) => base ? num(u / base * 100, 1) + ' %' : '—';
   const util = (u, venta, costo) => fila(`<b>Utilidad</b> <span class="muted">${pct(u, venta)} de la venta · ${pct(u, costo)} sobre el costo</span>`, `<b>${fmt(u)}</b>`, 'ut');
   const sec = t => `<tr class="sec"><td colspan="2">${t}</td></tr>`;
-  $('#resumen').innerHTML = pr.modulos.length || pr.otros.length ? `<table class="rs">
-    ${sec('1. Muebles')}
-    ${R.mats.map(mt => fila(`${esc(matLabel(mt.info))} (${mt.n} × ${mt.info.precio ? fmt(mt.info.precio) : 'sin precio'})`, fmt(mt.costo))).join('')}
-    ${fila(`Fondos 3 mm (${R.nF} × ${fmt(cfg.fondo.precio)})`, fmt(R.cF))}
-    ${fila(`Corte (${R.n15 + R.nF} tableros)`, fmt(R.cCorte))}
-    ${fila(`Canto rígido, puertas y frentes (${num(R.cantoR, 1)} m)`, fmt(R.cantoR * (+cfg.canto || 0)))}
-    ${fila(`Canto flexible, demás piezas (${num(R.cantoF, 1)} m)`, fmt(R.cantoF * (+cfg.cantoFlex || 0)))}
-    ${fila('Herrajes', fmt(R.herr))}
-    ${fila(`Mano de obra (${num(R.ml, 2)} ml)`, fmt(R.mo))}
-    ${R.otros.length ? fila('Otros ítems (costo)', fmt(sum(R.otros, x => x.costo))) : ''}
-    ${R.cobros.map(c => fila(`${esc(c.n)} (${esc(c.det)})`, fmt(c.costo))).join('')}
-    ${fila('Costo muebles', fmt(R.cMuebles), 't')}
-    ${R.desc ? fila(`Descuento en láminas: ${num(R.descPct)}% de ${fmt(R.c15)} (${R.n15} lámina${R.n15 === 1 ? '' : 's'})`, '−' + fmt(R.desc)) : ''}
-    ${util(R.pMuebles - R.cMuebles, R.pMuebles, R.cMuebles)}
-    ${fila('Valor muebles (cliente)', fmt(R.pMuebles), 'val')}
-    ${R.especiales.length ? sec('2. Herrajes especiales') + R.especiales.map(x => fila(`${esc(x.n)} (${num(x.q)} × ${fmt(cfg.herrajes[x.k].p)})`, fmt(x.costo))).join('')
-      + fila('Costo herrajes especiales', fmt(R.cEsp), 't') + util(R.pEsp - R.cEsp, R.pEsp, R.cEsp) + fila('Valor herrajes especiales (cliente)', fmt(R.pEsp), 'val') : ''}
-    ${R.wallpanel.length ? sec('Wallpanel') + R.wallpanel.map(x => fila(`${esc(x.n)} (${num(x.q)} ${x.q === 1 ? 'listón' : 'listones'} × ${fmt(cfg.herrajes[x.k].p)}${x.incl ? ' + envío' : ''})`, fmt(x.costo))).join('')
-      + fila('Costo wallpanel', fmt(R.cWP), 't') + util(R.pWP - R.cWP, R.pWP, R.cWP) + fila('Valor wallpanel (cliente)', fmt(R.pWP), 'val') : ''}
-    ${R.mesones.length ? sec('3. Mesón') + R.mesones.map(x => fila(`Mesón ${x.isla ? 'isla ' : ''}${esc(x.info.nombre)} (${num(x.ml, 2)} ml${x.isla ? ' equiv.' : ''}${x.mlSalp ? ` + salpicadero alto ${num(x.mlSalp, 2)} ml` : ''})`, fmt(x.costo))).join('')
-      + fila('Costo mesón', fmt(R.cMeson), 't') + util(R.pMeson - R.cMeson, R.pMeson, R.cMeson) + fila('Valor mesón (cliente)', fmt(R.pMeson), 'val') : ''}
-    ${sec('Total del proyecto')}
-    ${fila('Costo total', fmt(R.costo))}
-    ${util(R.utilidad, R.subtotal, R.costo)}
-    ${fila('Subtotal venta', fmt(R.subtotal), 't')}
-    ${pr.aplicarIva ? fila(`IVA ${cfg.iva}%`, fmt(R.iva)) : ''}
-    ${fila('Total cliente', fmt(R.total), 'big')}
+  // Resumen en tabla (pedido del usuario): unidades · descripción · valor unitario · valor total; luego costo, utilidad y valor cliente
+  const f4 = (u, d, vu, vt, cls = '') => `<tr class="${cls}"><td class="u">${u}</td><td>${d}</td><td class="n">${vu}</td><td class="n">${vt}</td></tr>`;
+  const f2 = (d, v, cls = '') => `<tr class="${cls}"><td colspan="3">${d}</td><td class="n">${v}</td></tr>`;
+  const util4 = (u, venta, costo) => f2(`<b>Utilidad</b> <span class="muted">${pct(u, venta)} de la venta · ${pct(u, costo)} sobre el costo</span>`, `<b>${fmt(u)}</b>`, 'ut');
+  const sec4 = t => `<tr class="sec"><td colspan="4">${t}</td></tr><tr class="h"><td>Unid.</td><td>Descripción</td><td class="n">Valor unit.</td><td class="n">Valor total</td></tr>`;
+  const pc0 = k => +((cfg.cobros || {})[k] || {}).p || 0;
+  const hjNorm = Object.entries(R.hjTot).filter(([k, q]) => q && !HERRAJES_ESP.includes(k) && (cfg.herrajes[k]?.p || 0));
+  const cobroU = c => { const u = pc0(c.k); return u ? [c.k === 'instalacion' ? num(R.mlMods, 2) + ' ml' : num(c.costo / u, c.costo % u ? 1 : 0), fmt(u)] : ['1', fmt(c.costo)]; };
+  // Avisos arriba, y los de piezas que no caben se abren para ver cuáles son (pedido del usuario)
+  const avisos = [
+    ...(noCaben ? [`<details class="aviso-rs"><summary>⚠ ${noCaben} pieza${noCaben === 1 ? '' : 's'} no cabe${noCaben === 1 ? '' : 'n'} en un tablero de ${cm(cfg.tablero.largo)} × ${cm(cfg.tablero.ancho)} cm <small>(toca para ver cuáles)</small></summary>
+      <p class="muted" style="margin:6px 0">Ninguna pieza puede pasar de ${cm(cfg.tablero.largo)} cm de largo. Haz ese mueble en 2 partes o achícalo. Toca una pieza para abrir su mueble.</p>
+      ${R.noCaben.map(q => `<button type="button" class="pz-nc" data-abrirmod="${esc(q.mid || '')}">${esc(q.nombre)} de ${cm(q.largo)} × ${cm(q.ancho)} cm · <b>${esc(q.modulo || '')}</b></button>`).join('')}</details>`] : []),
+    ...(sinPrecio.length ? [`<p class="err">⚠ Sin precio: ${sinPrecio.map(mt => esc(matLabel(mt.info))).join(', ')}. Ponlo en la pestaña Precios.</p>`] : []),
+    ...descuadres.map(d => `<p class="err">⚠ ${esc(d.nombre)} no cuadra (${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm).</p>`),
+    ...R.alertas.map(q => `<p class="err">⚠ ${esc(q.msg)}</p>`)];
+  $('#resumen').innerHTML = pr.modulos.length || pr.otros.length ? `${avisos.join('')}<table class="rs">
+    ${sec4('1. Muebles')}
+    ${R.mats.map(mt => f4(mt.n, `Lámina ${esc(matLabel(mt.info))}`, mt.info.precio ? fmt(mt.info.precio) : 'sin precio', fmt(mt.costo))).join('')}
+    ${R.nF ? f4(R.nF, 'Fondo MDF 3 mm', fmt(cfg.fondo.precio), fmt(R.cF)) : ''}
+    ${f4(R.n15 + R.nF, 'Corte de tableros', fmt(cfg.corte), fmt(R.cCorte))}
+    ${f4(num(R.cantoR, 1) + ' m', 'Canto rígido (puertas y frentes)', fmt(cfg.canto), fmt(R.cantoR * (+cfg.canto || 0)))}
+    ${f4(num(R.cantoF, 1) + ' m', 'Canto flexible (demás piezas)', fmt(cfg.cantoFlex), fmt(R.cantoF * (+cfg.cantoFlex || 0)))}
+    ${hjNorm.map(([k, q]) => f4(num(q, k === 'tubo' || k === 'ledRiel' ? 1 : 0), esc(cfg.herrajes[k].n), fmt(cfg.herrajes[k].p), fmt(q * cfg.herrajes[k].p))).join('')}
+    ${f4(num(R.ml, 2) + ' ml', 'Mano de obra', R.ml ? fmt(R.mo / R.ml) : '', fmt(R.mo))}
+    ${R.otros.map(x => f4(num(x.q || 1), esc(x.n || x.nombre || 'Otro ítem'), fmt(x.costo / (x.q || 1)), fmt(x.costo))).join('')}
+    ${R.cobros.map(c => { const [u, vu] = cobroU(c); return f4(u, esc(c.n), vu, fmt(c.costo)); }).join('')}
+    ${f2('Costo muebles', fmt(R.cMuebles), 't')}
+    ${R.desc ? f2(`Descuento en láminas: ${num(R.descPct)}% de ${fmt(R.c15)} (${R.n15} lámina${R.n15 === 1 ? '' : 's'})`, '−' + fmt(R.desc)) : ''}
+    ${util4(R.pMuebles - R.cMuebles, R.pMuebles, R.cMuebles)}
+    ${f2('Valor muebles (cliente)', fmt(R.pMuebles), 'val')}
+    ${R.especiales.length ? sec4('2. Herrajes especiales') + R.especiales.map(x => f4(num(x.q), esc(x.n), fmt(cfg.herrajes[x.k].p), fmt(x.costo))).join('')
+      + f2('Costo herrajes especiales', fmt(R.cEsp), 't') + util4(R.pEsp - R.cEsp, R.pEsp, R.cEsp) + f2('Valor herrajes especiales (cliente)', fmt(R.pEsp), 'val') : ''}
+    ${R.wallpanel.length ? sec4('Wallpanel') + R.wallpanel.map(x => f4(`${num(x.q)} ${x.q === 1 ? 'listón' : 'listones'}`, esc(x.n), fmt(cfg.herrajes[x.k].p) + (x.incl ? ' + envío' : ''), fmt(x.costo))).join('')
+      + f2('Costo wallpanel', fmt(R.cWP), 't') + util4(R.pWP - R.cWP, R.pWP, R.cWP) + f2('Valor wallpanel (cliente)', fmt(R.pWP), 'val') : ''}
+    ${R.mesones.length ? sec4('3. Mesón') + R.mesones.map(x => f4(`${num(x.ml + (x.mlSalp || 0), 2)} ml`, `Mesón ${x.isla ? 'isla ' : ''}${esc(x.info.nombre)}${x.mlSalp ? ' (con salpicadero alto)' : ''}`, fmt(x.costo / ((x.ml + (x.mlSalp || 0)) || 1)), fmt(x.costo))).join('')
+      + f2('Costo mesón', fmt(R.cMeson), 't') + util4(R.pMeson - R.cMeson, R.pMeson, R.cMeson) + f2('Valor mesón (cliente)', fmt(R.pMeson), 'val') : ''}
+    <tr class="sec"><td colspan="4">Total del proyecto</td></tr>
+    ${f2('Costo total', fmt(R.costo), 't')}
+    ${util4(R.utilidad, R.subtotal, R.costo)}
+    ${f2('Subtotal venta', fmt(R.subtotal))}
+    ${pr.aplicarIva ? f2(`IVA ${cfg.iva}%`, fmt(R.iva)) : ''}
+    ${f2('Valor cliente', fmt(R.total), 'big')}
   </table>
-  <p class="muted">Aprovechamiento del tablero: ${num(R.uso*100, 0)}%</p>
-  ${sinPrecio.length ? `<p class="err">⚠ Sin precio: ${sinPrecio.map(mt => esc(matLabel(mt.info))).join(', ')}. Ponlo en la pestaña Precios.</p>` : ''}
-  ${descuadres.map(d => `<p class="err">⚠ ${esc(d.nombre)} no cuadra (${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm).</p>`).join('')}
-  ${noCaben ? `<p class="err">⚠ ${noCaben} pieza(s) no caben en un tablero: revisa medidas.</p>` : ''}
-  ${R.alertas.map(q => `<p class="err">⚠ ${esc(q.msg)}</p>`).join('')}`
+  <p class="muted">Aprovechamiento del tablero: ${num(R.uso*100, 0)}%</p>`
   : '<p class="muted">Agrega espacios y muebles para ver el precio.</p>';
+  $('#resumen').querySelectorAll('[data-abrirmod]').forEach(bt => bt.onclick = () => { if (bt.dataset.abrirmod){ mostrarTab('cot'); abrirModulo(bt.dataset.abrirmod); } });
   // Detalle de cada cobro al lado de su casilla
   const pc = k => +((cfg.cobros || {})[k] || {}).p || 0, tramos = Math.ceil(R.mlSup / 3 - 1e-9);
   const det = {instalacion:`(${fmt(pc('instalacion'))} por ml · ${num(R.mlMods, 2)} ml = ${fmt(redondear(R.mlMods * pc('instalacion')))})`,
