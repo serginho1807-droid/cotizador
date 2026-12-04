@@ -1472,6 +1472,8 @@ const MIS_MODULOS = {
   gavCub:      {label:'Gavetero con cubiertero', d:{tipo:'gavCub', nombre:'Gavetero con cubiertero', categoria:'cocina_inf', ancho:800, alto:900, prof:585, zocalo:100, gavetas:2, ajusta:false, min:400, max:1200}},
   // Bajo con puertas abatibles (1 hasta 50 cm, 2 si es más ancho; editable) y entrepaño(s).
   bajoPuertas: {label:'Bajo con puertas y entrepaño', d:{tipo:'bajoPuertas', nombre:'Bajo con puertas', categoria:'cocina_inf', ancho:800, alto:900, prof:585, zocalo:100, puertas:0, entrepanos:1, ajusta:false, min:300, max:1200}},
+  // Cajón arriba y puerta(s) abajo, con gola arriba y gola intermedia (pedido del usuario 04-12-2026).
+  cajonPuerta: {label:'Bajo con cajón y puerta', d:{tipo:'cajonPuerta', nombre:'Bajo con cajón y puerta', categoria:'cocina_inf', ancho:500, alto:900, prof:585, zocalo:100, altoCajon:180, puertas:0, entrepanos:1, ajusta:false, min:300, max:1200}},
   // MBAJ1CIEGO001 — Esquinero inferior (CSV de 90 cm, tapa fija derecha): frente ciego 43,5 + L de unión (6,5 y 5) + 1 puerta.
   // El CSV trae tirador; por pedido del usuario va con gola en melamina como los demás bajos. El mismo mueble sirve a la
   // derecha o a la izquierda (el ciego queda hacia la esquina sola). Interior: entrepaño o canasta mágica (herraje).
@@ -1533,7 +1535,7 @@ function cajaArribaGavCub(m){
   const n = gavetasDe(m), hf = tapaGav(m), zb = (n - 1) * (hf + 30) + T + 10;
   return Math.min(altoCajonGav(hf), Math.floor((altoCaja(m) - 57 - 100 - HOLGURA_CUB - zb) / 10) * 10);
 }
-const esGola = m => m.tipo === 'condGola' || m.tipo === 'cubiertaHorno' || m.tipo === 'basurero' || esGavetero(m) ||m.tipo === 'bajoPuertas' || m.tipo === 'esqGola' || dosCajones(m);
+const esGola = m => m.tipo === 'condGola' || m.tipo === 'cubiertaHorno' || m.tipo === 'basurero' || esGavetero(m) ||m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta' || m.tipo === 'esqGola' || dosCajones(m);
 // Esquinero inferior: frente ciego + L de unión fijos; la puerta es lo que queda del ancho
 const CIEGO_ESQ = 435, UNION_ESQ = 65, RETORNO_ESQ = 50;
 // Frente ciego del esquinero: 43,5 + lo que haga falta para cubrir el fondo del mueble de enfrente (el esquinero va pegado a la pared)
@@ -1592,6 +1594,10 @@ function reservaEsquinas(p, e){
   esquinasAbajo(p, e).forEach(q => { if (q.dueno !== 1) r[q.pared] = q.reserva; });
   return r;
 }
+// Bajo con cajón y puerta: frente del cajón (18 cm, editable), alto de la puerta (lo que queda entre las 2 golas) y de la caja del
+// cajón (cabe entre la gola intermedia y el amarre de la gola de arriba)
+const altoCajonCP = m => Math.max(0, +m.altoCajon || 180), puertaCP = m => altoCaja(m) - 60 - altoCajonCP(m);
+const cajaCajonCP = m => Math.min(150, Math.max(60, Math.floor((altoCajonCP(m) - 62) / 10) * 10));
 const gavetasDe = m => Math.max(1, Math.min(8, Math.floor(+m.gavetas || 3)));                         // gavetero: número de gavetas
 const tapaGav = m => Math.floor((altoCaja(m) - 30 * gavetasDe(m)) / gavetasDe(m));                  // alto de cada tapa (mm enteros)
 const altoCajonGav = hf => Math.min(150, Math.max(60, Math.floor((hf - 20) / 10) * 10));             // alto del cajón según la tapa
@@ -2475,6 +2481,23 @@ function generarPiezas(m){
       pz.push(P('Listón', 'M15', H - 57, 26, 2, 1, 0));
       if (ne > 0){ pz.push(P('Entrepaño', 'M15', Wi, D - 39, ne, 1, 0)); add('soporte', 4*ne); }
       add('bisagra', 2 * np);
+    } else if (m.tipo === 'cajonPuerta'){
+      // Sin CSV: mitad gavetero (cajón con corredera oculta y gola intermedia) y mitad bajo con puertas (bisagras y entrepaño).
+      const hf = altoCajonCP(m), hp = puertaCP(m), Lc = largoRiel(D) - 10, hc = cajaCajonCP(m), bw = Wi - 10;
+      const np = puertasBajo(m), wp = (W - GAP * np) / np, ne = Math.max(0, Math.floor(+m.entrepanos || 0));
+      pz.push(PV('Frente de cajón', 'M15', hf, W - GAP, 1, 2, 2));
+      pz.push(PV('Puerta', 'M15', hp, wp, np, 2, 2));
+      pz.push(P('Listón', 'M15', hp - 21, 26, 2, 1, 0));
+      pz.push(P('Listón', 'M15', H - 57 - (hp + 51), 26, 2, 1, 0));
+      pz.push(P('Gola intermedia vertical', 'M15', W, 72, 1, 1, 0));
+      pz.push(P('Gola intermedia horizontal', 'M15', W, 26, 2, 1, 0));
+      pz.push(P('Costado cajón', 'M15', Lc, hc, 2, 1, 0));
+      pz.push(P('Frontal/posterior cajón', 'M15', bw - 2*T, hc, 2, 1, 0));
+      pz.push(P('Fondo de cajón', 'M15', bw - 2*T, Lc - 2*T, 1, 1, 0));
+      if (ne > 0){ pz.push(P('Entrepaño', 'M15', Wi, D - 39, ne, 1, 0)); add('soporte', 4*ne); }
+      add('correderaOculta', 1); add('bisagra', 2 * np);
+      if (hf < 120) avisos.push(`El frente del cajón queda de ${cm(hf)} cm: muy bajito (mínimo 12).`);
+      if (hp < 250) avisos.push(`La puerta queda de ${cm(hp)} cm de alto: muy bajita. Baja el alto del cajón.`);
     } else if (m.tipo === 'cubiertaHorno'){
       // Sin CSV (por analogía con el mueble cubierta; medidas confirmadas por el usuario): misma caja con gola arriba, hueco de 60 cm para el horno
       // sobre una repisa, y debajo un cajón bajo con corredera oculta.
@@ -3112,6 +3135,12 @@ function dibujo(m){
       for (let j = 0; j < np; j++) g += `<rect x="${GAP/2 + j * (wp + GAP)}" y="30" width="${wp}" height="${H - 30}" fill="#fff" ${ST}/>`;
       return {g, W, TH};
     }
+    if (m.tipo === 'cajonPuerta'){   // cajón arriba, gola intermedia y puerta(s) abajo
+      const hf = altoCajonCP(m), hp = puertaCP(m), np = puertasBajo(m), wp = (W - GAP * np) / np;
+      g += `<rect x="${GAP/2}" y="30" width="${W - GAP}" height="${hf}" fill="#fff" ${ST}/><rect x="0" y="${30 + hf}" width="${W}" height="30" fill="#3a3a3a"/>`;
+      for (let j = 0; j < np; j++) g += `<rect x="${GAP/2 + j * (wp + GAP)}" y="${60 + hf}" width="${wp}" height="${Math.max(0, hp)}" fill="#fff" ${ST}/>`;
+      return {g, W, TH};
+    }
     if (m.tipo === 'cubiertaHorno'){   // horno (oscuro) bajo la gola y la tapa del cajón abajo
       const hf = tapaHorno(m);
       g += `<rect x="${GAP/2}" y="34" width="${W - GAP}" height="${HUECO_HORNO - 4}" fill="#55585c" ${ST}/>`;
@@ -3322,6 +3351,7 @@ function rxInterior(m, d){
   }
   else if (m.tipo === 'cubiertaHorno'){ g += caja(T + 15, 44, W - 2*T - 30, HUECO_HORNO - 30, 'stroke-dasharray="0" stroke="#6b7076"');
     g += `<text x="${W / 2}" y="${44 + HUECO_HORNO / 2}" font-size="70" text-anchor="middle" fill="#6b7076">horno</text>`; cajon(H - tapaHorno(m), tapaHorno(m), {alto:100}); }
+  else if (m.tipo === 'cajonPuerta'){ cajon(30, altoCajonCP(m), {alto:cajaCajonCP(m)}); g += repisas(Math.max(0, +m.entrepanos || 0), 60 + altoCajonCP(m), H); }
   else if (esGola(m)) g += repisas(Math.max(0, +m.entrepanos || 0), 30, H);
   else if (esAlacena(m)){
     if (m.tipo === 'alacenaRiel'){ const x = T + 30, w = W - 2*T - 60, y0 = 120, y1 = H - 60, n = 5, hc = (y1 - y0) / n;
@@ -3664,6 +3694,8 @@ function descripcion0(m, mm){
       bisTxt(m), 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'bajoPuertas'){
     d.push(`Mueble bajo con ${pl(puertasBajo(m), 'puerta abatible', 'puertas abatibles')}`, pl(+m.entrepanos || 0, 'entrepaño', 'entrepaños'), bisTxt(m), 'apertura con gola en melamina (sin tirador)');
+  } else if (m.tipo === 'cajonPuerta'){
+    d.push(`Mueble bajo con 1 cajón arriba y ${pl(puertasBajo(m), 'puerta abatible', 'puertas abatibles')} abajo`, pl(+m.entrepanos || 0, 'entrepaño', 'entrepaños'), 'correderas ocultas', bisTxt(m), 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'condGola'){
     d.push(`Condimentero extraíble con ${pl(+m.bandejas || 3, 'bandeja', 'bandejas')}`, 'correderas telescópicas de 55 cm', 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'poceta'){
@@ -3922,6 +3954,12 @@ function editorHTML(m){
       ${[1, 2, 3].map(n => `<option value="${n}" ${+m.puertas === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     ${campo(m, 'entrepanos', 'Entrepaños')}
     <span class="muted" style="grid-column:span 3;padding-bottom:6px">Automático: 1 puerta hasta 50 cm de ancho, 2 si es más ancho · sin fondo (bajo de cocina)</span>`;
+  else if (m.tipo === 'cajonPuerta') campos = `${campo(m, 'zocalo', 'Alto zócalo', 'cm')}${campo(m, 'altoCajon', 'Alto del frente del cajón', 'cm')}
+    <label class="f"><span>Puertas</span><select data-f="puertas">
+      <option value="0" ${!+m.puertas ? 'selected' : ''}>Automático (${(+m.ancho || 0) > 500 ? 2 : 1})</option>
+      ${[1, 2, 3].map(n => `<option value="${n}" ${+m.puertas === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    ${campo(m, 'entrepanos', 'Entrepaños')}
+    <span class="muted" style="grid-column:span 3;padding-bottom:6px">La puerta toma lo que queda: ${cm(puertaCP(m))} cm · gola arriba y entre el cajón y la puerta</span>`;
   else if (m.tipo === 'poceta') campos =`${campo(m, 'zocalo', 'Alto zócalo', 'cm')}
     <span class="muted" style="grid-column:span 2;align-self:end;padding-bottom:6px">2 cajones · el de arriba en U para el desagüe y las llaves</span>`;
   else if (esCubierta(m)) campos = `${campo(m, 'zocalo', 'Alto zócalo', 'cm')}
@@ -4045,6 +4083,10 @@ function grupoHTML(e){
           <option value="izq" ${e.alinear === 'izq' ? 'selected' : ''}>A la izquierda</option>
           <option value="centro" ${!e.alinear || e.alinear === 'centro' ? 'selected' : ''}>Al centro</option>
           <option value="der" ${e.alinear === 'der' ? 'selected' : ''}>A la derecha</option>${e.alinear === 'libre' ? '<option value="libre" selected>Donde lo corrí</option>' : ''}</select></label>
+        ${puedeEnfrente(e) ? `<label class="f wide"><span>En "Todo el proyecto" (3D) va</span><select data-e="enfrente" data-pills="1">
+          <option value="" ${vaEnfrente(e) ? '' : 'selected'}>Al lado</option>
+          <option value="si" ${vaEnfrente(e) ? 'selected' : ''}>Frente a frente</option></select><small class="hint">Con el espacio anterior. Solo cambia la imagen, no el precio</small></label>
+        ${vaEnfrente(e) ? `<label class="f"><span>Pasillo en medio (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="pasilloEnf" value="${cmVal(pasilloEnf(e))}"></label>` : ''}` : ''}
         ${tipoEsp(e) === 'closet' || tipoEsp(e) === 'tv' ? '' : `<label class="f"><span>Arriba empiezan a (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"><small class="hint">Repisas y aéreos, medido desde el piso</small></label>`}
       </div></div>` : `<div class="g-sec g-blq"><div class="g-tit">Paredes</div><div class="grid">
         <label class="f g-forma"><span>Forma de la cocina</span><select data-e="forma" data-pills="forma">
@@ -4595,7 +4637,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) / 1000;
   const lad = a1 && b1 && c1 ? [dist(a1, b1), dist(b1, c1), dist(c1, a1)] : null, tri = lad ? sum(lad, x => x) : 0;
   const triOk = !!lad && tri >= 4 && tri <= 7.95 && lad.every(x => x >= 1.2 && x <= 2.75);   // recomendación usual: total 4 a 7,9 m, cada lado 1,2 a 2,7 m
-  const gav = sum(mods.filter(m => esGavetero(m)), m => gavetasDe(m)) + 2 * mods.filter(m => dosCajones(m)).length;
+  const gav = sum(mods.filter(m => esGavetero(m)), m => gavetasDe(m)) + 2 * mods.filter(m => dosCajones(m)).length + mods.filter(m => m.tipo === 'cajonPuerta').length;
   if (cubiertaPegada(p2).length){   // regla del taller: nunca se propone la estufa pegada a la poceta
     if (!compacta) return proponerCocina(d0, nivel, true);
     throw new Error('La estufa no cabe separada de la poceta');
@@ -5656,7 +5698,7 @@ $('#grupos').addEventListener('input', ev => {
       const auto = /^(Cocina|Escritorio|Closet|Mueble de TV)( en [LU])?( \d+)?$/.test(es.nombre || '');
       if (auto) es.nombre = TIPOS_ESP[tipoEsp(es)] + (tipoEsp(es) === 'cocina' && es.forma === 'L' ? ' en L' : tipoEsp(es) === 'cocina' && es.forma === 'U' ? ' en U' : '');
     }
-    if (['forma', 'esquina', 'meson', 'tipoEsp', 'alinear'].includes(t.dataset.e)){ refrescar(); return; }
+    if (['forma', 'esquina', 'meson', 'tipoEsp', 'alinear', 'enfrente'].includes(t.dataset.e)){ refrescar(); return; }
     if (t.dataset.e === 'nombre'){ recalc(); return; }
     recalc(); return;
   }
@@ -5700,6 +5742,7 @@ $('#grupos').addEventListener('click', ev => {
       pr.modulos = pr.modulos.filter(x => x !== m); renderGrupos(); });
     return;
   }
+  if (t.closest('[data-ea="plano"]') && es){ descargarPlano(es); return; }
   if (t.closest('[data-ea="guardardz"]') && es){ guardarDiseno(es); return; }
   if (t.closest('[data-ea="disenartv"]') && es){ if (DZT.eid === es.id && !$('#dzTV').hidden) cerrarDzTV(); else abrirDzTV(es); return; }
   if (t.closest('[data-ea="disenar"]') && es){ if (DZ.eid === es.id && !DZ.card.hidden){ DZ.card.hidden = true; DZ.eid = null; renderGrupos(); } else abrirDisenoEn(es); return; }
@@ -6128,11 +6171,135 @@ function actualizarGrupos(){
     const el = box.querySelector('[data-eel]');
     if (el){
       el.style.display = mods.length ? '' : 'none';
-      el.innerHTML = mods.length ? ladosTodos(e).filter(l => l < 4 || modsDe(pr, e, l).length).map(lado => `<div class="elev">${conLados(e) ? `<p class="elev-t">${nombreLado(e, lado)}${lado === 4 ? ' — vista desde la cocina' : lado === 5 ? ' — vista desde el comedor' : lado > 1 ? ' — visto de frente, la esquina es la zona gris' : ''}</p>` : ''}${elevacion(e, lado)}</div>`).join('')
+      el.innerHTML = mods.length ? (e.id ? '<button class="guia-add" data-ea="plano" title="Una hoja en imagen con las paredes, sus medidas, la lista de muebles y los materiales. Sin precios">Descargar plano de taller</button>' : '') + ladosTodos(e).filter(l => l < 4 || modsDe(pr, e, l).length).map(lado => `<div class="elev">${conLados(e) ? `<p class="elev-t">${nombreLado(e, lado)}${lado === 4 ? ' — vista desde la cocina' : lado === 5 ? ' — vista desde el comedor' : lado > 1 ? ' — visto de frente, la esquina es la zona gris' : ''}</p>` : ''}${elevacion(e, lado)}</div>`).join('')
         + '<p class="muted" style="margin:0">Arrastra un mueble a izquierda o derecha para cambiarlo de lugar; tócalo para editarlo.</p>'
         + (e.id ? `<div class="planta"><p class="elev-t">Plano visto desde arriba (planta)</p>${plantaSVG(e)}</div>` : '') : '';
     }
   });
+}
+
+/* ---------- Plano de taller de un espacio, en imagen (para mostrarle al cliente o llevar al taller; sin precios) ----------
+   Una hoja con cada pared de frente y por dentro, sus medidas en cm, los muebles numerados, materiales y la planta. */
+function planoTallerSVG(e, p = pr){
+  const W = 3000, M = 110, XD = 2130, WD = W - M - XD, INK = '#1c1c1c', GR = '#6f6a62', OR = '#b08a5a', FF = "'Segoe UI',Arial,sans-serif";
+  const tx = (x, y, t, fs, o = {}) => `<text x="${x}" y="${y}" font-size="${fs}" font-family="${FF}" fill="${o.c || INK}" text-anchor="${o.a || 'start'}" font-weight="${o.b || 400}"${o.h ? ` stroke="#fff" stroke-width="${fs * 0.25}" paint-order="stroke"` : ''}${o.r ? ` transform="rotate(${o.r} ${x} ${y})"` : ''}>${esc(t)}</text>`;
+  const ln = (x1, y1, x2, y2, c = INK, w = 2.5) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"/>`;
+  // Los dibujos de la app usan líneas de 1 px: aquí se pasan a un grueso que se vea impreso
+  const grueso = (g, k) => g.replace(/ ?vector-effect="non-scaling-stroke"/g, '').replace(/stroke-width="([\d.]+)"/g, (_, n) => `stroke-width="${(n * 2.4 / k).toFixed(2)}"`)
+    .replace(/stroke-dasharray="([\d. ]+)"/g, (_, d) => `stroke-dasharray="${d.trim().split(/\s+/).map(v => (v * 2.4 / k).toFixed(1)).join(' ')}"`);
+  // Cota horizontal o vertical con rayitas en las puntas y su medida
+  const cotaH = (a, b, y, t, fs = 30, c = INK) => ln(a, y, b, y, c, 2) + [a, b].map(x => ln(x - 8, y + 8, x + 8, y - 8, c, 3.5)).join('') + tx((a + b) / 2, y - 10, t, fs, {a:'middle', b:600, c, h:1});
+  const cotaV = (x, a, b, t, fs = 30) => ln(x, a, x, b, INK, 2) + [a, b].map(y => ln(x - 8, y + 8, x + 8, y - 8, INK, 3.5)).join('') + tx(x + 14, (a + b) / 2 + fs * 0.35, t, fs, {b:600});
+  const partir = (t, n) => { const out = ['']; String(t).split(/\s+/).forEach(w => { const u = out[out.length - 1]; if (u && (u + ' ' + w).length > n) out.push(w); else out[out.length - 1] = u ? u + ' ' + w : w; }); return out; };
+  // Muebles de cada pared
+  const lados = ladosTodos(e).map(lado => {
+    const mir = paredDe(e, lado) === 'izq' || lado === 4;
+    const its = [...detrasDe(p, e, lado).map(m => ({m, x:+m.desde || 0, z0:0, f:'fondo'})), ...disposicion(p, e, lado)].map(it => ({...it, d:dibujo(it.m)})).filter(it => it.d);
+    if (!its.some(it => it.f !== 'fondo' && !esHueco(it.m))) return null;
+    const L = Math.max(largoLado(e, lado), ...its.map(it => it.x + it.d.W), 1), H = Math.max(900, ...its.map(it => it.z0 + it.d.TH));
+    its.forEach(it => { it.xd = mir ? L - it.x - it.d.W : it.x; });
+    const piso = its.filter(it => it.f !== 'flota' && it.f !== 'fondo' && !esHueco(it.m));
+    its.forEach(it => {   // panel que queda escondido detrás de los muebles (se dice en la lista)
+      const tapa = it.m.tipo !== 'panelTV' ? 0 : sum(piso, o => Math.max(0, Math.min(o.xd + o.d.W, it.xd + it.d.W) - Math.max(o.xd, it.xd)) * Math.max(0, Math.min(o.z0 + o.d.TH, it.z0 + it.d.TH) - Math.max(o.z0, it.z0)));
+      it.tapado = tapa > it.d.W * it.d.TH * 0.75; });
+    return {lado, its, L, H, piso};
+  }).filter(Boolean);
+  if (!lados.length) return null;
+  // Números: los muebles iguales llevan el mismo
+  const grupos = [];
+  lados.forEach(q => [...q.its].filter(it => !esHueco(it.m) && it.f !== 'fondo').sort((a, b) => (a.f === 'flota') - (b.f === 'flota') || a.z0 - b.z0 || a.xd - b.xd).forEach(it => {
+    const base = String(it.m.nombre || 'Mueble').replace(/\s+\d+$/, ''), k = [it.m.tipo, base, it.d.TH, it.m.prof, it.z0, it.tapado].join('|');
+    let g = grupos.find(x => x.k === k && Math.abs(x.it.d.W - it.d.W) <= 1);   // 1 mm de diferencia (para cuadrar la pared) no lo hace otro mueble
+    if (!g) grupos.push(g = {k, n:grupos.length + 1, base, it, cant:0}); g.cant++; it.num = g.n; }));
+  const uno = lados.length === 1, vistas = lados.flatMap(q => uno ? [{...q, t:'Vista de frente', dentro:false}, {...q, t:'Por dentro', dentro:true}] : [{...q, t:nombreLado(e, q.lado), dentro:true}]);
+  const anD = XD - M - 70 - 300, k = Math.min(anD / Math.max(...lados.map(q => q.L)), ...lados.map(q => (uno ? 640 : 950) / q.H));
+  let g = '', y = 330;
+  vistas.forEach(v => {
+    g += tx(M, y, v.t.toUpperCase(), 32, {b:700, c:OR}); y += 34;
+    if (!v.dentro && vaEnfrente(e)) g += tx(M + 360, y - 34, 'lado de quien atiende', 28, {c:GR});
+    if (v.lado > 1 && v.lado < 4) g += tx(M + 560, y - 34, 'visto de frente', 28, {c:GR});
+    const x0 = M + 70, arriba = v.its.filter(it => it.f === 'arriba' && !esHueco(it.m)), delgado = v.its.some(it => it.d.TH * k < 70 && it.z0 + it.d.TH >= v.H - 5);
+    y += arriba.length || delgado ? 80 : 30;
+    const yp = y + v.H * k, X = x => x0 + x * k, Y = z => yp - z * k;   // yp: piso
+    g += `<rect x="${x0}" y="${y}" width="${v.L * k}" height="${v.H * k}" fill="#fbfaf7" stroke="#cfc8bb" stroke-width="2" stroke-dasharray="14 10"/>`;
+    const orden = it => it.f === 'fondo' ? 0 : it.m.tipo === 'panelTV' ? 1 : it.f !== 'flota' ? 2 : 3;
+    const dib = [...v.its].filter(it => !esHueco(it.m) && !it.tapado).sort((a, b) => orden(a) - orden(b));
+    dib.forEach(it => { const gi = it.f === 'fondo' ? `<rect x="0" y="0" width="${it.d.W}" height="${it.d.TH}" fill="#d9d3c8" stroke="#8a8175" stroke-width="1"/>` : v.dentro && !esDilat(it.m) ? rxMueble(it.m, it.d) : it.d.g;
+      g += `<g transform="translate(${X(it.xd)},${Y(it.z0 + it.d.TH)}) scale(${k})">${v.dentro ? '<rect x="0" y="0" width="' + it.d.W + '" height="' + it.d.TH + '" fill="#fff"/>' : ''}${grueso(gi, k)}</g>`; });
+    g += ln(x0 - 50, yp, x0 + v.L * k + 50, yp, INK, 6);
+    dib.filter(it => it.f !== 'fondo').forEach(it => {   // medida de cada puerta o cajón y número del mueble
+      const xi = X(it.xd), yi = Y(it.z0 + it.d.TH), w = it.d.W * k, h = it.d.TH * k;
+      if (!v.dentro || !uno) for (const r of it.d.g.matchAll(/<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="#fff"/g)){
+        const [rx, ry, rw, rh] = r.slice(1).map(Number), t = `${cm(Math.round(rw))} × ${cm(Math.round(rh))}`, fs = Math.min(24, rw * k / (t.length * 0.6));
+        if (fs >= 14 && rh * k > 44) g += tx(xi + (rx + rw / 2) * k, yi + (ry + rh) * k - 14, t, fs, {a:'middle', c:GR, h:1}); }
+      const R = 25, chico = h < 70, cx = it.m.tipo === 'panelTV' ? xi + R + 12 : xi + w / 2, cy = chico ? yi - 46 : it.m.tipo === 'panelTV' ? yi + R + 12 : yi + h * (it.m.tipo === 'cajonPuerta' ? 0.55 : 0.48);
+      if (chico) g += ln(cx, cy + R, cx, yi + h / 2, OR, 2.5) + `<circle cx="${cx}" cy="${yi + h / 2}" r="5" fill="${OR}"/>`;
+      g += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#fff" stroke="${OR}" stroke-width="4"/>` + tx(cx, cy + 10, it.num, 28, {a:'middle', b:700}); });
+    // Anchos: abajo (con lo que queda libre), el total y la fila de arriba
+    const cadena = (its, yc) => { let cur = 0, o = ''; [...its].sort((a, b) => a.xd - b.xd).forEach(it => { if (it.xd - cur > 5) o += cotaH(X(cur), X(it.xd), yc, cm(it.xd - cur), 26, GR); o += cotaH(X(it.xd), X(it.xd + it.d.W), yc, cm(it.d.W)); cur = Math.max(cur, it.xd + it.d.W); });
+      if (its.length && v.L - cur > 5) o += cotaH(X(cur), X(v.L), yc, cm(v.L - cur), 26, GR); return o; };
+    if (v.piso.some(it => it.f !== 'arriba')) g += cadena(v.piso.filter(it => it.f !== 'arriba'), yp + 62);
+    g += cotaH(x0, X(v.L), yp + 124, `${cm(v.L)} en total`, 32);
+    if (arriba.length) g += cadena(arriba, y - 24);
+    // Alturas desde el piso
+    const niv = new Set([0, v.H]); v.its.filter(it => !it.tapado && !esHueco(it.m) && it.f !== 'fondo').forEach(it => { if (it.f !== 'flota' && it.f !== 'arriba' && +it.m.zocalo >= 50) niv.add(+it.m.zocalo); if (it.z0 > 0) niv.add(it.z0); niv.add(it.z0 + it.d.TH); });
+    const zs = []; [...niv].sort((a, b) => a - b).forEach(z => { if (!zs.length || z - zs[zs.length - 1] > 25) zs.push(z); else if (z === v.H) zs[zs.length - 1] = z; });
+    const xr = X(v.L) + 60; zs.slice(1).forEach((z, i) => { g += cotaV(xr, Y(zs[i]), Y(z), cm(z - zs[i]), Math.min(30, Math.max(22, (z - zs[i]) * k))); });
+    g += cotaV(xr + 120, Y(0), Y(v.H), cm(v.H), 32);
+    y = yp + 124 + 100;
+  });
+  // Columna derecha: lista, materiales y planta
+  let d = '', yd = 330;
+  d += tx(XD, yd, 'MUEBLES', 32, {b:700, c:OR}); yd += 56;
+  grupos.forEach(q => { const m = q.it.m, alt = q.it.d.TH;
+    d += `<circle cx="${XD + 25}" cy="${yd - 10}" r="25" fill="#fff" stroke="${OR}" stroke-width="4"/>` + tx(XD + 25, yd, q.n, 28, {a:'middle', b:700});
+    partir(`${q.cant > 1 ? q.base : m.nombre}${q.cant > 1 ? ` (${q.cant} iguales)` : ''}`, 40).forEach(t => { d += tx(XD + 68, yd, t, 30, {b:700}); yd += 34; });
+    d += tx(XD + 68, yd, `${cm(q.it.d.W)} ancho × ${cm(alt)} alto × ${cm(m.prof)} fondo`, 25, {c:GR}); yd += 32;
+    const nota = q.it.tapado ? (vaEnfrente(e) ? 'Detrás de los muebles, es lo que ve el público' : 'Detrás de los muebles') : q.it.f === 'flota' && q.it.z0 > 0 ? `A ${cm(q.it.z0)} del piso` : '';
+    const des = esTV(m) ? '' : (descripcion(m).split('(ancho × alto × fondo). ')[1] || '').trim().replace(/\.$/, '');
+    partir([nota, des].filter(Boolean).join('. '), 56).filter(Boolean).slice(0, 4).forEach(t => { d += tx(XD + 68, yd, t, 25, {c:GR}); yd += 31; });
+    yd += 26; });
+  const mats = new Map(), todos = lados.flatMap(q => q.its).filter(it => !esHueco(it.m) && it.f !== 'fondo' && it.m.tipo !== 'televisor' && !esWallpanel(it.m)).map(it => it.m);
+  todos.forEach(m => { const q = materialesDe(p, m); mats.set('e' + q.est, ['Estructura', q.est]); mats.set('f' + q.fre, ['Puertas y frentes', q.fre]); });
+  const ests = [...new Set([...mats.values()].map(v => v[1]))], rs = ests.length === 1 ? [`Todo en melamina RH 15 mm: ${matLabel(matInfo(ests[0]))}`] : [...mats.values()].map(([a, id]) => `${a}: melamina RH 15 mm ${matLabel(matInfo(id))}`);
+  const ms = tipoEsp(e) === 'cocina' && e.meson ? mesonInfo(e.meson) : null; if (ms) rs.push(`Mesón: ${ms.tipo} ${ms.nombre}`);
+  if (todos.some(m => esGola(m))) rs.push('Apertura con gola en melamina, sin tirador');
+  yd += 14; d += tx(XD, yd, 'MATERIALES', 32, {b:700, c:OR}); yd += 48;
+  rs.forEach(r => { partir(r, 58).forEach(t => { d += tx(XD, yd, t, 27); yd += 35; }); yd += 6; });
+  if (uno && lados[0].lado === 1 && lados[0].piso.length){   // una sola pared: planta sencilla con el fondo de cada mueble
+    const v = lados[0], an = WD - 130, kp = an / v.L, Dm = Math.max(...v.its.filter(it => it.m.tipo !== 'panelTV' || !it.tapado).map(it => +it.m.prof || 0)), enf = vaEnfrente(e);
+    const corre = it => enf ? Math.max(0, ...v.its.filter(o => o.m.tipo === 'panelTV' && o.tapado && Math.min(o.xd + o.d.W, it.xd + it.d.W) - Math.max(o.xd, it.xd) > 20).map(o => +o.m.prof || 0)) : 0;
+    yd += 30; d += tx(XD, yd, 'VISTO DESDE ARRIBA', 32, {b:700, c:OR}); yd += 44;
+    d += enf ? tx(XD + an / 2, yd, 'lado del público', 25, {a:'middle', c:GR}) : `<rect x="${XD}" y="${yd - 6}" width="${an}" height="16" fill="#cfc8bb"/>`; yd += enf ? 16 : 10;
+    const caja = (it, y0, fill) => `<rect x="${XD + it.xd * kp}" y="${yd + y0 * kp}" width="${it.d.W * kp}" height="${Math.max(3, (+it.m.prof || 0) * kp)}" fill="${fill}" stroke="${INK}" stroke-width="2.5"/>`;
+    v.its.filter(it => it.m.tipo === 'panelTV' && it.tapado).forEach(it => { d += caja(it, 0, '#e6d6bc'); });
+    v.piso.filter(it => it.f !== 'arriba').forEach(it => { const c = corre(it), cx = XD + (it.xd + it.d.W / 2) * kp, cy = yd + (c + it.m.prof / 2) * kp;
+      d += caja(it, c, '#fbf6ec') + `<circle cx="${cx}" cy="${cy}" r="21" fill="#fff" stroke="${OR}" stroke-width="3.5"/>` + tx(cx, cy + 9, it.num, 25, {a:'middle', b:700}); });
+    d += cotaV(XD + an + 28, yd, yd + Dm * kp, cm(Dm), 28); yd += Dm * kp + 40;
+    d += tx(XD + an / 2, yd, enf ? 'lado de quien atiende' : 'frente', 25, {a:'middle', c:GR}); yd += 20;
+  }
+  const pl = uno && lados[0].lado === 1 && lados[0].piso.length ? '' : plantaSVG(e, p), vb = (pl.match(/viewBox="([-\d. ]+)"/) || [])[1];
+  if (vb){ const [, , vw, vh] = vb.split(' ').map(Number), kp = Math.min(WD / vw, 620 / vh);
+    yd += 30; d += tx(XD, yd, 'VISTO DESDE ARRIBA', 32, {b:700, c:OR}); yd += 24;
+    d += `<svg x="${XD}" y="${yd}" width="${vw * kp}" height="${vh * kp}" viewBox="${vb}" font-family="${FF}">${grueso(pl.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''), kp)}</svg>`; yd += vh * kp + 20; }
+  const HT = Math.round(Math.max(y, yd) + 130), E = cfg.empresa || {};
+  const logo = E.logo ? `<image href="${esc(E.logo)}" x="${W - M - 440}" y="70" width="440" height="140" preserveAspectRatio="xMaxYMid meet"/>` : logoSVG(false).replace('<svg ', `<svg x="${W - M - 440}" y="70" width="440" height="140" `);
+  const sub = [p.cliente, p.proyecto, p.numero, (p.fecha || '').split('-').reverse().join('/')].filter(Boolean).join('  ·  ');
+  return {W, H:HT, svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${HT}" width="${W}" height="${HT}"><rect width="${W}" height="${HT}" fill="#fff"/>
+    ${tx(M, 138, e.nombre, 72, {b:700})}${tx(M, 196, sub, 32, {c:GR})}${logo}${ln(M, 242, W - M, 242, OR, 4)}${ln(XD - 55, 290, XD - 55, HT - 120, '#e2dccf', 2)}${g}${d}
+    ${ln(M, HT - 92, W - M, HT - 92, '#e2dccf', 2)}${tx(M, HT - 46, 'Medidas en centímetros. Se confirman en obra antes de fabricar.', 28, {c:GR})}${tx(W - M, HT - 46, 'Plano de taller', 28, {a:'end', c:GR})}</svg>`};
+}
+async function imagenPlano(e){
+  const q = planoTallerSVG(e); if (!q) return null;
+  const im = new Image(); await new Promise((ok, mal) => { im.onload = ok; im.onerror = mal; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q.svg); });
+  const c = document.createElement('canvas'); c.width = q.W; c.height = q.H; c.getContext('2d').drawImage(im, 0, 0, q.W, q.H);
+  return new Promise(ok => c.toBlob(ok, 'image/png'));
+}
+async function descargarPlano(e){
+  try {
+    const b = await imagenPlano(e); if (!b){ avisoDeshacer('Este espacio no tiene muebles para el plano.'); return; }
+    descargar(nombreArchivo('Plano ' + e.nombre) + '.png', b, 'image/png'); avisoDeshacer(`Se descargó el plano de "${e.nombre}".`);
+  } catch (err){ console.warn(err); avisoDeshacer('No se pudo crear la imagen del plano.'); }
 }
 
 /* ---------- Despiece ---------- */
@@ -6897,7 +7064,7 @@ function unaHoja(m){
   if (esAltoMP(m)) return puertaSup(m) === 'abatible' && Math.max(1, Math.floor(+m.puertas || 1)) === 1;
   if (esAlacena(m)) return puertasAlacena(m) === 1;
   if (m.tipo === 'nevera') return tipoBloque(m.tipoPuerta, 'arriba') === 'abatible1';
-  if (m.tipo === 'bajoPuertas') return puertasBajo(m) === 1;
+  if (m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta') return puertasBajo(m) === 1;
   if (m.tipo === 'torreHornos') return tipoBloque(m.tpArriba, 'arriba') === 'abatible1'
     || (m.puertasProv && (tipoBloque(m.tpHorno, 'abatible1') === 'abatible1' || tipoBloque(m.tpMicro, 'abatible1') === 'abatible1'));
   return false;
@@ -7306,6 +7473,18 @@ function cajas3D(p, e, conMeson){
           const np = puertasBajo(m), ne = Math.max(0, Math.floor(+m.entrepanos || 0));
           for (let i = 1; i <= ne; i++) add(g, 'Entrepaño', est, X + T, 0, zc + T + i * (H - 57 - T) / (ne + 1) - T/2, Wi, D - 39, T);
           puertas('p', 'Puerta', fre, X, Dc, zc, W, H - 30, np, 'abatible');
+        } else if (m.tipo === 'cajonPuerta'){   // puerta(s) abajo con entrepaño, gola intermedia y cajón arriba
+          const hf = altoCajonCP(m), hp = puertaCP(m), Lc = largoRiel(D) - 10, hc = cajaCajonCP(m), bw = Wi - 10, xb = X + T + 5, yb = Dc - Lc;
+          const np = puertasBajo(m), ne = Math.max(0, Math.floor(+m.entrepanos || 0)), y0 = zc + hp + 30;
+          for (let i = 1; i <= ne; i++) add(g, 'Entrepaño', est, X + T, 0, zc + T + i * (hp - 21 - T) / (ne + 1) - T/2, Wi, D - 39, T);
+          puertas('p', 'Puerta', fre, X, Dc, zc, W, hp, np, 'abatible');
+          gaveta('g0', () => {
+            add(g, 'Frente de cajón', fre, X + GAP/2, Dc, y0, W - GAP, T, hf);
+            cajaGaveta(add, g, est, xb, yb, y0 + T + 10, bw, Lc, hc);
+          });
+          add(g, 'Gola intermedia vertical', est, X, Dc - 26 - T, zc + hp - 21, W, T, 72);
+          add(g, 'Gola intermedia horizontal', est, X, Dc - 26, zc + hp, W, 26, T);
+          add(g, 'Gola intermedia horizontal', est, X, Dc - 26, zc + hp + 30 - T, W, 26, T);
         } else { movAct = mvExtra; add(g, 'Frente', fre, X + GAP/2, Dc, zc, W - GAP, T, H - 30); movAct = null; }
         add(g, 'Gola vertical', est, X, Dc - 26 - T, zc + H - 57, W, T, 57);
         add(g, 'Gola horizontal', est, X, Dc - 26, zc + H - 30 - T, W, 26, T);
@@ -7393,16 +7572,45 @@ function espaciosDe(sel){
   const todos = [...pr.espacios, SUELTOS(pr)].filter(es => ladosTodos(es).some(l => disposicion(pr, es, l).length));
   return sel === '__todo' ? todos : todos.filter(es => es.id === sel).slice(0, 1);
 }
+// Espacio que va frente a frente del anterior (e.enfrente): solo espacios de una pared que no son el primero
+const puedeEnfrente = e => !!e.id && libreEsp(e) && !varios(e) && pr.espacios.indexOf(e) > 0;
+const vaEnfrente = e => puedeEnfrente(e) && e.enfrente === 'si';
+const pasilloEnf = e => e.pasilloEnf == null ? 900 : Math.max(0, +e.pasilloEnf || 0);
+// Barra frente a frente: no hay pared detrás, así que el panel (panelTV) es la espalda que ve el público. Su cara lisa mira hacia
+// afuera y los muebles que lo tienen detrás se corren hacia adelante lo que mide el panel (las repisas / tapas quedan encima de los dos).
+function espaldaBarra(es, cajas){
+  const deM = m => cajas.filter(c => String(c.grupo || '').includes(`(${m.id.slice(0, 4)}-`)), ms = pr.modulos.filter(m => m.espacio === es.id);
+  const rango = cs => [Math.min(...cs.map(c => c.x)), Math.max(...cs.map(c => c.x + c.dx))];
+  const pans = ms.filter(m => m.tipo === 'panelTV').map(m => ({cs:deM(m)})).filter(p => p.cs.length);
+  pans.forEach(p => { p.r = rango(p.cs); p.g = Math.max(...p.cs.map(c => c.y + c.dy)); p.cs.forEach(c => { c.y = p.g - c.y - c.dy; }); });
+  ms.filter(m => !['panelTV', 'repisaTV', 'televisor'].includes(m.tipo)).forEach(m => {
+    const cs = deM(m); if (!cs.length) return;
+    const r = rango(cs), g = Math.max(0, ...pans.filter(p => Math.min(p.r[1], r[1]) - Math.max(p.r[0], r[0]) > 20).map(p => p.g));
+    if (g) cs.forEach(c => { c.y += g; if (c.mov){ c.mov.piv[1] += g; if (c.mov.piv2) c.mov.piv2[1] += g; } });
+  });
+}
 function cajasDe(sel, conMeson){
-  const cajas = [], meson = [], muros = [], deco = []; let off = 0;
+  const cajas = [], meson = [], muros = [], deco = []; let off = 0, ant = null;   // ant: el último espacio puesto contra la pared
   espaciosDe(sel).forEach(es => {
     const r = cajas3D(pr, es, conMeson); if (!r.cajas.length) return;
+    if (vaEnfrente(es)) espaldaBarra(es, r.cajas);
+    if (ant && vaEnfrente(es)){   // girado media vuelta: sus frentes miran a los del espacio anterior, con el pasillo en medio
+      const fin = Math.max(...r.cajas.map(c => c.y + c.dy)), an = Math.max(+es.ancho || 0, ...r.cajas.map(c => c.x + c.dx));
+      const X = ant.x0 + an, Y = ant.fondo + pasilloEnf(es) + fin, gira = p => { p[0] = X - p[0]; p[1] = Y - p[1]; };
+      [...r.cajas, ...r.meson].forEach(c => { c.x = X - c.x - c.dx; c.y = Y - c.y - c.dy;
+        if (c.mov){ gira(c.mov.piv); if (c.mov.piv2) gira(c.mov.piv2); c.mov.out = c.mov.out.map(v => -v); c.mov.dir = c.mov.dir.map(v => -v); } });
+      r.deco.forEach(d => { d.cx = X - d.cx; d.cy = Y - d.cy; d.out = d.out.map(v => -v); });
+      cajas.push(...r.cajas); meson.push(...r.meson); deco.push(...r.deco);
+      ant.fondo = Y; off = Math.max(off, X + 800);
+      return;
+    }
     const minX = Math.min(0, ...r.cajas.map(c => c.x));
     [...r.cajas, ...r.meson].forEach(c => { c.x += off - minX; if (c.mov){ c.mov.piv[0] += off - minX; if (c.mov.piv2) c.mov.piv2[0] += off - minX; } });
     r.deco.forEach(d => { d.cx += off - minX; });
     cajas.push(...r.cajas); meson.push(...r.meson); deco.push(...r.deco);
     const ancho = Math.max(+es.ancho || 0, ...r.cajas.map(c => c.x - off + c.dx));
     muros.push({x0:off, L:+es.ancho || ancho, laterales:ladosDe(es).filter(l => l > 1).map(l => ({pared:paredDe(es, l), largo:largoLado(es, l)}))});
+    ant = {x0:off, fondo:Math.max(...r.cajas.map(c => c.y + c.dy))};
     off += ancho + 800;
   });
   return {cajas, meson, muros, deco};
@@ -7907,6 +8115,7 @@ function llenarSelector3D(){
   const ops = espaciosDe('__todo');
   sel.innerHTML = ops.map(es => `<option value="${es.id}">${esc(es.nombre)}</option>`).join('') + (ops.length > 1 ? '<option value="__todo">Todo el proyecto</option>' : '');
   if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  else if (ops.length > 1 && ops.some(vaEnfrente)) sel.value = '__todo';   // muebles frente a frente: de entrada se ven juntos
 }
 // Opciones ilustrativas del 3D (se guardan con la cotización; no tocan el despiece ni el precio)
 function pintarDeco3D(){
