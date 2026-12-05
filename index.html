@@ -750,14 +750,15 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
             <label class="chk"><input type="radio" name="dzForma" value="L"> En L</label>
             <label class="chk"><input type="radio" name="dzForma" value="U"> En U</label></div>
           <div class="grid">
-            <label class="f"><span>Pared 1 (cm)</span><input type="number" id="dzL1" min="100" value="320"><small class="hint">La pared del fondo, donde está el agua</small></label>
+            <label class="f"><span>Pared 1 (cm)</span><input type="number" id="dzL1" min="100" value="320"><small class="hint">La pared del fondo</small></label>
             <label class="f dz-l"><span>Pared 2 (cm)</span><input type="number" id="dzL2" min="100" value="200"></label>
             <label class="f dz-l dz-solo-l"><span>La esquina queda a la</span><select id="dzEsq"><option value="der">Derecha</option><option value="izq">Izquierda</option></select></label>
             <label class="f dz-u"><span>Pared 3 (cm)</span><input type="number" id="dzL3" min="100" value="200"></label>
           </div></div>
         <div class="g-blq"><div class="g-tit">Agua, ventana, columna y techo</div><div id="dzDib" class="dz-dibu"></div><div class="grid">
-          <label class="f"><span>Centro del agua (cm)</span><input type="number" id="dzAgua" min="0" placeholder="Opcional"><small class="hint">Desde la izquierda de la pared 1. Ahí va la poceta. Vacío: no hay punto de agua</small></label>
-          <label class="f dz-l"><span>¿En qué pared está el gas?</span><select id="dzGasPared"><option value="1">Pared 1 (la del agua)</option><option value="2" class="dz-op2">Pared 2</option><option value="3" class="dz-op3">Pared 3</option></select><small class="hint">En esa pared va la estufa</small></label>
+          <label class="f dz-l dz-solo-l"><span>¿En qué pared está el agua?</span><select id="dzAguaPared"><option value="1">Pared 1</option><option value="2">Pared 2</option></select><small class="hint">En esa pared va la poceta</small></label>
+          <label class="f"><span>Centro del agua (cm)</span><input type="number" id="dzAgua" min="0" placeholder="Opcional"><small class="hint">Desde la izquierda de la pared del agua, mirándola de frente. Ahí va la poceta. Vacío: no hay punto de agua</small></label>
+          <label class="f dz-l"><span>¿En qué pared está el gas?</span><select id="dzGasPared"><option value="1">Pared 1</option><option value="2" class="dz-op2">Pared 2</option><option value="3" class="dz-op3">Pared 3</option></select><small class="hint">En esa pared va la estufa</small></label>
           <label class="f"><span>Centro del gas (cm)</span><input type="number" id="dzGas" min="0" placeholder="Opcional"><small class="hint">Desde la izquierda de la pared del gas, mirándola de frente. Vacío: el cotizador ubica la estufa</small></label>
           <label class="f"><span>Altura de la pared (cm)</span><input type="number" id="dzTecho" min="0" placeholder="Ej: 240"><small class="hint">Del piso al techo. Opcional: sirve para ver si las torres caben</small></label>
           <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="dzPoyo"> Ya tiene poyo de cemento</label>
@@ -4390,7 +4391,7 @@ const cobrosNivel = (co, lv, cocina) => { const c = Object.assign({}, co || {});
   return c; };
 function leerDz(){
   const v = id => +($('#' + id).value) || 0, forma = (document.querySelector('[name=dzForma]:checked') || {}).value || 'recta';
-  return {forma, L1:v('dzL1'), L2:v('dzL2'), L3:v('dzL3'), esquina:$('#dzEsq').value, agua:v('dzAgua'), gas:v('dzGas'), gasLado:Math.min(+$('#dzGasPared').value || 1, forma === 'U' ? 3 : forma === 'L' ? 2 : 1), techo:v('dzTecho'),
+  return {forma, L1:v('dzL1'), L2:v('dzL2'), L3:v('dzL3'), esquina:$('#dzEsq').value, agua:v('dzAgua'), aguaLado:forma === 'L' && $('#dzAguaPared').value === '2' ? 2 : 1, gas:v('dzGas'), gasLado:Math.min(+$('#dzGasPared').value || 1, forma === 'U' ? 3 : forma === 'L' ? 2 : 1), techo:v('dzTecho'),
     poyo:$('#dzPoyo').checked ? {poyo:true, poyoAlto:v('dzPoyoAlto') * 10, altoTotal:v('dzAltoTotal') * 10, gruesoMeson:v('dzGrueso') * 10} : {},
     ven:(() => { if (!$('#dzVen').checked) return null;   // ventana: pared, ancho (100 si no se pone) y distancia desde la izquierda (centrada si no se pone)
       const lado = Math.min(+$('#dzVenPared').value || 1, forma === 'U' ? 3 : forma === 'L' ? 2 : 1), L = lado === 1 ? v('dzL1') : lado === 2 ? v('dzL2') : v('dzL3');
@@ -4448,7 +4449,8 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const e = {id:uid(), nombre:'Cocina', tipoEsp:'cocina', alinear:'centro', forma:d.forma, ancho:d.L1 * 10, ancho2:(d.L2 || 200) * 10, ancho3:(d.L3 || 200) * 10,
     esquina:d.esquina, calHerr:lv === 0 ? 'eco' : 'inox', alturaAltos:1500, altoPared:d.techo ? d.techo * 10 : '', meson, salpicadero:'normal', abierto:true, ...(d.poyo || {}),
     matEstructura:prev ? prev.matEstructura : pr.matEstructura || '', mismoFrente:prev ? prev.mismoFrente !== false : true, matFrente:prev ? prev.matFrente : '', filaMat:filaMatVacia()};
-  const P = compacta ? 60 : 80, C = compacta ? 60 : 63;   // ancho de la poceta y de la cubierta
+  const cabe63 = d.gasLado > 1 && d.forma !== 'recta' && (d.gasLado === 2 ? d.L2 : d.L3) - 60 >= 63;   // gas en otra pared: si hay espacio, 63 (mínimo para la campana)
+  const P = compacta ? 60 : 80, C = compacta && !cabe63 ? 60 : 63;   // ancho de la poceta y de la cubierta
   // Gas en otra pared (2 o 3): la estufa va allá. gasO.x = centro del gas desde la esquina (null si no se dio); gasO.s = donde arranca la estufa
   const gasO = d.gasLado > 1 && d.forma !== 'recta' ? (() => { const l = d.gasLado, L = l === 2 ? d.L2 : d.L3, izqP = (l === 2 ? (d.forma === 'U' ? 'der' : d.esquina) : 'izq') === 'izq';
     if (L - 60 < C){ if (!compacta) return null; throw new Error(`La estufa no cabe en la pared ${l}: después de la esquina quedan ${num(Math.max(0, L - 60))} cm.`); }
@@ -4590,7 +4592,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
     } else if (enL2 === l && libre >= C + 15){
       arr = [{t:fill, w:Math.min(45, libre - C)}, {t:CUB, w:C}, ...((pide.cond !== undefined ? pide.cond : lv >= 1) && libre - 45 - C >= 23.5 ? [{t:'condGola', w:23}] : [])];
       arr.push(...partirDz(libre - sum(arr, x => x.w), fill));
-      tips.push(`La estufa quedó en la pared ${l}: no cabía bien en la pared del agua.`);
+      tips.push(`La estufa quedó en la pared ${l}: no cabía bien en la pared del agua. Si el gas no está ahí, habría que llevarlo.`);
     } else arr = partirDz(Math.max(0, libre), fill);
     filas[l] = [...arr, ...tor];
   });
@@ -4713,12 +4715,56 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
     || (tri > 7.95 ? 'muy grande' : 'muy pequeño');
   return {nivel, e, mods, p2, R:R2, tips, tri, triOk, triMal, prep, gav};
 }
+/* Cocina en L: el agua y el gas pueden ir en cualquiera de las dos paredes (pedido del usuario 04-12-2026).
+   proponerCocina arma siempre con el agua en la pared 1. Si está en la 2, se arma mirando la cocina desde la pared 2 (voltearL) y se devuelve a su numeración.
+   Si el esquinero no deja espacio para la poceta en su pared, se prueba con el esquinero del lado de la estufa (canjeL). */
+const otraPared = t => t.replace(/pared ([12])/gi, (x, n) => x.slice(0, -1) + (n === '1' ? 2 : 1));
+function voltearL(d, nivel, compacta){
+  const op = {der:'izq', izq:'der'}, otro = x => x ? {...x, lado:x.lado === 1 ? 2 : 1} : x, pide = {...(d.pide || {})};
+  if (pide.torres) pide.torres = pide.torres === 'lado2' || pide.torres === d.esquina ? d.esquina : 'lado2';
+  if (pide.estufa === 'lado2') delete pide.estufa;
+  let q; try { q = proponerCocina({...d, aguaLado:1, gasLado:d.gasLado === 1 ? 2 : 1, L1:d.L2, L2:d.L1, esquina:op[d.esquina], ven:otro(d.ven), col:otro(d.col), pide}, nivel, compacta); }
+  catch(err){ if (err.constructor === Error) err.message = otraPared(err.message); throw err; }
+  Object.assign(q.e, {ancho:d.L1 * 10, ancho2:d.L2 * 10, esquina:d.esquina});
+  // lado 1: de izquierda a derecha; lado 2: desde la esquina hacia afuera
+  const a = q.mods.filter(m => m.lado === 2), b = q.mods.filter(m => m.lado !== 2), rev = (lista, L) => { lista.reverse(); lista.forEach(m => { if (m.tipo === 'columna' && m.desde !== '') m.desde = Math.round(L * 10 - m.desde - m.ancho); }); };
+  if (d.esquina === 'der') rev(a, d.L1); else rev(b, d.L2);
+  a.forEach(m => m.lado = 1); b.forEach(m => m.lado = 2);
+  q.mods = [...a, ...b]; q.p2.modulos = q.mods; q.tips = q.tips.map(otraPared); q.R = calcular(q.p2);
+  return q;
+}
+const armarL = (d, nivel, compacta) => d.aguaLado === 2 ? voltearL(d, nivel, compacta) : proponerCocina(d, nivel, compacta);
+function canjeL(d, nivel){   // se arma con la poceta y la estufa cambiadas de lugar (las dos de 60) y al final se intercambian
+  const q = armarL({...d, agua:d.gas, gas:d.agua, aguaLado:d.gasLado, gasLado:d.aguaLado, pide:{...(d.pide || {}), cond:false, basurero:false, estufa:undefined}}, nivel, true), M = q.mods;
+  const cambiar = (fa, fb) => { const i = M.findIndex(fa), j = M.findIndex(fb); if (i < 0 || j < 0) return false;
+    const A = M[i], B = M[j]; ['lado', 'ancho', 'anchoPedido'].forEach(k => { const t = A[k]; A[k] = B[k]; B[k] = t; }); M[i] = B; M[j] = A; return true; };
+  if (!cambiar(m => m.tipo === 'poceta', m => esCubierta(m))) throw new Error('La estufa no cabe en estas paredes.');
+  if (!cambiar(m => m.tipo === 'platillero', m => m.tipo === 'campana')) M.forEach((m, i) => {   // uno de los dos queda en la ventana: el que sobra cambia de tipo
+    const t = m.tipo === 'campana' ? 'platillero' : m.tipo === 'platillero' ? 'campana' : ''; if (!t) return;
+    M[i] = Object.assign(nuevoModulo(t), {espacio:m.espacio, lado:m.lado, ajusta:false, ancho:m.ancho, anchoPedido:m.anchoPedido}); });
+  // la campana pide mínimo 63: lo que falte se toma del esquinero de al lado (que no baje de 90)
+  [[m => esCubierta(m), 'esqGola'], [m => m.tipo === 'campana', 'esqSup']].forEach(([fa, t]) => { const A = M.find(fa), E = A && M.find(m => m.tipo === t && m.lado === A.lado), n = E ? 630 - A.ancho : 0;
+    if (n > 0 && E.ancho - n >= 900){ A.ancho = A.anchoPedido = 630; E.ancho = E.anchoPedido = E.ancho - n; } });
+  const PAL = {poceta:'estufa', estufa:'poceta', agua:'gas', gas:'agua', 'el desagüe':'la conexión', 'la conexión':'el desagüe'};
+  q.tips = q.tips.filter(t => Object.keys(d.pide || {}).length || !/^Cumple todo/.test(t))
+    .map(t => /^Cocina pequeña|horno/.test(t) ? t : /^La poceta queda bajo la ventana/.test(t) ? 'Ojo: la estufa queda bajo la ventana, porque ahí está el gas.' : /^Ojo: la estufa queda bajo/.test(t) ? 'La poceta queda bajo la ventana: luz natural para lavar.'
+      : t.replace(/poceta|estufa|el desagüe|la conexión|\bagua\b|\bgas\b/g, x => PAL[x]));
+  q.tips.push(`El esquinero va en la pared ${d.gasLado}, la de la estufa: así cabe la poceta en la pared ${d.aguaLado}.`);
+  q.p2.modulos = M; q.R = calcular(q.p2);
+  return q;
+}
+function proponerDz(d, nivel){
+  try { return armarL(d, nivel); }
+  catch(err){ if (d.forma !== 'L' || d.aguaLado === d.gasLado || err.constructor !== Error) throw err;
+    try { return canjeL(d, nivel); } catch(e2){ if (e2.constructor !== Error) console.error(e2); throw err; } }
+}
 let PROPS_DZ = [], ERR_DZ = [];
 function verPropuestas(){
   const d = leerDz();
-  if (!(d.L1 >= 150)){ $('#dzRes').innerHTML = '<p class="aviso">Escribe la medida de la pared 1 (mínimo 150 cm).</p>'; return; }
+  const minL = d.forma === 'recta' ? 150 : 100;
+  if (!(d.L1 >= minL)){ $('#dzRes').innerHTML = `<p class="aviso">Escribe la medida de la pared 1 (mínimo ${minL} cm).</p>`; return; }
   ERR_DZ = [];   // por qué no se pudo armar (solo los avisos nuestros)
-  PROPS_DZ = NIVELES_DZ.map((n, i) => { try { return proponerCocina(d, n.k); } catch(err){ console.error(err); ERR_DZ[i] = err.constructor === Error ? err.message : ''; return null; } });
+  PROPS_DZ = NIVELES_DZ.map((n, i) => { try { return proponerDz(d, n.k); } catch(err){ console.error(err); ERR_DZ[i] = err.constructor === Error ? err.message : ''; return null; } });
   pintarPropsDz();
 }
 const HERR_DZ = [['', 'Normal'], ['eco', 'Económica'], ['inox', 'Inoxidable']];
@@ -4947,16 +4993,16 @@ function dibujoDz(){
       g += `<rect x="${gx - 26}" y="${mes - 6}" width="52" height="6" rx="1" fill="#2b2b2b"/><circle cx="${gx - 12}" cy="${mes - 8}" r="3" fill="#2b2b2b"/><circle cx="${gx + 12}" cy="${mes - 8}" r="3" fill="#2b2b2b"/>`
         + `<line x1="20" y1="${piso + 34}" x2="${gx}" y2="${piso + 34}" stroke="#185fa5" stroke-width="2"/><line x1="${gx}" y1="${mes}" x2="${gx}" y2="${piso + 38}" stroke="#185fa5" stroke-width="1.5" stroke-dasharray="4 3"/>`
         + `<text x="${(20 + gx) / 2}" y="${piso + 48}" font-size="12" font-weight="700" fill="#185fa5" text-anchor="middle">centro del gas: ${num(d.gas)} cm</text>`; alto = piso + 54; }
-    if (n === 1 && d.agua > 0){ const ag = X(d.agua);
+    if (n === d.aguaLado && d.agua > 0){ const ag = X(d.agua);
       g += `<path d="M${ag - 3} ${mes} V${mes - 26} Q${ag - 3} ${mes - 34} ${ag + 6} ${mes - 34} H${ag + 16} V${mes - 28}" fill="none" stroke="#6b7076" stroke-width="3"/>`
         + `<rect x="${ag - 22}" y="${mes - 4}" width="44" height="8" rx="2" fill="#c9ccd0" stroke="#6b7076"/>`
         + `<line x1="20" y1="${piso + 14}" x2="${ag}" y2="${piso + 14}" stroke="${C}" stroke-width="2"/><line x1="20" y1="${piso + 8}" x2="20" y2="${piso + 20}" stroke="${C}" stroke-width="2"/><line x1="${ag}" y1="${mes}" x2="${ag}" y2="${piso + 20}" stroke="${C}" stroke-width="1.5" stroke-dasharray="4 3"/>`
         + `<text x="${(20 + ag) / 2}" y="${piso + 30}" font-size="12" font-weight="700" fill="${C}" text-anchor="middle">centro del agua: ${num(d.agua)} cm</text>`; alto = Math.max(alto, piso + 38); }
     // Sin agua o sin gas: se dibujan igual, en gris punteado, para que se vea que falta definirlos
     const falta = (x, txt, icono, col) => `<g>${icono}<rect x="${x - 62}" y="${mes - 56}" width="124" height="20" rx="10" fill="#fff" stroke="${col}" stroke-dasharray="4 3"/><text x="${x}" y="${mes - 42}" font-size="11.5" font-weight="700" fill="${col}" text-anchor="middle">${txt}</text></g>`;
-    if (n === 1 && !(d.agua > 0)){ const ag = X(L * 0.35);
+    if (n === d.aguaLado && !(d.agua > 0)){ const ag = X(L * (d.aguaLado === d.gasLado ? 0.3 : 0.5));
       g += falta(ag, '¿Dónde está el agua?', `<path d="M${ag - 3} ${mes} V${mes - 26} Q${ag - 3} ${mes - 34} ${ag + 6} ${mes - 34} H${ag + 16} V${mes - 28}" fill="none" stroke="${C}" stroke-width="2.5" stroke-dasharray="5 3"/><rect x="${ag - 22}" y="${mes - 4}" width="44" height="8" rx="2" fill="#fff4ef" stroke="${C}" stroke-dasharray="4 3"/>`, C); }
-    if (n === d.gasLado && !(d.gas > 0)){ const gx = X(L * (n === 1 ? 0.72 : 0.5));
+    if (n === d.gasLado && !(d.gas > 0)){ const gx = X(L * (d.aguaLado === d.gasLado ? 0.72 : 0.5));
       g += falta(gx, '¿Dónde está el gas?', `<rect x="${gx - 26}" y="${mes - 7}" width="52" height="7" rx="1" fill="#e6f1fb" stroke="#185fa5" stroke-dasharray="4 3"/><circle cx="${gx - 12}" cy="${mes - 10}" r="3" fill="none" stroke="#185fa5"/><circle cx="${gx + 12}" cy="${mes - 10}" r="3" fill="none" stroke="#185fa5"/>`, '#185fa5'); }
     // cota de la medida de la pared, arriba del dibujo
     const cota = `<text x="20" y="12" font-size="12" font-weight="700" fill="#1c1c1c">Pared ${n}</text>`
@@ -4969,7 +5015,7 @@ function dibujoDz(){
     return `<svg viewBox="0 0 ${W + 40} ${alto + 26}" role="img" aria-label="Pared ${n} vista de frente">${cota}${cotaV}<g transform="translate(0,26)">${g}</g></svg>`;
   };
   out.push(pared(1, d.L1));
-  [2, 3].forEach(n => { if (d.gasLado === n || (d.ven && d.ven.lado === n) || (d.col && d.col.lado === n)) out.push(pared(n, n === 2 ? d.L2 : d.L3)); });
+  [2, 3].forEach(n => { if (d.gasLado === n || d.aguaLado === n || (d.ven && d.ven.lado === n) || (d.col && d.col.lado === n)) out.push(pared(n, n === 2 ? d.L2 : d.L3)); });
   $('#dzDib').innerHTML = out.join('');
 }
 function formaDz(){ const f = (document.querySelector('[name=dzForma]:checked') || {}).value;
