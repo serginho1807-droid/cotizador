@@ -761,6 +761,10 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
           <label class="f dz-l"><span>¿En qué pared está el gas?</span><select id="dzGasPared"><option value="1">Pared 1</option><option value="2" class="dz-op2">Pared 2</option><option value="3" class="dz-op3">Pared 3</option></select><small class="hint">En esa pared va la estufa</small></label>
           <label class="f"><span>Centro del gas (cm)</span><input type="number" id="dzGas" min="0" placeholder="Opcional"><small class="hint">Desde la izquierda de la pared del gas, mirándola de frente. Vacío: el cotizador ubica la estufa</small></label>
           <label class="f"><span>Altura de la pared (cm)</span><input type="number" id="dzTecho" min="0" placeholder="Ej: 240"><small class="hint">Del piso al techo. Opcional: sirve para ver si las torres caben</small></label>
+          <label class="chk dz-l" style="grid-column:1/-1"><input type="checkbox" id="dzAltos"> Las paredes tienen alturas diferentes</label>
+          <label class="f dz-alt"><span>Altura de la pared 1 (cm)</span><input type="number" id="dzAlto1" min="0" placeholder="Igual"><small class="hint">Ej: 110 si es un muro bajo para barra. Ahí no van muebles de arriba</small></label>
+          <label class="f dz-alt"><span>Altura de la pared 2 (cm)</span><input type="number" id="dzAlto2" min="0" placeholder="Igual"><small class="hint">Vacía: igual a la de arriba</small></label>
+          <label class="f dz-alt dz-u"><span>Altura de la pared 3 (cm)</span><input type="number" id="dzAlto3" min="0" placeholder="Igual"><small class="hint">Vacía: igual a la de arriba</small></label>
           <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="dzPoyo"> Ya tiene poyo de cemento</label>
           <label class="f dz-poyo"><span>Alto del poyo (cm)</span><input type="number" id="dzPoyoAlto" min="0" step="0.1" value="7"><small class="hint">Normal 7. Los muebles van encima, sin zócalo de melamina</small></label>
           <label class="f dz-poyo"><span>Alto total de la cocina (cm)</span><input type="number" id="dzAltoTotal" min="0" step="0.1" value="92"><small class="hint">Del piso a la cara de arriba del mesón</small></label>
@@ -1871,6 +1875,9 @@ const listonesWP = m => { const W = +m.ancho || 0, H = +m.alto || 0; if (W <= 0 
 const altoRepisa = m => (Math.max(1, Math.floor(+m.repisas || 1)) - 1) * Math.max(0, +m.sep || 0) + 30;
 const fijoTV = m => m.desde !== '' && m.desde != null && isFinite(+m.desde);
 // Cocina: altura del techo (si la pusieron) y hasta dónde llegan los muebles → cuánto queda libre arriba
+// Altura propia de una pared (pedido del usuario 04-12-2026): e.altoPared1/2/3, vacía = la del espacio (altoPared). Una pared baja (muro para barra) no lleva muebles de arriba ni torres
+const altoLado = (e, l) => e && e.id && tipoEsp(e) === 'cocina' && l < 4 ? Math.max(0, +e['altoPared' + l] || +e.altoPared || 0) : 0;
+const paredPropia = (e, l) => altoLado(e, l) > 0 && +e['altoPared' + l] > 0 && altoLado(e, l) !== (+e.altoPared || 0);
 const techoEsp = e => e && e.id && tipoEsp(e) === 'cocina' ? Math.max(0, +e.altoPared || 0) : 0;
 const topeMuebles = (p, e) => Math.max(0, ...ladosTodos(e).flatMap(l => disposicion(p, e, l).map(it => it.z0 + (+it.m.alto || 0))));
 const SUELTOS = p => ({id:'', nombre:'Muebles sin espacio', alturaAltos:1500, forma:'recta',
@@ -3003,6 +3010,9 @@ function calcular(p){
       // Muebles que pasan el techo de la cocina
       ...(p.espacios || []).filter(e => techoEsp(e) && topeMuebles(p, e) > techoEsp(e)).map(e => ({e, m:null,
         msg:`${e.nombre}: los muebles llegan a ${cm(topeMuebles(p, e))} cm y el techo está a ${cm(techoEsp(e))} cm: se pasan ${cm(topeMuebles(p, e) - techoEsp(e))} cm.`})),
+      // Muebles más altos que su pared, cuando esa pared tiene altura propia
+      ...(p.espacios || []).flatMap(e => ladosDe(e).filter(l => paredPropia(e, l)).map(l => { const h = altoLado(e, l), its = disposicion(p, e, l).filter(it => it.f !== 'abajo' && !esHueco(it.m) && it.z0 + (+it.m.alto || 0) > h);
+        return its.length ? {e, m:its[0].m, msg:`La pared ${l} mide ${cm(h)} cm de alto y ${its.length === 1 ? `"${its[0].m.nombre}" no cabe` : `hay ${its.length} muebles de arriba o torres que no caben`} ahí.`} : null; }).filter(Boolean)),
       // Alacena que no llega a la misma altura que los superiores de su espacio
       ...mods.filter(x => usaAltoAuto(x.m)).map(x => {
         const e = (p.espacios || []).find(es => es.id === x.m.espacio);
@@ -3485,7 +3495,7 @@ function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo)
   const mir = paredDe(e, lado) === 'izq' || lado === 4;   // la isla vista desde la cocina queda en espejo respecto a la planta
   const items = disposicion(p, e, lado).map(it => ({...it, d:dibujo(it.m)})).filter(it => it.d);
   const anchoTot = Math.max(L, ...items.map(it => it.x + it.d.W));
-  const techo = techoEsp(e);
+  const techo = altoLado(e, lado), muroBajo = techo > 0 && techo < 1500;
   const Hmax = Math.max(900, techo, ...items.map(it => it.z0 + it.d.TH));
   const fs = Math.max(40, anchoTot / 42), dx = it => mir ? anchoTot - it.x - it.d.W : it.x;
   let g = '';
@@ -3621,7 +3631,7 @@ function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo)
   if (techo){   // techo: línea arriba y cota de lo que queda libre sobre los muebles
     const yt = Hmax - techo, top = Math.max(0, ...items.map(it => it.z0 + it.d.TH));
     g += `<line x1="0" y1="${yt}" x2="${anchoTot}" y2="${yt}" stroke="#b5562b" stroke-width="2" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"/>`;
-    g += `<text x="${anchoTot - fs*0.3}" y="${yt - fs*0.35}" font-size="${fs*0.75}" text-anchor="end" fill="#b5562b">techo · ${cm(techo)} cm</text>`;
+    g += `<text x="${anchoTot - fs*0.3}" y="${yt - fs*0.35}" font-size="${fs*0.75}" text-anchor="end" fill="#b5562b">${muroBajo ? 'muro bajo' : paredPropia(e, lado) ? 'pared' : 'techo'} · ${cm(techo)} cm</text>`;
     if (top && techo > top) g += cota(top, techo, cm(techo - top));
   }
   const dAb = items.some(i => esDilat(i.m) && i.f !== 'arriba'), dAr = items.some(i => esDilat(i.m) && i.f === 'arriba');
@@ -4129,8 +4139,9 @@ function grupoHTML(e){
         ${esU(e) ? `<label class="f g-lado"><span>${nombreLado(e, 3)}</span><input type="number" min="0" step="0.1" data-cm="1" data-e="ancho3" value="${cmVal(e.ancho3 || 2000)}"><small class="hint">cm</small></label>` : ''}
         ${esL(e) ? `<label class="f g-lado"><span>La esquina queda a la</span><select data-e="esquina" data-pills="1"><option value="izq" ${e.esquina === 'izq' ? 'selected' : ''}>Izquierda</option><option value="der" ${e.esquina !== 'izq' ? 'selected' : ''}>Derecha</option></select><small class="hint">Mirando de frente el lado 1</small></label>` : ''}
       </div>` : ''}</div>
-      <details class="g-sec g-blq g-det" data-mas="alt-${e.id}" ${MAS_OP.has('alt-' + e.id) ? 'open' : ''}><summary class="g-tit">Alturas <span>muebles de arriba a ${cm(e.alturaAltos || 1500)} cm · techo ${+e.altoPared ? cm(e.altoPared) + ' cm' : 'sin definir'}${poyoDe(e) ? ` · poyo de ${cm(poyoDe(e).h)} · cocina de ${cm(poyoDe(e).total)}` : ''}</span><em>Cambiar</em></summary><div class="grid">
+      <details class="g-sec g-blq g-det" data-mas="alt-${e.id}" ${MAS_OP.has('alt-' + e.id) ? 'open' : ''}><summary class="g-tit">Alturas <span>muebles de arriba a ${cm(e.alturaAltos || 1500)} cm · techo ${+e.altoPared ? cm(e.altoPared) + ' cm' : 'sin definir'}${ladosDe(e).filter(l => varios(e) && paredPropia(e, l)).map(l => ` · pared ${l} de ${cm(altoLado(e, l))}`).join('')}${poyoDe(e) ? ` · poyo de ${cm(poyoDe(e).h)} · cocina de ${cm(poyoDe(e).total)}` : ''}</span><em>Cambiar</em></summary><div class="grid">
         <label class="f"><span>Altura de la pared (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="altoPared" value="${+e.altoPared ? cmVal(e.altoPared) : ''}" placeholder="Ej: 240"><small class="hint">Del piso al techo. Opcional</small></label>
+        ${varios(e) ? ladosDe(e).map(l => `<label class="f"><span>Altura de la pared ${l} (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="altoPared${l}" value="${+e['altoPared' + l] ? cmVal(e['altoPared' + l]) : ''}" placeholder="Igual"><small class="hint">Solo si es diferente, por ejemplo un muro bajo para barra</small></label>`).join('') : ''}
         <label class="f"><span>Los muebles de arriba empiezan a (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="alturaAltos" value="${cmVal(e.alturaAltos || 1500)}"><small class="hint">Desde el piso. Normal 150: bajo de 90 + 60 libres</small></label>
         ${tipoEsp(e) !== 'cocina' ? '' : `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-e="poyo" ${e.poyo ? 'checked' : ''}> Ya tiene poyo de cemento</label>${(q => !q ? '' : `
         <label class="f"><span>Alto del poyo (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-e="poyoAlto" value="${cmVal(q.h)}"><small class="hint">Normal 7</small></label>
@@ -4260,6 +4271,7 @@ function abrirDisenoEn(e){
     const f = varios(e) ? e.forma : 'recta', rb = document.querySelector(`[name=dzForma][value="${f}"]`); if (rb) rb.checked = true;
     $('#dzL1').value = cmVal(e.ancho); $('#dzL2').value = cmVal(e.ancho2 || 2000); $('#dzL3').value = cmVal(e.ancho3 || 2000);
     $('#dzEsq').value = e.esquina === 'izq' ? 'izq' : 'der'; $('#dzTecho').value = +e.altoPared ? cmVal(e.altoPared) : '';
+    $('#dzAltos').checked = varios(e) && ladosDe(e).some(l => +e['altoPared' + l] > 0); [1, 2, 3].forEach(l => $('#dzAlto' + l).value = +e['altoPared' + l] ? cmVal(e['altoPared' + l]) : '');
     const q = poyoDe(e); $('#dzPoyo').checked = !!q; if (q){ $('#dzPoyoAlto').value = cmVal(q.h); $('#dzAltoTotal').value = cmVal(q.total); $('#dzGrueso').value = cmVal(q.mes); }
   }
   DZ.card.hidden = false; renderGrupos(); formaDz();
@@ -4392,6 +4404,7 @@ const cobrosNivel = (co, lv, cocina) => { const c = Object.assign({}, co || {});
 function leerDz(){
   const v = id => +($('#' + id).value) || 0, forma = (document.querySelector('[name=dzForma]:checked') || {}).value || 'recta';
   return {forma, L1:v('dzL1'), L2:v('dzL2'), L3:v('dzL3'), esquina:$('#dzEsq').value, agua:v('dzAgua'), aguaLado:forma === 'L' && $('#dzAguaPared').value === '2' ? 2 : 1, gas:v('dzGas'), gasLado:Math.min(+$('#dzGasPared').value || 1, forma === 'U' ? 3 : forma === 'L' ? 2 : 1), techo:v('dzTecho'),
+    altos:forma !== 'recta' && $('#dzAltos').checked ? {1:v('dzAlto1'), 2:v('dzAlto2'), 3:forma === 'U' ? v('dzAlto3') : 0} : {},   // altura propia de cada pared (0 = la general)
     poyo:$('#dzPoyo').checked ? {poyo:true, poyoAlto:v('dzPoyoAlto') * 10, altoTotal:v('dzAltoTotal') * 10, gruesoMeson:v('dzGrueso') * 10} : {},
     ven:(() => { if (!$('#dzVen').checked) return null;   // ventana: pared, ancho (100 si no se pone) y distancia desde la izquierda (centrada si no se pone)
       const lado = Math.min(+$('#dzVenPared').value || 1, forma === 'U' ? 3 : forma === 'L' ? 2 : 1), L = lado === 1 ? v('dzL1') : lado === 2 ? v('dzL2') : v('dzL3');
@@ -4448,6 +4461,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const prev = pr.espacios[pr.espacios.length - 1];
   const e = {id:uid(), nombre:'Cocina', tipoEsp:'cocina', alinear:'centro', forma:d.forma, ancho:d.L1 * 10, ancho2:(d.L2 || 200) * 10, ancho3:(d.L3 || 200) * 10,
     esquina:d.esquina, calHerr:lv === 0 ? 'eco' : 'inox', alturaAltos:1500, altoPared:d.techo ? d.techo * 10 : '', meson, salpicadero:'normal', abierto:true, ...(d.poyo || {}),
+    ...Object.fromEntries([1, 2, 3].filter(l => (d.altos || {})[l] > 0).map(l => ['altoPared' + l, Math.round(d.altos[l] * 10)])),
     matEstructura:prev ? prev.matEstructura : pr.matEstructura || '', mismoFrente:prev ? prev.mismoFrente !== false : true, matFrente:prev ? prev.matFrente : '', filaMat:filaMatVacia()};
   const cabe63 = d.gasLado > 1 && d.forma !== 'recta' && (d.gasLado === 2 ? d.L2 : d.L3) - 60 >= 63;   // gas en otra pared: si hay espacio, 63 (mínimo para la campana)
   const P = compacta ? 60 : 80, C = compacta && !cabe63 ? 60 : 63;   // ancho de la poceta y de la cubierta
@@ -4461,7 +4475,11 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const poy = poyoDe(e);
   if (poy) tips.push(`Sobre poyo de cemento de ${cm(poy.h)} cm: muebles de ${cm(poy.caja)} + mesón de ${cm(poy.mes)} = ${cm(poy.total)} cm en total. No lleva zócalo de melamina.`);
   const fill = pide.relleno || (lv === 0 ? 'bajoPuertas' : 'gavetero');
-  const torres = [], conAlacena = d._sinAl ? false : pide.alacena !== undefined ? pide.alacena : lv >= 1;
+  // Pared baja (no llega a los 222 de los muebles de arriba): sin superiores ni torres
+  const ALTO_SUP = 222, baja = l => { const h = (d.altos || {})[l] || 0; return h > 0 ? h < ALTO_SUP : d.techo > 0 && d.techo < 150; };
+  const ladosP = d.forma === 'U' ? [1, 2, 3] : d.forma === 'L' ? [1, 2] : [1], torreCabe = !baja(d.forma === 'recta' ? 1 : 2);
+  ladosP.filter(baja).forEach(l => tips.push(`La pared ${l} mide ${num((d.altos || {})[l] || d.techo)} cm de alto: ahí no van muebles de arriba ni torres.`));
+  const torres = [], conAlacena = d._sinAl || !torreCabe ? false : pide.alacena !== undefined ? pide.alacena : lv >= 1;
   if (conAlacena) torres.push({t:lv === 2 ? 'alacenaRiel' : 'alacena', w:45});
   // Horno: en la torre de hornos en la propuesta Completa; en las otras, debajo de la cubierta (mueble cubierta con horno)
   // ¿Cabe la torre de hornos (60) junto a las otras torres? En recta: que quede pared para poceta + estufa + mesón;
@@ -4473,7 +4491,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   const quiereTorre = pide.torreHornos !== undefined ? pide.torreHornos : lv === 2;
   const sinAlacena = quiereTorre && pide.alacena !== true && conAlacena && tOtras + 60 > espTorres && (d.nevera || 0) + 60 <= espTorres;
   if (sinAlacena){ torres.splice(0, 1); tips.push('Para que quepa la torre de hornos se quitó la alacena.'); }
-  const hornoTorre = quiereTorre && (sinAlacena ? (d.nevera || 0) : tOtras) + 60 <= espTorres, CUB = d.horno && !hornoTorre ? 'cubiertaHorno' : lv === 0 ? 'cubiertaGola' : 'cubiertaCub';
+  const hornoTorre = torreCabe && quiereTorre && (sinAlacena ? (d.nevera || 0) : tOtras) + 60 <= espTorres, CUB = d.horno && !hornoTorre ? 'cubiertaHorno' : lv === 0 ? 'cubiertaGola' : 'cubiertaCub';
   if (pide.torreHornos === true && !hornoTorre) noSe.push('torre de hornos (no cabe)');
   if (quiereTorre && pide.torreHornos === undefined && !hornoTorre) tips.push(d.horno ? 'No cabía la torre de hornos: el horno va debajo de la cubierta.' : 'No cabía la torre de hornos en esta cocina.');
   if (hornoTorre) torres.push({t:'torreHornos', w:60});
@@ -4493,9 +4511,15 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
       if (t !== 'lado2') tips.push(`La nevera va ${t === 'izq' ? 'a la izquierda' : 'a la derecha'}, al final de la pared 2 (pasando la esquina).`); }
     else noSe.push(`nevera ${t === 'izq' ? 'a la izquierda' : t === 'der' ? 'a la derecha' : 'en la ' + (t === 'lado2' ? 'pared 2' : 'pared 3')} (ahí hay una esquina o no existe esa pared)`);
   }
+  if (d.nevera && torres.length && baja(torresEn === 'lado2' ? 2 : 1)){   // la nevera no va contra una pared baja: se pasa a la otra
+    if (torresEn === 'lado2' && d.forma === 'L' && !baja(1)){ torresEn = d.esquina === 'der' ? 'izq' : 'der'; tips.push('La nevera va en la pared 1, porque la pared 2 es baja.'); }
+    else if (torresEn !== 'lado2' && d.forma !== 'recta' && !baja(2)){ torresEn = 'lado2'; tips.push('La nevera va en la pared 2, porque la pared 1 es baja.'); }
+    else throw new Error('El mueble de la nevera no cabe: las paredes son bajas. Escoge "Sin mueble de nevera".');
+  }
   if (torresEn === 'lado2'){   // si las torres no caben en la pared 2: se quita la alacena; si aún no, van al extremo libre de la pared 1
     const ia = torres.findIndex(x => x.t === 'alacena' || x.t === 'alacenaRiel');
     if (sum(torres, x => x.w) > cap2 && ia >= 0){ torres.splice(ia, 1); tips.push('No cabía la alacena en la pared 2: se quitó.'); }
+    if (sum(torres, x => x.w) > cap2 && baja(1)) throw new Error('La nevera y las torres no caben en la pared 2, y la pared 1 es baja. Escoge "Sin mueble de nevera" o revisa las medidas.');
     if (sum(torres, x => x.w) > cap2 && d.forma === 'L'){ torresEn = d.esquina === 'der' ? 'izq' : 'der'; tips.push('La nevera va al otro extremo de la pared 1: no cabía en la pared 2.'); }
   }
   const izqFin = [...(esqIzq ? [ESQ] : []), ...(torresEn === 'izq' ? [...torres].reverse() : [])];
@@ -4659,15 +4683,18 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
   if (colDelg) M({t:'columna', w:colW.b - colW.a, extra:{desde:Math.round(colW.a * 10), prof:Math.round(d.col.fondo * 10), nombre:'Columna'}}, colW.l);
   // arriba: un superior sobre cada mueble de abajo (misma medida): campana sobre la cubierta, platillero sobre la poceta, nada sobre la ventana
   Object.entries(filas).forEach(([l, f]) => {
-    let x = 0; const ini = +l === 1 ? 0 : 36.5, ups = [];
-    f.forEach(b => {
+    if (baja(+l)){ if (f.some(b => b.t === CUB)) tips.push(`La estufa queda en la pared ${l}, que es baja: la campana tendría que ir colgada del techo (tipo isla) o en el mesón.`); return; }
+    let x = 0; const ini = +l === 1 || baja(1) ? 0 : 36.5, ups = [];   // si la pared 1 no tiene superiores, los de esta llegan hasta la esquina
+    const otraBaja = k => baja(d.forma === 'U' ? (k ? 2 : 3) : 2);   // la pared que sigue en esa punta de la pared 1
+    f.forEach((b, kb) => {
       const a = x, z = x + b.w; x = z;
       if (b.t === 'columna'){ ups.push({t:'_corte', w:0}); return; }   // arriba la columna también corta (los superiores a sus lados)
       if (['nevera', 'alacena', 'alacenaRiel', 'torreHornos'].includes(b.t)) return;
       let t = b.t === 'esqGola' ? 'esqSup' : b.t === 'poceta' ? 'platillero' : (b.t === 'cubiertaCub' || b.t === 'cubiertaGola' || b.t === 'cubiertaHorno') ? 'campana' : b.t === 'condGola' ? 'condAlto' : b.t === 'hueco' ? 'huecoSup' : 'utilElev';
       // en coordenadas de la pared (en la 2/3 la fila de abajo arranca a 60 de la esquina y la de arriba a 36,5)
+      if (t === 'esqSup' && otraBaja(kb > 0)) t = 'utilElev';   // sin superiores al otro lado no hace falta esquinero arriba
       const off = +l === 1 ? 0 : 60;
-      if (t === 'campana' && +l > 1 && !ups.length && !venEn(+l, ini, a + off)) ups.push({t:'condAlto', w:a + off - ini});   // estufa junto a la esquina: un superior angosto para que la campana quede encima de la estufa
+      if (t === 'campana' && +l > 1 && !ups.length && !venEn(+l, ini, a + off)) ups.push({t:a + off - ini >= 30 ? 'utilElev' : 'condAlto', w:a + off - ini});   // estufa junto a la esquina: un superior angosto para que la campana quede encima de la estufa
       const aw = +l > 1 && !ups.length ? ini : a + off, zw = z + off;
       let ww = zw - aw;
       if (venEn(+l, aw, zw)){   // se corta en los bordes de la ventana: superiores a los lados, hueco del ancho de la ventana
@@ -4680,6 +4707,7 @@ function proponerCocina(d, nivel, compacta = false){   // compacta: segundo inte
         return;
       }
       if (t === 'utilElev' && ww < 30) t = 'huecoSup';
+      if (t === 'utilElev' && ww > 120){ ups.push({t, w:Math.round(ww * 5) / 10}); ww -= Math.round(ww * 5) / 10; }   // muy ancho: dos muebles
       ups.push({t, w:ww});
     });
     absorber(ups);
@@ -4723,9 +4751,10 @@ function voltearL(d, nivel, compacta){
   const op = {der:'izq', izq:'der'}, otro = x => x ? {...x, lado:x.lado === 1 ? 2 : 1} : x, pide = {...(d.pide || {})};
   if (pide.torres) pide.torres = pide.torres === 'lado2' || pide.torres === d.esquina ? d.esquina : 'lado2';
   if (pide.estufa === 'lado2') delete pide.estufa;
-  let q; try { q = proponerCocina({...d, aguaLado:1, gasLado:d.gasLado === 1 ? 2 : 1, L1:d.L2, L2:d.L1, esquina:op[d.esquina], ven:otro(d.ven), col:otro(d.col), pide}, nivel, compacta); }
+  let q; try { q = proponerCocina({...d, aguaLado:1, gasLado:d.gasLado === 1 ? 2 : 1, L1:d.L2, L2:d.L1, altos:{1:(d.altos || {})[2], 2:(d.altos || {})[1]}, esquina:op[d.esquina], ven:otro(d.ven), col:otro(d.col), pide}, nivel, compacta); }
   catch(err){ if (err.constructor === Error) err.message = otraPared(err.message); throw err; }
   Object.assign(q.e, {ancho:d.L1 * 10, ancho2:d.L2 * 10, esquina:d.esquina});
+  [1, 2].forEach(l => { const h = (d.altos || {})[l]; if (h > 0) q.e['altoPared' + l] = Math.round(h * 10); else delete q.e['altoPared' + l]; });
   // lado 1: de izquierda a derecha; lado 2: desde la esquina hacia afuera
   const a = q.mods.filter(m => m.lado === 2), b = q.mods.filter(m => m.lado !== 2), rev = (lista, L) => { lista.reverse(); lista.forEach(m => { if (m.tipo === 'columna' && m.desde !== '') m.desde = Math.round(L * 10 - m.desde - m.ancho); }); };
   if (d.esquina === 'der') rev(a, d.L1); else rev(b, d.L2);
@@ -4749,6 +4778,8 @@ function canjeL(d, nivel){   // se arma con la poceta y la estufa cambiadas de l
   q.tips = q.tips.filter(t => Object.keys(d.pide || {}).length || !/^Cumple todo/.test(t))
     .map(t => /^Cocina pequeña|horno/.test(t) ? t : /^La poceta queda bajo la ventana/.test(t) ? 'Ojo: la estufa queda bajo la ventana, porque ahí está el gas.' : /^Ojo: la estufa queda bajo/.test(t) ? 'La poceta queda bajo la ventana: luz natural para lavar.'
       : t.replace(/poceta|estufa|el desagüe|la conexión|\bagua\b|\bgas\b/g, x => PAL[x]));
+  q.tips = q.tips.filter(t => !/que es baja: la campana/.test(t));
+  if (!M.some(m => m.tipo === 'campana') && altoLado(q.e, d.gasLado) > 0 && altoLado(q.e, d.gasLado) < 2220) q.tips.push(`La estufa queda en la pared ${d.gasLado}, que es baja: la campana tendría que ir colgada del techo (tipo isla) o en el mesón.`);
   q.tips.push(`El esquinero va en la pared ${d.gasLado}, la de la estufa: así cabe la poceta en la pared ${d.aguaLado}.`);
   q.p2.modulos = M; q.R = calcular(q.p2);
   return q;
@@ -4977,7 +5008,8 @@ function dibujoDz(){
     const L = Math.max(100, L0 || 100), W = 520, k = (W - 40) / L, X = x => 20 + Math.max(0, Math.min(L, x)) * k;
     const piso = 150, mes = 104, C = '#d85a30', G = '#6b6f76';
     const esq = n === 1 ? '' : n === 3 || (d.forma === 'L' && d.esquina === 'izq') ? 'der' : 'izq';   // en la pared 2/3: de qué lado queda la esquina al mirarla
-    let g = `<rect x="20" y="20" width="${W - 40}" height="${piso - 20}" fill="#f6f4ef" stroke="#cfc9bf"/>`
+    const hP = (d.altos || {})[n] || d.techo || 0, propia = (d.altos || {})[n] > 0, y0 = propia ? Math.max(20, piso - (piso - 20) * hP / Math.max(d.techo || 240, hP)) : 20;   // una pared más baja se dibuja más baja
+    let g = `<rect x="20" y="${y0}" width="${W - 40}" height="${piso - y0}" fill="#f6f4ef" stroke="#cfc9bf"/>`
       + `<rect x="20" y="${mes}" width="${W - 40}" height="${piso - mes}" fill="#faeeda" stroke="#c9b79c"/>`
       + `<text x="24" y="16" font-size="11" fill="${G}">izquierda de la pared ${n}${esq === 'izq' ? ' (la esquina)' : ''}</text>`
       + `<text x="${W - 24}" y="16" font-size="11" fill="${G}" text-anchor="end">${esq === 'der' ? '(la esquina) ' : ''}derecha</text>`;
@@ -5009,13 +5041,13 @@ function dibujoDz(){
       + `<line x1="20" y1="22" x2="${W - 20}" y2="22" stroke="#1c1c1c" stroke-width="1.5"/><line x1="20" y1="16" x2="20" y2="28" stroke="#1c1c1c" stroke-width="1.5"/><line x1="${W - 20}" y1="16" x2="${W - 20}" y2="28" stroke="#1c1c1c" stroke-width="1.5"/>`
       + `<rect x="${W / 2 - 38}" y="13" width="76" height="18" rx="9" fill="#fff" stroke="#1c1c1c"/><text x="${W / 2}" y="26.5" font-size="12.5" font-weight="700" fill="#1c1c1c" text-anchor="middle">${L0 ? num(L0) + ' cm' : '¿medida?'}</text>`;
     // cota de la altura de la pared (del piso al techo), a la derecha
-    const xv = W + 4, y1 = 26 + 20, y2 = 26 + piso, ym = (y1 + y2) / 2;
+    const xv = W + 4, y1 = 26 + y0, y2 = 26 + piso, ym = (y1 + y2) / 2;
     const cotaV = `<line x1="${xv}" y1="${y1}" x2="${xv}" y2="${y2}" stroke="#1c1c1c" stroke-width="1.5"/><line x1="${xv - 6}" y1="${y1}" x2="${xv + 6}" y2="${y1}" stroke="#1c1c1c" stroke-width="1.5"/><line x1="${xv - 6}" y1="${y2}" x2="${xv + 6}" y2="${y2}" stroke="#1c1c1c" stroke-width="1.5"/>`
-      + `<rect x="${xv - 30}" y="${ym - 10}" width="60" height="20" rx="10" fill="#fff" stroke="#1c1c1c"/><text x="${xv}" y="${ym + 4.5}" font-size="12" font-weight="700" fill="#1c1c1c" text-anchor="middle">${d.techo ? num(d.techo) + ' cm' : '¿altura?'}</text>`;
+      + `<rect x="${xv - 30}" y="${ym - 10}" width="60" height="20" rx="10" fill="#fff" stroke="#1c1c1c"/><text x="${xv}" y="${ym + 4.5}" font-size="12" font-weight="700" fill="#1c1c1c" text-anchor="middle">${hP ? num(hP) + ' cm' : '¿altura?'}</text>`;
     return `<svg viewBox="0 0 ${W + 40} ${alto + 26}" role="img" aria-label="Pared ${n} vista de frente">${cota}${cotaV}<g transform="translate(0,26)">${g}</g></svg>`;
   };
   out.push(pared(1, d.L1));
-  [2, 3].forEach(n => { if (d.gasLado === n || d.aguaLado === n || (d.ven && d.ven.lado === n) || (d.col && d.col.lado === n)) out.push(pared(n, n === 2 ? d.L2 : d.L3)); });
+  [2, 3].forEach(n => { if ((d.altos || {})[n] > 0 || d.gasLado === n || d.aguaLado === n || (d.ven && d.ven.lado === n) || (d.col && d.col.lado === n)) out.push(pared(n, n === 2 ? d.L2 : d.L3)); });
   $('#dzDib').innerHTML = out.join('');
 }
 function formaDz(){ const f = (document.querySelector('[name=dzForma]:checked') || {}).value;
@@ -5025,7 +5057,8 @@ function formaDz(){ const f = (document.querySelector('[name=dzForma]:checked') 
   if ((f === 'recta' && $('#dzGasPared').value !== '1') || (f === 'L' && $('#dzGasPared').value === '3')) $('#dzGasPared').value = '1';
   dibujoDz();
   $$('.dz-l').forEach(x => x.hidden = f === 'recta'); $$('.dz-solo-l').forEach(x => x.hidden = f !== 'L'); $$('.dz-u').forEach(x => x.hidden = f !== 'U');
-  $$('.dz-ven').forEach(x => x.hidden = !$('#dzVen').checked); $$('.dz-col').forEach(x => x.hidden = !$('#dzCol').checked); $$('.dz-poyo').forEach(x => x.hidden = !$('#dzPoyo').checked); }
+  $$('.dz-ven').forEach(x => x.hidden = !$('#dzVen').checked); $$('.dz-col').forEach(x => x.hidden = !$('#dzCol').checked); $$('.dz-poyo').forEach(x => x.hidden = !$('#dzPoyo').checked);
+  $$('.dz-alt').forEach(x => x.hidden = f === 'recta' || !$('#dzAltos').checked || (x.classList.contains('dz-u') && f !== 'U')); }
 $('#disenar').onclick = () => { if (tipoCotizacion() === 'tv'){ const e = pr.espacios.find(x => tipoEsp(x) === 'tv'); if (DZT.eid && !$('#dzTV').hidden) cerrarDzTV(); else abrirDzTV(e); return; }
   ubicarDz(); if (!DZ.card.hidden){ DZ.card.hidden = true; DZ.eid = null; renderGrupos(); return; } abrirDisenoEn(pr.espacios.find(x => tipoEsp(x) === 'cocina') || null); };   // si ya hay cocina, se abre dentro de ella
 $('#dzCerrar').onclick = () => { DZ.card.hidden = true; DZ.eid = null; renderGrupos(); };
@@ -7268,7 +7301,7 @@ function cajas3D(p, e, conMeson){
         ME.push(aMundo(e, lado, {mat:matMeson, x:X - sI, y:0, z:Z0 + Ht, dx:W + sI + sD, dy:D + T + 20, dz:gruesoMeson3D(e)}, ig));
         // Salpicadero: el del mesón (e.salpicadero: normal de 7 cm, o alto de 60 cm que se cobra) en el material del mesón;
         // arriba del normal, hasta donde empiezan los muebles de arriba, el azulejo ilustrativo de la Vista 3D (pr.salp3D)
-        const hA = +e.alturaAltos || 1500, salp = p.salp3D || 'azulejo', alto = e.salpicadero === 'alto';
+        const hA = Math.min(+e.alturaAltos || 1500, altoLado(e, lado) || 1e6), salp = p.salp3D || 'azulejo', alto = e.salpicadero === 'alto';
         const hS = alto ? Math.min(600, hA - topeMeson) : Math.min(70, hA - topeMeson);
         const caja = (mat, z, dz) => ME.push({...aMundo(e, lado, {mat, x:X - sI, y:0, z, dx:W + sI + sD, dy:8, dz}, ig), veta:'v', muro});
         if (hS > 0) caja(matMeson, topeMeson, alto || salp !== 'meson' ? hS : hA - topeMeson);
@@ -7723,7 +7756,7 @@ function cajasDe(sel, conMeson){
     r.deco.forEach(d => { d.cx += off - minX; });
     cajas.push(...r.cajas); meson.push(...r.meson); deco.push(...r.deco);
     const ancho = Math.max(+es.ancho || 0, ...r.cajas.map(c => c.x - off + c.dx));
-    muros.push({x0:off, L:+es.ancho || ancho, laterales:ladosDe(es).filter(l => l > 1).map(l => ({pared:paredDe(es, l), largo:largoLado(es, l)}))});
+    muros.push({x0:off, L:+es.ancho || ancho, alto:paredPropia(es, 1) ? altoLado(es, 1) : 0, laterales:ladosDe(es).filter(l => l > 1).map(l => ({alto:paredPropia(es, l) ? altoLado(es, l) : 0, pared:paredDe(es, l), largo:largoLado(es, l)}))});
     ant = {x0:off, fondo:Math.max(...r.cajas.map(c => c.y + c.dy))};
     off += ancho + 800;
   });
@@ -8148,15 +8181,18 @@ async function construirEscena(sel){
     : {color:colL(amb.pared), roughness:1, side:THREE.DoubleSide});
   const matLateral = new THREE.MeshStandardMaterial(amb.textura ? {map:texturaPared(amb.lateral), roughness:0.95, side:THREE.DoubleSide, envMapIntensity:0.6}
     : {color:colL(amb.lateral), roughness:1, side:THREE.DoubleSide});
-  const muro = new THREE.Mesh(new THREE.PlaneGeometry(L + 3, HM), matMuro);
-  muro.position.set(L/2, HM/2, -0.002); muro.receiveShadow = true; sc.add(muro);
+  // Muro bajo (altura propia de la pared 1, si es el único espacio a la vista): un muro de 12 cm de grueso solo del largo de esa pared
+  const hBajo = muros.length === 1 && muros[0].alto ? muros[0].alto / 1000 : 0;
+  const muro = hBajo ? new THREE.Mesh(new THREE.BoxGeometry(muros[0].L / 1000, hBajo, 0.12), matMuro) : new THREE.Mesh(new THREE.PlaneGeometry(L + 3, HM), matMuro);
+  if (hBajo) muro.position.set((muros[0].x0 + muros[0].L / 2) / 1000, hBajo / 2, -0.062); else muro.position.set(L/2, HM/2, -0.002);
+  muro.receiveShadow = true; sc.add(muro);
   muros.forEach(mu => mu.laterales.forEach(la => {   // paredes laterales de la cocina en L o en U
     const prof = Math.max(la.largo / 1000, D) + 0.6, izq = la.pared === 'izq';
     // la pared lateral solo se ve desde adentro: desde afuera no tapa los muebles de ese lado (como en SketchUp)
     const mLat = matLateral.clone(); mLat.side = izq ? THREE.FrontSide : THREE.BackSide;
-    const lat = new THREE.Mesh(new THREE.PlaneGeometry(prof, HM), mLat);
+    const hL = la.alto ? la.alto / 1000 : HM, lat = new THREE.Mesh(new THREE.PlaneGeometry(prof, hL), mLat);
     lat.rotation.y = Math.PI / 2;
-    lat.position.set((izq ? mu.x0 : mu.x0 + mu.L) / 1000 + (izq ? -0.002 : 0.002), HM/2, prof / 2);
+    lat.position.set((izq ? mu.x0 : mu.x0 + mu.L) / 1000 + (izq ? -0.002 : 0.002), hL/2, prof / 2);
     lat.receiveShadow = true; sc.add(lat);
   }));
   const PW = L + 3, PD = Math.max(4, D + 2);
