@@ -7361,8 +7361,8 @@ function cajas3D(p, e, conMeson){
         if (hS > 0) caja(matMeson, topeMeson, alto || salp !== 'meson' ? hS : hA - topeMeson);
         if (salp === 'azulejo' && hA > topeMeson + hS + 50) caja('AZULEJO', topeMeson + hS, hA - topeMeson - hS);
       }
-      // Luz cálida indirecta bajo los superiores: la tira va debajo de la base, escondida detrás de la puerta que baja 2 cm
-      if (p.cobros && p.cobros.luzLed && e.tipoEsp === 'cocina' && lado < 4 && llevaLuzSup(m)) add(g, 'Luz LED bajo superior', 'LED', X + T + 10, D - 70, Z0 - 8, W - 2*T - 20, 12, 8);
+      // Luz cálida indirecta bajo los superiores: la tira va debajo de la base, a 10 cm de la pared (pedido del usuario), escondida detrás de la puerta que baja 2 cm
+      if (p.cobros && p.cobros.luzLed && e.tipoEsp === 'cocina' && lado < 4 && llevaLuzSup(m)) add(g, 'Luz LED bajo superior', 'LED', X + T + 10, 100, Z0 - 8, W - 2*T - 20, 12, 8);
       // Elementos ilustrativos en su sitio (no se cotizan): estufa, poceta, campana, nevera
       if (decorOn(p, 'estufa') && esCubierta(m)) deco('estufa', X + (W - Math.min(580, W - 40)) / 2, 45, topeMeson, Math.min(580, W - 40), 500, 12);
       if (decorOn(p, 'poceta') && m.tipo === 'poceta') deco('poceta', X + (W - Math.min(760, W - 120)) / 2, 50, topeMeson, Math.min(760, W - 120), 460, 0);
