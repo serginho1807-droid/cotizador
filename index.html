@@ -3394,7 +3394,8 @@ function rxInterior(m, d){
   const W = d.W, TH = d.TH, Z = Math.max(0, +m.zocalo || 0);
   const IN = 'fill="none" stroke="#a07a4a" stroke-width="1.6" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"';
   const RIEL = 'stroke="#d85a30" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"';
-  const caja = (x, y, w, h, extra = '') => `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" rx="8" ${IN} ${extra}/>`;
+  // extra manda sobre IN (un atributo repetido daña la imagen del plano de taller: pasaba con el cubiertero y el horno)
+  const caja = (x, y, w, h, extra = '') => { const at = {}; (IN + ' ' + extra).replace(/([\w-]+)="([^"]*)"/g, (s, k, v) => { at[k] = v; }); return `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" rx="${at.rx || 8}" ${Object.entries(at).filter(([k]) => k !== 'rx').map(([k, v]) => `${k}="${v}"`).join(' ')}/>`; };
   const riel = (x1, y, x2) => `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" ${RIEL}/>`;
   const rieles = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x1}" y2="${y2}" ${RIEL}/><line x1="${x2}" y1="${y1}" x2="${x2}" y2="${y2}" ${RIEL}/>`;
   const repisas = (n, y0, y1) => { let s = ''; for (let i = 1; i <= n; i++){ const y = y0 + i * (y1 - y0) / (n + 1); s += `<line x1="${T}" y1="${y}" x2="${W - T}" y2="${y}" ${IN}/>`; } return s; };
