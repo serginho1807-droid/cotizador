@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cotizador de muebles</title>
+<title>Armoniza</title>
 <style>
 :root{--bg:#f5f4f0;--card:#fff;--ink:#1f2328;--muted:#6b6f76;--line:#e2dfd8;--acc:#2f6f5e;--acc2:#f3ede4;--danger:#a33b2f;--warn:#9a5b00}
 *{box-sizing:border-box}
@@ -1080,7 +1080,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const sum = (a, f) => a.reduce((s, x) => s + (f ? f(x) : x), 0);
 const qty = m => Math.max(1, Math.floor(+m.cant || 1));
 // Vista 3D para el cliente (pedido del usuario 05-12-2026): ver.html (copia que hace publicar.ps1) o #c3d=… → solo el visor, sin precios a la vista y sin tocar lo guardado
-const SOLO3D = document.documentElement.hasAttribute('data-solo3d') || /^#c3d=/.test(location.hash);
+const SOLO3D = document.documentElement.hasAttribute('data-solo3d') || /^#(c3d|3d)=/.test(location.hash);
 if (SOLO3D) document.body.classList.add('solo3d');
 const store = {
   get(k, d){ if (SOLO3D) return d; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
@@ -8478,10 +8478,84 @@ async function capturas(sel){
 $('#v3dAbrir').onclick = () => marcarAbiertos(Object.keys(V3.movs || {}), true);
 $('#v3dCerrar').onclick = () => marcarAbiertos(Object.keys(V3.movs || {}), false);
 /* ---------- Vista 3D para el cliente: el diseño va comprimido dentro del mismo enlace (no se sube a ningún lado) ---------- */
-const URL_VER = 'https://serginho1807-droid.github.io/cotizador/ver.html';
+const URL_VER = 'https://serginho1807-droid.github.io/cotizador/ver.html', URL_3D = 'https://serginho1807-droid.github.io/cotizador/3d/';   // 3d/ = entrada con logo (entrada3d.html) que pasa a ver.html
 const aB64u = b => { let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const deB64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const pasarPor = async (bytes, tr) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(tr)).arrayBuffer());
+/* Enlace corto (pedido del usuario 05-12-2026): en vez de todo el diseño va solo lo que cambia frente a la plantilla de cada mueble, en bytes.
+   C3D_K (nombres de campos) y C3D_V (palabras): SOLO agregar al final; si se cambia el orden, los enlaces ya enviados dejan de abrir. */
+const C3D_K = ('t n s m b f e x k d id v tipo cant zocalo techo entrepanos divisiones puertas cajones fondo tubo bandejas espacio lado ajusta min max nombre categoria ancho alto prof ciego fila elev '
+  + 'secciones frente acabado desde pulgadas base repisas sep led conRack hastaTab puertasT matPuertaT altoPuerta gavetas altoCajon bajaPuerta interior hueco hornoGas microondas anchoPedido poyo tipoPuerta '
+  + 'canecas puertasProv tpArriba tpHorno tpMicro ladoCiego puertasAbajo abre matPropio matEstructura mismoFrente matFrente altoAuto doble tapaSup matTapa tipoEsp alinear forma ancho2 ancho3 esquina calHerr '
+  + 'alturaAltos altoPared meson salpicadero poyoAlto altoTotal gruesoMeson barra barraFondo barraLargo arribaBarra altoPared1 altoPared2 altoPared3 filaMat isla arriba completo activo activa largo pasillo corrimiento '
+  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos').split(' ');
+const C3D_V = ('poceta esqGola cubiertaCub nevera gavetero utilElev campana esqSup condAlto platillero cubiertaGola bajoPuertas gavCub alacena torreHornos condGola basurero cubiertaHorno cajonPuerta alacenaRiel '
+  + 'base cajonera cubierta condimentero torre closet tv escritorio esqBajo esqAlto caja rackTV panelWP televisor panelTV repisaTV nichoTV torreTV hueco huecoSup dilatacion dilatacionSup columna antepecho '
+  + 'L U recta izq der centro cocina mob normal alto barra inox eco completo travesanos entrepano abajo arriba cocina_inf cocina_sup otro wallpanel taller abatible abatible1 plegable gaveta azulejo meson ninguno '
+  + 'sketchup generico nada puertas cajones canasta magica comedor').split(' ');
+const C3D_C = [undefined, null, true, false, ''];
+const hash3D = s => { let h = 5381; for (const c of s) h = (h * 33 + c.codePointAt(0)) & 0xffff; return h; };
+const catalogo3D = () => [...CATALOGO.map(c => c.id), ...MESONES.map(c => c.id), ...WALLPANELES.map(w => w.k)];   // colores y mesones: van por un número que no depende del orden del catálogo
+function aBytes3D(v){
+  const o = [], vi = n => { while (n > 127){ o.push(n % 128 + 128); n = Math.floor(n / 128); } o.push(n); }, tx = s => { const b = new TextEncoder().encode(s); vi(b.length); o.push(...b); };
+  const w = v => {
+    const c = C3D_C.indexOf(v); if (c >= 0) return vi(c * 8 + 1);
+    if (typeof v === 'number'){ if (Number.isInteger(v) && v >= 0 && v < 1e8) return vi(v * 8); vi(7); return tx(String(v)); }
+    if (typeof v === 'string'){ const i = C3D_V.indexOf(v); if (i >= 0) return vi(i * 8 + 2);
+      const h = hash3D(v); if (catalogo3D().find(x => hash3D(x) === h) === v) return vi(h * 8 + 4);
+      vi(3); return tx(v); }
+    if (Array.isArray(v)){ vi(v.length * 8 + 5); return v.forEach(w); }
+    const ks = Object.keys(v); vi(ks.length * 8 + 6);
+    ks.forEach(k => { const i = C3D_K.indexOf(k); vi(i + 1); if (i < 0) tx(k); w(v[k]); }); };
+  w(v); return new Uint8Array(o);
+}
+function deBytes3D(b){
+  let p = 0; const vi = () => { let n = 0, f = 1, x; do { if (p >= b.length) throw new Error('enlace cortado'); x = b[p++]; n += (x & 127) * f; f *= 128; } while (x > 127); return n; };
+  const tx = () => { const n = vi(); p += n; return new TextDecoder().decode(b.subarray(p - n, p)); };
+  const r = () => { const n = vi(), t = n % 8, a = Math.floor(n / 8);
+    if (t === 0) return a; if (t === 1) return C3D_C[a]; if (t === 2) return C3D_V[a]; if (t === 3) return tx(); if (t === 7) return +tx();
+    if (t === 4) return catalogo3D().find(x => hash3D(x) === a) || '';
+    if (t === 5){ const q = []; for (let i = 0; i < a; i++) q.push(r()); return q; }
+    const q = {}; for (let i = 0; i < a; i++){ const k = vi(); const nk = k ? C3D_K[k - 1] : tx(); q[nk] = r(); } return q; };
+  return r();
+}
+const baseEsp3D = () => ({id:'', nombre:'Cocina', tipoEsp:'cocina', alinear:'centro', forma:'recta', ancho:2500, ancho2:2000, ancho3:2000, esquina:'der', alturaAltos:1500, meson:'', abierto:true, matEstructura:'', mismoFrente:true,
+  matFrente:'', filaMat:{arriba:{activo:false, matEstructura:'', mismoFrente:true, matFrente:''}, completo:{activo:false, matEstructura:'', mismoFrente:true, matFrente:''}}, isla:{activa:false, largo:1800, fondo:900, pasillo:1100, corrimiento:0, tipo:'barra', meson:''}, salpicadero:'normal', calHerr:'inox'});
+// Cada mueble parte de su plantilla y hereda del anterior el espacio, la pared y, si es de la misma clase, el poyo
+const baseMod3D = (k, i, antes) => { const u = antes[antes.length - 1], b = Object.assign(clone(BASE), clone(PLANTILLAS[k].d), {id:'m' + i, espacio:u ? u.espacio : 'e0', lado:u ? u.lado : 1, ajusta:false});
+  const c = [...antes].reverse().find(x => x.categoria === b.categoria); b.poyo = c ? c.poyo : undefined; return b; };
+const difs3D = (o, base) => { const d = {}; new Set([...Object.keys(base), ...Object.keys(o)]).forEach(k => { if (JSON.stringify(o[k]) !== JSON.stringify(base[k])) d[k] = o[k]; }); return d; };
+const suma3D = (base, d) => { const o = Object.assign(base, d); Object.keys(o).forEach(k => { if (o[k] === undefined) delete o[k]; }); return o; };
+async function cortar3D(d){
+  const ids = {}; d.p.espacios.forEach((e, i) => { ids[e.id] = 'e' + i; }); d.p.modulos.forEach((m, i) => { ids[m.id] = 'm' + i; });
+  const cambia = o => { o = clone(o); Object.keys(o).forEach(k => { if (typeof o[k] === 'string' && ids[o[k]]) o[k] = ids[o[k]]; }); return o; };
+  const b0 = baseEsp3D(), varias = d.p.espacios.length > 1, x = {}, antes = [];
+  const e = d.p.espacios.map((s, i) => { s = cambia(s); s.abierto = true; if (!varias) s.nombre = b0.nombre;
+    if (!s.forma || s.forma === 'recta') s.ancho2 = b0.ancho2; if (s.forma !== 'U') s.ancho3 = b0.ancho3;
+    if (!s.isla || !s.isla.activa) s.isla = b0.isla; if (!s.filaMat || !Object.values(s.filaMat).some(f => f && f.activo)) s.filaMat = b0.filaMat;
+    Object.keys(b0).forEach(k => { if (s[k] === undefined) s[k] = ['meson', 'matEstructura', 'matFrente'].includes(k) ? '' : b0[k]; });
+    return difs3D(s, {...b0, id:'e' + i}); });
+  const k = d.p.modulos.map((m0, i) => { const m = cambia(m0); if (m.anchoPedido === m.ancho) delete m.anchoPedido;
+    const op = Object.keys(PLANTILLAS).filter(q => (PLANTILLAS[q].d.tipo || BASE.tipo) === m.tipo).map(q => { const b = baseMod3D(q, i, antes), mm = {...m, nombre:b.nombre}; if (!m.ajusta){ mm.min = b.min; mm.max = b.max; }
+      Object.keys(b).forEach(z => { if (mm[z] === undefined && b[z] === '') mm[z] = ''; }); return {q, mm, df:difs3D(mm, b)}; }).sort((a, b) => Object.keys(a.df).length - Object.keys(b.df).length)[0];
+    if (!op) throw new Error('sin plantilla: ' + m.tipo); antes.push(op.mm); return [op.q, op.df]; });
+  ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'cobros'].forEach(q => { const v = d.p[q]; if (v !== undefined && v !== '' && !(q === 'mismoFrente' && v === true)) x[q] = v; });
+  const off = (d.p.lucesOff3D || []).map(g => { const r = /\((.{1,4})-(-?\d+)\)$/.exec(g), i = r ? d.p.modulos.findIndex(m => m.id.slice(0, 4) === r[1]) : -1; return i < 0 ? null : [i, +r[2]]; }).filter(Boolean);
+  if (off.length) x.lucesOff3D = off;
+  const o = {e, k}, tit = (d.t || '').split(':')[0].trim().slice(0, 40); if (tit) o.t = tit; if (d.n !== 'Armoniza') o.n = d.n;
+  const s = d.s === '__todo' ? 99 : Math.max(0, d.p.espacios.findIndex(q => q.id === d.s)); if (s) o.s = s; if (!d.m) o.m = 0; if (!d.b) o.b = 0; if (d.f !== 'sketchup') o.f = d.f; if (Object.keys(x).length) o.x = x;
+  const b = aBytes3D(o), z = await pasarPor(b, new CompressionStream('deflate-raw')), c = z.length < b.length;
+  return aB64u(new Uint8Array([c ? 2 : 1, ...(c ? z : b)]));
+}
+async function alargar3D(t){
+  let b = deB64u(t); const c = b[0]; b = b.slice(1); if (c === 2) b = await pasarPor(b, new DecompressionStream('deflate-raw'));
+  const o = deBytes3D(b), antes = [], x = o.x || {};
+  const espacios = o.e.map((q, i) => suma3D({...baseEsp3D(), id:'e' + i}, q));
+  o.k.forEach(([q, df], i) => { const m = suma3D(baseMod3D(q, i, antes), df); antes.push(m); });
+  const modulos = antes.map(m => ({...m, anchoPedido:m.anchoPedido === undefined ? m.ancho : m.anchoPedido}));
+  const lucesOff3D = (x.lucesOff3D || []).filter(([i]) => modulos[i]).map(([i, p]) => `${modulos[i].nombre} (${modulos[i].id.slice(0, 4)}-${p})`);
+  return {n:o.n || 'Armoniza', t:o.t || '', s:o.s === 99 ? '__todo' : 'e' + (o.s || 0), m:o.m !== 0, b:o.b !== 0, f:o.f || 'sketchup', p:{...x, espacios, modulos, lucesOff3D}};
+}
 async function enlaceCliente(){
   // Solo lo que se dibuja: ni cliente, ni precios, ni notas, ni fotos
   const limpio = (o, fuera) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !k.startsWith('_') && !fuera.includes(k) && v !== undefined && v !== null && v !== ''));
@@ -8489,6 +8563,7 @@ async function enlaceCliente(){
   ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'lucesOff3D'].forEach(k => { if (pr[k] !== undefined) p[k] = pr[k]; });
   if (pr.cobros && pr.cobros.luzLed) p.cobros = {luzLed:true};   // solo si lleva luz, sin valores
   const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', t:pr.proyecto || '', s:$('#v3dEsp').value, m:$('#v3dMeson').checked, b:$('#v3dBordes').checked, f:$('#v3dFondo').value, p};
+  try { return URL_3D + '#' + await cortar3D(d) + 'E'; } catch(err){ console.error(err); }   // si algo no se puede acortar, sale el enlace largo de antes
   return URL_VER + '#c3d=' + aB64u(await pasarPor(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream('deflate-raw'))) + 'E';   // la E del final evita que WhatsApp corte un guion
 }
 $('#v3dEnviar').onclick = async () => {
@@ -8497,13 +8572,13 @@ $('#v3dEnviar').onclick = async () => {
   $('#c3dEnv').hidden = false; $('#c3dCopiar').textContent = 'Copiar enlace'; $('#c3dEnv').scrollIntoView({behavior:'smooth', block:'nearest'});
 };
 $('#c3dCopiar').onclick = async () => { const i = $('#c3dUrl'); try { await navigator.clipboard.writeText(i.value); } catch(err){ i.select(); document.execCommand('copy'); } $('#c3dCopiar').textContent = 'Copiado'; };
-$('#c3dWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`Mira tu diseño en 3D. Toca las puertas y gavetas para abrirlas:\n${$('#c3dUrl').value}`), '_blank');
-$('#c3dVer').onclick = () => window.open(location.href.split('#')[0] + $('#c3dUrl').value.replace(/^[^#]*/, ''), '_blank');   // con esta misma versión del cotizador
+$('#c3dWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`Hola, te comparto tu diseño en 3D de ${cfg.empresa.nombre || 'Armoniza'}. Puedes girarlo y tocar las puertas y gavetas para abrirlas:\n\n${$('#c3dUrl').value}`), '_blank');
+$('#c3dVer').onclick = () => window.open(location.href.split('#')[0] + $('#c3dUrl').value.replace(/^[^#]*#(c3d=)?/, (t, l) => l ? '#c3d=' : '#3d='), '_blank');   // con esta misma versión del cotizador
 $('#c3dCerrar').onclick = () => { $('#c3dEnv').hidden = true; };
 async function iniciarCliente(){
   const no = t => { $('#t-v3d').classList.add('on'); $('#c3dEmp').textContent = 'Armoniza'; $('#v3dMsg').style.display = 'flex'; $('#v3dMsg').textContent = t; };
-  const h = /^#c3d=([\w-]+)E/.exec(location.hash); if (!h) return no('El enlace está incompleto. Pide que te lo envíen de nuevo.');
-  let d; try { d = JSON.parse(new TextDecoder().decode(await pasarPor(deB64u(h[1]), new DecompressionStream('deflate-raw')))); }
+  const h = /^#(c3d|3d)=([\w-]+)E/.exec(location.hash); if (!h) return no('El enlace está incompleto. Pide que te lo envíen de nuevo.');
+  let d; try { d = h[1] === '3d' ? await alargar3D(h[2]) : JSON.parse(new TextDecoder().decode(await pasarPor(deB64u(h[2]), new DecompressionStream('deflate-raw')))); }
   catch(err){ console.error(err); return no('No se pudo abrir el diseño. Ábrelo en Chrome o Safari al día, o pide que te envíen el enlace de nuevo.'); }
   pr = Object.assign(nuevoProyecto(), d.p, {abiertos3D:[]}); migrar(pr); calcular(pr);
   document.title = `${d.t || 'Tu diseño'} · ${d.n}`; $('#c3dEmp').textContent = d.n; $('#c3dTit').textContent = d.t || 'Tu diseño en 3D';
