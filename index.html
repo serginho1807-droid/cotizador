@@ -16,6 +16,15 @@ nav button:hover{color:#fff}
 nav button.on{background:#ffffff22;color:#fff}
 main{max-width:1240px;margin:0 auto;padding:18px 16px 60px}
 .tab{display:none}.tab.on{display:block}
+body.solo3d{overflow:hidden;background:#fff}
+body.solo3d>*:not(main),body.solo3d main>*:not(#t-v3d),body.solo3d #t-v3d>*:not(.v3d-lz):not(#c3dBar){display:none!important}
+body.solo3d main{display:block;max-width:none;margin:0;padding:0}
+body.solo3d #t-v3d{display:flex!important;flex-direction:column;height:100vh;height:100dvh;margin:0;padding:0}
+body.solo3d .v3d-lz{flex:1;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none}
+body.solo3d #v3dLienzo{height:100%!important}
+#c3dBar{display:none}
+body.solo3d #c3dBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:12px 16px;background:#f5f4f0}
+#c3dBar b{font-size:18px;font-family:Georgia,serif}#c3dBar small{display:block;color:#6b6f76;font-size:13px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
 h2{font-size:17px;margin:0 0 12px}
 h3{font-size:14px;margin:16px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
@@ -952,6 +961,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
         <button id="v3dAbrir">Abrir todo</button>
         <button id="v3dCerrar">Cerrar todo</button>
         <button id="v3dPng" class="pri">Descargar imagen</button>
+        <button id="v3dEnviar" class="pri">Enviar al cliente</button>
       </div>
     </div>
     <details class="g-det v3d-mas" data-mas="v3d-mas" style="margin-top:12px"><summary class="g-tit">Más opciones <span>ambiente, mesón, salpicadero, electrodomésticos y SketchUp</span><em>Ver</em></summary>
@@ -982,7 +992,15 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
     </details>
     <p class="muted" style="margin:8px 0 0"><b>Toca una puerta o una gaveta para abrirla</b> (y otra vez para cerrarla). <b>Toca un mueble con luz para encenderla o apagarla</b> (luz cálida). Arrastra con el mouse para girar, rueda para acercar, clic derecho para mover. Las vistas van al PDF del cliente tal como las dejes (abiertas o cerradas).</p>
   </div>
-  <div class="card" style="padding:0;overflow:hidden">
+  <div class="card" id="c3dEnv" hidden>
+    <h2>Enlace para el cliente</h2>
+    <p class="muted" style="margin:0 0 10px">El cliente lo abre en su teléfono o computador, gira la cocina y toca las puertas y gavetas para abrirlas. No ve precios. Si cambias el diseño, envía un enlace nuevo.</p>
+    <input type="text" id="c3dUrl" readonly style="width:100%;margin-bottom:10px">
+    <div class="bar"><button class="pri" id="c3dCopiar">Copiar enlace</button><button id="c3dWa">Enviar por WhatsApp</button><button id="c3dVer">Ver como cliente</button><button id="c3dCerrar">Cerrar</button></div>
+  </div>
+  <div id="c3dBar"><div><b id="c3dEmp"></b><small id="c3dTit"></small></div><div class="bar"><button data-c3d="abrir">Abrir todo</button><button data-c3d="cerrar">Cerrar todo</button><button data-c3d="vista">Cambiar vista</button></div>
+    <small style="flex-basis:100%">Toca una puerta o una gaveta para abrirla. Arrastra para girar.</small></div>
+  <div class="card v3d-lz" style="padding:0;overflow:hidden">
     <div id="v3dLienzo" style="width:100%;height:min(70vh,620px);background:#eceae5;position:relative">
       <div id="v3dMsg" class="muted" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px">Cargando el visor 3D…</div>
     </div>
@@ -1061,9 +1079,12 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sum = (a, f) => a.reduce((s, x) => s + (f ? f(x) : x), 0);
 const qty = m => Math.max(1, Math.floor(+m.cant || 1));
+// Vista 3D para el cliente (pedido del usuario 05-12-2026): ver.html (copia que hace publicar.ps1) o #c3d=… → solo el visor, sin precios a la vista y sin tocar lo guardado
+const SOLO3D = document.documentElement.hasAttribute('data-solo3d') || /^#c3d=/.test(location.hash);
+if (SOLO3D) document.body.classList.add('solo3d');
 const store = {
-  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
-  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  get(k, d){ if (SOLO3D) return d; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ if (SOLO3D) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
 function mergeDeep(t, s){
   for (const k in s){
@@ -7295,7 +7316,7 @@ function cajas3D(p, e, conMeson){
       // Una puerta: abatible (gira en su bisagra 'ini'/'fin' del lado) o hacia arriba (gira en el borde de arriba)
       const puerta = (tag, nombre, mat, x, y, z, w, h, tipo, bis) => {
         movAct = tipo === 'arriba' ? {key:llave(tag), tipo:'arriba', px:x, py:y, pz:z + h} : tipo === 'abajo' ? {key:llave(tag), tipo:'abajo', px:x, py:y, pz:z}
-          : {key:llave(tag), tipo:'abatible', px:bis === 'fin' ? x + w : x, py:y, pz:z};
+          : {key:llave(tag), tipo:'abatible', px:bis === 'fin' ? x + w : x, py:y + T, pz:z};   // gira en el borde de afuera, para no meterse en el mueble de al lado
         add(`${m.nombre} (${m.id.slice(0, 4)}-${Math.round(X)})`, nombre, mat, x, y, z, w, T, h); movAct = null; };
       // n puertas en un ancho Wt: con 1 la bisagra va al lado que toca (pared/torre); con 2 cada una abre hacia su lado
       const puertas = (tag, nombre, mat, x0, y, z, Wt, h, n, tipo) => { const w = (Wt - GAP * n) / n;
@@ -7388,7 +7409,7 @@ function cajas3D(p, e, conMeson){
           for (let k = 1; k <= ne; k++) add(g, 'Repisa', est, X + T, F, Z0 + hs + k * (Ht - hs) / (ne + 1) - T / 2, W - 2*T, Dc - 10 - F, T);
           if (pa){ const np = W > 600 ? 2 : 1, wp = (W - GAP * np) / np;
             for (let k = 0; k < np; k++){ const xp = X + GAP / 2 + k * (wp + GAP);
-              movAct = {key:llave('p' + k), tipo:'abatible', px:(np === 2 ? k === 1 : bis1 === 'fin') ? xp + wp : xp, py:Dc, pz:Z0 + GAP / 2};   // se abre con un clic
+              movAct = {key:llave('p' + k), tipo:'abatible', px:(np === 2 ? k === 1 : bis1 === 'fin') ? xp + wp : xp, py:Dc + (m.matPuertaT === 'alu' ? 6 : T), pz:Z0 + GAP / 2};   // se abre con un clic
               add(g, 'Puerta', m.matPuertaT === 'alu' ? 'VIDRIO' : fre, xp, Dc, Z0 + GAP / 2, wp, m.matPuertaT === 'alu' ? 6 : T, hp - GAP); movAct = null; } }
           return;
         }
@@ -8020,7 +8041,7 @@ function iniciarVisor(){
   let abajo = null;
   r.domElement.addEventListener('pointerdown', ev => { abajo = {x:ev.clientX, y:ev.clientY}; });
   r.domElement.addEventListener('pointerup', ev => {
-    if (!abajo || Math.hypot(ev.clientX - abajo.x, ev.clientY - abajo.y) > 5){ abajo = null; return; }
+    if (!abajo || Math.hypot(ev.clientX - abajo.x, ev.clientY - abajo.y) > (ev.pointerType === 'touch' ? 12 : 5)){ abajo = null; return; }
     abajo = null;
     const k = tocado(ev), mv = k && V3.movs[k];
     if (mv) marcarAbiertos([k], mv.target < 1);
@@ -8143,6 +8164,39 @@ function texturaPared(color){
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding;
   return t;
 }
+// Hasta dónde abre cada puerta (ángulo) y cada gaveta (m) sin chocar con los muebles de al lado, la nevera o la pared
+function topesMov(cajas, meson, muros, deco){
+  const topes = {}, grupos = {}, E = 4;   // E: holgura (mm) para que lo que solo se toca no cuente como choque
+  cajas.forEach(c => { if (c.mov && (c.mov.tipo === 'abatible' || c.mov.tipo === 'gaveta')) (grupos[c.mov.key] = grupos[c.mov.key] || []).push(c); });
+  const fijos = [...cajas.filter(c => c.mat !== 'LED'), ...meson];
+  deco.filter(d => d.tipo === 'nevera').forEach(d => { const alX = Math.abs(d.out[0]) > 0.5, dx = alX ? d.d : d.w, dy = alX ? d.w : d.d; fijos.push({x:d.cx - dx/2, y:d.cy - dy/2, z:d.z, dx, dy, dz:d.h}); });
+  muros.forEach(mu => mu.laterales.forEach(la => fijos.push({x:la.pared === 'izq' ? mu.x0 - 200 : mu.x0 + mu.L, y:0, z:0, dx:200, dy:la.largo, dz:la.alto || 4000})));
+  const enZ = (a, b) => a.z + a.dz - E > b.z && b.z + b.dz - E > a.z;
+  const caja4 = c => [[c.x, c.y], [c.x + c.dx, c.y], [c.x + c.dx, c.y + c.dy], [c.x, c.y + c.dy]];
+  const choca = (pts, o) => {   // rectángulo girado contra la caja o (vista desde arriba)
+    const q = caja4({x:o.x + E, y:o.y + E, dx:Math.max(1, o.dx - 2*E), dy:Math.max(1, o.dy - 2*E)});
+    const ejes = [[1, 0], [0, 1], [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]], [pts[3][0] - pts[0][0], pts[3][1] - pts[0][1]]];
+    return ejes.every(([x, y]) => { const a = pts.map(p => p[0]*x + p[1]*y), b = q.map(p => p[0]*x + p[1]*y); return Math.max(...a) > Math.min(...b) && Math.max(...b) > Math.min(...a); });
+  };
+  Object.entries(grupos).forEach(([key, cs]) => {
+    const mv = cs[0].mov, otros = fijos.filter(o => !(o.mov && o.mov.key === key) && cs.some(c => enZ(c, o)));
+    if (mv.tipo === 'gaveta'){
+      const n = Math.hypot(mv.out[0], mv.out[1]) || 1, u = [mv.out[0] / n, mv.out[1] / n];
+      const pega = (c, o, t) => enZ(c, o) && choca(caja4({...c, x:c.x + u[0]*t, y:c.y + u[1]*t}), o);
+      const obst = otros.filter(o => !(o.grupo && o.grupo === cs[0].grupo) && !cs.some(c => pega(c, o, 0)));
+      let t = 0; while (t < 380 && !cs.some(c => obst.some(o => pega(c, o, t + 20)))) t += 20;
+      topes[key] = Math.max(60, Math.min(380, t)) / 1000; return;
+    }
+    const x0 = Math.min(...cs.map(c => c.x)), x1 = Math.max(...cs.map(c => c.x + c.dx)), y0 = Math.min(...cs.map(c => c.y)), y1 = Math.max(...cs.map(c => c.y + c.dy));
+    const [px, py] = mv.piv, gira = (p, a) => { const x = p[0] - px, y = p[1] - py; return [px + x * Math.cos(a) - y * Math.sin(a), py + x * Math.sin(a) + y * Math.cos(a)]; };
+    const c0 = [(x0 + x1) / 2, (y0 + y1) / 2], c1 = gira(c0, 0.3), sg = (c1[0] - c0[0]) * mv.out[0] + (c1[1] - c0[1]) * mv.out[1] > 0 ? 1 : -1;
+    const en = a => caja4({x:x0, y:y0, dx:x1 - x0, dy:y1 - y0}).map(p => gira(p, sg * a));
+    const obst = otros.filter(o => !choca(en(0), o));
+    let g = 0; while (g < 100 && !obst.some(o => choca(en((g + 2) * Math.PI / 180), o))) g += 2;
+    topes[key] = (g < 20 ? 90 : g) * Math.PI / 180;
+  });
+  return topes;
+}
 async function construirEscena(sel){
   await cargarThree(); iniciarVisor();
   const {cajas, meson, muros, deco} = cajasDe(sel, $('#v3dMeson').checked);
@@ -8159,6 +8213,7 @@ async function construirEscena(sel){
   for (const id of new Set(todo.map(c => c.mat))) mats[id] = await materialDe(id);
   // Puertas y gavetas: cada una en su grupo, con el giro en la bisagra; se abren/cierran con un clic (pr.abiertos3D)
   V3.movs = {}; V3.clicables = []; V3.luces = {};
+  const topes = topesMov(cajas, meson, muros, deco);
   const bordes = !$('#v3dBordes') || $('#v3dBordes').checked;
   const conLuz = new Set(todo.filter(c => c.mat === 'LED' && c.grupo).map(c => c.grupo)), apagadas = new Set(pr.lucesOff3D || []);
   todo.forEach(c => {
@@ -8190,7 +8245,7 @@ async function construirEscena(sel){
         const gr = new THREE.Group(); gr.position.set(c.mov.piv[0] / 1000, c.mov.piv[2] / 1000, c.mov.piv[1] / 1000); sc.add(gr);
         mv = V3.movs[c.mov.key] = {key:c.mov.key, gr, tipo:c.mov.tipo, base:gr.position.clone(),
           out:new THREE.Vector3(c.mov.out[0], 0, c.mov.out[1]).normalize(), dir:new THREE.Vector3(c.mov.dir[0], 0, c.mov.dir[1]).normalize(),
-          suma:new THREE.Vector3(), n:0, t:0, target:0};
+          suma:new THREE.Vector3(), n:0, t:0, target:0, tope:topes[c.mov.key]};
       }
       me.position.sub(mv.base); mv.suma.add(me.position); mv.n++;
       if (c.mov.piv2){   // hoja de abajo de la plegable: va en un subgrupo que gira en la unión de las dos hojas
@@ -8257,13 +8312,13 @@ function prepararMov(mv){
   mv.signo = prueba.dot(mv.out) > 0 ? 1 : -1;
 }
 function aplicarMov(mv){
-  if (mv.tipo === 'gaveta'){ mv.gr.position.copy(mv.base).addScaledVector(mv.out, 0.38 * mv.t); return; }
+  if (mv.tipo === 'gaveta'){ mv.gr.position.copy(mv.base).addScaledVector(mv.out, (mv.tope || 0.38) * mv.t); return; }
   if (mv.tipo === 'plegable'){   // hoja de arriba ~85° hacia arriba; la de abajo se dobla ~150° y queda colgando debajo
     mv.gr.quaternion.setFromAxisAngle(mv.eje, mv.signo * 1.48 * mv.t);
     if (mv.sub) mv.sub.quaternion.setFromAxisAngle(mv.eje, -mv.signo * 2.62 * mv.t);
     return;
   }
-  mv.gr.quaternion.setFromAxisAngle(mv.eje, mv.signo * (mv.tipo === 'arriba' ? 1.35 : mv.tipo === 'abajo' ? 1.5 : 1.75) * mv.t);   // ~77° arriba, ~86° la que baja, ~100° de lado   // ~77° hacia arriba, ~100° de lado
+  mv.gr.quaternion.setFromAxisAngle(mv.eje, mv.signo * (mv.tipo === 'arriba' ? 1.35 : mv.tipo === 'abajo' ? 1.5 : mv.tope || 1.57) * mv.t);   // ~77° arriba, ~86° la que baja; de lado, hasta 100° o hasta donde no choque (topesMov)
 }
 function animarMovs(){
   Object.values(V3.movs || {}).forEach(mv => {
@@ -8288,7 +8343,7 @@ function ponerVista(tipo){
   const dist = Math.max(H * 1.12 / (2 * t), L * 1.12 / (2 * t * cam.aspect)) + (isla ? D * 0.6 : Math.min(D, 1.2));
   const sube = isla ? 0.5 : 0;
   const dir = tipo === 'arriba' ? new THREE.Vector3(0.38, 0.85, 1) : tipo === 'izq' ? new THREE.Vector3(-0.62, 0.22 + sube, 0.78) : tipo === 'der' ? new THREE.Vector3(0.62, 0.22 + sube, 0.78) : new THREE.Vector3(0, 0.12 + sube, 1);
-  cam.position.copy(tgt).addScaledVector(dir.normalize(), dist * (tipo === 'frente' ? 1 : tipo === 'arriba' ? 1.32 : 1.08));
+  cam.position.copy(tgt).addScaledVector(dir.normalize(), dist * (SOLO3D && cam.aspect < 0.9 ? 1.25 : 1) * (tipo === 'frente' ? 1 : tipo === 'arriba' ? 1.32 : 1.08));
   V3.controls.target.copy(tgt); cam.lookAt(tgt); V3.controls.update();
 }
 function llenarSelector3D(){
@@ -8342,6 +8397,43 @@ async function capturas(sel){
 }
 $('#v3dAbrir').onclick = () => marcarAbiertos(Object.keys(V3.movs || {}), true);
 $('#v3dCerrar').onclick = () => marcarAbiertos(Object.keys(V3.movs || {}), false);
+/* ---------- Vista 3D para el cliente: el diseño va comprimido dentro del mismo enlace (no se sube a ningún lado) ---------- */
+const URL_VER = 'https://serginho1807-droid.github.io/cotizador/ver.html';
+const aB64u = b => { let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const deB64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const pasarPor = async (bytes, tr) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(tr)).arrayBuffer());
+async function enlaceCliente(){
+  // Solo lo que se dibuja: ni cliente, ni precios, ni notas, ni fotos
+  const limpio = (o, fuera) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !k.startsWith('_') && !fuera.includes(k) && v !== undefined && v !== null && v !== ''));
+  const p = {espacios:pr.espacios.map(e => limpio(e, ['foto', 'instr', 'abierto', 'notas'])), modulos:pr.modulos.map(m => limpio(m, ['notas']))};
+  ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'lucesOff3D'].forEach(k => { if (pr[k] !== undefined) p[k] = pr[k]; });
+  const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', t:pr.proyecto || '', s:$('#v3dEsp').value, m:$('#v3dMeson').checked, b:$('#v3dBordes').checked, f:$('#v3dFondo').value, p};
+  return URL_VER + '#c3d=' + aB64u(await pasarPor(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream('deflate-raw'))) + 'E';   // la E del final evita que WhatsApp corte un guion
+}
+$('#v3dEnviar').onclick = async () => {
+  if (!$('#v3dEsp').options.length) return;
+  try { $('#c3dUrl').value = await enlaceCliente(); } catch(err){ console.error(err); $('#c3dUrl').value = 'Este navegador es muy viejo para crear el enlace: usa Chrome o Edge al día.'; }
+  $('#c3dEnv').hidden = false; $('#c3dCopiar').textContent = 'Copiar enlace'; $('#c3dEnv').scrollIntoView({behavior:'smooth', block:'nearest'});
+};
+$('#c3dCopiar').onclick = async () => { const i = $('#c3dUrl'); try { await navigator.clipboard.writeText(i.value); } catch(err){ i.select(); document.execCommand('copy'); } $('#c3dCopiar').textContent = 'Copiado'; };
+$('#c3dWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`Mira tu diseño en 3D. Toca las puertas y gavetas para abrirlas:\n${$('#c3dUrl').value}`), '_blank');
+$('#c3dVer').onclick = () => window.open(location.href.split('#')[0] + $('#c3dUrl').value.replace(/^[^#]*/, ''), '_blank');   // con esta misma versión del cotizador
+$('#c3dCerrar').onclick = () => { $('#c3dEnv').hidden = true; };
+async function iniciarCliente(){
+  const no = t => { $('#t-v3d').classList.add('on'); $('#c3dEmp').textContent = 'Armoniza'; $('#v3dMsg').style.display = 'flex'; $('#v3dMsg').textContent = t; };
+  const h = /^#c3d=([\w-]+)E/.exec(location.hash); if (!h) return no('El enlace está incompleto. Pide que te lo envíen de nuevo.');
+  let d; try { d = JSON.parse(new TextDecoder().decode(await pasarPor(deB64u(h[1]), new DecompressionStream('deflate-raw')))); }
+  catch(err){ console.error(err); return no('No se pudo abrir el diseño. Ábrelo en Chrome o Safari al día, o pide que te envíen el enlace de nuevo.'); }
+  pr = Object.assign(nuevoProyecto(), d.p, {abiertos3D:[]}); migrar(pr); calcular(pr);
+  document.title = `${d.t || 'Tu diseño'} · ${d.n}`; $('#c3dEmp').textContent = d.n; $('#c3dTit').textContent = d.t || 'Tu diseño en 3D';
+  $('#v3dMeson').checked = d.m !== false; $('#v3dBordes').checked = d.b !== false; if (AMBIENTES[d.f]) $('#v3dFondo').value = d.f;
+  llenarSelector3D(); if ([...$('#v3dEsp').options].some(o => o.value === d.s)) $('#v3dEsp').value = d.s;
+  const e0 = pr.espacios.find(e => e.id === $('#v3dEsp').value);   // en L se mira desde el lado contrario a la esquina
+  V3.vista = esL(e0) ? (e0.esquina === 'izq' ? 'der' : 'izq') : 'frente'; mostrarTab('v3d');
+}
+$('#c3dBar').addEventListener('click', ev => { const b = ev.target.closest('[data-c3d]'); if (!b) return; const k = b.dataset.c3d;
+  if (k === 'vista'){ const vs = ['frente', 'izq', 'arriba', 'der']; ponerVista(vs[(vs.indexOf(V3.vista) + 1) % vs.length]); }
+  else marcarAbiertos(Object.keys(V3.movs || {}), k === 'abrir'); });
 const dataABytes = d => Uint8Array.from(atob(d.split(',')[1]), c => c.charCodeAt(0));
 $('#v3dPng').onclick = () => {
   if (!V3.renderer || !V3.scene) return;
@@ -8481,6 +8573,7 @@ function avisoDeshacer(msg, deshacer){
 
 function renderTodo(){ migrar(pr); renderDatos(); renderOtros(); renderGrupos(); renderCfg(); limpiarPrevia(); }
 renderTodo();
+if (SOLO3D) iniciarCliente();
 
 /* ---------- Precios con puntos y signo: $ 360.000 (pedido del usuario) ----------
    Los campos de plata se muestran como "$ 360.000". Al escribir, antes de que el cotizador lea el valor se deja solo el
