@@ -8192,7 +8192,7 @@ function topesMov(cajas, meson, muros, deco){
     const c0 = [(x0 + x1) / 2, (y0 + y1) / 2], c1 = gira(c0, 0.3), sg = (c1[0] - c0[0]) * mv.out[0] + (c1[1] - c0[1]) * mv.out[1] > 0 ? 1 : -1;
     const en = a => caja4({x:x0, y:y0, dx:x1 - x0, dy:y1 - y0}).map(p => gira(p, sg * a));
     const obst = otros.filter(o => !choca(en(0), o));
-    let g = 0; while (g < 100 && !obst.some(o => choca(en((g + 2) * Math.PI / 180), o))) g += 2;
+    let g = 0; while (g < 90 && !obst.some(o => choca(en((g + 2) * Math.PI / 180), o))) g += 2;
     topes[key] = (g < 20 ? 90 : g) * Math.PI / 180;
   });
   return topes;
@@ -8257,6 +8257,7 @@ async function construirEscena(sel){
   });
   Object.entries(V3.luces).forEach(([k, lz]) => prenderLuz(lz, !apagadas.has(k)));
   const abiertos = new Set(pr.abiertos3D || []);
+  Object.keys(V3.movs).forEach(k => { const g = gavetaDeCub(k); if (!g) return; if (!abiertos.has(g)) abiertos.delete(k); V3.movs[k].tope = Math.min(V3.movs[k].tope || 0.38, V3.movs[g].tope || 0.38); });
   Object.values(V3.movs).forEach(mv => { prepararMov(mv); mv.t = mv.target = abiertos.has(mv.key) ? 1 : 0; aplicarMov(mv); });
   // Elementos ilustrativos (estufa, poceta, campana, nevera, hornos, salpicadero): solo se ven, no se cotizan
   for (const d of deco) await ponerDeco(sc, d);
@@ -8318,7 +8319,7 @@ function aplicarMov(mv){
     if (mv.sub) mv.sub.quaternion.setFromAxisAngle(mv.eje, -mv.signo * 2.62 * mv.t);
     return;
   }
-  mv.gr.quaternion.setFromAxisAngle(mv.eje, mv.signo * (mv.tipo === 'arriba' ? 1.35 : mv.tipo === 'abajo' ? 1.5 : mv.tope || 1.57) * mv.t);   // ~77° arriba, ~86° la que baja; de lado, hasta 100° o hasta donde no choque (topesMov)
+  mv.gr.quaternion.setFromAxisAngle(mv.eje, mv.signo * (mv.tipo === 'arriba' ? 1.35 : mv.tipo === 'abajo' ? 1.5 : mv.tope || 1.57) * mv.t);   // ~77° arriba, ~86° la que baja; de lado, hasta 90° o hasta donde no choque (topesMov)
 }
 function animarMovs(){
   Object.values(V3.movs || {}).forEach(mv => {
@@ -8327,8 +8328,11 @@ function animarMovs(){
     aplicarMov(mv);
   });
 }
+// El cubiertero (':c') va dentro de la gaveta de arriba de su mueble: no puede quedar abierto con esa gaveta cerrada
+const gavetaDeCub = k => k.endsWith(':c') ? Object.keys(V3.movs || {}).filter(x => x.startsWith(k.slice(0, -1) + 'g')).sort().pop() : null;
 function marcarAbiertos(keys, abrir){
   const s = new Set(pr.abiertos3D || []);
+  keys = [...new Set([...keys, ...(abrir ? keys.map(gavetaDeCub).filter(Boolean) : Object.keys(V3.movs || {}).filter(k => keys.includes(gavetaDeCub(k))))])];
   keys.forEach(k => { if (abrir) s.add(k); else s.delete(k); const mv = V3.movs[k]; if (mv) mv.target = abrir ? 1 : 0; });
   pr.abiertos3D = [...s]; guardar();
 }
