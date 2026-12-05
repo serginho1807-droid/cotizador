@@ -7788,6 +7788,33 @@ function espaldaBarra(es, cajas){
     if (g) cs.forEach(c => { c.y += g; if (c.mov){ c.mov.piv[1] += g; if (c.mov.piv2) c.mov.piv2[1] += g; } });
   });
 }
+// Mesón, salpicadero y azulejo sin uniones (pedido del usuario 05-12-2026): los pedazos de cada mueble que van seguidos se vuelven uno solo
+function unirMeson(ps){
+  const out = ps.map(c => ({...c})), EJ = [['x', 'dx'], ['y', 'dy'], ['z', 'dz']], ig = (a, b) => Math.abs(a - b) < 1.5;
+  for (let otra = true; otra;){ otra = false;
+    for (let i = 0; i < out.length && !otra; i++) for (let j = i + 1; j < out.length && !otra; j++){ const a = out[i], b = out[j]; if (a.mat !== b.mat) continue;
+      for (const [p, d] of EJ){
+        if (!EJ.every(([q, e]) => q === p || (ig(a[q], b[q]) && ig(a[e], b[e])))) continue;
+        if (a[p] > b[p] + b[d] + 3 || b[p] > a[p] + a[d] + 3) continue;   // no se tocan
+        const x0 = Math.min(a[p], b[p]); a[d] = Math.max(a[p] + a[d], b[p] + b[d]) - x0; a[p] = x0; out.splice(j, 1); otra = true; break; } } }
+  return out;
+}
+// Losas del mismo material y altura (la L o la U del mesón): pedazos que no se montan y el contorno por fuera, sin la línea de la esquina
+function contornoLosas(ls){
+  const junta = v => { const o = []; v.sort((a, b) => a - b).forEach(x => { if (!o.length || x - o[o.length - 1] > 3) o.push(x); }); return o; };
+  const X = junta(ls.flatMap(c => [c.x, c.x + c.dx])), Y = junta(ls.flatMap(c => [c.y, c.y + c.dy])), z0 = ls[0].z, z1 = z0 + ls[0].dz;
+  const lleno = (i, j) => i >= 0 && j >= 0 && i < X.length - 1 && j < Y.length - 1 && ls.some(c => { const x = (X[i] + X[i+1]) / 2, y = (Y[j] + Y[j+1]) / 2; return x > c.x && x < c.x + c.dx && y > c.y && y < c.y + c.dy; });
+  const piezas = [], seg = [], lin = (a, b) => seg.push(a, b);
+  for (let j = 0; j < Y.length - 1; j++) for (let i = 0; i < X.length - 1; i++){ if (!lleno(i, j)) continue;
+    let k = i; while (lleno(k + 1, j)) k++;
+    piezas.push({...ls[0], x:X[i], y:Y[j], dx:X[k+1] - X[i], dy:Y[j+1] - Y[j]}); i = k; }
+  for (let j = 0; j < Y.length; j++) for (let i = 0; i < X.length; i++){
+    if (i < X.length - 1 && lleno(i, j) !== lleno(i, j - 1)) [z0, z1].forEach(z => lin([X[i], Y[j], z], [X[i+1], Y[j], z]));
+    if (j < Y.length - 1 && lleno(i, j) !== lleno(i - 1, j)) [z0, z1].forEach(z => lin([X[i], Y[j], z], [X[i], Y[j+1], z]));
+    const q = [lleno(i, j), lleno(i - 1, j), lleno(i, j - 1), lleno(i - 1, j - 1)], n = q.filter(Boolean).length;   // esquinas del contorno: línea vertical
+    if (n === 1 || n === 3 || (n === 2 && q[0] === q[3])) lin([X[i], Y[j], z0], [X[i], Y[j], z1]); }
+  return {piezas, seg};
+}
 function cajasDe(sel, conMeson){
   const cajas = [], meson = [], muros = [], deco = []; let off = 0, ant = null;   // ant: el último espacio puesto contra la pared
   espaciosDe(sel).forEach(es => {
@@ -7812,7 +7839,7 @@ function cajasDe(sel, conMeson){
     ant = {x0:off, fondo:Math.max(...r.cajas.map(c => c.y + c.dy))};
     off += ancho + 800;
   });
-  return {cajas, meson, muros, deco};
+  return {cajas, meson:unirMeson(meson), muros, deco};
 }
 
 /* ---------- Visor 3D (three.js, se carga de internet la primera vez) ---------- */
@@ -8207,7 +8234,10 @@ async function construirEscena(sel){
   if (!V3.env) V3.env = entornoLuz(V3.renderer);
   sc.environment = V3.env;   // reflejos y luz suave de cuarto en todos los materiales
   if (!cajas.length){ V3.scene = sc; V3.bounds = null; return false; }
-  const todo = [...cajas, ...meson];
+  const losas = {}, resto = [], contornos = [];   // las losas del mesón van juntas, con un solo contorno
+  meson.forEach(c => { if (c.dz <= 60 && c.dx > 60 && c.dy > 60) (losas[`${c.mat}|${Math.round(c.z)}|${Math.round(c.dz)}`] = losas[`${c.mat}|${Math.round(c.z)}|${Math.round(c.dz)}`] || []).push(c); else resto.push(c); });
+  Object.values(losas).forEach(ls => { const q = contornoLosas(ls); resto.push(...q.piezas.map(c => ({...c, sinBorde:true}))); contornos.push(...q.seg); });
+  const todo = [...cajas, ...resto];
   const L = Math.max(...todo.map(c => c.x + c.dx)) / 1000, H = Math.max(...todo.map(c => c.z + c.dz)) / 1000, D = Math.max(...todo.map(c => c.y + c.dy)) / 1000;
   V3.bounds = {L, H, D};
   const mats = {};
@@ -8224,7 +8254,7 @@ async function construirEscena(sel){
     uvCaja(geo, ctr, (wpM ? wpM.ancho : ESCALA_TEX) / 1000, c);
     const me = new THREE.Mesh(geo, mats[c.mat]); me.position.set(ctr.x, ctr.y, ctr.z);
     me.castShadow = me.receiveShadow = true;
-    if (bordes){   // bordes negros de cada pieza, como en SketchUp (no reciben clics)
+    if (bordes && !c.sinBorde){   // bordes negros de cada pieza, como en SketchUp (no reciben clics)
       const ln = new THREE.LineSegments(new THREE.EdgesGeometry(geo), LINEA_3D || (LINEA_3D = new THREE.LineBasicMaterial({color:0x1c1c1c}))); ln.raycast = () => {}; me.add(ln); }
     if (c.grupo && conLuz.has(c.grupo) && !c.mov){   // luz LED (siempre cálida): un clic en la luz o en su mueble la enciende o la apaga
       const lz = V3.luces[c.grupo] || (V3.luces[c.grupo] = {mat:mats.LED.clone(), focos:[]});
@@ -8256,6 +8286,9 @@ async function construirEscena(sel){
       me.userData.mov = c.mov.key; V3.clicables.push(me);
     } else sc.add(me);
   });
+  if (bordes && contornos.length){
+    const ln = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(contornos.map(p => new THREE.Vector3(p[0] / 1000, p[2] / 1000, p[1] / 1000))), LINEA_3D || (LINEA_3D = new THREE.LineBasicMaterial({color:0x1c1c1c})));
+    ln.raycast = () => {}; sc.add(ln); }
   Object.entries(V3.luces).forEach(([k, lz]) => prenderLuz(lz, !apagadas.has(k)));
   const abiertos = new Set(pr.abiertos3D || []);
   Object.keys(V3.movs).forEach(k => { const g = gavetaDeCub(k); if (!g) return; if (!abiertos.has(g)) abiertos.delete(k); V3.movs[k].tope = Math.min(V3.movs[k].tope || 0.38, V3.movs[g].tope || 0.38); });
