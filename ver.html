@@ -8025,7 +8025,8 @@ function iniciarVisor(){
   V3.renderer = r;
   V3.camera = new THREE.PerspectiveCamera(36, 1, 0.05, 200);
   V3.controls = new THREE.OrbitControls(V3.camera, r.domElement);
-  V3.controls.enableDamping = true;
+  V3.controls.enableDamping = false;   // al soltar el mouse se queda quieta (pedido del usuario 05-12-2026)
+  V3.controls.rotateSpeed = 0.5; V3.controls.screenSpacePanning = true;   // el mueble sigue al mouse: con 1 giraba el doble de lo que se movía la mano
   const loop = () => { requestAnimationFrame(loop); if (V3.scene && $('#t-v3d').classList.contains('on')){ animarMovs(); V3.controls.update(); r.render(V3.scene, V3.camera); } };
   loop();
   // Tocar una puerta o gaveta la abre o la cierra (un clic sin arrastrar; arrastrar sigue girando la vista)
