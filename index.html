@@ -987,6 +987,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
       <label class="chk"><input type="checkbox" data-deco="poceta"> Poceta y grifo</label>
       <label class="chk"><input type="checkbox" data-deco="campana"> Campana</label>
       <label class="chk"><input type="checkbox" data-deco="nevera"> Nevera</label>
+<label class="chk"><input type="checkbox" data-deco="platillero"> Platillero con platos</label>
       <label class="chk"><input type="checkbox" data-deco="hornos"> Hornos</label>
     </div>
     </details>
@@ -7379,6 +7380,9 @@ function cajas3D(p, e, conMeson){
       if (decorOn(p, 'estufa') && esCubierta(m)) deco('estufa', X + (W - Math.min(580, W - 40)) / 2, 45, topeMeson, Math.min(580, W - 40), 500, 12);
       if (decorOn(p, 'poceta') && m.tipo === 'poceta') deco('poceta', X + (W - Math.min(760, W - 120)) / 2, 50, topeMeson, Math.min(760, W - 120), 460, 0);
       if (decorOn(p, 'campana') && m.tipo === 'campana') deco('campana', X + T + 5, 0, Z0, W - 2*T - 10, 500, Math.max(60, huecoCampana(m) - 5));
+      if (decorOn(p, 'platillero') && m.tipo === 'platillero'){   // platillero de dos bandejas: pocillos abajo y platos arriba, una en cada espacio que dejan las repisas
+        const ne = Math.max(0, Math.floor(+m.entrepanos || 0)), H0 = Ht - 2*T, paso = H0 / (ne ? ne + 1 : 2), fP = Math.min(300, D - 50), yP = F + 8;
+        deco('tazas', X + T, yP, Z0 + T, W - 2*T, fP, paso - T); deco('platos', X + T, yP, Z0 + T + paso + T/2, W - 2*T, fP, paso - T); }
       if (decorOn(p, 'nevera') && m.tipo === 'nevera') deco('nevera', X + T + 15, 30, Z0 + 10, W - 2*T - 30, Math.min(700, D + 50), Math.max(300, (+m.hueco || 0) - 40));
       if (esTV(m)){
         if (m.tipo === 'televisor'){ if (decorOn(p, 'tv')) deco('tv', X, 40, Z0, W, 50, Ht); return; }
@@ -8148,6 +8152,7 @@ function texturaPiso(amb){
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
   return t;
 }
+let LOZA_3D = null;   // loza blanca de los platos y pocillos
 // Elementos ilustrativos (no se cotizan), armados con cajas y cilindros en metros: x a lo ancho, z hacia el frente, y hacia arriba
 async function ponerDeco(sc, d){
   const g = new THREE.Group(), w = d.w / 1000, dd = d.d / 1000, h = d.h / 1000;
@@ -8192,6 +8197,22 @@ async function ponerDeco(sc, d){
     [-0.32, 0.32].forEach(f => cil('CROMO', w * f, h * 0.875, dd / 2 + 0.015, 0.018, 0.02, 'z'));
     cil('CROMO', 0, h * 0.75, dd / 2 + 0.035, 0.01, w * 0.75, 'x');
     [-0.3, 0.3].forEach(f => caja('CROMO', w * f, h * 0.75, dd / 2 + 0.02, 0.012, 0.012, 0.03));
+  } else if (d.tipo === 'platos' || d.tipo === 'tazas'){   // platillero: bandeja de varillas a todo el ancho del mueble
+    const loza = LOZA_3D || (LOZA_3D = new THREE.MeshStandardMaterial({color:0xf7f5f0, roughness:0.28})), y0 = 0.035;
+    const pon = (geo, x, y, z, rz = 0) => { const me = new THREE.Mesh(geo, loza); me.position.set(x, y, z); me.rotation.z = rz; me.castShadow = me.receiveShadow = true; g.add(me); };
+    [-1, 1].forEach(s => { cil('ACERO_OSC', 0, y0, s * (dd / 2 - 0.008), 0.006, w, 'x'); caja('ACERO_OSC', s * (w / 2 - 0.006), y0, 0, 0.012, 0.022, dd); });
+    const nv = Math.max(4, Math.round(w / 0.032)); for (let i = 1; i < nv; i++) caja('ACERO_OSC', -w / 2 + i * w / nv, y0, 0, 0.003, 0.003, dd - 0.02);
+    if (d.tipo === 'platos'){
+      const R = Math.min(0.125, (h - y0 - 0.03) / 2, dd / 2 - 0.01); if (R < 0.05) { sc.add(g); return; }
+      cil('ACERO_OSC', 0, y0 + R * 0.75, dd / 2 - 0.008, 0.005, w, 'x');   // baranda que sostiene los platos
+      const geos = [0.72, 0.86, 1].map(k => new THREE.CylinderGeometry(R * k, R * k * 0.62, 0.016, 40)), n = Math.max(3, Math.floor((w - 0.1) / 0.036));
+      for (let i = 0; i < n; i++){ const t = Math.min(2, Math.floor(i * 3 / n)); if (i && t !== Math.min(2, Math.floor((i - 1) * 3 / n))) continue;   // tres tamaños, con un puesto libre entre grupos
+        pon(geos[t], -w / 2 + 0.05 + (i + 0.5) * (w - 0.1) / n, y0 + R * [0.72, 0.86, 1][t], 0, Math.PI / 2 - 0.1); }
+    } else {
+      caja('ACERO', 0, 0.008, 0, w - 0.03, 0.004, dd - 0.02);   // bandeja que recoge el agua
+      const geo = new THREE.CylinderGeometry(0.041, 0.034, 0.088, 28), asa = new THREE.TorusGeometry(0.024, 0.006, 10, 22), n = Math.max(1, Math.floor((w - 0.05) / 0.125));
+      if (h > 0.14) [-0.07, 0.07].forEach(z => { for (let i = 0; i < n; i++){ const x = -w / 2 + 0.025 + (i + 0.5) * (w - 0.05) / n; pon(geo, x - 0.01, y0 + 0.048, z); pon(asa, x + 0.034, y0 + 0.05, z); } });
+    }
   } else if (d.tipo === 'microondas'){   // microondas sobre su entrepaño
     caja('ACERO', 0, h / 2, 0, w, h, dd);
     caja('VIDRIO_N', -w * 0.12, h / 2, dd / 2 + 0.002, w * 0.62, h * 0.72, 0.004);
@@ -8488,7 +8509,7 @@ const C3D_K = ('t n s m b f e x k d id v tipo cant zocalo techo entrepanos divis
   + 'secciones frente acabado desde pulgadas base repisas sep led conRack hastaTab puertasT matPuertaT altoPuerta gavetas altoCajon bajaPuerta interior hueco hornoGas microondas anchoPedido poyo tipoPuerta '
   + 'canecas puertasProv tpArriba tpHorno tpMicro ladoCiego puertasAbajo abre matPropio matEstructura mismoFrente matFrente altoAuto doble tapaSup matTapa tipoEsp alinear forma ancho2 ancho3 esquina calHerr '
   + 'alturaAltos altoPared meson salpicadero poyoAlto altoTotal gruesoMeson barra barraFondo barraLargo arribaBarra altoPared1 altoPared2 altoPared3 filaMat isla arriba completo activo activa largo pasillo corrimiento '
-  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos').split(' ');
+  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero').split(' ');
 const C3D_V = ('poceta esqGola cubiertaCub nevera gavetero utilElev campana esqSup condAlto platillero cubiertaGola bajoPuertas gavCub alacena torreHornos condGola basurero cubiertaHorno cajonPuerta alacenaRiel '
   + 'base cajonera cubierta condimentero torre closet tv escritorio esqBajo esqAlto caja rackTV panelWP televisor panelTV repisaTV nichoTV torreTV hueco huecoSup dilatacion dilatacionSup columna antepecho '
   + 'L U recta izq der centro cocina mob normal alto barra inox eco completo travesanos entrepano abajo arriba cocina_inf cocina_sup otro wallpanel taller abatible abatible1 plegable gaveta azulejo meson ninguno '
