@@ -7291,6 +7291,17 @@ function cajaGaveta(add, g, est, xb, yb, zb, bw, Lc, hc){
   add(g, 'Fondo de cajón', est, xb + T, yb + T, zb, bw - 2*T, Lc - 2*T, T);
   rielesGaveta(add, g, xb, yb, zb, bw, Lc);
 }
+// Salpicadero y azulejo a vuelta redonda (pedido del usuario 05-12-2026): cuánto le falta a este mueble para llegar al rincón, si el mesón de la otra pared ya lo cubre
+function hastaRincon(p, e, lado, it){
+  const r = {izq:0, der:0}; if (!e.id || !varios(e) || lado > 3) return r;
+  const conM = l => disposicion(p, e, l).filter(o => o.f === 'abajo' && o.m.categoria === 'cocina_inf' && o.m.tipo !== 'escritorio'), fin = o => o.x + (+o.m.ancho || 0), A = +e.ancho || 0;
+  const libre = (a, b) => b - a > 1 && b - a < 1100 && !disposicion(p, e, lado).some(o => o.f !== 'arriba' && o.x < b - 1 && fin(o) > a + 1);
+  const toca1 = pared => conM(1).some(o => pared === 'izq' ? o.x < 20 : fin(o) > A - 20);
+  if (lado > 1){ if (toca1(paredDe(e, lado)) && libre(0, it.x)) r.izq = it.x; return r; }
+  ladosDe(e).filter(l => l > 1 && conM(l).some(o => o.x < 20)).forEach(l => { const f = fin(it);
+    if (paredDe(e, l) === 'izq'){ if (libre(0, it.x)) r.izq = it.x; } else if (libre(f, A)) r.der = A - f; });
+  return r;
+}
 // Elementos ilustrativos del 3D (no se cotizan): encendidos salvo que el usuario los apague en la Vista 3D
 const decorOn = (p, k) => (p.decor3D || {})[k] !== false;
 function cajas3D(p, e, conMeson){
@@ -7357,7 +7368,8 @@ function cajas3D(p, e, conMeson){
         // arriba del normal, hasta donde empiezan los muebles de arriba, el azulejo ilustrativo de la Vista 3D (pr.salp3D)
         const hA = Math.min(+e.alturaAltos || 1500, altoLado(e, lado) || 1e6), salp = p.salp3D || 'azulejo', alto = e.salpicadero === 'alto';
         const hS = alto ? Math.min(600, hA - topeMeson) : Math.min(70, hA - topeMeson);
-        const caja = (mat, z, dz) => ME.push({...aMundo(e, lado, {mat, x:X - sI, y:0, z, dx:W + sI + sD, dy:8, dz}, ig), veta:'v', muro});
+        const rin = hastaRincon(p, e, lado, it), rI = Math.max(sI, rin.izq), rD = Math.max(sD, rin.der);
+        const caja = (mat, z, dz) => ME.push({...aMundo(e, lado, {mat, x:X - rI, y:0, z, dx:W + rI + rD, dy:8, dz}, ig), veta:'v', muro});
         if (hS > 0) caja(matMeson, topeMeson, alto || salp !== 'meson' ? hS : hA - topeMeson);
         if (salp === 'azulejo' && hA > topeMeson + hS + 50) caja('AZULEJO', topeMeson + hS, hA - topeMeson - hS);
       }
@@ -7839,7 +7851,7 @@ function cajasDe(sel, conMeson){
     r.deco.forEach(d => { d.cx += off - minX; });
     cajas.push(...r.cajas); meson.push(...r.meson); deco.push(...r.deco);
     const ancho = Math.max(+es.ancho || 0, ...r.cajas.map(c => c.x - off + c.dx));
-    muros.push({x0:off, L:+es.ancho || ancho, alto:paredPropia(es, 1) ? altoLado(es, 1) : 0, laterales:ladosDe(es).filter(l => l > 1).map(l => ({alto:paredPropia(es, l) ? altoLado(es, l) : 0, pared:paredDe(es, l), largo:largoLado(es, l)}))});
+    muros.push({x0:off, L:+es.ancho || ancho, alto:paredPropia(es, 1) ? altoLado(es, 1) : 0, atras:(b => b && b.lado === 1 ? b.fondo : 120)(barraDe(es)), laterales:ladosDe(es).filter(l => l > 1).map(l => ({alto:paredPropia(es, l) ? altoLado(es, l) : 0, pared:paredDe(es, l), largo:largoLado(es, l)}))});
     ant = {x0:off, fondo:Math.max(...r.cajas.map(c => c.y + c.dy))};
     off += ancho + 800;
   });
@@ -8313,16 +8325,18 @@ async function construirEscena(sel){
     : {color:colL(amb.lateral), roughness:1, side:THREE.DoubleSide});
   // Muro bajo (altura propia de la pared 1, si es el único espacio a la vista): un muro de 12 cm de grueso solo del largo de esa pared
   const hBajo = muros.length === 1 && muros[0].alto ? muros[0].alto / 1000 : 0;
-  const muro = hBajo ? new THREE.Mesh(new THREE.BoxGeometry(muros[0].L / 1000, hBajo, 0.12), matMuro) : new THREE.Mesh(new THREE.PlaneGeometry(L + 3, HM), matMuro);
+  const muro = hBajo ? new THREE.Mesh(new THREE.BoxGeometry(muros[0].L / 1000, hBajo, 0.12), amb.textura ? matMuro : matLateral) : new THREE.Mesh(new THREE.PlaneGeometry(L + 3, HM), matMuro);
   if (hBajo) muro.position.set((muros[0].x0 + muros[0].L / 2) / 1000, hBajo / 2, -0.062); else muro.position.set(L/2, HM/2, -0.002);
+  if (hBajo && bordes){ const ln = new THREE.LineSegments(new THREE.EdgesGeometry(muro.geometry), LINEA_3D || (LINEA_3D = new THREE.LineBasicMaterial({color:0x1c1c1c}))); ln.raycast = () => {}; muro.add(ln); }
   muro.receiveShadow = true; sc.add(muro);
   muros.forEach(mu => mu.laterales.forEach(la => {   // paredes laterales de la cocina en L o en U
-    const prof = Math.max(la.largo / 1000, D) + 0.6, izq = la.pared === 'izq';
+    const atras = hBajo ? mu.atras / 1000 : 0;   // con muro bajo, la pared alta sigue por detrás, hasta donde llega la barra
+    const prof = Math.max(la.largo / 1000, D) + 0.6 + atras, izq = la.pared === 'izq';
     // la pared lateral solo se ve desde adentro: desde afuera no tapa los muebles de ese lado (como en SketchUp)
     const mLat = matLateral.clone(); mLat.side = izq ? THREE.FrontSide : THREE.BackSide;
     const hL = la.alto ? la.alto / 1000 : HM, lat = new THREE.Mesh(new THREE.PlaneGeometry(prof, hL), mLat);
     lat.rotation.y = Math.PI / 2;
-    lat.position.set((izq ? mu.x0 : mu.x0 + mu.L) / 1000 + (izq ? -0.002 : 0.002), hL/2, prof / 2);
+    lat.position.set((izq ? mu.x0 : mu.x0 + mu.L) / 1000 + (izq ? -0.002 : 0.002), hL/2, prof / 2 - atras);
     lat.receiveShadow = true; sc.add(lat);
   }));
   const PW = L + 3, PD = Math.max(4, D + 2);
