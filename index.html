@@ -1852,6 +1852,8 @@ function ladoDe(e, m){
 // Tipo de espacio: en la cocina los muebles llenan la pared; en los demás no, se ve lo libre y se alinean (izq/centro/der)
 // Cotización de mueble de TV (todos sus espacios son de TV): el rollo de luz LED de la cocina no se cobra
 const cotTV = p => (p.espacios || []).length > 0 && p.espacios.every(e => e.tipoEsp === 'tv');
+// Muebles de arriba con luz cálida indirecta debajo: todos menos el de la campana (pedido del usuario 04-12-2026)
+const llevaLuzSup = m => !esForro(m) && !esHueco(m) && filaDe(m) === 'arriba' && m.tipo !== 'campana';
 const TIPOS_ESP = {cocina:'Cocina', escritorio:'Escritorio', closet:'Closet', tv:'Mueble de TV', mob:'Sofás, sillas y mesas'};
 // Propuesta: lo que cambia según el tipo de espacio (la cocina usa los textos de Precios → Propuesta)
 const TEXTOS_TIPO = {
@@ -3000,7 +3002,7 @@ function calcular(p){
   // Cobros del proyecto (van tal cual, sin margen). Instalación y transporte: si se escribió "otro valor", manda ese.
   const mob = calcMob(p), co = mob ? {} : p.cobros || {}, pc = k => +((cfg.cobros || {})[k] || {}).p || 0, nc = k => ((cfg.cobros || {})[k] || {}).n || k;
   const mlMods = sum(mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m) && !esHueco(x.m) && !flotaTV(x.m)), x => x.ml);
-  const mlSup = sum(mods.filter(x => !esForro(x.m) && !esHueco(x.m) && filaDe(x.m) === 'arriba'), x => x.ml);
+  const mlSup = sum(mods.filter(x => llevaLuzSup(x.m)), x => x.ml);   // los que llevan luz (la campana no)
   const tramosLed = Math.ceil(mlSup / 3 - 1e-9), dias = Math.max(0, +co.ayudante || 0);
   const cobros = [
     co.instalacion && {k:'instalacion', n:nc('instalacion'), det:+p.instalacion > 0 ? 'valor escrito a mano' : `${num(mlMods, 2)} ml × ${fmt(pc('instalacion'))}`,
@@ -3009,7 +3011,7 @@ function calcular(p){
     co.gasolina && {k:'gasolina', n:nc('gasolina'), det:'por proyecto', v:pc('gasolina')},
     dias > 0 && {k:'ayudante', n:nc('ayudante'), det:`${num(dias)} día${dias === 1 ? '' : 's'} × ${fmt(pc('ayudante'))}`, v:dias * pc('ayudante')},
     co.luzLed && !cotTV(p) && {k:'luzLed', n:nc('luzLed'), det:'1 rollo por proyecto', v:pc('luzLed')},   // en TV la luz va en cada repisa, nicho y panel
-    co.rielLed && tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'} para ${num(mlSup, 2)} ml de muebles de arriba`, v:tramosLed * pc('rielLed')}
+    co.rielLed && tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'} para ${num(mlSup, 2)} ml de muebles de arriba (sin el de la campana)`, v:tramosLed * pc('rielLed')}
   ].filter(c => c && c.v > 0)
    // A los cobros también se les gana utilidad (pedido del usuario): v = lo que nos cuesta, precio = con su margen
    .map(c => ({...c, costo:c.v, precio:redondear(c.v * (1 + (+(cfg.margenCobros ?? cfg.margen) || 0) / 100))}));
@@ -4435,14 +4437,14 @@ const NIVELES_DZ = [
     'Herrajes económicos: rieles de extensión tipo pesado.', 'Sin herrajes especiales: sin torre de canastas, condimentero, basurero, gato especial ni canasta mágica.',
     'Mueble de la estufa sin cubiertero; bajos de puertas con entrepaño en lugar de gaveteros.', 'Sí lleva luz LED bajo los superiores: es económica y luce.']},
   {k:'equi', n:'Equilibrada', d:'Gaveteros junto a la estufa, basurero y condimentero.', por:['Herrajes inoxidables.', 'Gaveteros junto a la estufa y, si caben, basurero y condimentero.',
-    'Alacena con entrepaños.', 'Melamina a precio normal.']},
+    'Alacena con entrepaños.', 'Luz LED cálida bajo los superiores.', 'Melamina a precio normal.']},
   {k:'comp', n:'Completa', d:'Casi todo en gavetas, canasta mágica y torre de canastas.', por:['Herrajes inoxidables.',
-    'Herrajes especiales: torre de canastas en la alacena, gato especial en el mueble útil y canasta mágica en el esquinero.', 'Casi todo en gavetas.', 'Torre de hornos si cabe.']}];
+    'Herrajes especiales: torre de canastas en la alacena, gato especial en el mueble útil y canasta mágica en el esquinero.', 'Casi todo en gavetas.', 'Luz LED cálida bajo los superiores.', 'Torre de hornos si cabe.']}];
 // Por qué cada propuesta vale lo que vale (se ve antes de escoger, para que cualquiera lo entienda)
 const porQueDz = (n, i) => n.por ? `<div class="dz-por"><b>${['Por qué vale menos', 'Qué lleva', 'Por qué vale más'][i]}</b><ul>${n.por.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '';
-// Económico: melamina de promoción (descuento en láminas) y, en cocina, luz LED; los demás niveles quitan la promoción si la puso el económico
-const cobrosNivel = (co, lv, cocina) => { const c = Object.assign({}, co || {});
-  if (lv === 0) Object.assign(c, {descLam:true, descPct:+c.descPct || +cfg.descLaminas || 15, _dzEco:true}, cocina ? {luzLed:true, rielLed:true} : {});
+// En cocina todos los niveles llevan luz LED bajo los superiores. Económico: melamina de promoción (descuento en láminas); los demás niveles quitan la promoción si la puso el económico
+const cobrosNivel = (co, lv, cocina) => { const c = Object.assign({}, co || {}, cocina ? {luzLed:true, rielLed:true} : {});
+  if (lv === 0) Object.assign(c, {descLam:true, descPct:+c.descPct || +cfg.descLaminas || 15, _dzEco:true});
   else if (c._dzEco){ c.descLam = false; delete c._dzEco; }
   return c; };
 function leerDz(){
@@ -6308,7 +6310,7 @@ function recalc(){
   const det = {instalacion:`(${fmt(pc('instalacion'))} por ml · ${num(R.mlMods, 2)} ml = ${fmt(redondear(R.mlMods * pc('instalacion')))})`,
     transporte:`(${fmt(pc('transporte'))} por proyecto)`, gasolina:`(${fmt(pc('gasolina'))} por proyecto)`, ayudante:`(${fmt(pc('ayudante'))} por día)`,
     luzLed:cotTV(pr) ? '(en muebles de TV no va el rollo: la luz se cobra por metro, con su riel, en cada repisa, nicho y panel que la lleva)' : `(1 rollo de 10 m · ${fmt(pc('luzLed'))})`,
-    rielLed:cotTV(pr) ? '(en muebles de TV no va aparte: el riel ya está incluido en la luz de cada repisa, nicho y panel)' : `(${tramos} tramo${tramos === 1 ? '' : 's'} de 3 m para ${num(R.mlSup, 2)} ml de arriba · ${fmt(tramos * pc('rielLed'))})`};
+    rielLed:cotTV(pr) ? '(en muebles de TV no va aparte: el riel ya está incluido en la luz de cada repisa, nicho y panel)' : `(${tramos} tramo${tramos === 1 ? '' : 's'} de 3 m para ${num(R.mlSup, 2)} ml de arriba, sin el de la campana · ${fmt(tramos * pc('rielLed'))})`};
   $$('[data-cod]').forEach(el => el.textContent = det[el.dataset.cod] || '');
   $('#resTotal').textContent = hayCot(pr) ? 'Total ' + fmt(R.total) : '';   // se ve con el resumen oculto
   renderHero();
@@ -6787,7 +6789,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
   const mods = R.mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m));
   // Imagen grande: la foto subida del primer espacio que la tenga; si no hay, la vista 3D de frente
   const conFoto = grupos.find(g => fotos[g.id]);
-  const vistasTodas = grupos.flatMap(g => (v3[g.id] || []).slice(0, 3).map((src, i) => ({src, txt:['Vista frontal', 'Vista desde la izquierda', 'Vista desde la derecha'][i] + (grupos.length > 1 ? ' · ' + g.nombre : '')})));
+  const vistasTodas = grupos.flatMap(g => (v3[g.id] || []).slice(0, 3).map((src, i) => ({src, txt:(esL(g) ? ['Vista frontal', 'Vista de la esquina', 'Vista de la otra pared'] : ['Vista frontal', 'Vista desde la izquierda', 'Vista desde la derecha'])[i] + (grupos.length > 1 ? ' · ' + g.nombre : '')})));
   const heroAuto = grupos.map(g => (v3[g.id] || [])[3]).find(Boolean);   // toma especial para la imagen grande
   const hero = conFoto ? fotos[conFoto.id] : heroAuto || (vistasTodas[0] || {}).src;
   const galeria = [...grupos.filter(g => fotos[g.id] && g !== conFoto && !(R.mob && !(opc.imgs || {}).hero && g === grupos.filter(x => fotos[x.id])[1])).map(g => ({src:fotos[g.id], txt:g.nombre})), ...(opc.herr || []),
@@ -6831,7 +6833,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     ...R.mesones.filter((x, i, a) => a.findIndex(y => y.info.id === x.info.id) === i).map((x, j) => ({k:'meson' + j, i:'meson', t:'Mesón', d:`${x.info.tipo} ${x.info.nombre}${x.info.marca !== x.info.tipo && x.info.marca !== 'Granito natural' ? ' (' + x.info.marca + ')' : ''}${x.isla ? '' : x.mlSalp ? ', con salpicadero alto de 60 cm' : ', con salpicadero de 7 cm'}.`})),
     {k:'herr', i:'herraje', t:'Herrajes', d:hjTxt.length ? cap(hjTxt.join(', ')) + '.' + (gola ? ' Apertura con gola, sin tiradores.' : '') : (gola ? 'Apertura con gola, sin tiradores.' : '')},
     cotTV(pr) ? (pr.modulos.some(m => m.led) && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida integrada' + (() => { const q = [...new Set(pr.modulos.filter(m => m.led).map(m => ({repisaTV:'en las repisas', nichoTV:'en los nichos', panelTV:'detrás del panel'})[m.tipo]).filter(Boolean))]; return q.length ? ' ' + q.join(', ').replace(/, ([^,]*)$/, ' y $1') : ''; })() + '.'})
-      : co.luzLed && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED integrada bajo el mueble superior.'},
+      : co.luzLed && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida indirecta bajo los muebles superiores' + (pr.modulos.some(m => m.tipo === 'campana') ? ', excepto el de la campana.' : '.')},
     R.especiales.length && {k:'esp', i:R.especiales.some(x => baseH(x.k) === 'torreAlacena') ? 'canasta' : 'herraje', t:'Herrajes especiales',
       d:R.especiales.map(x => `${TIT_ESP[baseH(x.k)] ? TIT_ESP[baseH(x.k)] + ': ' : ''}${x.n.replace(/\s*\(.*\)\s*$/, '').toLowerCase()}`).join(' · ') + '.'},
     R.wallpanel.length && {k:'wp', i:'mueble', t:'Wallpanel', d:R.wallpanel.map(x => x.n.replace(/\s*\(incluye[^)]*\)\s*$/, '')).join(' · ') + '.'},
@@ -7359,6 +7361,8 @@ function cajas3D(p, e, conMeson){
         if (hS > 0) caja(matMeson, topeMeson, alto || salp !== 'meson' ? hS : hA - topeMeson);
         if (salp === 'azulejo' && hA > topeMeson + hS + 50) caja('AZULEJO', topeMeson + hS, hA - topeMeson - hS);
       }
+      // Luz cálida indirecta bajo los superiores: la tira va debajo de la base, escondida detrás de la puerta que baja 2 cm
+      if (p.cobros && p.cobros.luzLed && e.tipoEsp === 'cocina' && lado < 4 && llevaLuzSup(m)) add(g, 'Luz LED bajo superior', 'LED', X + T + 10, D - 70, Z0 - 8, W - 2*T - 20, 12, 8);
       // Elementos ilustrativos en su sitio (no se cotizan): estufa, poceta, campana, nevera
       if (decorOn(p, 'estufa') && esCubierta(m)) deco('estufa', X + (W - Math.min(580, W - 40)) / 2, 45, topeMeson, Math.min(580, W - 40), 500, 12);
       if (decorOn(p, 'poceta') && m.tipo === 'poceta') deco('poceta', X + (W - Math.min(760, W - 120)) / 2, 50, topeMeson, Math.min(760, W - 120), 460, 0);
@@ -8226,6 +8230,7 @@ function topesMov(cajas, meson, muros, deco){
   return topes;
 }
 async function construirEscena(sel){
+  V3.sel = sel;
   await cargarThree(); iniciarVisor();
   const {cajas, meson, muros, deco} = cajasDe(sel, $('#v3dMeson').checked);
   if (V3.scene) V3.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
@@ -8240,6 +8245,7 @@ async function construirEscena(sel){
   const todo = [...cajas, ...resto];
   const L = Math.max(...todo.map(c => c.x + c.dx)) / 1000, H = Math.max(...todo.map(c => c.z + c.dz)) / 1000, D = Math.max(...todo.map(c => c.y + c.dy)) / 1000;
   V3.bounds = {L, H, D};
+  V3.caja = new THREE.Box3(); todo.forEach(c => { V3.caja.expandByPoint(new THREE.Vector3(c.x / 1000, c.z / 1000, c.y / 1000)); V3.caja.expandByPoint(new THREE.Vector3((c.x + c.dx) / 1000, (c.z + c.dz) / 1000, (c.y + c.dy) / 1000)); });
   const mats = {};
   for (const id of new Set(todo.map(c => c.mat))) mats[id] = await materialDe(id);
   // Puertas y gavetas: cada una en su grupo, con el giro en la bisagra; se abren/cierran con un clic (pr.abiertos3D)
@@ -8263,6 +8269,9 @@ async function construirEscena(sel){
         const puntos = halo ? Math.min(3, Math.max(1, Math.round(Math.max(c.dx, c.dz) / 700))) : 1;
         for (let j = 0; j < puntos; j++){
           if (Object.values(V3.luces).reduce((t, x) => t + x.focos.length, 0) >= 16) break;   // luz de verdad alrededor de la tira (máx. 16 en la escena)
+          if (c.nombre === 'Luz LED bajo superior'){   // alumbra solo hacia abajo: no se mete dentro del mueble
+            const s = new THREE.SpotLight(0xff8a1e, 9, 1.5, 1.42, 0.5, 1.6); s.position.copy(me.position); s.position.y -= 0.01;
+            s.target.position.copy(s.position); s.target.position.y -= 1; sc.add(s, s.target); lz.focos.push(s); continue; }
           const f = new THREE.PointLight(0xffb648, halo ? 5 : 2.4, halo ? 1.1 : 1.4, 2), t = (j + 0.5) / puntos;
           if (halo){ const lad = halo[1]; f.position.set(lad === 'arriba' ? (c.x + c.dx * t) / 1000 : lad === 'izq' ? (c.x - 60) / 1000 : (c.x + c.dx + 60) / 1000,
               lad === 'arriba' ? (c.z + c.dz + 60) / 1000 : (c.z + c.dz * t) / 1000, (c.y + 40) / 1000); }
@@ -8370,11 +8379,27 @@ function marcarAbiertos(keys, abrir){
   keys.forEach(k => { if (abrir) s.add(k); else s.delete(k); const mv = V3.movs[k]; if (mv) mv.target = abrir ? 1 : 0; });
   pr.abiertos3D = [...s]; guardar();
 }
+// Cocina en L: hacia qué lado queda la esquina (1 derecha, -1 izquierda, 0 no es L). Se mira siempre desde el lado abierto, nunca por detrás
+const ladoEsq3D = sel => { const e = pr.espacios.find(x => x.id === sel); return esL(e) ? (e.esquina === 'izq' ? -1 : 1) : 0; };
+// Pone la cámara en esa dirección y a la distancia justa para que todo el mueble quepa y llene la imagen
+function encuadrar3D(x, y, z, aire = 1.05){
+  const cam = V3.camera, b = V3.caja, ctr = b.getCenter(new THREE.Vector3()), dir = new THREE.Vector3(x, y, z).normalize(), v = new THREE.Vector3();
+  const pts = [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z));
+  const poner = d => { cam.position.copy(ctr).addScaledVector(dir, d); cam.lookAt(ctr); cam.updateMatrixWorld(); };
+  const rango = () => { let x0 = 9, x1 = -9, y0 = 9, y1 = -9, atras = false; pts.forEach(p => { v.copy(p).applyMatrix4(cam.matrixWorldInverse); if (v.z > -0.2) atras = true; v.copy(p).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }); return {x0, x1, y0, y1, atras}; };
+  for (let k = 0; k < 4; k++){   // se centra lo que se ve y se vuelve a medir
+    let a = 0.5, z2 = 40; for (let i = 0; i < 24; i++){ const d = (a + z2) / 2; poner(d); const r = rango(); if (r.atras || Math.max(r.x1 - r.x0, r.y1 - r.y0) * aire > 2) a = d; else z2 = d; }
+    poner(z2); const r = rango(), al = z2 * Math.tan(cam.fov * Math.PI / 360);
+    ctr.addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), (r.x0 + r.x1) / 2 * al * cam.aspect).addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), (r.y0 + r.y1) / 2 * al);
+    poner(z2); }
+  V3.controls.target.copy(ctr); V3.controls.update();
+}
 function ponerVista(tipo){
   V3.vista = tipo;
   $$('[data-cam]').forEach(b => b.classList.toggle('pri', b.dataset.cam === tipo));
   if (!V3.bounds) return;
-  const {L, H, D} = V3.bounds, cam = V3.camera;
+  const {L, H, D} = V3.bounds, cam = V3.camera, esq = ladoEsq3D(V3.sel);
+  if (esq && tipo === 'arriba') return encuadrar3D(-1.1 * esq, 0.55, 0.8, SOLO3D ? 1.15 : 1.08);
   const isla = D > 1.4;   // hay algo en el centro (isla): se mira un poco más desde arriba
   const tgt = new THREE.Vector3(L/2, H * (isla ? 0.38 : 0.48), isla ? D * 0.38 : Math.min(D, 0.9) * 0.5);
   const t = Math.tan(cam.fov * Math.PI / 360);
@@ -8420,15 +8445,18 @@ $$('[data-cam]').forEach(b => b.addEventListener('click', () => ponerVista(b.dat
 // Tres vistas como imágenes (para el PDF del cliente)
 async function capturas(sel){
   if (!(await construirEscena(sel))) return [];
+  const esq = ladoEsq3D(sel);
   const r = V3.renderer, prev = new THREE.Vector2(); r.getSize(prev);
   const vistaPrev = V3.vista;
   r.setSize(1400, 868, false); V3.camera.aspect = 1400 / 868; V3.camera.updateProjectionMatrix();   // vistas del PDF más nítidas
   const out = [];
-  for (const t of ['frente', 'izq', 'der']){ ponerVista(t); r.render(V3.scene, V3.camera); out.push(r.domElement.toDataURL('image/jpeg', 0.9)); }
+  if (esq) for (const d of [[0, 0.14, 1], [-0.8 * esq, 0.3, 1], [-1, 0.14, 0.12].map((v, i) => i ? v : v * esq)]){ encuadrar3D(...d); r.render(V3.scene, V3.camera); out.push(r.domElement.toDataURL('image/jpeg', 0.9)); }
+  else for (const t of ['frente', 'izq', 'der']){ ponerVista(t); r.render(V3.scene, V3.camera); out.push(r.domElement.toDataURL('image/jpeg', 0.9)); }
   // Imagen grande de la propuesta: desde arriba y de lado, con la forma alargada de su recuadro (190 × 72 mm) para que no se corte
   r.setSize(1900, 720, false); V3.camera.aspect = 1900 / 720; V3.camera.updateProjectionMatrix();
-  ponerVista('arriba'); V3.camera.position.lerp(V3.controls.target, 0.12);
-  { const t = V3.controls.target.clone(); t.y += (V3.bounds ? V3.bounds.H : 2.2) * 0.22; V3.camera.lookAt(t); }   // mira un poco más arriba: que entren los superiores   // más cerca: la cocina llena la imagen
+  if (esq) encuadrar3D(-1.15 * esq, 0.36, 0.75, 1.04);
+  else { ponerVista('arriba'); V3.camera.position.lerp(V3.controls.target, 0.12);
+    const t = V3.controls.target.clone(); t.y += (V3.bounds ? V3.bounds.H : 2.2) * 0.22; V3.camera.lookAt(t); }   // mira un poco más arriba: que entren los superiores   // más cerca: la cocina llena la imagen
   r.render(V3.scene, V3.camera); out.push(r.domElement.toDataURL('image/jpeg', 0.9));
   r.setSize(prev.x || 1, prev.y || 1, false); ajustarVisor(); ponerVista(vistaPrev);
   return out;
@@ -8445,6 +8473,7 @@ async function enlaceCliente(){
   const limpio = (o, fuera) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !k.startsWith('_') && !fuera.includes(k) && v !== undefined && v !== null && v !== ''));
   const p = {espacios:pr.espacios.map(e => limpio(e, ['foto', 'instr', 'abierto', 'notas'])), modulos:pr.modulos.map(m => limpio(m, ['notas']))};
   ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'lucesOff3D'].forEach(k => { if (pr[k] !== undefined) p[k] = pr[k]; });
+  if (pr.cobros && pr.cobros.luzLed) p.cobros = {luzLed:true};   // solo si lleva luz, sin valores
   const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', t:pr.proyecto || '', s:$('#v3dEsp').value, m:$('#v3dMeson').checked, b:$('#v3dBordes').checked, f:$('#v3dFondo').value, p};
   return URL_VER + '#c3d=' + aB64u(await pasarPor(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream('deflate-raw'))) + 'E';   // la E del final evita que WhatsApp corte un guion
 }
