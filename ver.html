@@ -3440,7 +3440,7 @@ function rxInterior(m, d){
     g += `<rect x="${T + 40}" y="${TH - hu + 40}" width="${W - 2*T - 80}" height="${hu - 40}" rx="30" fill="none" stroke="#a07a4a" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
     g += `<line x1="${T + 110}" y1="${TH - hu + 200}" x2="${T + 110}" y2="${TH - hu + 700}" ${RIEL}/>`;
     const hc = TH - hu, fz = Math.min(105, W / 5.5, hc / 3);   // el cajón de arriba de la nevera es el mueble superior
-    if (hc > 150) g += `<text x="${W / 2}" y="${hc / 2 - fz * 0.2}" font-size="${fz}" text-anchor="middle" fill="#1c1c1c" font-weight="600" stroke="#fff" stroke-width="${fz * 0.25}" paint-order="stroke"><tspan x="${W / 2}">Mueble</tspan><tspan x="${W / 2}" dy="${fz * 1.1}">superior</tspan></text>`; }
+    if (hc > 150) g += `<text x="${W / 2}" y="${hc / 2 - fz * 0.2}" font-size="${fz}" text-anchor="middle" fill="#1c1c1c" font-weight="600" stroke="#fff" style="stroke-width:${fz * 0.25}px" paint-order="stroke"><tspan x="${W / 2}">Mueble</tspan><tspan x="${W / 2}" dy="${fz * 1.1}">superior</tspan></text>`; }
   else if (esAltoMP(m) || m.tipo === 'esqSup'){ const hu = huecoCampana(m), Hc = TH - hu;
     g += repisas(Math.max(0, +m.entrepanos || 0), T, Hc - T);
     if (m.tipo === 'platillero'){ const y = Hc * 0.62; for (let x = T + 40; x < W - T - 30; x += 45) g += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y - 140}" stroke="#a07a4a" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`;
@@ -6382,7 +6382,8 @@ function planoTallerSVG(e, p = pr){
   const tx = (x, y, t, fs, o = {}) => `<text x="${x}" y="${y}" font-size="${fs}" font-family="${FF}" fill="${o.c || INK}" text-anchor="${o.a || 'start'}" font-weight="${o.b || 400}"${o.h ? ` stroke="#fff" stroke-width="${fs * 0.25}" paint-order="stroke"` : ''}${o.r ? ` transform="rotate(${o.r} ${x} ${y})"` : ''}>${esc(t)}</text>`;
   const ln = (x1, y1, x2, y2, c = INK, w = 2.5) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}"/>`;
   // Los dibujos de la app usan líneas de 1 px: aquí se pasan a un grueso que se vea impreso
-  const grueso = (g, k) => g.replace(/ ?vector-effect="non-scaling-stroke"/g, '').replace(/stroke-width="([\d.]+)"/g, (_, n) => `stroke-width="${(n * 2.4 / k).toFixed(2)}"`)
+  const grueso = (g, k) => g.replace(   // engruesa las líneas para la hoja; el borde blanco de los letreros va en style y no cambia
+    / ?vector-effect="non-scaling-stroke"/g, '').replace(/stroke-width="([\d.]+)"/g, (_, n) => `stroke-width="${(n * 2.4 / k).toFixed(2)}"`)
     .replace(/stroke-dasharray="([\d. ]+)"/g, (_, d) => `stroke-dasharray="${d.trim().split(/\s+/).map(v => (v * 2.4 / k).toFixed(1)).join(' ')}"`);
   // Cota horizontal o vertical con rayitas en las puntas y su medida
   const cotaH = (a, b, y, t, fs = 30, c = INK) => ln(a, y, b, y, c, 2) + [a, b].map(x => ln(x - 8, y + 8, x + 8, y - 8, c, 3.5)).join('') + tx((a + b) / 2, y - 10, t, fs, {a:'middle', b:600, c, h:1});
