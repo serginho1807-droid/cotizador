@@ -2182,6 +2182,27 @@ function ajustarFila(L, mods, forzados){
   }
   return {total:L - dif, dif, n:mods.length};
 }
+/* Muebles sueltos en cocinas (pedido del usuario 16-12-2026: "que pueda mover los muebles tanto como quiera porque se pegan al anterior").
+   m.xl = dónde lo dejaron (mm desde el inicio del lado) y m.xlLado = en qué lado. Si ningún mueble de la fila tiene xl, se acomodan uno tras otro como siempre.
+   Nunca se montan: si uno crece o cae encima de otro, empuja a los demás. Las torres, las columnas fijas y el esquinero no se corren. */
+const enSuSitio = (m, lado) => m.xlLado === lado && isFinite(m.xl) && m.xl !== null && !anclado(m) && !esEsqTaller(m);
+function acomodarLibre(its, lado, ini, fin, obst){
+  if (!its.some(o => enSuSitio(o.m, lado))) return false;
+  const B = []; its.forEach(o => { const b = B.find(q => q.m === o.m); if (b){ b.os.push(o); b.w += +o.m.ancho || 0; } else B.push({m:o.m, os:[o], x:o.x, w:+o.m.ancho || 0}); });
+  const quietos = B.filter(b => anclado(b.m) || esEsqTaller(b.m)), O = [...obst, ...quietos.map(b => [b.x, b.x + b.w])].filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
+  const salta = (x, w) => { O.forEach(([a, b]) => { if (x < b - 0.5 && x + w > a + 0.5) x = b; }); return x; };
+  const F = B.filter(b => enSuSitio(b.m, lado)).sort((a, b) => (+a.m.xl + a.w / 2) - (+b.m.xl + b.w / 2)); let cur = ini;
+  F.forEach(b => { b.x = salta(Math.max(+b.m.xl, cur), b.w); cur = b.x + b.w; });
+  if (cur > fin + 0.5){ let lim = fin; const X = F.map(b => b.x);   // se pasó de la pared: los devuelve hacia el comienzo
+    for (let i = F.length - 1; i >= 0; i--){ const b = F[i]; let x = Math.min(b.x, lim - b.w); [...O].reverse().forEach(([a, z]) => { if (x < z - 0.5 && x + b.w > a + 0.5) x = a - b.w; }); b.x = x; lim = x; }
+    if (F[0].x < ini - 0.5){ cur = ini; F.forEach((b, i) => { b.x = salta(cur, b.w); cur = b.x + b.w; }); } }
+  const puestos = [...F]; B.filter(b => !quietos.includes(b) && !F.includes(b)).forEach(b => {   // los nuevos: en el primer espacio libre después del que tienen antes en la lista, o en cualquiera donde quepan
+    const ant = puestos.filter(q => B.indexOf(q) < B.indexOf(b)).pop(), oc = [...O, ...puestos.map(q => [q.x, q.x + q.w])].sort((a, c) => a[0] - c[0]);
+    const cabe = d => { let x = d; oc.forEach(([a, z]) => { if (x < z - 0.5 && x + b.w > a + 0.5) x = z; }); return x; };
+    let x = cabe(ant ? ant.x + ant.w : ini); if (x + b.w > fin + 0.5){ const y = cabe(ini); if (y + b.w <= fin + 0.5) x = y; } b.x = x; puestos.push(b); });
+  B.forEach(b => { if (quietos.includes(b)) return; let x = b.x; b.os.forEach(o => { o.x = x; x += +o.m.ancho || 0; }); });
+  return true;
+}
 // Posición de cada mueble en su lado (mm): x desde el inicio del lado, z0 = altura de su base.
 // La fila de abajo (con los de piso a techo) va en orden; la de arriba empieza al inicio y salta los de piso a techo.
 function disposicion(p, e, lado = 1){
@@ -2202,7 +2223,7 @@ function disposicion(p, e, lado = 1){
     const tot = sum(mods.filter(m => filaDe(m) !== 'arriba'), m => (+m.ancho || 0) * qty(m));
     xa = Math.max(xa, (+e.ancho || 0) - sepEsquinas(p, e).der - tot);
   }
-  const out = [], ocup = [];
+  const ini0 = xa, out = [], ocup = [];
   const poner = (m, x) => { const f = filaDe(m), W = +m.ancho || 0;
     for (let i = 0; i < qty(m); i++){ out.push({m, x, z0:esTV(m) ? elevTV(p, m) : 0, f, lado}); if (f === 'completo') ocup.push([x, x + W]); x += W; } return x; };
   if (conFijos){
@@ -2211,6 +2232,9 @@ function disposicion(p, e, lado = 1){
     fijos.forEach(m => poner(m, +m.desde));
     out.sort((a, b) => a.x - b.x);
   } else mods.forEach(m => { if (filaDe(m) !== 'arriba') xa = poner(m, xa); });
+  const suelta = e.id && tipoEsp(e) === 'cocina';
+  if (suelta && acomodarLibre(out, lado, Math.min(ini0, lado === 1 ? sepEsquinas(p, e).izq + reservaEsquinas(p, e).izq : ini0), finAbajo(p, e, lado), [])){
+    out.sort((a, b) => a.x - b.x); ocup.length = 0; out.forEach(o => { if (o.f === 'completo') ocup.push([o.x, o.x + (+o.m.ancho || 0)]); }); }
   // Arriba: cada hueco entre torres (de piso a techo) es un tramo; cada mueble va en su tramo, uno tras otro
   const xb0 = e.id ? inicioLado(p, e, lado, 'arriba') + corre('arriba') : 0;
   const derArriba = lado === 1 && alDerEsq(p, e, 'arriba');
@@ -2231,6 +2255,7 @@ function disposicion(p, e, lado = 1){
       else if (d < -0.5){ const k = Math.min(-d, antes); its.slice(0, kc + 1).forEach(o => o.x -= k); }
     }
   });
+  if (suelta){ const ar = out.filter(o => o.f === 'arriba'); if (acomodarLibre(ar, lado, xb0, largoLado(e, lado), ocup.concat(ocupEsqArriba(p, e, lado)))){ ar.sort((a, b) => a.x - b.x); out.splice(out.length - ar.length, ar.length, ...ar); } }
   if (e.id && libreEsp(e)){   // TV: panel, televisor y repisas flotan en la pared (se dibujan detrás de lo demás)
     const fl = p.modulos.filter(m => m.espacio === e.id && ladoDe(e, m) === lado && flotaTV(m));
     if (fl.length){
@@ -6271,6 +6296,29 @@ function imanTV(e, lado, mc, enX, enZ){
       ?? mejor(todas([z, z + H], todos.filter(fondo).flatMap(o => [o.z0, o.z0 + alto(o)]))) ?? 0;
     mc.elev = Math.max(0, Math.min(Math.round(z + d), techo - H)); }
 }
+const IMAN_COC = 30;   // a menos de 3 cm se pega al mueble de al lado, a la pared, o al borde del de arriba o abajo
+const filaLibre = (o, f) => (o.f === 'arriba') === (f === 'arriba');
+function fijarFila(e, lado, f){   // guarda dónde está cada mueble de la fila, para que al mover uno los demás no se corran
+  const its = disposicion(pr, e, lado).filter(o => filaLibre(o, f)), vistos = new Set();
+  its.forEach(o => { if (vistos.has(o.m)) return; vistos.add(o.m); if (!anclado(o.m) && !esEsqTaller(o.m)){ o.m.xl = Math.round(o.x * 10) / 10; o.m.xlLado = lado; } });
+  const ms = [...vistos], sit = ms.map(m => pr.modulos.indexOf(m)).sort((a, b) => a - b); ms.forEach((m, i) => { pr.modulos[sit[i]] = m; });   // la lista queda en el orden en que se ven
+}
+function moverLibre(e, lado, it, dx){
+  const m = it.m, f = it.f, w = (+m.ancho || 0) * qty(m), L = largoLado(e, lado); fijarFila(e, lado, f);
+  const its = disposicion(pr, e, lado).filter(o => o.m !== m), cerca = [0, L, ...its.flatMap(o => [o.x, o.x + (+o.m.ancho || 0)])]; let x = Math.max(0, Math.min(it.x + dx, L - w)), b = null;
+  cerca.forEach(c => [c - x, c - x - w].forEach(d => { if (Math.abs(d) <= IMAN_COC && (b === null || Math.abs(d) < Math.abs(b))) b = d; })); x = Math.max(0, Math.min(x + (b || 0), L - w));
+  if (f === 'arriba') ocupTorres(pr, e, lado).forEach(([a, z]) => { if (x < z && x + w > a) x = x + w / 2 < (a + z) / 2 && a - w >= 0 ? a - w : z; });
+  // Si cae encima de otro y ya pasó de su mitad, cambian de puesto: el otro se corre hacia el espacio que quedó libre
+  const bl = its.filter(o => filaLibre(o, f) && enSuSitio(o.m, lado)).map(o => ({m:o.m, x:o.x, w:+o.m.ancho || 0})), der = dx > 0, ch = bl.filter(o => x < o.x + o.w - 0.5 && x + w > o.x + 0.5 && (der ? o.x > it.x && x + w > o.x + o.w / 2 : o.x < it.x && x < o.x + o.w / 2)).sort((p, q) => der ? q.x - p.x : p.x - q.x)[0];
+  if (ch && der){ x = Math.max(x, ch.x + ch.w - w); let lim = x; bl.filter(o => o.x > it.x && o.x <= ch.x).sort((p, q) => q.x - p.x).forEach(o => { if (o.x + o.w > lim) o.m.xl = lim - o.w; lim = +o.m.xl; }); }
+  else if (ch){ x = Math.min(x, ch.x); let lim = x + w; bl.filter(o => o.x < it.x && o.x >= ch.x).sort((p, q) => p.x - q.x).forEach(o => { if (o.x < lim) o.m.xl = lim; lim = +o.m.xl + o.w; }); }
+  m.xl = Math.round(x * 10) / 10; m.xlLado = lado; fijarFila(e, lado, f);
+  if (esCubierta(m)){ const n = disposicion(pr, e, lado).find(o => o.m === m), k = pr.modulos.find(q => q.tipo === 'campana' && q.espacio === e.id && enSuSitio(q, lado));   // la campana sigue a la cubierta
+    if (n && k){ k.xl = n.x + ((+m.ancho || 0) - (+k.ancho || 0)) / 2; fijarFila(e, lado, 'arriba'); } }
+  renderGrupos();
+}
+function juntarMuebles(e, lado){ const a = pr.modulos.filter(m => m.espacio === e.id && m.xlLado === lado).map(m => [m, m.xl]); a.forEach(([m]) => { delete m.xl; delete m.xlLado; }); renderGrupos();
+  avisoDeshacer(a.length ? 'Los muebles de esta pared quedaron juntos.' : 'Ya están juntos.', a.length ? () => { a.forEach(([m, x]) => { m.xl = x; m.xlLado = lado; }); renderGrupos(); } : undefined); }
 function moverModulo(id, eid, lado, dx, dy = 0){
   const e = eid ? pr.espacios.find(x => x.id === eid) : SUELTOS(pr);
   const mc = pr.modulos.find(x => x.id === id);
@@ -6303,6 +6351,7 @@ function moverModulo(id, eid, lado, dx, dy = 0){
     const dist = t => centro < t.ini ? t.ini - centro : centro > t.fin ? centro - t.fin : 0;
     m.tramoAb = ts.reduce((k, t, j) => dist(t) < dist(ts[k]) ? j : k, 0);
   }
+  if (e.id && tipoEsp(e) === 'cocina' && !esEsqTaller(m)) return moverLibre(e, lado, it, dx);
   const otros = []; items.forEach(i => { if ((i.f === 'arriba') === arriba && i.m !== m && !otros.some(o => o.m === i.m)) otros.push(i); });
   const destino = otros.find(o => o.x + (+o.m.ancho || 0) * qty(o.m) / 2 > centro);
   if (arriba){   // se queda en el tramo (hueco entre torres) donde lo soltaron
@@ -8910,8 +8959,8 @@ function pintarEdDis(){
   if (e && conLados(e)) o += F('Pared', ops('lado', m.lado || 1, ladosTodos(e).map(l => [l, l >= 4 ? nombreLado(e, l) : l])));
   box.innerHTML = `<h3><span title="Ancho × alto × fondo">${esc(m.nombre)}${obra ? '' : `<small>${esc(matInfo(mm.fre).nombre)}</small><small>${cm(+m.ancho || 0)} × ${cm(+m.alto || 0)} × ${cm(+m.prof || 0)} cm</small>`}</span>${ic('cerrar', 'Cerrar', 'ds-x')}</h3>
     <div class="ds-fi"><span class="ds-an">${ic('menos', 'Más angosto')}<input type="number" step="0.1" id="disAn" value="${cmVal(m.ancho)}" aria-label="Ancho en cm" title="Ancho en cm">${ic('mas', 'Más ancho')}</span>
-      <span class="ds-sep"></span>${obra ? '' : ic('color', 'Color de este mueble', '', muestraMat(mm.fre))}${ic('op', 'Opciones', DIS.op ? 'on' : '')}<span class="ds-sep"></span>${ic('izq', 'Mover a la izquierda')}${ic('der', 'Mover a la derecha')}<span class="ds-sep"></span>${ic('dup', 'Duplicar')}${ic('quitar', 'Quitar', 'rojo')}</div>
-    ${DIS.op ? `<div class="ds-mas">${o}<button type="button" data-ded="mas-op">Ver todas las medidas y detalles</button></div>` : ''}`;
+      <span class="ds-sep"></span>${obra ? '' : ic('color', 'Color de este mueble', '', muestraMat(mm.fre))}${ic('op', 'Opciones', DIS.op ? 'on' : '')}<span class="ds-sep"></span>${ic('izq', 'Correr 5 cm a la izquierda (si toca a otro, cambian de puesto)')}${ic('der', 'Correr 5 cm a la derecha (si toca a otro, cambian de puesto)')}<span class="ds-sep"></span>${ic('dup', 'Duplicar')}${ic('quitar', 'Quitar', 'rojo')}</div>
+    ${DIS.op ? `<div class="ds-mas">${o}${m.xlLado === (m.lado || 1) ? '<button type="button" data-ded="juntar">Juntar los muebles de esta pared</button><br>' : ''}<button type="button" data-ded="mas-op">Ver todas las medidas y detalles</button></div>` : ''}`;
 }
 /* --- Escena --- */
 async function escenaDis(){
@@ -9261,8 +9310,12 @@ function agregarDis(k, l, x, ray){
 function pasoDis(m, sent){   // un puesto a la izquierda (−1) o a la derecha (+1), como se ve de frente
   const e = espDis(), l = ladoDe(e, m); if (alIzqIn(e, l)) sent = -sent;
   const its = disposicion(pr, e, l), yo = its.find(o => o.m === m); if (!yo) return; const ctr = o => o.x + (+o.m.ancho || 0) / 2;
-  const v = its.filter(o => o.m !== m && (o.f === 'arriba') === (yo.f === 'arriba') && (ctr(o) - ctr(yo)) * sent > 0).sort((a, b) => (ctr(a) - ctr(b)) * sent)[0];
-  if (v) moverModulo(m.id, e.id, l, ctr(v) - ctr(yo) + sent); else avisoDeshacer('Ya está en la punta.');
+  const v = its.filter(o => o.m !== m && (o.f === 'arriba') === (yo.f === 'arriba') && (ctr(o) - ctr(yo)) * sent > 0).sort((a, b) => (ctr(a) - ctr(b)) * sent)[0], W = o => +o.m.ancho || 0;
+  if (esEsqTaller(m)) return v ? moverModulo(m.id, e.id, l, ctr(v) - ctr(yo) + sent) : avisoDeshacer('Ya está en la punta.');
+  const aire = v ? (sent > 0 ? v.x - yo.x - W(yo) : yo.x - v.x - W(v)) : sent > 0 ? largoLado(e, l) - yo.x - W(yo) : yo.x;
+  if (aire > 0.5){ fijarFila(e, l, yo.f); m.xl = yo.x + sent * Math.min(50, aire); fijarFila(e, l, yo.f); return renderGrupos(); }
+  if (!v) return avisoDeshacer('Ya está en la punta.'); if (esEsqTaller(v.m) || anclado(v.m)) return avisoDeshacer('Ese mueble no se corre.');
+  fijarFila(e, l, yo.f); const x0 = Math.min(yo.x, v.x); m.xl = sent < 0 ? x0 : x0 + W(v); v.m.xl = sent < 0 ? x0 + W(yo) : x0; fijarFila(e, l, yo.f); renderGrupos();
 }
 // Los datos del espacio se cambian por los mismos campos de la pestaña Cotización (así siguen sus mismas reglas)
 function campoEsp(k, v){ const c = document.querySelector(`#grupos .grupo[data-eid="${DIS.eid}"] [data-e="${k}"]`); if (!c) return; c.value = v; c.dispatchEvent(new Event('input', {bubbles:true})); }
@@ -9325,6 +9378,7 @@ function edicionDis(a, v, m){
   if (a === 'izq' || a === 'der') return pasoDis(m, a === 'izq' ? -1 : 1);
   if (a === 'dup'){ const c = clone(m); c.id = uid(); pr.modulos.splice(pr.modulos.indexOf(m) + 1, 0, c); DIS.sel = c.id; return renderGrupos(); }
   if (a === 'quitar'){ const i = pr.modulos.indexOf(m); pr.modulos.splice(i, 1); DIS.sel = null; renderGrupos(); return avisoDeshacer(`Se quitó "${m.nombre}".`, () => { pr.modulos.splice(i, 0, m); renderGrupos(); }); }
+  if (a === 'juntar') return juntarMuebles(espDis(), ladoDe(espDis(), m));
   if (a === 'mas-op'){ mostrarTab('cot'); return abrirModulo(m.id); }
   if (a === 'hornoGas' || a === 'microondas') m[a] = !m[a];
   else if (a === 'canecas'){ m.canecas = v === '1'; chkDe(pr).caneca = 1; }
