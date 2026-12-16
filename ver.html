@@ -434,12 +434,15 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 .ds-p select{width:auto;max-width:190px;padding:6px 8px;border-radius:10px}
 .ds-sw{display:inline-block;width:20px;height:20px;border-radius:50%;border:1px solid #0002;background-size:cover;vertical-align:middle;margin-right:6px;flex:none}
 .ds-av{color:#8a5a10}.ds-ok{color:#085041}
-.ds-ed{position:absolute;left:0;top:0;z-index:3;width:max-content;max-width:min(420px,calc(100% - 24px));background:#fffffff5;backdrop-filter:blur(10px);border-radius:20px;box-shadow:0 10px 34px #1c18122e;padding:8px 10px;animation:dsIn .18s ease-out}
-@keyframes dsIn{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+.ds-ed{position:absolute;right:12px;top:12px;z-index:3;width:212px;max-height:calc(100% - 90px);overflow:auto;scrollbar-width:thin;background:#fffffff5;backdrop-filter:blur(10px);border-radius:20px;box-shadow:0 10px 34px #1c18122e;padding:8px 10px;animation:dsIn .18s ease-out}
+@keyframes dsIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.ds-ed{animation:none}}
 .ds-ed[hidden],.ds-ini[hidden]{display:none}
 .ds-ed h3{margin:0 2px 6px 6px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;gap:14px;align-items:center}
 .ds-ed h3 small{font-weight:400;color:#8a857c;margin-left:6px}
+.ds-ed:has(.ds-mas){width:232px}.ds-ed h3 small{display:block;margin:1px 0 0!important}.ds-ed .ds-sep{display:none}.ds-ed .ds-an{width:100%;justify-content:space-between;margin-bottom:4px}.ds-ed>.ds-fi{justify-content:space-between;gap:2px}.ds-ed h3 .ds-fi{flex-wrap:nowrap}
+@media (min-width:641px){.ds-ed>.ds-fi>.ds-ic{width:30px;height:34px}}
+@media (max-width:1300px){.ds-ed{top:142px;max-height:calc(100% - 270px)}}
 .ds-fi{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
 .ds-ic{width:36px;height:36px;padding:0!important;border:0!important;border-radius:12px;background:transparent;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .ds-ic:hover,.ds-ic.on{background:#f1ece3}.ds-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ds-ic.ds-x{width:26px;height:26px}.ds-ic.ds-x svg{width:14px;height:14px}.ds-ic.rojo{color:#a33b2f}
@@ -457,7 +460,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 @media (max-width:640px){
  .ds,.ds.sin{display:flex;flex-direction:column;height:auto;min-height:0}.ds-fl{display:none}.ds.sin .ds-cat{display:flex}.ds-c{order:1;display:flex;flex-direction:column;min-height:430px}.ds-c #disLienzo{position:relative!important;order:2;height:46vh!important;flex:none}.ds-cat{order:2;padding:10px}
  .ds-l{display:flex;overflow-x:auto;padding-bottom:6px}.ds-m{flex:0 0 124px}
- .ds-ed{position:fixed!important;left:50%!important;top:auto!important;bottom:12px;translate:-50% 0;z-index:30;max-width:calc(100vw - 16px)}
+ .ds-ed{position:fixed!important;left:50%;right:auto;top:auto;bottom:12px;translate:-50% 0;z-index:30;width:max-content;max-width:calc(100vw - 16px);max-height:60vh}.ds-ed .ds-an{width:auto;margin:0}
  .ds-t,.ds-b{position:static;gap:6px;padding:8px;flex-direction:column;align-items:stretch}.ds-t{order:1}.ds-b{order:3}
  .ds-p{padding:6px 8px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;box-shadow:none}.ds-p>*{flex:none;white-space:nowrap}#disPie{justify-content:space-between;order:-1;flex-wrap:wrap}
 }
@@ -1014,7 +1017,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
       <div class="ds-ed" id="disEd" hidden></div>
       <div class="ds-b">
         <div class="ds-p"><button class="ds-ic" data-dis="deshacer" title="Deshacer" aria-label="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button class="ds-ic" data-dis="rehacer" title="Rehacer" aria-label="Rehacer"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button>
-          <button data-dis="v-ang">En ángulo</button><button data-dis="v-fre">De frente</button><button data-dis="puertas" title="O clic derecho sobre una puerta o gaveta para abrir solo esa">Abrir puertas</button><button data-dis="deco">Decoración</button></div>
+          <button data-dis="v-ang">En ángulo</button><button data-dis="v-fre">De frente</button><button data-dis="puertas" title="O clic derecho sobre una puerta o gaveta para abrir solo esa">Abrir puertas</button><button data-dis="deco" title="Quitarla toda, o volver a ponerla completa">Decoración</button></div>
         <div class="ds-p" id="disPie"></div>
       </div>
       <div class="ds-ini" id="disIni" hidden></div>
@@ -8341,7 +8344,7 @@ function iniciarVisor(){
   V3.controls = new THREE.OrbitControls(V3.camera, r.domElement);
   V3.controls.enableDamping = false;   // al soltar el mouse se queda quieta (pedido del usuario 05-12-2026)
   V3.controls.rotateSpeed = 0.5; V3.controls.screenSpacePanning = true;   // el mueble sigue al mouse: con 1 giraba el doble de lo que se movía la mano
-  const loop = () => { requestAnimationFrame(loop); if (V3.scene && (V3.dis || $('#t-v3d').classList.contains('on'))){ animarMovs(); V3.controls.update(); r.render(V3.scene, V3.camera); if (V3.dis) lugarEdDis(); } };
+  const loop = () => { requestAnimationFrame(loop); if (V3.scene && (V3.dis || $('#t-v3d').classList.contains('on'))){ animarMovs(); V3.controls.update(); r.render(V3.scene, V3.camera); } };
   loop();
   // Tocar una puerta o gaveta la abre o la cierra (un clic sin arrastrar; arrastrar sigue girando la vista)
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -8375,7 +8378,7 @@ function ajustarVisor(){
 }
 // Ambientes del visor: pared y piso con contraste para que los muebles se distingan del espacio
 const AMBIENTES = {
-  diseno:   {fondo:'#dfe7e4', pared:'#f7f4ee', lateral:'#ece8e0', piso:'#cdbfab', tipoPiso:'liso'},   // pestaña Diseño
+  diseno:   {fondo:'#dfe7e4', pared:'#f7f4ee', lateral:'#ece8e0', piso:'#b98f66', tipoPiso:'madera'},   // pestaña Diseño (el piso sale de PISOS_DIS)
   sketchup: {fondo:'#ffffff', pared:'#f6f6f4', lateral:'#ececea', piso:'#dcdcda', tipoPiso:'liso', sketchup:true},
   calido:   {fondo:'#ece8e2', pared:'#eeeae3', lateral:'#e4dfd7', piso:'#a57c55', tipoPiso:'madera', textura:true},
   porcelanato:{fondo:'#e9e8e5', pared:'#f1f0ec', lateral:'#e6e4df', piso:'#cdcac4', tipoPiso:'porcelanato', textura:true},
@@ -8385,6 +8388,9 @@ const AMBIENTES = {
   oscuro:   {fondo:'#2c2b29', pared:'#4d4b47', lateral:'#43413d', piso:'#3a2f26', tipoPiso:'madera'},
   claro:    {fondo:'#eceae5', pared:'#f2efe9', lateral:'#ebe7e0', piso:'#d9d1c4', tipoPiso:'liso'}
 };
+// Pisos para ver la cocina en Diseño (no se cotizan); el escogido va en pr.pisoDis
+const PISOS_DIS = {madera:['Madera', '#b98f66', 'madera'], clara:['Madera clara', '#d6bd9a', 'madera'], oscura:['Madera oscura', '#7b5e44', 'madera'], porcelanato:['Porcelanato', '#d8d4cc', 'porcelanato'], concreto:['Concreto', '#aaa8a3', 'concreto']};
+const ambienteDis = () => { const p = PISOS_DIS[pr.pisoDis] || PISOS_DIS.madera; return {...AMBIENTES.diseno, piso:p[1], tipoPiso:p[2]}; };
 let LINEA_DIS = null;
 const linea3D = () => V3.dis ? LINEA_DIS || (LINEA_DIS = new THREE.LineBasicMaterial({color:0x4a4038, transparent:true, opacity:0.38}))   // en Diseño, más suaves
   : LINEA_3D || (LINEA_3D = new THREE.LineBasicMaterial({color:0x1c1c1c}));
@@ -8538,7 +8544,7 @@ async function construirEscena(sel){
   await cargarThree(); iniciarVisor();
   const {cajas, meson, muros, deco} = cajasDe(sel, $('#v3dMeson').checked);
   if (V3.scene) V3.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-  const amb = V3.dis ? AMBIENTES.diseno : AMBIENTES[$('#v3dFondo').value] || AMBIENTES.sketchup;
+  const amb = V3.dis ? ambienteDis() : AMBIENTES[$('#v3dFondo').value] || AMBIENTES.sketchup;
   const sc = new THREE.Scene(); sc.background = new THREE.Color(amb.fondo);
   if (!V3.env) V3.env = entornoLuz(V3.renderer);
   sc.environment = V3.env;   // reflejos y luz suave de cuarto en todos los materiales
@@ -8631,7 +8637,7 @@ async function construirEscena(sel){
     lat.position.set((izq ? mu.x0 : mu.x0 + mu.L) / 1000 + (izq ? -0.002 : 0.002), hL/2, prof / 2 - atras);
     lat.receiveShadow = true; sc.add(lat);
   }));
-  const PW = L + 3, PD = Math.max(4, D + 2);
+  const PW = L + 3, PD = V3.dis ? Math.max(6, D + 4) : Math.max(4, D + 2);
   const texPiso = texturaPiso(amb);
   if (texPiso) texPiso.repeat.set(PW / 2, PD / 2);
   const rPiso = amb.tipoPiso === 'porcelanato' ? 0.28 : amb.tipoPiso === 'madera' ? 0.6 : 0.85;   // el porcelanato refleja un poco
@@ -8860,18 +8866,22 @@ function pintarBarrasDis(){
   const visto = o => !o ? '' : o.mismoFrente === false && o.matFrente || o.matEstructura || '';
   const col = (f, t) => { const a = f ? (e.filaMat || {})[f] : e, id = f && !(a && a.activo) ? '' : visto(a); return `<button type="button" data-dcol="${f}" title="${id ? esc(matLabel(matInfo(id))) : f ? 'Igual al de abajo' : 'Sin elegir'}">${muestraMat(id || (f ? visto(e) : ''))}${t}</button>`; };
   if (!escribe($('#disCol'))) $('#disCol').innerHTML = col('', '<em>Color </em>abajo') + col('arriba', '<em>Color </em>arriba') + col('completo', '<em>Color </em>torres')
-    + `<select data-dse="meson" aria-label="Mesón"><option value="">Sin mesón</option>${TIPOS_MESON.map(t => `<optgroup label="${t}">${MESONES.filter(x => x.tipo === t).map(x => `<option value="${x.id}" ${x.id === e.meson ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</optgroup>`).join('')}</select>`;
+    + `<select data-dse="meson" aria-label="Mesón"><option value="">Sin mesón</option>${TIPOS_MESON.map(t => `<optgroup label="${t}">${MESONES.filter(x => x.tipo === t).map(x => `<option value="${x.id}" ${x.id === e.meson ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</optgroup>`).join('')}</select>`
+    + `<select data-dpiso aria-label="Piso" title="Piso: solo para ver, no se cotiza">${Object.entries(PISOS_DIS).map(([k, p]) => `<option value="${k}" ${k === (pr.pisoDis || 'madera') ? 'selected' : ''}>Piso: ${p[0].toLowerCase()}</option>`).join('')}</select>`;
   const s = (R.esp || {})[e.id], av = [];
   if (s) Object.entries(s.lados).forEach(([l, r]) => ['abajo', 'arriba'].forEach(f => { const d = r[f]; if (d && d.n && Math.abs(d.dif) >= 1) av.push({t:`${varios(e) ? nombreLado(e, +l) + ', ' : ''}${f}: ${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm`}); }));
   (R.alertas || []).forEach(a => av.push({t:a.msg, m:a.m})); DIS.av = av;
   const hay = pr.modulos.some(m => m.espacio === e.id);
   $('#disPie').innerHTML = `${hay ? av.length ? `<button type="button" class="ds-av" data-dis="avisos">${av.length === 1 ? esc(av[0].t.length < 34 ? av[0].t : '1 por revisar') : av.length + ' por revisar'}</button>` : '<span class="ds-ok">Todo cuadra</span>' : '<span class="muted">Toca un mueble para ponerlo</span>'}<button type="button" class="pri" data-dis="cotizar">Pasar a cotización</button>`;
 }
-/* --- Barrita del mueble que se tocó: pequeña, pegada al mueble, y lo demás en "Opciones" --- */
-const IC_DIS = {menos:'<path d="M5 12h14"/>', mas:'<path d="M12 5v14M5 12h14"/>', izq:'<path d="M15 5l-7 7 7 7"/>', der:'<path d="M9 5l7 7-7 7"/>', dup:'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+/* --- Cuadro del mueble que se tocó: pequeño, fijo a la derecha de la pantalla para no tapar el mueble, y lo demás en "Opciones" --- */
+const IC_DIS = {girar:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/>', menos:'<path d="M5 12h14"/>', mas:'<path d="M12 5v14M5 12h14"/>', izq:'<path d="M15 5l-7 7 7 7"/>', der:'<path d="M9 5l7 7-7 7"/>', dup:'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   quitar:'<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12"/>', op:'<path d="M4 8h9M19 8h1M4 16h2M12 16h8"/><circle cx="16" cy="8" r="2.4"/><circle cx="9" cy="16" r="2.4"/>', cerrar:'<path d="M6 6l12 12M18 6L6 18"/>'};
 function pintarEdDis(){
-  const box = $('#disEd'), m = pr.modulos.find(x => x.id === DIS.sel); if (!m){ box.hidden = true; return; }
+  const box = $('#disEd'), m = pr.modulos.find(x => x.id === DIS.sel), dd = decoSel(); if (m) DIS.dsel = null;
+  if (dd){ const b = (a, t, i, cls = '') => `<button type="button" class="ds-ic ${cls}" data-dde="${a}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24">${IC_DIS[i]}</svg></button>`; box.hidden = false; box.dataset.id = '';
+    box.innerHTML = `<h3 style="margin:0 2px 0 6px"><span>${dd.nombre}</span><span class="ds-fi">${dd.tipo === 'ventana' || dd.tipo === 'techo' ? '' : b('girar', 'Girar', 'girar')}${b('quitar', 'Quitar', 'quitar', 'rojo')}${b('cerrar', 'Cerrar', 'cerrar', 'ds-x')}</span></h3>`; return; }
+  if (!m){ box.hidden = true; return; }
   if (box.dataset.id !== m.id){ DIS.op = false; box.dataset.id = m.id; } box.hidden = false;
   const ops = (f, v, l) => `<div class="ds-op">${l.map(([a, t]) => `<button type="button" data-ded="${f}" data-v="${a}" class="${String(v) === String(a) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const F = (t, h) => `<div class="ds-f"><b>${t}</b>${h}</div>`, obra = esForro(m) || esHueco(m), mm = materialesDe(pr, m), e = espDis();
@@ -8888,18 +8898,6 @@ function pintarEdDis(){
     <div class="ds-fi"><span class="ds-an">${ic('menos', 'Más angosto')}<input type="number" step="0.1" id="disAn" value="${cmVal(m.ancho)}" aria-label="Ancho en cm" title="Ancho en cm">${ic('mas', 'Más ancho')}</span>
       <span class="ds-sep"></span>${obra ? '' : ic('color', 'Color de este mueble', '', muestraMat(mm.fre))}${ic('op', 'Opciones', DIS.op ? 'on' : '')}<span class="ds-sep"></span>${ic('izq', 'Mover a la izquierda')}${ic('der', 'Mover a la derecha')}<span class="ds-sep"></span>${ic('dup', 'Duplicar')}${ic('quitar', 'Quitar', 'rojo')}</div>
     ${DIS.op ? `<div class="ds-mas">${o}<button type="button" data-ded="mas-op">Ver todas las medidas y detalles</button></div>` : ''}`;
-  lugarEdDis();
-}
-// La barrita va encima del mueble (o debajo si no cabe) y lo sigue cuando se gira la vista
-function lugarEdDis(){
-  const box = $('#disEd'); if (box.hidden || !V3.camera || innerWidth <= 640) return;
-  const cs = DIS.cajas.filter(c => c.m.id === DIS.sel), W = $('#disC').clientWidth, H = $('#disC').clientHeight, bw = box.offsetWidth, bh = box.offsetHeight; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  if (cs.length){ const v = new THREE.Vector3(); cs.forEach(({box:b}) => { for (let i = 0; i < 8; i++){ v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(V3.camera); const X = (v.x + 1) / 2 * W, Y = (1 - v.y) / 2 * H; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); } }); }
-  else { x0 = x1 = W / 2; y0 = y1 = H / 2; }
-  const ar = document.querySelector('.ds-t').offsetHeight + 20, ab = H - document.querySelector('.ds-b').offsetHeight - 20;
-  let y = y0 - bh - 12; if (y < ar) y = y1 + 12 + bh <= ab ? y1 + 12 : Math.max(ar, Math.min(ab - bh, (y0 + y1 - bh) / 2));
-  const x = Math.max(12, Math.min(W - bw - 12, (x0 + x1 - bw) / 2)), t = [Math.round(x), Math.round(y)].join();
-  if (box._t !== t){ box._t = t; box.style.left = Math.round(x) + 'px'; box.style.top = Math.round(y) + 'px'; }
 }
 /* --- Escena --- */
 async function escenaDis(){
@@ -8944,56 +8942,86 @@ const DECO_MESON = {   // cada cosa con el ancho de mesón que necesita (m)
   tabla:[0.42, k => { k.caja('#b98552', 0, 0, 0.04, 0.36, 0.022, 0.22); const p = k.bola('#d9a35c', -0.02, 0.055, 0.04, 1, {roughness:0.9}); p.scale.set(0.12, 0.04, 0.05); k.cil('#6d8f5f', 0.2, 0, -0.1, 0.035, 0.04, 0.2); k.cil('#3a3632', 0.2, 0.2, -0.1, 0.014, 0.014, 0.05); }],
   hervidor:[0.24, k => { k.cil('#d3d7d9', 0, 0, 0, 0.06, 0.085, 0.2, {metalness:0.7, roughness:0.25}); k.cil('#2b2b2b', 0, 0.2, 0, 0.03, 0.055, 0.03); k.caja('#2b2b2b', 0.095, 0.05, 0, 0.02, 0.15, 0.03); }],
   tarros:[0.36, k => [['#e7d9bf', -0.12, 0.2], ['#c58a53', 0, 0.16], ['#9fb79a', 0.11, 0.13]].forEach(([c, x, h]) => { k.cil(c, x, 0, 0, 0.05, 0.05, h); k.cil('#8a5a34', x, h, 0, 0.052, 0.052, 0.02); })]};
-function ventanaDeco(sc, x, y, w, h){
+function ventanaDeco(x, y, w, h){
   const G = new THREE.Group(), k = piezasDeco(G), neg = '#2d3436';
   const v = k.caja('#9fc0bd', 0, 0, 0.006, w, h, 0.008, {roughness:0.12, metalness:0.1, envMapIntensity:1.3}); v.castShadow = false;
   [[-0.32, 0.5], [-0.2, 0.12]].forEach(([a, g]) => { const b = k.caja('#c6dcd8', w * a, h * 0.06, 0.0105, g * 0.2, h * 0.88, 0.001, {roughness:0.2}); b.rotation.z = -0.22; b.scale.y = 0.9; b.castShadow = false; });
   k.caja(neg, 0, h - 0.04, 0.015, w + 0.04, 0.045, 0.035); k.caja(neg, 0, 0, 0.015, w + 0.04, 0.045, 0.035); [-w / 2, 0, w / 2].forEach(a => k.caja(neg, a, 0, 0.015, 0.04, h, 0.035));
-  G.position.set(x, y, 0); sc.add(G);
+  G.position.set(x, y, 0); return G;
 }
-function lamparaDeco(sc, x, z, techo){   // tres globos colgantes, como los de una cafetería
+function lamparaDeco(x, z, techo){   // tres globos colgantes, como los de una cafetería
   const G = new THREE.Group(), k = piezasDeco(G); k.cil('#a9792f', 0, techo - 0.03, 0, 0.16, 0.16, 0.03, {metalness:0.7, roughness:0.35});
   [[-0.11, 0.62, 0.04], [0.1, 0.8, 0.05], [0.02, 1.0, -0.07]].forEach(([a, l, b]) => { const h = k.cil('#a9792f', a, techo - l, b, 0.005, 0.005, l - 0.02); h.castShadow = false;
     k.cil('#a9792f', a, techo - l - 0.02, b, 0.03, 0.04, 0.05, {metalness:0.7, roughness:0.35}); k.bola('#ffe2ad', a, techo - l - 0.1, b, 0.095, {emissive:new THREE.Color('#ffb85c'), emissiveIntensity:0.75, roughness:0.4}); });
-  G.position.set(x, 0, z); sc.add(G);
+  G.position.set(x, 0, z); return G;
 }
-function plantaDeco(sc, x, z, esc){
+function plantaDeco(x, z, esc){
   const G = new THREE.Group(), k = piezasDeco(G); k.cil('#b8643f', 0, 0, 0, 0.19, 0.14, 0.34, {roughness:0.85}); k.cil('#4a3527', 0, 0.335, 0, 0.17, 0.17, 0.01); k.cil('#7a5a3c', 0, 0.3, 0, 0.018, 0.024, 0.5);
-  hojasDeco(k, 0, 0.5, 0, 14, 0.62, 'g1'); hojasDeco(k, 0, 0.78, 0, 16, 0.72, 'g2'); G.position.set(x, 0, z); G.scale.setScalar(esc || 1); sc.add(G);
+  hojasDeco(k, 0, 0.5, 0, 14, 0.62, 'g1'); hojasDeco(k, 0, 0.78, 0, 16, 0.72, 'g2'); G.position.set(x, 0, z); G.scale.setScalar(esc || 1); return G;
 }
-function mesitaDeco(sc, x, z){   // mesa redonda con dos sillas
+function mesitaDeco(x, z){   // mesa redonda con dos sillas
   const G = new THREE.Group(), k = piezasDeco(G), mad = '#b98552', neg = '#2d3436';
   k.cil('#f4f1ea', 0, 0.72, 0, 0.36, 0.36, 0.025); k.cil(neg, 0, 0.03, 0, 0.025, 0.025, 0.69); k.cil(neg, 0, 0, 0, 0.2, 0.22, 0.03);
   const mt = new THREE.Group(); const km = piezasDeco(mt); DECO_MESON.matera[1](km); mt.position.set(0.02, 0.745, 0); mt.scale.setScalar(0.75); G.add(mt); k.cil('#ffffff', -0.18, 0.745, 0.1, 0.035, 0.028, 0.06); k.cil('#ffffff', 0.2, 0.745, 0.12, 0.035, 0.028, 0.06);
   [[-0.62, 1], [0.62, -1]].forEach(([a, s]) => { k.caja(mad, a, 0.43, 0, 0.38, 0.03, 0.38); [-0.16, 0.16].forEach(b => [-0.16, 0.16].forEach(c => k.caja(neg, a + b, 0, c, 0.022, 0.43, 0.022)));
     [-0.16, 0.16].forEach(c => k.caja(neg, a - s * 0.17, 0.46, c, 0.022, 0.4, 0.022)); k.caja(mad, a - s * 0.17, 0.7, 0, 0.025, 0.16, 0.36); });
-  G.position.set(x, 0, z); sc.add(G);
+  G.position.set(x, 0, z); return G;
+}
+// Cada adorno es una pieza suelta: lo que el usuario mueve, gira o quita queda en pr.decoDis[espacio][clave] = {x, y, z, g, k, no} (metros desde la esquina de la cocina)
+const NOMBRE_DECO = {cafetera:'Cafetera', frutas:'Frutas', matera:'Matera', tabla:'Tabla y aceite', hervidor:'Hervidor', tarros:'Tarros'};
+const decoGuardada = () => ((pr.decoDis || {})[DIS.eidDeco] || {});
+function anotarDeco(d, o){ const t = pr.decoDis = pr.decoDis || {}, e = t[DIS.eidDeco] = t[DIS.eidDeco] || {}; e[d.key] = {...e[d.key], ...o}; guardar(); }
+// Dónde puede quedar: lo del mesón, sobre un mesón; lo del piso, sin meterse en los muebles. Devuelve la altura, o null si ahí no cabe
+function lugarDeco(d, x, z){
+  const l = DIS.limDeco; if (x < l.x0 || x > l.x1 || z < 0.1 || z > l.z1) return null;
+  const en = (c, m) => x > c.box.min.x - m && x < c.box.max.x + m && z > c.box.min.z - m && z < c.box.max.z + m;
+  if (d.tipo === 'meson'){ const c = DIS.cajas.find(c => c.it.f === 'abajo' && !esHueco(c.m) && !esCubierta(c.m) && c.m.tipo !== 'poceta' && en(c, -0.04)); return c ? c.box.max.y + l.meson : null; }
+  if (d.tipo === 'piso') return DIS.cajas.some(c => c.box.min.y < 0.5 && !esHueco(c.m) && en(c, d.r)) ? null : 0;
+  return d.G.position.y;
 }
 function decorarDis(sc, e){
+  DIS.deco = []; DIS.eidDeco = e.id;
   if (store.get('cotizador.decoDis', true) === false) return;
   const L = (+e.ancho || 0) / 1000, cor = (V3.corr || 0) / 1000, pared = l => paredDe(e, l), lados = ladosDe(e).map(pared), izq = !lados.includes('izq'), der = !lados.includes('der');
   const techo = Math.min(2.6, +e.altoPared ? e.altoPared / 1000 : 2.5);
-  // Ventanas: en los tramos de la pared del fondo donde no hay superiores ni torres, y a los lados de la cocina
-  const tapado = DIS.cajas.filter(c => c.l === 1 && c.box.max.y > 1.12 && !esHueco(c.m)).map(c => [c.box.min.x, c.box.max.x]);
-  if (!izq) tapado.push([cor - 0.1, cor + 0.75]); if (!der) tapado.push([cor + L - 0.75, cor + L + 0.1]);
-  let x = cor; const libres = [];
-  [...tapado.sort((a, b) => a[0] - b[0]), [cor + L, cor + L]].forEach(([a, b]) => { if (a - x > 0.7) libres.push([x, a]); x = Math.max(x, b); });
-  libres.forEach(([a, b]) => { const n = Math.max(1, Math.round((b - a) / 2.2)), w = (b - a) / n; for (let i = 0; i < n; i++) ventanaDeco(sc, a + w * (i + 0.5), 1.12, Math.min(1.7, w - 0.24), Math.min(1.05, techo - 1.3)); });
-  if (izq) ventanaDeco(sc, cor - 0.82, 0.95, 1.1, 1.25);
-  if (der) ventanaDeco(sc, cor + L + 0.85, 0.95, 1.1, 1.25);
+  DIS.limDeco = {cor, x0:cor - (izq ? 1.4 : -0.1), x1:cor + L + (der ? 1.4 : -0.1), z1:Math.max(6, V3.caja.max.z + 3), techo, meson:gruesoMeson3D(e) / 1000};
+  const sv = decoGuardada(), pieza = (key, tipo, nombre, G, o = {}) => { const s = sv[key] || {}, d = {key, tipo, nombre, G, ...o}; if (s.no) return;
+    if (s.x !== undefined){ const y = tipo === 'ventana' ? s.y : lugarDeco(d, s.x + cor, s.z); if (y !== null) G.position.set(s.x + cor, y, tipo === 'ventana' ? 0 : s.z); }
+    if (s.g) G.rotation.y += s.g; sc.add(G); G.updateMatrixWorld(true); DIS.deco.push(d); };
+  const lampara = (...a) => pieza('lampara', 'techo', 'Lámpara', lamparaDeco(...a));
+  // Una sola ventana (pedido del usuario 16-12-2026): al lado de la cocina, o en el primer tramo libre si hay pared a ambos lados. Se arrastra a donde vaya
+  let vx = der ? cor + L + 0.85 : izq ? cor - 0.82 : null;
+  if (vx === null){ let x = cor + 0.75; const tapado = DIS.cajas.filter(c => c.l === 1 && c.box.max.y > 1.12 && !esHueco(c.m)).map(c => [c.box.min.x, c.box.max.x]).sort((a, b) => a[0] - b[0]);
+    for (const [a, b] of [...tapado, [cor + L - 0.75, 0]]){ if (a - x > 1.3){ vx = (x + a) / 2; break; } x = Math.max(x, b); } }
+  if (vx !== null) pieza('v0', 'ventana', 'Ventana', ventanaDeco(vx, 1.0, 1.1, 1.15), {w:1.1, h:1.15});
   // Cosas sobre el mesón: una por mueble, sin repetir seguido, y nunca sobre la estufa ni la poceta
   const cosas = ['cafetera', 'frutas', 'tabla', 'matera', 'hervidor', 'tarros'], g = gruesoMeson3D(e) / 1000; let i = 0;
   DIS.cajas.filter(c => c.it.f === 'abajo' && !esCubierta(c.m) && c.m.tipo !== 'poceta' && !esDilat(c.m) && !esForro(c.m) && !esHueco(c.m)).forEach(c => {
     const w = (+c.m.ancho || 0) / 1000; let k = null; for (let j = 0; j < cosas.length; j++){ const q = cosas[(i + j) % cosas.length]; if (DECO_MESON[q][0] <= w){ k = q; i += j + 1; break; } }
-    if (!k) return; const G = new THREE.Group(); DECO_MESON[k][1](piezasDeco(G));
+    k = (sv['m' + c.m.id] || {}).k || k; if (!k) return; const G = new THREE.Group(); DECO_MESON[k][1](piezasDeco(G));
     const p = pared(c.l), b = c.box, isla = c.l >= 4, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, at = isla ? 0 : 0.1;   // pegado un poco hacia la pared
-    G.position.set(cx + (p === 'izq' ? -at : p === 'der' ? at : 0), b.max.y + g, cz - (p === 'fondo' ? at : 0)); G.rotation.y = p === 'izq' ? Math.PI / 2 : p === 'der' ? -Math.PI / 2 : 0; sc.add(G); });
+    G.position.set(cx + (p === 'izq' ? -at : p === 'der' ? at : 0), b.max.y + g, cz - (p === 'fondo' ? at : 0)); G.rotation.y = p === 'izq' ? Math.PI / 2 : p === 'der' ? -Math.PI / 2 : 0; pieza('m' + c.m.id, 'meson', NOMBRE_DECO[k], G, {k}); });
   // Alrededor: mata grande, mesa con lámpara; con isla, la lámpara va encima de la isla
   const ig = tieneIsla(e) ? islaGeo(pr, e) : null;
-  if (ig){ const cx = cor + (ig.xi + (+e.isla.largo || 0) / 2) / 1000, cz = ig.yW / 1000; lamparaDeco(sc, cx, cz, 2.65); }
-  if (izq) plantaDeco(sc, cor - 0.6, 0.34, 0.85);
-  if (der){ mesitaDeco(sc, cor + L + 0.95, 0.85); if (!ig) lamparaDeco(sc, cor + L + 0.95, 0.85, 2.55); }
-  else if (izq && !ig) lamparaDeco(sc, cor - 0.5, 1.2, 2.55);
+  if (ig){ const cx = cor + (ig.xi + (+e.isla.largo || 0) / 2) / 1000, cz = ig.yW / 1000; lampara(cx, cz, 2.65); }
+  if (izq) pieza('planta', 'piso', 'Planta', plantaDeco(cor - 0.6, 0.34, 0.85), {r:0.17});
+  if (der){ pieza('mesa', 'piso', 'Mesa con sillas', mesitaDeco(cor + L + 0.95, 0.85), {r:0.36}); if (!ig) lampara(cor + L + 0.95, 0.85, 2.55); }
+  else if (izq && !ig) lampara(cor - 0.5, 1.2, 2.55);
+}
+const cajaDeco = d => new THREE.Box3().setFromObject(d.G);
+const decoSel = () => !DIS.sel && DIS.dsel && (DIS.deco || []).find(d => d.key === DIS.dsel) || null;
+function tocadaDeco(ev){   // el adorno bajo el mouse, si no lo tapa un mueble
+  const ray = rayoDis(ev), rc = new THREE.Raycaster(ray.origin, ray.direction), p = new THREE.Vector3(); let mj = null;
+  (DIS.deco || []).forEach(d => { let q = null; if (d.tipo === 'meson' || d.tipo === 'techo') q = ray.intersectBox(cajaDeco(d), p) && p.clone(); else { const h = rc.intersectObject(d.G, true)[0]; q = h && h.point; }
+    if (q){ const n = q.distanceTo(ray.origin); if (!mj || n < mj.n) mj = {d, p:q, n}; } });
+  if (mj && DIS.cajas.some(c => !esHueco(c.m) && ray.intersectBox(c.box, p) && p.distanceTo(ray.origin) < mj.n - 0.02)) return null;
+  return mj;
+}
+function arrastrarDeco(a, ev){
+  const d = a.deco.d, ray = rayoDis(ev), q = ray.intersectPlane(a.plano, new THREE.Vector3()); if (!q) return; const G = d.G, l = DIS.limDeco, v = q.sub(a.deco.p), x = a.ini.x + v.x, z = a.ini.z + v.z, de = G.position.clone();
+  if (d.tipo === 'ventana') G.position.set(Math.max(l.x0 + d.w / 2 - 0.1, Math.min(l.x1 - d.w / 2 + 0.1, x)), Math.max(0.1, Math.min(l.techo - d.h, a.ini.y + v.y)), 0);
+  else for (const [X, Z] of [[x, z], [x, de.z], [de.x, z]]){ const y = lugarDeco(d, X, Z); if (y !== null){ G.position.set(X, y, Z); break; } }   // si choca, resbala por el borde
+  if (DIS.marca) DIS.marca.position.add(G.position.clone().sub(de));
 }
 function marco3D(box, color, relleno){
   const t = box.getSize(new THREE.Vector3()).addScalar(0.012), g = new THREE.BoxGeometry(t.x, t.y, t.z), G = new THREE.Group();
@@ -9003,6 +9031,7 @@ function marco3D(box, color, relleno){
 }
 function marcarDis(){
   if (!V3.scene) return; if (DIS.marca && DIS.marca.parent) DIS.marca.parent.remove(DIS.marca); DIS.marca = null;
+  const dd = decoSel(); if (dd){ V3.scene.add(DIS.marca = marco3D(cajaDeco(dd), 0xc98a2b, true)); return; }
   const c = DIS.cajas.filter(x => x.m.id === DIS.sel); if (!c.length) return;
   const b = c[0].box.clone(); c.forEach(x => b.union(x.box)); V3.scene.add(DIS.marca = marco3D(b, 0xc98a2b, true));
 }
@@ -9027,17 +9056,28 @@ let arrDis = null;
 (h => {
   h.addEventListener('pointerdown', ev => {   // antes que el giro de la cámara: si se agarra el mueble marcado, se mueve el mueble
     if (!disOn() || !V3.renderer || ev.target !== V3.renderer.domElement || ev.button === 2) return;   // clic derecho: abre puertas (initVisor)
+    const dc = ev.isPrimary && ev.button === 0 ? tocadaDeco(ev) : null;
+    if (dc){   // un adorno se agarra y se arrastra de una vez; mirando casi de frente solo corre a los lados
+      const u = rayoDis(ev).direction, n = dc.d.tipo === 'ventana' ? new THREE.Vector3(0, 0, 1) : Math.abs(u.y) > 0.16 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(u.x, 0, u.z).normalize();
+      arrDis = {x:ev.clientX, y:ev.clientY, deco:dc, ini:dc.d.G.position.clone(), plano:new THREE.Plane().setFromNormalAndCoplanarPoint(n, dc.p)}; V3.controls.enabled = false; return; }
     const c = ev.isPrimary && ev.button === 0 ? tocadoDis(ev) : null; arrDis = {x:ev.clientX, y:ev.clientY, c};
     if (c && c.m.id === DIS.sel){ const p = enPared(rayoDis(ev), espDis(), c.l, +c.m.prof || 580); if (p){ arrDis.s0 = p.s; arrDis.dx = 0; V3.controls.enabled = false; } }
   }, true);
+  addEventListener('pointermove', ev => {
+    if (!arrDis && !ev.buttons && disOn() && V3.renderer && ev.target === V3.renderer.domElement) ev.target.style.cursor = tocadaDeco(ev) ? 'grab' : '';
+    if (!arrDis || !arrDis.deco || (!arrDis.va && Math.hypot(ev.clientX - arrDis.x, ev.clientY - arrDis.y) <= 5)) return;
+    if (!arrDis.va){ arrDis.va = true; DIS.sel = null; DIS.dsel = arrDis.deco.d.key; marcarDis(); pintarEdDis(); V3.renderer.domElement.style.cursor = 'grabbing'; }
+    arrastrarDeco(arrDis, ev); });
   addEventListener('pointermove', ev => { if (!arrDis || arrDis.s0 === undefined || !DIS.marca) return;
     const p = enPared(rayoDis(ev), espDis(), arrDis.c.l, +arrDis.c.m.prof || 580); if (!p) return;
     if (!arrDis.base) arrDis.base = DIS.marca.position.clone(); arrDis.dx = p.s - arrDis.s0; DIS.marca.position.copy(arrDis.base).addScaledVector(p.dir, arrDis.dx / 1000); });
   const fin = ev => { if (!arrDis) return; const a = arrDis; arrDis = null; if (V3.controls) V3.controls.enabled = true; if (!disOn()) return;
     const quieto = Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= (ev.pointerType === 'touch' ? 12 : 5);
+    if (a.deco){ const d = a.deco.d, G = d.G; if (a.va && ev.type === 'pointercancel') G.position.copy(a.ini); else if (a.va) anotarDeco(d, {x:+(G.position.x - DIS.limDeco.cor).toFixed(3), y:+G.position.y.toFixed(3), z:+G.position.z.toFixed(3), k:d.k});
+      DIS.sel = null; DIS.dsel = d.key; V3.renderer.domElement.style.cursor = ''; marcarDis(); return pintarEdDis(); }
     if (ev.type === 'pointercancel'){ marcarDis(); return; }
     if (!quieto && a.s0 !== undefined){ moverModulo(a.c.m.id, DIS.eid, a.c.l, a.dx); return; }
-    if (quieto){ DIS.sel = a.c ? a.c.m.id : null; if (a.c) DIS.lado = a.c.l; marcarDis(); pintarEdDis(); } };
+    if (quieto){ DIS.dsel = null; DIS.sel = a.c ? a.c.m.id : null; if (a.c) DIS.lado = a.c.l; marcarDis(); pintarEdDis(); } };
   addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
   h.addEventListener('dragover', ev => { if (DIS.arr) ev.preventDefault(); });
   h.addEventListener('drop', ev => { const k = DIS.arr; DIS.arr = null; if (!k || !V3.renderer) return; ev.preventDefault();
@@ -9067,6 +9107,7 @@ $('#disQ').addEventListener('input', ev => { DIS.q = ev.target.value; pintarCatD
 $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modulos.find(x => x.id === DIS.sel);
   if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); campoEsp(k, v); }
   else if (t.id === 'disAn' && m && +t.value > 0){ anchoIn(m, +t.value * 10); renderGrupos(); } });
+$('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.dpiso === undefined) return; pr.pisoDis = ev.target.value; guardar(); escenaDis(); });
 $('#t-dis').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') ev.target.blur(); });
 $('#t-dis').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset, e = espDis();
@@ -9078,14 +9119,21 @@ $('#t-dis').addEventListener('click', ev => {
     return abrirSelector(f === 'arriba' ? 'Color de los muebles de arriba' : f ? 'Color de las torres' : 'Color de los muebles de abajo', f && !o.activo ? '' : o.matEstructura,
       id => { if (f) o.activo = !!id; Object.assign(o, {matEstructura:id, matFrente:'', mismoFrente:true}); refrescar(); }, f ? 'Igual al de abajo' : null); }
   if (d.dis) return accionDis(d.dis, e);
+  if (d.dde) return edicionDeco(d.dde);
   if (d.ded) edicionDis(d.ded, d.v, pr.modulos.find(x => x.id === DIS.sel));
 });
+function edicionDeco(a){
+  const d = decoSel(); if (!d) return;
+  if (a === 'girar'){ d.G.rotation.y += Math.PI / 4; anotarDeco(d, {g:((decoGuardada()[d.key] || {}).g || 0) + Math.PI / 4, k:d.k}); return marcarDis(); }
+  DIS.dsel = null; marcarDis(); pintarEdDis(); if (a !== 'quitar') return;
+  anotarDeco(d, {no:true}); escenaDis(); avisoDeshacer(`Quitaste "${d.nombre}".`, () => { anotarDeco(d, {no:false}); escenaDis(); });
+}
 function accionDis(a, e){
   if (a === 'deshacer' || a === 'rehacer') return deshacerCambio(a === 'rehacer');
   if (a === 'v-ang' || a === 'v-fre') return vistaDis(a.slice(2));
   if (a === 'puertas'){ DIS.puertas = !DIS.puertas; document.querySelector('[data-dis="puertas"]').textContent = DIS.puertas ? 'Cerrar puertas' : 'Abrir puertas'; return marcarAbiertos(Object.keys(V3.movs || {}), DIS.puertas); }
   if (a === 'panel'){ const x = document.querySelector('.ds').classList.toggle('sin'); document.querySelector('.ds-fl').textContent = x ? '›' : '‹'; return; }
-  if (a === 'deco'){ store.set('cotizador.decoDis', store.get('cotizador.decoDis', true) === false); return escenaDis(); }
+  if (a === 'deco'){ Object.values((pr.decoDis || {})[e && e.id] || {}).forEach(x => { delete x.no; }); guardar(); store.set('cotizador.decoDis', store.get('cotizador.decoDis', true) === false); return escenaDis(); }
   if (a === 'esquina') return campoEsp('esquina', e.esquina === 'izq' ? 'der' : 'izq');
   if (a === 'cotizar'){ mostrarTab('cot'); const b = $('#antesBox'); if (!b.hidden){ b.open = true; b.scrollIntoView({block:'center'}); } return; }
   if (a === 'avisos'){ const x = DIS.av[DIS.iAv = ((DIS.iAv ?? -1) + 1) % DIS.av.length]; if (x.m){ DIS.sel = x.m.id; marcarDis(); pintarEdDis(); } return avisoDeshacer(x.t); }
