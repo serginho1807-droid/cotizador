@@ -23,7 +23,7 @@ h1{font:400 40px Georgia,"Times New Roman",serif;margin:0}p{margin:0;color:#7771
 <p id="t">Abriendo tu diseño en 3D…</p>
 <script>
 var h = location.hash.slice(1);
-if (h) location.replace('../ver.html#3d=' + h);
+if (h) location.replace('../ver.html#' + (h.slice(0, 5) === 'casa=' ? '' : '3d=') + h);
 else document.getElementById('t').textContent = 'El enlace está incompleto. Pide que te lo envíen de nuevo.';
 </script>
 </body>
