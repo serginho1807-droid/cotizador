@@ -1232,6 +1232,7 @@ const DEFAULT_CONFIG = {
   margenEsp: 0,
   margenMeson: 0,
   utilMeta: 0, utilMin: 0,
+  mediaExtra: 0,
   descLaminas: 0,
   mostrarGenericos: false,
   margen: 0, redondeo: 1000, iva: 0,
@@ -2774,6 +2775,19 @@ function optimizar(piezas, hoja, rotar){
   return {hojas, noCaben, uso, r};
 }
 
+// Media lámina (pedido del usuario 16-12-2026): si las piezas del tablero menos usado caben en medio tablero (partido a lo largo
+// o a lo ancho), se compra media. Se marca en la hoja: h.media = {largo, ancho}. Máximo una por color.
+function ponerMedia(o, info){
+  const area = h => sum(h.placed, p => p.w * p.h), h = [...o.hojas].sort((a, b) => area(a) - area(b))[0];
+  if (!h || area(h) > info.largo * info.ancho / 2) return false;
+  for (const m of [{largo:info.largo / 2, ancho:info.ancho}, {largo:info.largo, ancho:info.ancho / 2}]){
+    const q = optimizar(h.placed.map(x => ({...x.p, cant:1})), m, !info.veta);
+    if (q.hojas.length === 1 && !q.noCaben.length){ o.hojas = [...o.hojas.filter(x => x !== h), {...q.hojas[0], media:m}]; return true; }
+  }
+  return false;
+}
+const precioMedia = p => p / 2 * (1 + (+cfg.mediaExtra || 0) / 100);
+
 /* ---------- Sofás, sillas y mesas (pedido del usuario, 02-12-2026) ----------
    Muebles sin láminas ni despiece: mano de obra + tela + pintura. Van en e.items de los espacios tipo 'mob'; cada uno guarda su propia
    copia de los valores (se cambian solo para ese cliente). La lista de donde salen es cfg.mob (Precios).
@@ -2997,7 +3011,8 @@ function calcular0(p, kU){
   // Un optimizador por material: cada diseño tiene su propio tamaño de tablero, precio y veta
   const mats = [...new Set(todas.filter(x => x.mat === 'M15').map(x => x.matId))].map(id => {
     const info = matInfo(id), o = optimizar(todas.filter(x => x.matId === id), info, !info.veta);
-    return {id, info, o, n:o.hojas.length, costo:o.hojas.length * info.precio, area:sum(mods, x => x.areas[id] || 0)};
+    const media = ponerMedia(o, info), ent = o.hojas.length - (media ? 1 : 0);   // n = láminas que se compran (media = 0,5)
+    return {id, info, o, media, ent, n:ent + (media ? 0.5 : 0), costo:ent * info.precio + (media ? precioMedia(info.precio) : 0), area:sum(mods, x => x.areas[id] || 0)};
   });
   // Fondos de 3 mm: un optimizador por color (no se pueden mezclar colores en una misma lámina)
   const fondos = [...new Set(todas.filter(x => x.mat === 'FON').map(x => x.colorF))].map(id => {
@@ -3005,8 +3020,8 @@ function calcular0(p, kU){
     return {id, info:matInfo(id), o, n:o.hojas.length, area:sum(pzs, x => x.largo * x.ancho * x.cant) / 1e6, piezas:sum(pzs, x => x.cant)};
   });
   const oF = {hojas:fondos.flatMap(f => f.o.hojas), noCaben:fondos.flatMap(f => f.o.noCaben)};
-  const n15 = sum(mats, x => x.n), nF = oF.hojas.length;
-  const c15 = sum(mats, x => x.costo), cF = nF * +cfg.fondo.precio, cCorte = (n15 + nF) * +cfg.corte;
+  const n15 = sum(mats, x => x.n), nTab = sum(mats, x => x.o.hojas.length), nF = oF.hojas.length;   // nTab = tableros que se cortan (la media cuenta como uno)
+  const c15 = sum(mats, x => x.costo), cF = nF * +cfg.fondo.precio, cCorte = (nTab + nF) * +cfg.corte;
   const A15 = sum(mods, x => x.a15), AF = sum(mods, x => x.aF);
   const usado = sum(mats, mt => sum(mt.o.hojas, h => sum(h.placed, pp => pp.w * pp.h)));
   const uso = n15 ? usado / sum(mats, mt => mt.n * mt.info.largo * mt.info.ancho) : 0;
@@ -3104,7 +3119,7 @@ function calcular0(p, kU){
         const tope = (+e.alturaAltos || 1500) + Math.max(...sups.map(y => +y.m.alto || 0));
         return Math.abs((+x.m.alto || 0) - tope) > 1 ? {e, m:x.m,
           msg:`"${x.m.nombre}" mide ${cm(x.m.alto)} cm de alto y los muebles de arriba llegan hasta ${cm(tope)} cm: no quedan parejos arriba.`} : null;
-      }).filter(Boolean)], otros, mats, oF, fondos, n15, nF, c15, cF, cCorte, A15, AF, uso, hjTot,
+      }).filter(Boolean)], otros, mats, oF, fondos, n15, nTab, nF, c15, cF, cCorte, A15, AF, uso, hjTot,
     noCaben: [...mats.flatMap(mt => mt.o.noCaben), ...oF.noCaben],
     canto: sum(mods, x => x.cantoM), cCanto: sum(mods, x => x.cCanto),
     herr: sum(mods, x => x.herr), mo: sum(mods, x => x.mo), ml: sum(mods, x => x.ml),
@@ -6359,9 +6374,10 @@ function recalc(){
     ...R.alertas.map(q => `<p class="err">⚠ ${esc(q.msg)}</p>`)];
   $('#resumen').innerHTML = R.mob ? resumenMob(f4, f2, util4, sec4) : pr.modulos.length || pr.otros.length ? `${avisos.join('')}<table class="rs">
     ${sec4('1. Muebles')}
-    ${R.mats.map(mt => f4(mt.n, `Lámina ${esc(matLabel(mt.info))}`, mt.info.precio ? fmt(mt.info.precio) : 'sin precio', fmt(mt.costo))).join('')}
+    ${R.mats.map(mt => (mt.ent ? f4(mt.ent, `Lámina ${esc(matLabel(mt.info))}`, mt.info.precio ? fmt(mt.info.precio) : 'sin precio', fmt(mt.ent * mt.info.precio)) : '')
+      + (mt.media ? f4(1, `Media lámina ${esc(matLabel(mt.info))}`, mt.info.precio ? fmt(precioMedia(mt.info.precio)) : 'sin precio', fmt(precioMedia(mt.info.precio))) : '')).join('')}
     ${R.nF ? f4(R.nF, 'Fondo MDF 3 mm', fmt(cfg.fondo.precio), fmt(R.cF)) : ''}
-    ${f4(R.n15 + R.nF, 'Corte de tableros', fmt(cfg.corte), fmt(R.cCorte))}
+    ${f4(R.nTab + R.nF, 'Corte de tableros', fmt(cfg.corte), fmt(R.cCorte))}
     ${f4(num(R.cantoR, 1) + ' m', 'Canto rígido (puertas y frentes)', fmt(cfg.canto), fmt(R.cantoR * (+cfg.canto || 0)))}
     ${f4(num(R.cantoF, 1) + ' m', 'Canto flexible (demás piezas)', fmt(cfg.cantoFlex), fmt(R.cantoF * (+cfg.cantoFlex || 0)))}
     ${hjNorm.map(([k, q]) => f4(num(q, ['tubo', 'ledRiel'].includes(baseH(k)) ? 1 : 0), esc(cfg.herrajes[k].n), fmt(cfg.herrajes[k].p), fmt(q * cfg.herrajes[k].p))).join('')}
@@ -6369,7 +6385,7 @@ function recalc(){
     ${R.otros.map(x => f4(num(x.q || 1), esc(x.n || x.nombre || 'Otro ítem'), fmt(x.costo / (x.q || 1)), fmt(x.costo))).join('')}
     ${R.cobros.map(c => { const [u, vu] = cobroU(c); return f4(u, esc(c.n), vu, fmt(c.costo)); }).join('')}
     ${f2('Costo muebles', fmt(R.cMuebles), 't')}
-    ${R.desc ? f2(`Descuento en láminas: ${num(R.descPct)}% de ${fmt(R.c15)} (${R.n15} lámina${R.n15 === 1 ? '' : 's'})`, '−' + fmt(R.desc)) : ''}
+    ${R.desc ? f2(`Descuento en láminas: ${num(R.descPct)}% de ${fmt(R.c15)} (${num(R.n15)} lámina${R.n15 === 1 ? '' : 's'})`, '−' + fmt(R.desc)) : ''}
     ${util4(R.pMuebles - R.cMuebles, R.pMuebles, R.cMuebles)}
     ${f2('Valor muebles (cliente)', fmt(R.pMuebles), 'val')}
     ${R.especiales.length ? sec4('2. Herrajes especiales') + R.especiales.map(x => f4(num(x.q), esc(x.n), fmt(cfg.herrajes[x.k].p), fmt(x.costo))).join('')
@@ -6603,13 +6619,13 @@ function renderDespiece(){
   if (!pr.modulos.length){ ['#despResumen','#hojas','#herrajes','#piezas'].forEach(s => $(s).innerHTML = '<p class="muted">Aún no hay módulos.</p>'); return; }
   const todas = [].concat(...R.mods.map(x => x.pz));
   $('#despResumen').innerHTML = `
-    ${R.mats.map(mt => `<span class="pill">${mt.n} × ${esc(matLabel(mt.info))}</span>`).join('')}
+    ${R.mats.map(mt => `<span class="pill">${num(mt.n)} × ${esc(matLabel(mt.info))}</span>`).join('')}
     ${R.fondos.map(f => `<span class="pill">${f.n} × ${esc(cfg.fondo.nombre)} · ${esc(matLabel(f.info))} (${f.piezas} pieza${f.piezas === 1 ? '' : 's'}, ${num(f.area, 2)} m²)</span>`).join('')}
     <span class="pill">${sum(todas, p => p.cant)} piezas</span>
     <span class="pill">${num(R.A15, 2)} m² en 15 mm</span>
     <span class="pill">${num(R.canto, 1)} m de canto</span>
     <span class="pill">Aprovechamiento ${num(R.uso*100, 0)}%</span>`;
-  const bloque = (o, hoja, titulo) => o.hojas.map((h, i) => `<div class="hoja"><div class="muted" style="margin-bottom:4px">${titulo} — tablero ${i + 1} de ${o.hojas.length} (${hoja.largo}×${hoja.ancho})</div>${svgHoja(h, hoja, o.r)}</div>`).join('');
+  const bloque = (o, hoja, titulo) => o.hojas.map((h, i) => `<div class="hoja"><div class="muted" style="margin-bottom:4px">${titulo} — ${h.media ? '<b>media lámina</b>' : 'tablero'} ${i + 1} de ${o.hojas.length} (${(h.media || hoja).largo}×${(h.media || hoja).ancho})</div>${svgHoja(h, h.media || hoja, o.r)}</div>`).join('');
   const nc = R.noCaben;
   $('#hojas').innerHTML = `<p class="muted">Distribución aproximada para estimar cuántos tableros comprar (corte de ${cfg.kerf} mm, refilado ${cfg.refilado} mm). En los materiales con veta las piezas no se rotan: la veta va a lo largo de cada pieza. La empresa de corte hará su propia optimización.</p>
     ${nc.length ? `<p class="err">⚠ No caben en el tablero: ${nc.map(p => `${esc(p.nombre)} ${p.largo}×${p.ancho} (${esc(p.modulo)})`).join(', ')}</p>` : ''}
@@ -6711,6 +6727,7 @@ function renderCfg(){
   <div class="card"><h2>Cobros del proyecto</h2><p class="muted" style="margin-top:-6px">Precio que nos cuesta; se les suma su utilidad (abajo). En cada cotización se marcan los que aplican.</p><div class="grid">
     ${Object.entries(cfg.cobros || {}).map(([k, v]) => inp(`cobros.${k}.p`, `${esc(v.n)} (${esc(v.u)})`)).join('')}
     ${inp('margenCobros', 'Utilidad de los cobros (%)')}
+    ${inp('mediaExtra','Media lámina: recargo sobre la mitad del precio (%)')}
     ${inp('descLaminas','Descuento en láminas por defecto (%)')}</div></div>
   <div class="card"><h2>Mano de obra por metro lineal</h2><p class="muted" style="margin-top:-6px">Se multiplica por el ancho de cada módulo.</p><div class="grid">
     ${Object.entries(cfg.manoObra).map(([k, v]) => inp(`manoObra.${k}.p`, esc(v.n))).join('')}</div></div>
@@ -7255,9 +7272,10 @@ async function excelResumen(){
       .map(([c, v, n, u]) => [`${it.n || 'Mueble'}: ${c.toLowerCase()}`, n, u, v * n, `${fmt(v)} ${u === 'm' ? 'por metro' : 'c/u'}`])),
     ...(MB.transp ? [['Transporte', 1, 'und', MB.transp, '']] : []), ...(MB.gastos ? [['Otros gastos', 1, 'und', MB.gastos, '']] : []),
     ...(MB.rete ? [['Retención que descuenta el cliente', '', '', MB.rete, `${num(MB.pct * 100, 1)} % del total`]] : [])] : [
-    ...R.mats.map(mt => [`Lámina ${matLabel(mt.info)}`, mt.n, 'láminas', mt.costo, `${fmt(mt.info.precio)} c/u`]),
+    ...R.mats.flatMap(mt => [mt.ent && [`Lámina ${matLabel(mt.info)}`, mt.ent, 'láminas', mt.ent * mt.info.precio, `${fmt(mt.info.precio)} c/u`],
+      mt.media && [`Media lámina ${matLabel(mt.info)}`, 1, 'media', precioMedia(mt.info.precio), `mitad + ${num(cfg.mediaExtra)} %`]].filter(Boolean)),
     ...(R.nF ? [[`${cfg.fondo.nombre}`, R.nF, 'láminas', R.cF, `${fmt(cfg.fondo.precio)} c/u`]] : []),
-    [`Corte`, R.n15 + R.nF, 'tableros', R.cCorte, `${fmt(cfg.corte)} por tablero`],
+    [`Corte`, R.nTab + R.nF, 'tableros', R.cCorte, `${fmt(cfg.corte)} por tablero`],
     [`Canto rígido (puertas y frentes)`, +R.cantoR.toFixed(1), 'm', R.cantoR * (+cfg.canto || 0), `${fmt(cfg.canto)} por metro`],
     [`Canto flexible (demás piezas)`, +R.cantoF.toFixed(1), 'm', R.cantoF * (+cfg.cantoFlex || 0), `${fmt(cfg.cantoFlex)} por metro`],
     ...hjN.map(([k, q]) => [`Herraje: ${cfg.herrajes[k] ? cfg.herrajes[k].n : k}`, q, 'und', q * (cfg.herrajes[k] ? +cfg.herrajes[k].p || 0 : 0), `${fmt(cfg.herrajes[k]?.p)} c/u`]),
