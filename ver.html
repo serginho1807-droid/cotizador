@@ -1176,6 +1176,7 @@ const DEFAULT_CONFIG = {
     gatoEspecial:{n:'Gato especial para puerta elevable de 2 hojas (par)', p:0},
     gola:     {n:'Perfil gola de aluminio (por metro)', p:0},
     correderaOculta:{n:'Par de correderas ocultas 55 cm (cajón)', p:0},
+    rielTel:{n:'Par de rieles telescópicos (cajón)', p:0},
     canecas:  {n:'Canecas para basurero (juego)', p:0},
     platillero:{n:'Platillero / escurridor de platos', p:0},
     push:     {n:'Sistema push (apertura sin tirador)', p:0},
@@ -1201,6 +1202,12 @@ const DEFAULT_CONFIG = {
     escritorio:{n:'Escritorios', p:0},
     tv:        {n:'Muebles de TV', p:0},
     otro:      {n:'Otros muebles', p:0}
+  },
+
+  torres: {
+    hornos: {n:'Torre de hornos', p:0, ins:0},
+    alacena:{n:'Alacena', p:0, ins:0},
+    nevera: {n:'Mueble de nevera', p:0, ins:0}
   },
 
 
@@ -1258,6 +1265,8 @@ function migrarCfg(c){
   c.preciosVersion = PRECIOS_VERSION;
   return c;
 }
+const TORRE_DE = {torreHornos:'hornos', alacena:'alacena', alacenaRiel:'alacena', nevera:'nevera'};
+const torreCob = m => (cfg.torres || {})[TORRE_DE[m.tipo]] || null;
 const nomWP = w => `Wallpanel ${w.ref} · ${w.mat} ${cm(w.ancho)} × ${cm(w.largo)} cm${w.color ? ' · ' + w.color : ''}${w.efecto ? ' (' + w.efecto + ')' : ''}`;
 WALLPANELES.forEach(w => { DEFAULT_CONFIG.herrajes[w.k] = {n:nomWP(w), p:w.p}; HERRAJES_ESP.push(w.k); });
 /* ---------- Herrajes de Madecentro (pedido del usuario) ----------
@@ -1366,12 +1375,12 @@ function aplicarMC(m, out){
     if (!MADECENTRO.h[b] || !hj[b]) return;
     const r = refMC(b, m, out.pz); if (!r) return;
     hj['mc_' + r.s] = (hj['mc_' + r.s] || 0) + hj[b]; delete hj[b];
-    if (r.r) quitar.push('correderaOculta', 'rielPesado', 'rielExtraible');
+    if (r.r) quitar.push('correderaOculta', 'rielTel', 'rielPesado', 'rielExtraible');
   });
   Object.keys(hj).forEach(k => { if (quitar.includes(baseH(k))) delete hj[k]; });
 }
 /* Desplegable con fotos y precios (pedido del usuario). ops = [{v, foto, n, d, p, on, x}] */
-const FOTO_H = {correderaOculta:'riel', rielExtraible:'riel', rielPesado:'pesado', corredera:'telescopico', ledRiel:'led', bisagra:'bisagra', bisagraInox:'bisagra', push:'push', piston:'piston', gatoEspecial:'plegable', platillero:'platillero', rielCond:'cond', torreAlacena:'torre', canecas:'canecas', canastaMagica:'canasta'};
+const FOTO_H = {correderaOculta:'riel', rielTel:'telescopico', rielExtraible:'riel', rielPesado:'pesado', corredera:'telescopico', ledRiel:'led', bisagra:'bisagra', bisagraInox:'bisagra', push:'push', piston:'piston', gatoEspecial:'plegable', platillero:'platillero', rielCond:'cond', torreAlacena:'torre', canecas:'canecas', canastaMagica:'canasta'};
 const nomTaller = b => cfg.herrajes[b].n.replace(/\s*\(Madecentro[^)]*\)/, '');
 const fotoTaller = b => FOTOS_HERR_BASE[FOTO_H[b]] || '';
 function pickMC(key, titulo, ops, dueno){
@@ -1406,7 +1415,7 @@ function herrajesEsp(e){
     return pickMC(`mce-${e.id}-${b}`, `${TIT_H[b] || nomTaller(b)} · ${n} mueble${n === 1 ? '' : 's'}${pr1 ? ' (alguno lleva el suyo)' : ''}`, ops, `e|${e.id}|${b}`);
   }).join('');
 }
-const TIT_H = {correderaOculta:'Rieles de los cajones', rielPesado:'Rieles de los cajones', rielExtraible:'Rieles del condimentero', corredera:'Riel del cubiertero', bisagra:'Bisagras', bisagraInox:'Bisagras', push:'Apertura push', piston:'Gato de puerta hacia arriba',
+const TIT_H = {correderaOculta:'Rieles de los cajones', rielTel:'Rieles de los cajones', rielPesado:'Rieles de los cajones', rielExtraible:'Rieles del condimentero', corredera:'Riel del cubiertero', bisagra:'Bisagras', bisagraInox:'Bisagras', push:'Apertura push', piston:'Gato de puerta hacia arriba',
   ledRiel:'Luz LED', tubo:'Tubo de closet', pata:'Patas', soporte:'Soportes de entrepaño', platillero:'Platero', rielCond:'Condimentero', torreAlacena:'Torre de alacena', canecas:'Basurero', canastaMagica:'Esquina mágica', gatoEspecial:'Brazo de puerta plegable'};
 document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-mcpick]'); if (!b) return;
@@ -2019,7 +2028,7 @@ function revisarEsquinas(p){
 // la diferencia con la pared se reparte en partes iguales entre ellos, sin pasar su mínimo ni su máximo.
 function ajustarEspacios(p){
   const res = {};
-  p.modulos.forEach(m => { const e = (p.espacios || []).find(x => x.id === m.espacio); m._calHerr = e ? e.calHerr || '' : ''; m._mcSel = e ? e.mcSel || null : null; });
+  p.modulos.forEach(m => { const e = (p.espacios || []).find(x => x.id === m.espacio); m._calHerr = e ? e.calHerr || '' : ''; m._riel = e ? e.riel || '' : ''; m._mcSel = e ? e.mcSel || null : null; });
   const wp1 = p.modulos.find(esWallpanel); p.modulos.forEach(m => { m._envioWP = m === wp1; });   // envío del wallpanel: una vez por cotización   // calidad de herrajes del espacio
   p.modulos.forEach(m => { m.ancho = +m.anchoPedido || 0; });
   // Alacenas con alto automático: llegan justo a la altura de arriba de los superiores de su espacio
@@ -2234,6 +2243,7 @@ function generar0(m){   // con los herrajes del taller, antes de pasarlos a los 
   if (out.hj.bisagra) out.hj.bisagra = Math.ceil(out.hj.bisagra / 2);
   // Calidad de herrajes del espacio: inoxidables (bisagras) o rieles pesados de extensión (en vez de montaje bajo)
   if (m._calHerr === 'inox' && out.hj.bisagra){ out.hj.bisagraInox = out.hj.bisagra; delete out.hj.bisagra; }
+  if (m._riel === 'tel' && out.hj.correderaOculta){ out.hj.rielTel = out.hj.correderaOculta; delete out.hj.correderaOculta; }
   if (m._calHerr === 'eco' && out.hj.correderaOculta){ out.hj.rielPesado = out.hj.correderaOculta; delete out.hj.correderaOculta; }
   return out;
 }
@@ -2979,7 +2989,7 @@ function calcular0(p, kU){
     const herr = sum(Object.keys(hj).filter(k => !HERRAJES_ESP.includes(k)), k => hj[k] * precioHj(k));
     const herrEsp = sum(Object.keys(hj).filter(k => HERRAJES_ESP.includes(k)), k => hj[k] * precioHj(k));
     const ml = flotaTV(m) && m.tipo !== 'nichoTV' ? 0 : (+m.ancho || 0) / 1000 * q;   // panel, repisas y TV no cuentan metros de mueble
-    const mo = m.tipo === 'panelesIsla' ? 0 : ml * (cfg.manoObra[m.categoria] ? +cfg.manoObra[m.categoria].p : 0);
+    const tc = torreCob(m), mo = tc ? (+tc.p || 0) * q : m.tipo === 'panelesIsla' ? 0 : ml * (cfg.manoObra[m.categoria] ? +cfg.manoObra[m.categoria].p : 0);
     return {m, q, mm, pz, hj, areas, a15, aF, cantoM, cantoR, cantoF, herr, herrEsp, ml, mo, avisos:g.avisos};
   });
   const todas = [].concat(...mods.map(x => x.pz));
@@ -3036,11 +3046,12 @@ function calcular0(p, kU){
   // Cobros del proyecto (van tal cual, sin margen). Instalación y transporte: si se escribió "otro valor", manda ese.
   const mob = calcMob(p), co = mob ? {} : p.cobros || {}, pc = k => +((cfg.cobros || {})[k] || {}).p || 0, nc = k => ((cfg.cobros || {})[k] || {}).n || k;
   const mlMods = sum(mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m) && !esHueco(x.m) && !flotaTV(x.m)), x => x.ml);
+  const modsT = mods.filter(x => torreCob(x.m)), mlInst = mlMods - sum(modsT, x => x.ml), instT = sum(modsT, x => (+torreCob(x.m).ins || 0) * x.q);   // las torres se instalan por mueble
   const mlSup = sum(mods.filter(x => llevaLuzSup(x.m)), x => x.ml);   // los que llevan luz (la campana no)
   const tramosLed = Math.ceil(mlSup / 3 - 1e-9), dias = Math.max(0, +co.ayudante || 0);
   const cobros = [
-    co.instalacion && {k:'instalacion', n:nc('instalacion'), det:+p.instalacion > 0 ? 'valor escrito a mano' : `${num(mlMods, 2)} ml × ${fmt(pc('instalacion'))}`,
-      v:+p.instalacion > 0 ? +p.instalacion : redondear(mlMods * pc('instalacion'))},
+    co.instalacion && {k:'instalacion', n:nc('instalacion'), det:+p.instalacion > 0 ? 'valor escrito a mano' : `${num(mlInst, 2)} ml × ${fmt(pc('instalacion'))}${instT ? ` + torres ${fmt(instT)}` : ''}`,
+      v:+p.instalacion > 0 ? +p.instalacion : redondear(mlInst * pc('instalacion') + instT)},
     co.transporte && {k:'transporte', n:nc('transporte'), det:+p.transporte > 0 ? 'valor escrito a mano' : 'por proyecto', v:+p.transporte > 0 ? +p.transporte : pc('transporte')},
     co.gasolina && {k:'gasolina', n:nc('gasolina'), det:'por proyecto', v:pc('gasolina')},
     dias > 0 && {k:'ayudante', n:nc('ayudante'), det:`${num(dias)} día${dias === 1 ? '' : 's'} × ${fmt(pc('ayudante'))}`, v:dias * pc('ayudante')},
@@ -3097,7 +3108,7 @@ function calcular0(p, kU){
     canto: sum(mods, x => x.cantoM), cCanto: sum(mods, x => x.cCanto),
     herr: sum(mods, x => x.herr), mo: sum(mods, x => x.mo), ml: sum(mods, x => x.ml),
     cantoR: sum(mods, x => x.cantoR), cantoF: sum(mods, x => x.cantoF),
-    cobros, especiales, desc, descPct, mlMods, mlSup
+    cobros, especiales, desc, descPct, mlMods, mlInst, instT, mlSup
   };
   r.cMeson = sum(mesones, x => x.costo);
   r.cEsp = sum(especiales, x => x.costo);
@@ -4241,6 +4252,10 @@ function grupoHTML(e){
           <option value="eco" ${e.calHerr === 'eco' ? 'selected' : ''}>Económica</option>
           <option value="inox" ${e.calHerr === 'inox' ? 'selected' : ''}>Inoxidable</option></select>
           <small class="hint">Normal: bisagras sencillas y rieles de montaje bajo. Económica: bisagras sencillas y rieles tipo pesado de extensión. Inoxidable: bisagras inoxidables y rieles de montaje bajo.</small></label>
+        <label class="f wide"><span>Rieles de los cajones</span><select data-e="riel" data-pills="1">
+          <option value="" ${e.riel !== 'tel' ? 'selected' : ''}>Según la calidad</option>
+          <option value="tel" ${e.riel === 'tel' ? 'selected' : ''}>Telescópicos</option></select>
+          <small class="hint">Según la calidad: ocultos, o de extensión en la económica.</small></label>
       </div><div class="mcp-g" data-hsp="${e.id}">${herrajesEsp(e)}</div></div>
       <div class="g-sec g-blq"><div class="g-tit">Isla</div>
         <label class="chk" style="padding:0"><input type="checkbox" data-isla="activa" ${tieneIsla(e) ? 'checked' : ''}> <b>Lleva isla</b></label>
@@ -4384,7 +4399,7 @@ const FOTOS_HERR = [   // t = título en la propuesta (td: según lo que lleve e
   {k:'aluvidrio', t:'Puertas en aluminio y vidrio', usa:hj => hj.puertaAluVidrio},
   {k:'riel', t:'Riel de montaje bajo, cierre lento', usa:hj => hj.correderaOculta || hj.rielExtraible},
   {k:'pesado', t:'Riel de extensión', usa:hj => hj.rielPesado},
-  {k:'telescopico', t:'Riel telescópico', usa:hj => hj.corredera},
+  {k:'telescopico', t:'Riel telescópico', usa:hj => hj.corredera || hj.rielTel},
   {k:'led', t:'Luz LED cálida con su riel', td:(hj, co) => hj.ledRiel || co.rielLed ? 'Luz LED cálida con su riel' : 'Luz LED cálida', usa:(hj, co) => hj.ledRiel || co.luzLed || co.rielLed},
   {k:'bisagra', t:'Bisagras de parche', td:hj => hj.bisagraInox && !hj.bisagra ? 'Bisagras inoxidables' : 'Bisagras de parche', usa:hj => hj.bisagra || hj.bisagraInox},
   {k:'platillero', t:'Platero escurridor', usa:hj => hj.platillero},
@@ -6332,7 +6347,7 @@ function recalc(){
   const sec4 = t => `<tr class="sec"><td colspan="4">${t}</td></tr><tr class="h"><td class="u">Unid.</td><td>Descripción</td><td class="n vu">Valor unit.</td><td class="n">Valor total</td></tr>`;
   const pc0 = k => +((cfg.cobros || {})[k] || {}).p || 0;
   const hjNorm = Object.entries(R.hjTot).filter(([k, q]) => q && !HERRAJES_ESP.includes(k) && (cfg.herrajes[k]?.p || 0));
-  const cobroU = c => { const u = pc0(c.k); return u ? [c.k === 'instalacion' ? num(R.mlMods, 2) + ' ml' : num(c.costo / u, c.costo % u ? 1 : 0), fmt(u)] : ['1', fmt(c.costo)]; };
+  const cobroU = c => { const u = pc0(c.k); return u && !(c.k === 'instalacion' && R.instT) ? [c.k === 'instalacion' ? num(R.mlMods, 2) + ' ml' : num(c.costo / u, c.costo % u ? 1 : 0), fmt(u)] : ['1', fmt(c.costo)]; };
   // Avisos arriba, y los de piezas que no caben se abren para ver cuáles son (pedido del usuario)
   const avisos = [
     ...(noCaben ? [`<details class="aviso-rs"><summary>⚠ ${noCaben} pieza${noCaben === 1 ? '' : 's'} no cabe${noCaben === 1 ? '' : 'n'} en un tablero de ${cm(cfg.tablero.largo)} × ${cm(cfg.tablero.ancho)} cm <small>(toca para ver cuáles)</small></summary>
@@ -6374,7 +6389,7 @@ function recalc(){
   $('#resumen').querySelectorAll('[data-abrirmod]').forEach(bt => bt.onclick = () => { if (bt.dataset.abrirmod){ mostrarTab('cot'); abrirModulo(bt.dataset.abrirmod); } });
   // Detalle de cada cobro al lado de su casilla
   const pc = k => +((cfg.cobros || {})[k] || {}).p || 0, tramos = Math.ceil(R.mlSup / 3 - 1e-9);
-  const det = {instalacion:`(${fmt(pc('instalacion'))} por ml · ${num(R.mlMods, 2)} ml = ${fmt(redondear(R.mlMods * pc('instalacion')))})`,
+  const det = {instalacion:`(${fmt(pc('instalacion'))} por ml · ${num(R.mlInst, 2)} ml${R.instT ? ` + torres ${fmt(R.instT)}` : ''} = ${fmt(redondear(R.mlInst * pc('instalacion') + R.instT))})`,
     transporte:`(${fmt(pc('transporte'))} por proyecto)`, gasolina:`(${fmt(pc('gasolina'))} por proyecto)`, ayudante:`(${fmt(pc('ayudante'))} por día)`,
     luzLed:cotTV(pr) ? '(en muebles de TV no va el rollo: la luz se cobra por metro, con su riel, en cada repisa, nicho y panel que la lleva)' : `(1 rollo de 10 m · ${fmt(pc('luzLed'))})`,
     rielLed:cotTV(pr) ? '(en muebles de TV no va aparte: el riel ya está incluido en la luz de cada repisa, nicho y panel)' : `(${tramos} tramo${tramos === 1 ? '' : 's'} de 3 m para ${num(R.mlSup, 2)} ml de arriba, sin el de la campana · ${fmt(tramos * pc('rielLed'))})`};
@@ -6698,6 +6713,8 @@ function renderCfg(){
     ${inp('descLaminas','Descuento en láminas por defecto (%)')}</div></div>
   <div class="card"><h2>Mano de obra por metro lineal</h2><p class="muted" style="margin-top:-6px">Se multiplica por el ancho de cada módulo.</p><div class="grid">
     ${Object.entries(cfg.manoObra).map(([k, v]) => inp(`manoObra.${k}.p`, esc(v.n))).join('')}</div></div>
+  <div class="card"><h2>Torres de cocina por mueble</h2><p class="muted" style="margin-top:-6px">Hornos, alacena y nevera se cobran por mueble, no por metro.</p><div class="grid">
+    ${Object.entries(cfg.torres).map(([k, v]) => inp(`torres.${k}.p`, esc(v.n) + ': fabricación') + inp(`torres.${k}.ins`, esc(v.n) + ': instalación')).join('')}</div></div>
   <div class="card"><h2>Comercial</h2><div class="grid">
     ${inp('margen','Margen de utilidad de los muebles (%)')}${inp('margenMeson','Utilidad del mesón (%)')}${inp('iva','IVA (%)')}${inp('redondeo','Redondear precios a')}</div>
     <label class="f" style="margin-top:10px"><span>Condiciones (salen al final del detalle de la cotización)</span><textarea data-c="condiciones">${esc(cfg.condiciones)}</textarea></label>
@@ -6891,7 +6908,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     const est = [...new Set(ms.map(x => x.mm.est))], fre = [...new Set(ms.map(x => x.mm.fre))];
     const rh = ids => ids.map(lab).map(s => /^melamina/i.test(s) ? s : 'melamina RH ' + s).join(', ');
     return fre.join() === est.join() ? cap(rh(est)) + '.' : `Estructura en ${rh(est)}; frentes en ${rh(fre)}.`; };
-  const hj = conBase(R.hjTot), hjTxt = [hj.correderaOculta && 'rieles ocultos de montaje bajo', hj.rielPesado && 'rieles tipo pesado de extensión', hj.bisagraInox && 'bisagras inoxidables', hj.bisagra && (R.hjTot['mc_HBM554-01'] ? 'bisagras de cierre lento' : 'bisagras sencillas'), hj.corredera && 'cubiertero con riel telescópico',
+  const hj = conBase(R.hjTot), hjTxt = [hj.correderaOculta && 'rieles ocultos de montaje bajo', hj.rielTel && 'rieles telescópicos', hj.rielPesado && 'rieles tipo pesado de extensión', hj.bisagraInox && 'bisagras inoxidables', hj.bisagra && (R.hjTot['mc_HBM554-01'] ? 'bisagras de cierre lento' : 'bisagras sencillas'), hj.corredera && 'cubiertero con riel telescópico',
     hj.rielCond && 'condimentero extraíble', hj.platillero && 'platillero escurridor', hj.piston && 'pistones para puertas que abren hacia arriba', hj.push && 'apertura push'].filter(Boolean);
   const gola = mods.some(x => esGola(x.m));
   const specs = [
@@ -7231,7 +7248,7 @@ async function excelResumen(){
   };
   // 1. Muebles
   const hjN = Object.entries(R.hjTot).filter(([k, q]) => q && !HERRAJES_ESP.includes(k));
-  const moCat = {}; R.mods.forEach(x => { if (!x.mo) return; const k = x.m.categoria; moCat[k] = moCat[k] || {ml:0, mo:0}; moCat[k].ml += x.ml; moCat[k].mo += x.mo; });
+  const moCat = {}; R.mods.forEach(x => { if (!x.mo || torreCob(x.m)) return; const k = x.m.categoria; moCat[k] = moCat[k] || {ml:0, mo:0}; moCat[k].ml += x.ml; moCat[k].mo += x.mo; });
   const MB = R.mob, items1 = MB ? [
     ...MB.items.flatMap(({it, q}) => [['Mano de obra', it.mo, q, 'und'], ['Tela', it.tela, (+it.metros || 0) * q, 'm'], ['Pintura y acabado', it.pint, q, 'und']].filter(a => +a[1] && a[2])
       .map(([c, v, n, u]) => [`${it.n || 'Mueble'}: ${c.toLowerCase()}`, n, u, v * n, `${fmt(v)} ${u === 'm' ? 'por metro' : 'c/u'}`])),
@@ -7244,6 +7261,7 @@ async function excelResumen(){
     [`Canto flexible (demás piezas)`, +R.cantoF.toFixed(1), 'm', R.cantoF * (+cfg.cantoFlex || 0), `${fmt(cfg.cantoFlex)} por metro`],
     ...hjN.map(([k, q]) => [`Herraje: ${cfg.herrajes[k] ? cfg.herrajes[k].n : k}`, q, 'und', q * (cfg.herrajes[k] ? +cfg.herrajes[k].p || 0 : 0), `${fmt(cfg.herrajes[k]?.p)} c/u`]),
     ...Object.entries(moCat).map(([k, v]) => [`Mano de obra: ${cfg.manoObra[k] ? cfg.manoObra[k].n : k}`, +v.ml.toFixed(2), 'ml', v.mo, `${fmt(cfg.manoObra[k]?.p)} por ml`]),
+    ...R.mods.filter(x => x.mo && torreCob(x.m)).map(x => [`Mano de obra: ${x.m.nombre}`, x.q, 'und', x.mo, `${fmt(torreCob(x.m).p)} c/u`]),
     ...R.otros.filter(x => x.q).map(x => [`Otro: ${x.o.desc || 'ítem'}`, x.q, 'und', x.costo, '']),
     ...R.cobros.map(c => [c.n, '', '', c.costo, c.det])
   ];
