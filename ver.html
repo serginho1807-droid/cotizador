@@ -1258,6 +1258,7 @@ const HERRAJES_ESP = ['wallpanel', 'envioWallpanel', 'baseTV', 'instBaseTV', 'pu
 
 function migrarCfg(c){
   if (!c.gatoV2){ const g = (c.herrajes || {}).gatoEspecial; if (g && +g.p === 0) g.p = 0; c.gatoV2 = true; }
+  if (!c.marcasV2){ ['Duratex', 'Tableros Hispanos'].forEach(k => { const m = (c.marcas || {})[k]; if (m && !+m.precio) m.precio = DEFAULT_CONFIG.marcas[k].precio; }); c.marcasV2 = true; }
   if ((+c.preciosVersion || 0) >= PRECIOS_VERSION) return c;
   const D = clone(DEFAULT_CONFIG);
   ['tablero', 'marcas', 'mesones', 'fondo', 'herrajes', 'manoObra', 'cobros'].forEach(k => c[k] = mergeDeep(clone(c[k] || {}), D[k]));
