@@ -457,6 +457,9 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 #disCotas path{fill:none}#disCotas .h{stroke:#fff;stroke-width:3.5;opacity:.65}#disCotas .f{stroke:#6b4a26;stroke-width:.8;opacity:.6}#disCotas .l{stroke:#5a3b1b;stroke-width:1.2}
 #disCotas path.p{stroke:#b5541c;stroke-width:2}#disCotas text.p{fill:#9a4312!important;font-weight:700}
 #disCotas text{text-anchor:middle;font-weight:600;fill:#3a2612;stroke:#fff;stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}
+#disMas{position:absolute;right:12px;bottom:72px;z-index:5;width:min(340px,calc(100% - 24px));max-height:calc(100% - 90px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 10px 34px #1c18122e;padding:14px;animation:dsIn .18s ease-out}#disMas[hidden]{display:none}
+#disMas h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}#disMas>button{display:block;width:100%;margin-bottom:8px}#disMas summary{cursor:pointer;font-size:13px;color:#8a6a3c;padding:6px 2px}
+#disMas .card{box-shadow:none;background:#f7f4ee;padding:12px;margin:4px 0 8px}#disMas .card h2{font-size:15px;margin:0 0 4px}#disMas .card p{font-size:12.5px}#disMas .card .bar{gap:6px}#disMas .card .bar button{font-size:12.5px;padding:7px 11px}
 .ds-ini{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:#f5f4f0;padding:20px}
 .ds-ini>div{background:#fff;border-radius:24px;padding:26px;max-width:440px;width:100%;box-shadow:0 8px 30px #00000012}.ds-ini h2{margin:0 0 4px}
 @media (max-width:1100px){.ds{grid-template-columns:218px minmax(0,1fr);height:calc(100dvh - 140px)}.ds-m i{height:76px}.ds-p em{display:none}.ds-cols button{text-transform:capitalize}.ds-p input{width:70px;padding:6px 4px;-moz-appearance:textfield}.ds-p input::-webkit-inner-spin-button{display:none}.ds-p button{padding:6px 10px}}
@@ -466,6 +469,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 .ds-fl{position:absolute;left:0;top:50%;z-index:3;width:26px;height:48px;padding:0;margin-top:-24px;border-radius:0 12px 12px 0;border-left:0;font-size:18px}
 @media (max-width:640px){
  .ds,.ds.sin{display:flex;flex-direction:column;height:auto;min-height:0}.ds-fl{display:none}.ds.sin .ds-cat{display:flex}.ds-c{order:1;display:flex;flex-direction:column;min-height:430px}.ds-c #disLienzo{position:relative!important;order:2;height:46vh!important;flex:none}.ds-cat{order:2;padding:10px}
+ #disMas{position:fixed;bottom:12px;left:50%;right:auto;translate:-50% 0;z-index:30;max-height:70vh}
  .ds-l{display:flex;overflow-x:auto;padding-bottom:6px}.ds-m{flex:0 0 124px}
  .ds-ed{position:fixed!important;left:50%;right:auto;top:auto;bottom:12px;translate:-50% 0;z-index:30;width:max-content;max-width:calc(100vw - 16px);max-height:60vh}.ds-ed .ds-an{width:auto;margin:0}
  .ds-t,.ds-b{position:static;gap:6px;padding:8px;flex-direction:column;align-items:stretch}.ds-t{order:1}.ds-b{order:3}
@@ -738,7 +742,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
     <button data-t="cot" class="on">Cotización</button>
     <button data-t="desp">Despiece y corte</button>
     <button data-t="precios">Precios</button>
-    <button data-t="v3d">Vista 3D</button>
+    <button data-t="v3d" hidden>Vista 3D</button>
     <button data-t="proy">Proyectos</button>
   </nav>
 </header>
@@ -1027,6 +1031,10 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
           <button data-dis="v-ang">En ángulo</button><button data-dis="v-fre">De frente</button><button data-dis="puertas" title="O clic derecho sobre una puerta o gaveta para abrir solo esa">Abrir puertas</button><button data-dis="medidas" title="Ver cuánto miden los muebles y las paredes">Medidas</button><button data-dis="deco" title="Quitarla toda, o volver a ponerla completa">Decoración</button></div>
         <div class="ds-p" id="disPie"></div>
       </div>
+      <div id="disMas" hidden><h3>Enviar y descargar <button type="button" class="ds-ic ds-x" data-dis="mas" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></h3>
+        <button type="button" class="pri" data-dis="enviar">Enviar al cliente</button><button type="button" data-dis="imagen">Descargar imagen</button><button type="button" data-dis="skp">Descargar para SketchUp</button>
+        <div id="disMasEnv"></div>
+        <details><summary>Opciones del dibujo</summary><div id="disMasOp"></div></details></div>
       <div class="ds-ini" id="disIni" hidden></div>
     </div>
   </div>
@@ -6538,7 +6546,7 @@ $('#utilRango').addEventListener('input', ev => ponerUtil(ev.target.value));
 $('#utilBox').addEventListener('click', ev => { const b = ev.target.closest('[data-util]'); if (b) ponerUtil(Math.round(+$('#utilNum').value || 0) + +b.dataset.util); });
 $('#utilNor').onclick = () => ponerUtil(R.mob ? null : +cfg.utilMeta || null);
 function recalc(){
-  R = calcular(pr); pintarUtil(); pintarAntes(); if (document.body.classList.contains('en-dis')) refrescarDis();
+  R = calcular(pr); pintarUtil(); pintarAntes(); if (!SOLO3D) pintarNav3D(); if (document.body.classList.contains('en-dis')) refrescarDis();
   $$('[data-hsp]').forEach(d => { const e = pr.espacios.find(x => x.id === d.dataset.hsp), h = e ? herrajesEsp(e) : ''; if (d._h !== h){ d._h = h; d.innerHTML = h; } });   // precios según la medida de los muebles
   R.mods.forEach(x => {
     const row = document.querySelector(`.mrow[data-id="${x.m.id}"]`); if (!row) return;
@@ -7537,7 +7545,10 @@ $('#btnPrint').onclick = async () => {
 };
 
 /* ---------- Pestañas ---------- */
+// Cocinas: todo el 3D está en Diseño. Closet, escritorio, TV y sofás todavía usan Vista 3D (pedido del usuario 16-12-2026: "podemos quitar la vista 3d porque ya la tenemos en diseño")
+function pintarNav3D(){ const t = tipoCotizacion(), coc = !t || t === 'cocina', b = x => document.querySelector(`#nav [data-t="${x}"]`); b('dis').hidden = !coc; b('v3d').hidden = coc; return coc; }
 function mostrarTab(t){
+  if (!SOLO3D){ const coc = pintarNav3D(); if (t === 'v3d' && coc) t = 'dis'; else if (t === 'dis' && !coc) t = 'v3d'; }
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   $$('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
   if (t === 'desp') renderDespiece();
@@ -8794,6 +8805,7 @@ $('#v3dSalp').addEventListener('change', () => { pr.salp3D = $('#v3dSalp').value
 async function abrir3D(){
   pintarDeco3D();
   llenarSelector3D();
+  if (disOn()) return escenaDis();
   const msg = $('#v3dMsg');
   if (!$('#v3dEsp').options.length){ msg.style.display = 'flex'; msg.textContent = 'Agrega muebles a la cotización para verlos en 3D.'; return; }
   msg.style.display = 'flex'; msg.textContent = 'Cargando el visor 3D…';
@@ -8846,6 +8858,9 @@ function ubicarLienzo(t){
   V3.dis = t === 'dis';
   const l = $('#v3dLienzo'), casa = t === 'dis' ? $('#disLienzo') : t === 'v3d' ? document.querySelector('.v3d-lz') : null;
   if (casa && l.parentNode !== casa) casa.appendChild(l);
+  // lo de enviar al cliente y las opciones del dibujo también son uno solo: van a la pestaña que se está usando
+  if (t === 'dis'){ $('#disMasEnv').appendChild($('#c3dEnv')); $('#disMasOp').appendChild($('#v3dDeco')); } else if (t === 'v3d'){ const lz = document.querySelector('.v3d-lz'); lz.parentNode.insertBefore($('#c3dEnv'), $('#c3dBar')); document.querySelector('#t-v3d details.v3d-mas').appendChild($('#v3dDeco')); }
+  $('#c3dEnv').hidden = true; $('#disMas').hidden = true;
 }
 // Huella en el piso de cada pared: muestra hasta dónde llega, aunque todavía no haya muebles
 const huella3D = e => ladosDe(e).map(l => ({...aMundo(e, l, {x:0, y:0, z:0, dx:largoLado(e, l), dy:600, dz:3}), grupo:'', nombre:'', mat:'HUELLA', sinBorde:true}));
@@ -8921,7 +8936,8 @@ function fotoMini(sc, b){
 function pintarBarrasDis(){
   const e = espDis(); if (!e) return;
   const foco = document.activeElement, med = $('#disMed'), escribe = c => c.contains(foco) && foco.tagName !== 'BUTTON';
-  if (!escribe(med)) med.innerHTML = [['recta', 'Recta'], ['L', 'L'], ['U', 'U']].map(([v, t]) => `<button type="button" data-dsf="${v}" class="${(varios(e) ? e.forma : 'recta') === v ? 'pri' : ''}">${t}</button>`).join('')
+  const cocs = pr.espacios.filter(x => tipoEsp(x) === 'cocina');
+  if (!escribe(med)) med.innerHTML = (cocs.length > 1 ? `<select data-despacio aria-label="Cocina">${cocs.map(x => `<option value="${x.id}" ${x.id === e.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>` : '') + [['recta', 'Recta'], ['L', 'L'], ['U', 'U']].map(([v, t]) => `<button type="button" data-dsf="${v}" class="${(varios(e) ? e.forma : 'recta') === v ? 'pri' : ''}">${t}</button>`).join('')
     + ladosDe(e).map(l => `<label>${varios(e) ? 'Pared ' + l : 'Pared'} <input type="number" step="0.1" min="30" data-dse="${l === 1 ? 'ancho' : 'ancho' + l}" value="${cmVal(largoLado(e, l))}"></label>`).join('')
     + `<label>Techo <input type="number" step="0.1" min="0" data-dse="altoPared" value="${+e.altoPared ? cmVal(e.altoPared) : ''}" placeholder="—"></label>`
     + (esL(e) ? `<button type="button" data-dis="esquina">Esquina a la ${e.esquina === 'izq' ? 'izquierda' : 'derecha'}</button>` : '');
@@ -8935,7 +8951,7 @@ function pintarBarrasDis(){
   if (s) Object.entries(s.lados).forEach(([l, r]) => ['abajo', 'arriba'].forEach(f => { const d = r[f]; if (d && d.n && Math.abs(d.dif) >= 1) av.push({t:`${varios(e) ? nombreLado(e, +l) + ', ' : ''}${f}: ${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm`}); }));
   (R.alertas || []).forEach(a => av.push({t:a.msg, m:a.m})); DIS.av = av;
   const hay = pr.modulos.some(m => m.espacio === e.id);
-  $('#disPie').innerHTML = `${hay ? av.length ? `<button type="button" class="ds-av" data-dis="avisos">${av.length === 1 ? esc(av[0].t.length < 34 ? av[0].t : '1 por revisar') : av.length + ' por revisar'}</button>` : '<span class="ds-ok">Todo cuadra</span>' : '<span class="muted">Toca un mueble para ponerlo</span>'}<button type="button" class="pri" data-dis="cotizar">Pasar a cotización</button>`;
+  $('#disPie').innerHTML = `${hay ? av.length ? `<button type="button" class="ds-av" data-dis="avisos">${av.length === 1 ? esc(av[0].t.length < 34 ? av[0].t : '1 por revisar') : av.length + ' por revisar'}</button>` : '<span class="ds-ok">Todo cuadra</span>' : '<span class="muted">Toca un mueble para ponerlo</span>'}<button type="button" data-dis="mas">Enviar</button><button type="button" class="pri" data-dis="cotizar">Pasar a cotización</button>`;
 }
 /* --- Cuadro del mueble que se tocó: pequeño, fijo a la derecha de la pantalla para no tapar el mueble, y lo demás en "Opciones" --- */
 const IC_DIS = {girar:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/>', menos:'<path d="M5 12h14"/>', mas:'<path d="M12 5v14M5 12h14"/>', izq:'<path d="M15 5l-7 7 7 7"/>', der:'<path d="M9 5l7 7-7 7"/>', dup:'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
@@ -9325,7 +9341,7 @@ $('#disQ').addEventListener('input', ev => { DIS.q = ev.target.value; pintarCatD
 $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modulos.find(x => x.id === DIS.sel);
   if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); campoEsp(k, v); }
   else if (t.id === 'disAn' && m && +t.value > 0){ anchoIn(m, +t.value * 10); renderGrupos(); } });
-$('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.dpiso === undefined) return; pr.pisoDis = ev.target.value; guardar(); escenaDis(); });
+$('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.despacio !== undefined){ DIS.eid = ev.target.value; DIS.sel = DIS.dsel = null; DIS.lado = 1; ev.target.blur(); return abrirDis(); } if (ev.target.dataset.dpiso === undefined) return; pr.pisoDis = ev.target.value; guardar(); escenaDis(); });
 // Suprimir o Borrar del teclado quitan lo que está marcado, mueble o adorno (pedido del usuario 16-12-2026); escribiendo en un campo, no
 document.addEventListener('keydown', ev => { if ((ev.key !== 'Delete' && ev.key !== 'Backspace') || !disOn() || ev.ctrlKey || ev.altKey || ev.metaKey) return;
   const a = document.activeElement; if ((a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) || !$('#matModal').hidden) return;
@@ -9357,6 +9373,11 @@ function accionDis(a, e){
   if (a === 'deshacer' || a === 'rehacer') return deshacerCambio(a === 'rehacer');
   if (a === 'v-ang' || a === 'v-fre') return vistaDis(a.slice(2));
   if (a === 'puertas'){ DIS.puertas = !DIS.puertas; document.querySelector('[data-dis="puertas"]').textContent = DIS.puertas ? 'Cerrar puertas' : 'Abrir puertas'; return marcarAbiertos(Object.keys(V3.movs || {}), DIS.puertas); }
+  if (a === 'mas'){ const b = $('#disMas'); b.hidden = !b.hidden; if (!b.hidden) pintarDeco3D(); return; }
+  if (a === 'enviar' || a === 'skp'){ llenarSelector3D(); $('#v3dEsp').value = e.id; $('#v3dMeson').checked = true;
+    if (a === 'skp') return $('#v3dSkp').click();
+    $('#v3dFondo').value = {porcelanato:'porcelanato', concreto:'concreto'}[pr.pisoDis] || 'calido'; return $('#v3dEnviar').click(); }   // el cliente lo ve con el mismo tipo de piso
+  if (a === 'imagen'){ if (!V3.scene) return; const q = DIS.marca; if (q) q.visible = false; V3.vista = 'diseno'; $('#v3dPng').click(); if (q) q.visible = true; return; }
   if (a === 'medidas'){ DIS.med = !DIS.med; if (V3.camera){ const t = V3.controls.target, k = DIS.med ? 1.16 : 1 / 1.16; V3.camera.position.sub(t).multiplyScalar(k).add(t); V3.controls.update(); }   // se aleja un poco para que quepan las cotas
     return pintarMedidas(); }
   if (a === 'panel'){ const x = document.querySelector('.ds').classList.toggle('sin'); document.querySelector('.ds-fl').textContent = x ? '›' : '‹'; return; }
