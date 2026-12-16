@@ -442,7 +442,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 .ds-ed h3 small{font-weight:400;color:#8a857c;margin-left:6px}
 .ds-ed:has(.ds-mas){width:232px}.ds-ed h3 small{display:block;margin:1px 0 0!important}.ds-ed .ds-sep{display:none}.ds-ed .ds-an{width:100%;justify-content:space-between;margin-bottom:4px}.ds-ed>.ds-fi{justify-content:space-between;gap:2px}.ds-ed h3 .ds-fi{flex-wrap:nowrap}
 @media (min-width:641px){.ds-ed>.ds-fi>.ds-ic{width:30px;height:34px}}
-@media (max-width:1300px){.ds-ed{top:142px;max-height:calc(100% - 270px)}}
+@media (max-width:1700px){.ds-ed{top:142px;max-height:calc(100% - 270px)}}
 .ds-fi{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
 .ds-ic{width:36px;height:36px;padding:0!important;border:0!important;border-radius:12px;background:transparent;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .ds-ic:hover,.ds-ic.on{background:#f1ece3}.ds-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ds-ic.ds-x{width:26px;height:26px}.ds-ic.ds-x svg{width:14px;height:14px}.ds-ic.rojo{color:#a33b2f}
@@ -452,9 +452,16 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 .ds-f{margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:14px}.ds-f>b{font-size:12.5px;color:#68635b;font-weight:500}
 .ds-op{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ds-op button{border-radius:999px;font-size:12.5px;padding:5px 11px}
 .ds-mas>button{border:0;background:transparent;color:#8a6a3c;font-size:12.5px;padding:8px 0 2px}
+.ds-l h4{grid-column:1/-1;margin:8px 2px 0;font-size:12.5px;color:#68635b;font-weight:600}
+#disCotas{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}#disCotas[hidden]{display:none}
+#disCotas path{fill:none}#disCotas .h{stroke:#fff;stroke-width:3.5;opacity:.65}#disCotas .f{stroke:#6b4a26;stroke-width:.8;opacity:.6}#disCotas .l{stroke:#5a3b1b;stroke-width:1.2}
+#disCotas path.p{stroke:#b5541c;stroke-width:2}#disCotas text.p{fill:#9a4312!important;font-weight:700}
+#disCotas text{text-anchor:middle;font-weight:600;fill:#3a2612;stroke:#fff;stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}
 .ds-ini{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:#f5f4f0;padding:20px}
 .ds-ini>div{background:#fff;border-radius:24px;padding:26px;max-width:440px;width:100%;box-shadow:0 8px 30px #00000012}.ds-ini h2{margin:0 0 4px}
 @media (max-width:1100px){.ds{grid-template-columns:218px minmax(0,1fr);height:calc(100dvh - 140px)}.ds-m i{height:76px}.ds-p em{display:none}.ds-cols button{text-transform:capitalize}.ds-p input{width:70px;padding:6px 4px;-moz-appearance:textfield}.ds-p input::-webkit-inner-spin-button{display:none}.ds-p button{padding:6px 10px}}
+.ds.ini{grid-template-columns:minmax(0,1fr)}.ds.ini .ds-cat,.ds.ini .ds-fl{display:none!important}
+.ds-fo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ds-fo button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px 12px;border-radius:18px;font-size:14px}.ds-fo svg{width:64px;height:45px;fill:#e6d3b3;stroke:#8a6a3c;stroke-width:1.2}
 .ds.sin{grid-template-columns:minmax(0,1fr)}.ds.sin .ds-cat{display:none}
 .ds-fl{position:absolute;left:0;top:50%;z-index:3;width:26px;height:48px;padding:0;margin-top:-24px;border-radius:0 12px 12px 0;border-left:0;font-size:18px}
 @media (max-width:640px){
@@ -1011,13 +1018,13 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
       <div class="ds-l" id="disCat"></div>
     </div>
     <div class="ds-c" id="disC">
-      <div id="disLienzo"></div>
+      <div id="disLienzo"></div><div id="disCotas" hidden></div>
       <button type="button" class="ds-fl" data-dis="panel" aria-label="Esconder o mostrar los muebles">‹</button>
       <div class="ds-t"><div class="ds-p" id="disMed"></div><div class="ds-p ds-cols" id="disCol"></div></div>
       <div class="ds-ed" id="disEd" hidden></div>
       <div class="ds-b">
         <div class="ds-p"><button class="ds-ic" data-dis="deshacer" title="Deshacer" aria-label="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button class="ds-ic" data-dis="rehacer" title="Rehacer" aria-label="Rehacer"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button>
-          <button data-dis="v-ang">En ángulo</button><button data-dis="v-fre">De frente</button><button data-dis="puertas" title="O clic derecho sobre una puerta o gaveta para abrir solo esa">Abrir puertas</button><button data-dis="deco" title="Quitarla toda, o volver a ponerla completa">Decoración</button></div>
+          <button data-dis="v-ang">En ángulo</button><button data-dis="v-fre">De frente</button><button data-dis="puertas" title="O clic derecho sobre una puerta o gaveta para abrir solo esa">Abrir puertas</button><button data-dis="medidas" title="Ver cuánto miden los muebles y las paredes">Medidas</button><button data-dis="deco" title="Quitarla toda, o volver a ponerla completa">Decoración</button></div>
         <div class="ds-p" id="disPie"></div>
       </div>
       <div class="ds-ini" id="disIni" hidden></div>
@@ -8344,7 +8351,7 @@ function iniciarVisor(){
   V3.controls = new THREE.OrbitControls(V3.camera, r.domElement);
   V3.controls.enableDamping = false;   // al soltar el mouse se queda quieta (pedido del usuario 05-12-2026)
   V3.controls.rotateSpeed = 0.5; V3.controls.screenSpacePanning = true;   // el mueble sigue al mouse: con 1 giraba el doble de lo que se movía la mano
-  const loop = () => { requestAnimationFrame(loop); if (V3.scene && (V3.dis || $('#t-v3d').classList.contains('on'))){ animarMovs(); V3.controls.update(); r.render(V3.scene, V3.camera); } };
+  const loop = () => { requestAnimationFrame(loop); if (V3.scene && (V3.dis || $('#t-v3d').classList.contains('on'))){ animarMovs(); V3.controls.update(); r.render(V3.scene, V3.camera); if (V3.dis) moverMedidas(); } };
   loop();
   // Tocar una puerta o gaveta la abre o la cierra (un clic sin arrastrar; arrastrar sigue girando la vista)
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -8782,7 +8789,7 @@ $('#v3dCerrar').onclick = () => marcarAbiertos(Object.keys(V3.movs || {}), false
 const DIS = {sel:null, gr:null, q:'', firma:'', cajas:[], lado:1, busy:false, otra:false, puertas:false};
 const disOn = () => $('#t-dis').classList.contains('on');
 const espDis = () => pr.espacios.find(e => e.id === DIS.eid && tipoEsp(e) === 'cocina') || pr.espacios.find(e => tipoEsp(e) === 'cocina') || null;
-const DIS_GR = ['Muebles de abajo', 'Muebles de arriba', 'De piso a techo', 'Columnas y otros'];
+const DIS_GR = ['Muebles de abajo', 'Muebles de arriba', 'De piso a techo', 'Columnas y otros', 'Decoración'];
 const disGrupo = v => ({cocina_inf:0, cocina_sup:1, torre:2})[v.d.categoria] ?? 3;
 const muestraMat = id => { const i = id ? matInfo(id) : null; return `<span class="ds-sw" style="background-color:${i && i.color || '#ddd8cf'};${id && TEXTURAS[id] ? `background-image:url(${TEXTURAS[id]})` : ''}"></span>`; };
 // El visor 3D es uno solo: se pone en la pestaña que lo está usando
@@ -8795,11 +8802,11 @@ function ubicarLienzo(t){
 const huella3D = e => ladosDe(e).map(l => ({...aMundo(e, l, {x:0, y:0, z:0, dx:largoLado(e, l), dy:600, dz:3}), grupo:'', nombre:'', mat:'HUELLA', sinBorde:true}));
 function abrirDis(){
   const e = espDis(), tipo = pr.espacios.length ? tipoCotizacion() : 'cocina', ini = $('#disIni');
-  ini.hidden = !!e;
+  ini.hidden = !!e; document.querySelector('.ds').classList.toggle('ini', !e);
   if (!e){ DIS.sel = null; $('#disEd').hidden = true; ['#disMed', '#disCol', '#disPie', '#disCat', '#disGr'].forEach(s => { $(s).innerHTML = ''; });
     ini.innerHTML = tipo !== 'cocina' ? `<div><h2>Esta cotización no es de cocina</h2><p class="muted">Por ahora aquí se diseñan cocinas. Esta cotización queda guardada en Proyectos.</p><button class="pri" data-dis="nueva">Empezar una cocina nueva</button></div>`
-      : `<div><h2>¿Cómo es la cocina?</h2><p class="muted" style="margin-top:0">Escoge la forma y escribe cuánto mide cada pared.</p>
-        <div class="ds-op" id="disForma">${[['recta', 'Recta'], ['L', 'En L'], ['U', 'En U']].map(([v, t], i) => `<button type="button" data-dforma="${v}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div>
+      : `<div><h2>Diseña tu cocina</h2><p class="muted" style="margin-top:0">Escoge la forma y escribe cuánto mide cada pared. Todo se puede cambiar después.</p>
+        <div class="ds-op ds-fo" id="disForma">${[['recta', 'Recta'], ['L', 'En L'], ['U', 'En U']].map(([v, t], i) => `<button type="button" data-dforma="${v}" class="${i ? '' : 'on'}">${ICO_FORMA[v] || ''}<span>${t}</span></button>`).join('')}</div>
         <div class="grid" style="margin:14px 0"><label class="f"><span>Pared 1 (cm)</span><input type="number" id="disP1" value="300"></label>
         <label class="f" data-dp="2" hidden><span>Pared 2 (cm)</span><input type="number" id="disP2" value="200"></label><label class="f" data-dp="3" hidden><span>Pared 3 (cm)</span><input type="number" id="disP3" value="200"></label>
         <label class="f"><span>Alto del techo (cm)</span><input type="number" id="disTe" placeholder="Opcional"></label></div>
@@ -8814,18 +8821,19 @@ const refrescarDis = () => { clearTimeout(disT); disT = setTimeout(() => { if (d
 /* --- Catálogo con fotos 3D --- */
 const MINI3D = {}; let miniR = null, miniCola = [], miniOn = false;
 const listaDis = () => Object.entries(PLANTILLAS).filter(([, v]) => ((!v.oculto && v.d.categoria !== 'tv') || cfg.mostrarGenericos) && !['tv', 'closet', 'escritorio'].includes(v.d.categoria));
-const claveMini = (k, e) => k + '|' + materialesDe(pr, Object.assign(nuevoModulo(k), {espacio:e.id})).fre;
-const REP_DIS = ['poceta', 'platillero', 'torreHornos', 'columna'];   // la foto de cada categoría
+const claveMini = (k, e) => DE_DECO(k) ? k : k + '|' + materialesDe(pr, Object.assign(nuevoModulo(k), {espacio:e.id})).fre;
+const REP_DIS = ['poceta', 'platillero', 'torreHornos', 'columna', 'deco:planta'];   // la foto de cada categoría
 function pintarCatDis(){
   const e = espDis(); if (!e) return;
   const q = norm(DIS.q).trim(), cats = !q && DIS.gr === null, todos = listaDis();
-  const l = cats ? [] : todos.filter(([, v]) => q ? norm(v.label).includes(q) : disGrupo(v) === DIS.gr), ver = cats ? REP_DIS : l.map(([k]) => k), firma = [q, DIS.gr, ...ver.map(k => claveMini(k, e))].join();
+  const l = cats ? [] : todos.filter(([, v]) => q ? norm(v.label).includes(q) : disGrupo(v) === DIS.gr), ad = cats ? [] : Object.entries(DECO_CAT).filter(([, v]) => q ? norm(v[0]).includes(q) : DIS.gr === 4), ver = cats ? REP_DIS : [...l.map(([k]) => k), ...ad.map(([k]) => 'deco:' + k)], firma = [q, DIS.gr, ...ver.map(k => claveMini(k, e))].join();
   $('#disGr').innerHTML = cats ? '' : `<button type="button" data-dgr="">‹ Todos los muebles</button><b>${q ? 'Resultados' : DIS_GR[DIS.gr]}</b>`;
   const c = $('#disCat'), foto = k => { const f = MINI3D[claveMini(k, e)]; return `<i data-mini3="${esc(claveMini(k, e))}"${f ? ` style="background-image:url(${f})"` : ''}></i>`; };
   if (c.dataset.firma !== firma || !c.children.length){
     c.dataset.firma = firma;
-    c.innerHTML = cats ? DIS_GR.map((t, i) => `<button type="button" class="ds-m" style="cursor:pointer" data-dgr="${i}">${foto(REP_DIS[i])}<span>${t}<small>${todos.filter(([, v]) => disGrupo(v) === i).length} muebles</small></span></button>`).join('')
-      : l.map(([k, v]) => `<button type="button" class="ds-m" draggable="true" data-dadd="${k}" title="Tócalo para ponerlo o arrástralo a la cocina">${foto(k)}<span>${esc(v.label)}<small>${cm(v.d.ancho)} cm</small></span></button>`).join('') || '<p class="muted">No hay muebles con ese nombre.</p>';
+    c.innerHTML = cats ? DIS_GR.map((t, i) => `<button type="button" class="ds-m" style="cursor:pointer" data-dgr="${i}">${foto(REP_DIS[i])}<span>${t}<small>${i === 4 ? Object.keys(DECO_CAT).length + ' adornos' : todos.filter(([, v]) => disGrupo(v) === i).length + ' muebles'}</small></span></button>`).join('')
+      : l.map(([k, v]) => `<button type="button" class="ds-m" draggable="true" data-dadd="${k}" title="Tócalo para ponerlo o arrástralo a la cocina">${foto(k)}<span>${esc(v.label)}<small>${cm(v.d.ancho)} cm</small></span></button>`).join('')
+        + Object.entries(DECO_GR).map(([t, n]) => { const x = ad.filter(([, v]) => v[1] === t); return x.length ? `<h4>${n}</h4>` + x.map(([k, v]) => `<button type="button" class="ds-m" draggable="true" data-dadd="deco:${k}" title="Tócalo para ponerlo o arrástralo a la cocina">${foto('deco:' + k)}<span>${v[0]}</span></button>`).join('') : ''; }).join('') || '<p class="muted">No hay muebles con ese nombre.</p>';
   }
   miniCola = ver.filter(k => MINI3D[claveMini(k, e)] === undefined); miniaturas();
 }
@@ -8839,16 +8847,21 @@ async function miniaturas(){   // una por una, sin trabar la pantalla
   } catch(err){ console.warn(err); } finally { miniOn = false; }
 }
 async function miniatura3D(k, e0){
+  if (DE_DECO(k)){ const G = DECO_CAT[DE_DECO(k)][2](), sc = new THREE.Scene(), b = new THREE.Box3(); if (DECO_CAT[DE_DECO(k)][1] === 'techo') G.traverse(o => { if (o.isMesh && o.geometry.type === 'CylinderGeometry' && o.geometry.parameters.radiusTop < 0.006) o.visible = false; });
+    sc.add(G); G.updateMatrixWorld(true); G.traverse(o => { if (o.isMesh && o.visible && (DECO_CAT[DE_DECO(k)][1] !== 'techo' || new THREE.Box3().setFromObject(o).max.y < 2.4)) b.expandByObject(o); }); return fotoMini(sc, b); }
   const e = {...clone(e0), id:'mini', forma:'recta', isla:null, poyo:false, barra:false, meson:'', alinear:'izq', foto:'', guia:''}, m = nuevoModulo(k); m.espacio = 'mini'; m.lado = 1; m.ajusta = false; e.ancho = Math.max(+m.ancho || 0, 100);
   if (esForro(m)) m.desde = 0;
   const p = {...pr, espacios:[e], modulos:[m], abiertos3D:[], otros:[]}, r = cajas3D(p, e, false);
   if (!r.cajas.length) return '';
-  if (!miniR){ miniR = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true}); miniR.setSize(260, 200, false); miniR.outputEncoding = THREE.sRGBEncoding; }
   const sc = new THREE.Scene(), b = new THREE.Box3(), ln = new THREE.LineBasicMaterial({color:0x3a3632});
   for (const c of r.cajas){ const g = new THREE.BoxGeometry(c.dx / 1000, c.dz / 1000, c.dy / 1000), o = {x:(c.x + c.dx/2) / 1000, y:(c.z + c.dz/2) / 1000, z:(c.y + c.dy/2) / 1000};
     uvCaja(g, o, ESCALA_TEX / 1000, c); const me = new THREE.Mesh(g, await materialDe(c.mat)); me.position.set(o.x, o.y, o.z); b.expandByObject(me);
     me.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), ln)); sc.add(me); }
   for (const d of r.deco) await ponerDeco(sc, d);
+  return fotoMini(sc, b);
+}
+function fotoMini(sc, b){
+  if (!miniR){ miniR = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true}); miniR.setSize(260, 200, false); miniR.outputEncoding = THREE.sRGBEncoding; }
   sc.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c8, 0.72)); const s = new THREE.DirectionalLight(0xffffff, 0.5); s.position.set(-2, 4, 5); sc.add(s);
   const ctr = b.getCenter(new THREE.Vector3()), R0 = b.getBoundingSphere(new THREE.Sphere()).radius, cam = new THREE.PerspectiveCamera(24, 1.3, 0.05, 60);
   cam.position.copy(ctr).addScaledVector(new THREE.Vector3(-0.55, 0.35, 1).normalize(), R0 / Math.sin(12 * Math.PI / 180) * 0.98); cam.lookAt(ctr);
@@ -8867,6 +8880,7 @@ function pintarBarrasDis(){
   const col = (f, t) => { const a = f ? (e.filaMat || {})[f] : e, id = f && !(a && a.activo) ? '' : visto(a); return `<button type="button" data-dcol="${f}" title="${id ? esc(matLabel(matInfo(id))) : f ? 'Igual al de abajo' : 'Sin elegir'}">${muestraMat(id || (f ? visto(e) : ''))}${t}</button>`; };
   if (!escribe($('#disCol'))) $('#disCol').innerHTML = col('', '<em>Color </em>abajo') + col('arriba', '<em>Color </em>arriba') + col('completo', '<em>Color </em>torres')
     + `<select data-dse="meson" aria-label="Mesón"><option value="">Sin mesón</option>${TIPOS_MESON.map(t => `<optgroup label="${t}">${MESONES.filter(x => x.tipo === t).map(x => `<option value="${x.id}" ${x.id === e.meson ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</optgroup>`).join('')}</select>`
+    + (e.meson ? `<select data-dse="salpicadero" aria-label="Salpicadero" title="Salpicadero: el alto de 60 cm se cobra como mesón"><option value="normal">Salpicadero bajo 7</option><option value="alto" ${e.salpicadero === 'alto' ? 'selected' : ''}>Salpicadero alto 60</option></select>` : '')
     + `<select data-dpiso aria-label="Piso" title="Piso: solo para ver, no se cotiza">${Object.entries(PISOS_DIS).map(([k, p]) => `<option value="${k}" ${k === (pr.pisoDis || 'madera') ? 'selected' : ''}>Piso: ${p[0].toLowerCase()}</option>`).join('')}</select>`;
   const s = (R.esp || {})[e.id], av = [];
   if (s) Object.entries(s.lados).forEach(([l, r]) => ['abajo', 'arriba'].forEach(f => { const d = r[f]; if (d && d.n && Math.abs(d.dif) >= 1) av.push({t:`${varios(e) ? nombreLado(e, +l) + ', ' : ''}${f}: ${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm`}); }));
@@ -8880,12 +8894,12 @@ const IC_DIS = {girar:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/>', meno
 function pintarEdDis(){
   const box = $('#disEd'), m = pr.modulos.find(x => x.id === DIS.sel), dd = decoSel(); if (m) DIS.dsel = null;
   if (dd){ const b = (a, t, i, cls = '') => `<button type="button" class="ds-ic ${cls}" data-dde="${a}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24">${IC_DIS[i]}</svg></button>`; box.hidden = false; box.dataset.id = '';
-    box.innerHTML = `<h3 style="margin:0 2px 0 6px"><span>${dd.nombre}</span><span class="ds-fi">${dd.tipo === 'ventana' || dd.tipo === 'techo' ? '' : b('girar', 'Girar', 'girar')}${b('quitar', 'Quitar', 'quitar', 'rojo')}${b('cerrar', 'Cerrar', 'cerrar', 'ds-x')}</span></h3>`; return; }
+    box.innerHTML = `<h3><span>${dd.nombre}</span>${b('cerrar', 'Cerrar', 'cerrar', 'ds-x')}</h3><div class="ds-fi">${b('menos', 'Más pequeño', 'menos')}${b('mas', 'Más grande', 'mas')}${dd.tipo === 'pared' ? '' : b('girar', 'Girar', 'girar')}${b('otro', 'Poner otro igual', 'dup')}${b('quitar', 'Quitar', 'quitar', 'rojo')}</div>`; return; }
   if (!m){ box.hidden = true; return; }
   if (box.dataset.id !== m.id){ DIS.op = false; box.dataset.id = m.id; } box.hidden = false;
   const ops = (f, v, l) => `<div class="ds-op">${l.map(([a, t]) => `<button type="button" data-ded="${f}" data-v="${a}" class="${String(v) === String(a) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const F = (t, h) => `<div class="ds-f"><b>${t}</b>${h}</div>`, obra = esForro(m) || esHueco(m), mm = materialesDe(pr, m), e = espDis();
-  const ic = (a, t, cls = '', dentro) => `<button type="button" class="ds-ic ${cls}" data-ded="${a}" title="${t}" aria-label="${t}">${dentro || `<svg viewBox="0 0 24 24">${IC_DIS[a]}</svg>`}</button>`;
+  const ic = (a, t, cls = '', dentro) => `<button type="button" class="ds-ic ${cls}" data-ded="${a}" title="${t}${a === 'quitar' ? ' (tecla Supr)' : ''}" aria-label="${t}">${dentro || `<svg viewBox="0 0 24 24">${IC_DIS[a]}</svg>`}</button>`;
   let o = '';
   if (esGavetero(m)) o += F('Gavetas', ops('gavetas', gavetasDe(m), [[2, 2], [3, 3], [4, 4]]));
   if (esAltoMP(m)){ const t = puertaSup(m); o += F('Abre', ops('tipoPuerta', t, [['abatible', 'Al lado'], ['arriba', 'Hacia arriba'], ['plegable', 'Plegable']]));
@@ -8894,7 +8908,7 @@ function pintarEdDis(){
   if (m.tipo === 'basurero') o += F('Canecas', ops('canecas', m.canecas ? 1 : 0, [[1, 'Con'], [0, 'Sin']]));
   if (m.tipo === 'torreHornos') o += F('Incluir', `<div class="ds-op"><button type="button" data-ded="hornoGas" class="${m.hornoGas ? 'on' : ''}">Horno</button><button type="button" data-ded="microondas" class="${m.microondas ? 'on' : ''}">Microondas</button></div>`);
   if (e && conLados(e)) o += F('Pared', ops('lado', m.lado || 1, ladosTodos(e).map(l => [l, l >= 4 ? nombreLado(e, l) : l])));
-  box.innerHTML = `<h3><span>${esc(m.nombre)}${obra ? '' : `<small>${esc(matInfo(mm.fre).nombre)}</small>`}</span>${ic('cerrar', 'Cerrar', 'ds-x')}</h3>
+  box.innerHTML = `<h3><span title="Ancho × alto × fondo">${esc(m.nombre)}${obra ? '' : `<small>${esc(matInfo(mm.fre).nombre)}</small><small>${cm(+m.ancho || 0)} × ${cm(+m.alto || 0)} × ${cm(+m.prof || 0)} cm</small>`}</span>${ic('cerrar', 'Cerrar', 'ds-x')}</h3>
     <div class="ds-fi"><span class="ds-an">${ic('menos', 'Más angosto')}<input type="number" step="0.1" id="disAn" value="${cmVal(m.ancho)}" aria-label="Ancho en cm" title="Ancho en cm">${ic('mas', 'Más ancho')}</span>
       <span class="ds-sep"></span>${obra ? '' : ic('color', 'Color de este mueble', '', muestraMat(mm.fre))}${ic('op', 'Opciones', DIS.op ? 'on' : '')}<span class="ds-sep"></span>${ic('izq', 'Mover a la izquierda')}${ic('der', 'Mover a la derecha')}<span class="ds-sep"></span>${ic('dup', 'Duplicar')}${ic('quitar', 'Quitar', 'rojo')}</div>
     ${DIS.op ? `<div class="ds-mas">${o}<button type="button" data-ded="mas-op">Ver todas las medidas y detalles</button></div>` : ''}`;
@@ -8916,8 +8930,8 @@ async function escenaDis(){
       const c = aMundo(e, l, {x:it.x, y:0, z:it.z0, dx:+m.ancho || 0, dy:(dil ? frenteDilat(m) : +m.prof || 580) + 18, dz:(dil ? altoDilat(m) : +m.alto) || 900}, ig), X = c.x + (V3.corr || 0);
       DIS.cajas.push({m, l, it, box:new THREE.Box3(new THREE.Vector3(X / 1000, c.z / 1000, c.y / 1000), new THREE.Vector3((X + c.dx) / 1000, (c.z + c.dz) / 1000, (c.y + c.dy) / 1000))}); }));
     DIS.cajas.filter(c => esHueco(c.m)).forEach(c => V3.scene.add(marco3D(c.box, 0xb9b2a6)));
-    decorarDis(V3.scene, e);
-    marcarDis();
+    bordesPared(V3.scene, e); decorarDis(V3.scene, e);
+    marcarDis(); pintarMedidas(); if (DIS.dsel || !$('#disEd').hidden) pintarEdDis();
   } catch(err){ console.warn(err); msg.style.display = 'flex'; msg.textContent = 'No se pudo cargar el 3D. Necesita conexión a internet la primera vez.'; }
   DIS.busy = false; if (DIS.otra){ DIS.otra = false; escenaDis(); }
 }
@@ -8968,7 +8982,152 @@ function mesitaDeco(x, z){   // mesa redonda con dos sillas
   G.position.set(x, 0, z); return G;
 }
 // Cada adorno es una pieza suelta: lo que el usuario mueve, gira o quita queda en pr.decoDis[espacio][clave] = {x, y, z, g, k, no} (metros desde la esquina de la cocina)
-const NOMBRE_DECO = {cafetera:'Cafetera', frutas:'Frutas', matera:'Matera', tabla:'Tabla y aceite', hervidor:'Hervidor', tarros:'Tarros'};
+/* Adornos para escoger (pedido del usuario 16-12-2026). clave: [nombre, dónde va, cómo se arma, opciones]
+   dónde va: meson | piso | techo | pared. Medidas en metros, parados en y = 0 y centrados; r = lo que se aleja de los muebles; y = altura en la pared */
+const armaDeco = fn => { const G = new THREE.Group(); fn(piezasDeco(G), G); return G; };
+const METAL = {metalness:0.7, roughness:0.3}, NEG = '#2d3436', MAD = '#b98552';
+const sillaDeco = (k, x, z, s, asiento = MAD) => { k.caja(asiento, x, 0.44, z, 0.42, 0.035, 0.4); [-0.18, 0.18].forEach(a => [-0.17, 0.17].forEach(b => k.caja(NEG, x + a, 0, z + b, 0.025, 0.44, 0.025))); [-0.18, 0.18].forEach(a => k.caja(NEG, x + a, 0.47, z + s * 0.18, 0.025, 0.4, 0.025)); k.caja(asiento, x, 0.68, z + s * 0.18, 0.42, 0.19, 0.025); };
+const butacoDeco = (k, x, c) => { k.cil(c, x, 0.68, 0, 0.18, 0.17, 0.06); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const p = k.cil(NEG, x + a * 0.13, 0, b * 0.13, 0.012, 0.012, 0.69); p.rotation.set(-b * 0.06, 0, a * 0.06); }); k.caja(NEG, x, 0.25, 0.14, 0.27, 0.018, 0.018); k.caja(NEG, x, 0.25, -0.14, 0.27, 0.018, 0.018); };
+const marcoDeco = (k, x, y, w, h, fondo, dibujo) => { k.caja(MAD, x, y, 0.012, w, h, 0.024); k.caja('#faf7f1', x, y + 0.02, 0.02, w - 0.04, h - 0.04, 0.012); k.caja(fondo, x, y + h * 0.16, 0.024, w * 0.66, h * 0.68, 0.008); if (dibujo) dibujo(x, y + h / 2); };
+const librosDeco = (k, x, y, z, n, sem) => { const r = semillaRnd(sem), cs = ['#b9483a', '#3f6f7a', '#d9a441', '#6d8f5f', '#e7d9bf', '#5b4a6b']; let p = x; for (let i = 0; i < n; i++){ const w = 0.022 + r() * 0.018; k.caja(cs[(i + Math.floor(r() * 3)) % 6], p + w / 2, y, z, w, 0.17 + r() * 0.07, 0.15); p += w + 0.002; } return p; };
+const colganteDeco = (c, r1, r2, h, baja = 0.85) => armaDeco(k => { const T = 2.55; k.cil(NEG, 0, T - 0.025, 0, 0.06, 0.06, 0.025); k.cil(NEG, 0, T - baja, 0, 0.005, 0.005, baja - 0.02); const p = k.cil(c, 0, T - baja - h, 0, r1, r2, h, {side:2}); p.castShadow = true; k.bola('#ffe2ad', 0, T - baja - h + 0.02, 0, 0.055, {emissive:new THREE.Color('#ffb85c'), emissiveIntensity:0.9}); });
+const DECO_CAT = {
+  ...Object.fromEntries(Object.entries({cafetera:'Cafetera', frutas:'Frutas', matera:'Matera', tabla:'Tabla y aceite', hervidor:'Hervidor', tarros:'Tarros'}).map(([q, n]) => [q, [n, 'meson', () => armaDeco(DECO_MESON[q][1])]])),
+  licuadora:['Licuadora', 'meson', () => armaDeco(k => { k.cil('#2b2b2b', 0, 0, 0, 0.07, 0.09, 0.13); k.cil('#c9ccce', 0.0, 0.05, 0.082, 0.018, 0.018, 0.02, METAL); k.cil('#cfe0e0', 0, 0.13, 0, 0.075, 0.055, 0.2, {transparent:true, opacity:0.55, roughness:0.1}); k.cil('#d9745a', 0, 0.135, 0, 0.062, 0.05, 0.1); k.cil('#2b2b2b', 0, 0.33, 0, 0.06, 0.077, 0.03); k.caja('#2b2b2b', 0.095, 0.17, 0, 0.02, 0.13, 0.025); })],
+  tostadora:['Tostadora', 'meson', () => armaDeco(k => { k.caja('#c9ccce', 0, 0.015, 0, 0.3, 0.18, 0.17, METAL); k.caja('#2b2b2b', 0, 0, 0, 0.28, 0.015, 0.15); [-0.035, 0.035].forEach(z => { k.caja('#1d1d1d', 0, 0.194, z, 0.22, 0.003, 0.03); k.caja('#c98d4b', 0, 0.16, z, 0.13, 0.08, 0.018); }); k.caja('#2b2b2b', 0.16, 0.12, 0, 0.02, 0.02, 0.04); })],
+  batidora:['Batidora', 'meson', () => armaDeco(k => { const c = '#b9382f'; k.caja(c, 0, 0, 0, 0.18, 0.035, 0.34); k.caja(c, 0, 0.035, -0.12, 0.1, 0.2, 0.09); const b = k.bola(c, 0, 0.28, -0.01, 1); b.scale.set(0.065, 0.065, 0.18); k.cil('#d7dadb', 0, 0.04, 0.07, 0.1, 0.065, 0.13, METAL); k.cil('#c9ccce', 0, 0.15, 0.07, 0.02, 0.02, 0.08, METAL); })],
+  microondas:['Microondas suelto', 'meson', () => armaDeco(k => { k.caja('#3a3d40', 0, 0.01, 0, 0.46, 0.26, 0.32); k.caja('#101214', -0.05, 0.04, 0.161, 0.31, 0.2, 0.004, {roughness:0.15}); k.caja('#c9ccce', 0.125, 0.05, 0.17, 0.012, 0.18, 0.015, METAL); k.caja('#7fd1c0', 0.18, 0.21, 0.162, 0.06, 0.022, 0.003); })],
+  cuchillos:['Bloque de cuchillos', 'meson', () => armaDeco((k, G) => { const g = k.caja(MAD, 0, 0.01, 0, 0.1, 0.2, 0.12); g.rotation.x = -0.25; [-0.03, 0, 0.03].forEach(x => [-0.025, 0.02].forEach(z => { const m = k.caja('#2b2b2b', x, 0.2, z - 0.035, 0.014, 0.09, 0.02); m.rotation.x = -0.25; })); })],
+  utensilios:['Cucharones', 'meson', () => armaDeco(k => { k.cil('#e7e1d5', 0, 0, 0, 0.06, 0.055, 0.15); [[-0.03, 0.12, MAD], [0.02, -0.1, '#8a5a34'], [0.035, 0.16, NEG], [-0.01, -0.02, MAD]].forEach(([x, i, c], j) => { const p = k.cil(c, x * 1.3, 0.1, (j % 2) * 0.03 - 0.015, 0.007, 0.007, 0.2); p.rotation.z = -i; const b = k.bola(c, x * 1.3 + Math.sin(i) * 0.12, 0.32, (j % 2) * 0.03 - 0.015, 1); b.scale.set(0.028, 0.04, 0.01); }); })],
+  florero:['Florero', 'meson', () => armaDeco(k => { k.cil('#8fb3b0', 0, 0, 0, 0.035, 0.06, 0.2, {roughness:0.25}); const r = semillaRnd('flo'); for (let i = 0; i < 9; i++){ const a = i * 0.7, q = 0.03 + r() * 0.08, y = 0.3 + r() * 0.13, t = k.cil('#5f9d55', Math.cos(a) * q / 2, 0.17, Math.sin(a) * q / 2, 0.003, 0.003, y - 0.17); t.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3); k.bola(['#e8a0a8', '#f3e2b8', '#d9745a'][i % 3], Math.cos(a) * q, y, Math.sin(a) * q, 0.028); } })],
+  libros:['Libros de cocina', 'meson', () => armaDeco(k => { const x = librosDeco(k, -0.12, 0, 0, 6, 'lib'); k.caja(NEG, x + 0.006, 0, 0, 0.006, 0.14, 0.12); })],
+  botellas:['Botellas', 'meson', () => armaDeco(k => [['#3f5c45', -0.09, 0.24], ['#7a2f35', 0, 0.26], ['#c9a35a', 0.09, 0.21]].forEach(([c, x, h]) => { k.cil(c, x, 0, 0, 0.035, 0.036, h * 0.65, {roughness:0.15}); k.cil(c, x, h * 0.65, 0, 0.013, 0.035, h * 0.15, {roughness:0.15}); k.cil(c, x, h * 0.8, 0, 0.013, 0.013, h * 0.25, {roughness:0.15}); k.cil('#f3eee4', x, h * 0.2, 0, 0.0365, 0.0365, h * 0.25); }))],
+  platos:['Platos y pocillos', 'meson', () => armaDeco(k => { for (let i = 0; i < 6; i++) k.cil(i % 2 ? '#ffffff' : '#e9e4da', -0.07, i * 0.014, 0, 0.11, 0.07, 0.012); [0, 1].forEach(i => k.cil('#9fb79a', 0.1, i * 0.065, 0, 0.042, 0.032, 0.063)); })],
+  olla:['Olla', 'meson', () => armaDeco(k => { k.cil('#c4573f', 0, 0, 0, 0.12, 0.115, 0.13, {roughness:0.35}); k.cil('#c4573f', 0, 0.13, 0, 0.05, 0.123, 0.03, {roughness:0.35}); k.bola('#c9ccce', 0, 0.175, 0, 0.018, METAL); [-0.135, 0.135].forEach(x => k.caja('#c4573f', x, 0.09, 0, 0.04, 0.018, 0.07)); })],
+  jabon:['Jabón y esponja', 'meson', () => armaDeco(k => { k.cil('#d8c3a5', -0.04, 0, 0, 0.032, 0.035, 0.14); k.cil(NEG, -0.04, 0.14, 0, 0.008, 0.012, 0.045); k.caja(NEG, -0.025, 0.18, 0, 0.05, 0.01, 0.014); k.caja('#f0c64f', 0.06, 0, 0.01, 0.09, 0.025, 0.06, {roughness:1}); })],
+  hierbas:['Matas de cocina', 'meson', () => armaDeco(k => [-0.13, 0, 0.13].forEach((x, i) => { k.cil(['#b8643f', '#e7e1d5', '#b8643f'][i], x, 0, 0, 0.05, 0.038, 0.09); hojasDeco(k, x, 0.085, 0, 12, 0.13, 'h' + i); }))],
+  pan:['Canasto de pan', 'meson', () => armaDeco(k => { k.cil('#b48a55', 0, 0, 0, 0.16, 0.12, 0.08, {roughness:1}); [[-0.05, 0.02, 0.3], [0.04, -0.03, -0.5], [0.03, 0.06, 1.2]].forEach(([x, z, g]) => { const p = k.bola('#d9a35c', x, 0.1, z, 1, {roughness:0.9}); p.scale.set(0.1, 0.04, 0.038); p.rotation.y = g; }); })],
+
+  planta:['Planta grande', 'piso', () => plantaDeco(0, 0, 0.85), {r:0.17}],
+  palma:['Palma alta', 'piso', () => armaDeco(k => { k.cil('#e7e1d5', 0, 0, 0, 0.18, 0.14, 0.36); k.cil('#4a3527', 0, 0.355, 0, 0.165, 0.165, 0.01); [[0, 0, 1.0], [0.05, 0.04, 0.75], [-0.05, 0.03, 0.6]].forEach(([x, z, h], i) => { k.cil('#7a5a3c', x, 0.34, z, 0.013, 0.018, h); hojasDeco(k, x, 0.32 + h, z, 12, 0.55, 'pal' + i); }); }), {r:0.2}],
+  lengua:['Lengua de suegra', 'piso', () => armaDeco(k => { k.cil('#3f4a4a', 0, 0, 0, 0.14, 0.11, 0.28); const r = semillaRnd('len'); for (let i = 0; i < 13; i++){ const a = i * 2.4, q = 0.02 + r() * 0.07, h = 0.4 + r() * 0.35, m = k.bola(i % 3 ? '#4f7d4a' : '#9cab5c', Math.cos(a) * q, 0.26 + h / 2, Math.sin(a) * q, 1); m.scale.set(0.03, h / 2, 0.008); m.rotation.set(Math.sin(a) * 0.12, a, -Math.cos(a) * 0.12); } }), {r:0.15}],
+  cactus:['Cactus', 'piso', () => armaDeco(k => { k.cil('#b8643f', 0, 0, 0, 0.14, 0.11, 0.24); const c = '#5c8f5a', b = (x, y, r, h) => { k.cil(c, x, y, 0, r, r, h); k.bola(c, x, y + h, 0, r); }; b(0, 0.23, 0.07, 0.6); b(-0.16, 0.5, 0.042, 0.16); b(0.16, 0.62, 0.042, 0.14); k.cil(c, -0.16, 0.48, 0, 0.042, 0.042, 0.03); k.caja(c, -0.1, 0.46, 0, 0.13, 0.07, 0.07); k.caja(c, 0.1, 0.58, 0, 0.13, 0.07, 0.07); }), {r:0.15}],
+  jardinera:['Jardinera', 'piso', () => armaDeco(k => { k.caja('#5a6163', 0, 0.22, 0, 0.9, 0.24, 0.32); [-0.4, 0.4].forEach(x => [-0.12, 0.12].forEach(z => k.caja(MAD, x, 0, z, 0.04, 0.22, 0.04))); [-0.32, -0.11, 0.11, 0.32].forEach((x, i) => hojasDeco(k, x, 0.45, 0, 12, 0.3, 'j' + i)); }), {r:0.2}],
+  mesa:['Mesa redonda', 'piso', () => mesitaDeco(0, 0), {r:0.36}],
+  comedor:['Comedor de 4', 'piso', () => armaDeco(k => { k.caja(MAD, 0, 0.72, 0, 1.2, 0.04, 0.8); [-0.54, 0.54].forEach(x => [-0.34, 0.34].forEach(z => k.caja(NEG, x, 0, z, 0.05, 0.72, 0.05))); [-0.28, 0.28].forEach(x => { sillaDeco(k, x, 0.58, 1, '#e7e1d5'); sillaDeco(k, x, -0.58, -1, '#e7e1d5'); }); k.cil('#8a5a34', 0, 0.76, 0, 0.13, 0.07, 0.07); [['#d9482b', -0.05], ['#e9a03a', 0.05]].forEach(([c, x]) => k.bola(c, x, 0.85, 0, 0.045)); }), {r:0.62}],
+  mesaBanca:['Mesa con bancas', 'piso', () => armaDeco(k => { [-0.24, 0, 0.24].forEach(z => k.caja('#d9a55c', 0, 0.71, z, 1.7, 0.04, 0.235)); [-0.7, 0.7].forEach(x => { [-0.28, 0.28].forEach(z => k.caja(NEG, x, 0, z, 0.05, 0.71, 0.05)); k.caja(NEG, x, 0.66, 0, 0.05, 0.05, 0.6); }); [-0.62, 0.62].forEach(z => { k.caja('#d9a55c', 0, 0.42, z, 1.6, 0.04, 0.27); [-0.65, 0.65].forEach(x => k.caja(NEG, x, 0, z, 0.05, 0.42, 0.22)); }); k.cil('#b8643f', 0.1, 0.75, 0, 0.06, 0.045, 0.09); hojasDeco(k, 0.1, 0.83, 0, 12, 0.18, 'mb'); }), {r:0.6}],
+  butacos:['Dos butacos', 'piso', () => armaDeco(k => { butacoDeco(k, -0.28, MAD); butacoDeco(k, 0.28, MAD); }), {r:0.2}],
+  butaco:['Butaco', 'piso', () => armaDeco(k => butacoDeco(k, 0, '#4f7d6b')), {r:0.18}],
+  silla:['Silla', 'piso', () => armaDeco(k => sillaDeco(k, 0, 0, -1)), {r:0.22}],
+  tapete:['Tapete', 'piso', () => armaDeco(k => { k.caja('#e9dfcb', 0, 0.002, 0, 1.6, 0.01, 0.7, {roughness:1}); [-0.68, -0.6, 0.6, 0.68].forEach(x => k.caja('#b8643f', x, 0.0122, 0, 0.035, 0.001, 0.7, {roughness:1})); [-0.3, 0, 0.3].forEach(x => { const m = k.caja('#7f9a8a', x, 0.0122, 0, 0.16, 0.001, 0.16, {roughness:1}); m.rotation.y = Math.PI / 4; }); }), {r:-0.5}],
+  tapeteRed:['Tapete redondo', 'piso', () => armaDeco(k => [['#cbb48e', 0.75], ['#e9dfcb', 0.62], ['#cbb48e', 0.45], ['#e9dfcb', 0.3]].forEach(([c, r], i) => k.cil(c, 0, 0.002 + i * 0.002, 0, r, r, 0.008, {roughness:1}))), {r:-0.5}],
+  caneca:['Caneca', 'piso', () => armaDeco(k => { k.cil('#c9ccce', 0, 0, 0, 0.14, 0.13, 0.5, METAL); k.cil('#2b2b2b', 0, 0.5, 0, 0.1, 0.143, 0.05); k.caja('#2b2b2b', 0, 0.01, 0.15, 0.07, 0.02, 0.05); }), {r:0.14}],
+  canasto:['Canasto', 'piso', () => armaDeco(k => { k.cil('#b48a55', 0, 0, 0, 0.2, 0.16, 0.32, {roughness:1}); k.cil('#8f6a3d', 0, 0.3, 0, 0.205, 0.205, 0.03, {roughness:1}); const t = k.bola('#e9e2d4', 0, 0.32, 0, 1, {roughness:1}); t.scale.set(0.17, 0.07, 0.17); }), {r:0.2}],
+
+  lampara:['Lámpara de globos', 'techo', () => lamparaDeco(0, 0, 2.55)],
+  campanaV:['Lámpara verde', 'techo', () => colganteDeco('#2f7f78', 0.06, 0.22, 0.17)],
+  campanaN:['Lámpara negra', 'techo', () => colganteDeco('#2b2b2b', 0.05, 0.18, 0.22)],
+  mimbre:['Lámpara de mimbre', 'techo', () => colganteDeco('#c79c62', 0.12, 0.27, 0.26, 0.75)],
+  tresCamp:['Tres lámparas', 'techo', () => armaDeco((k, G) => { [-0.5, 0, 0.5].forEach(x => { const g = colganteDeco('#b08a5a', 0.035, 0.11, 0.16); g.position.x = x; G.add(g); }); k.caja(NEG, 0, 2.53, 0, 1.2, 0.025, 0.06); })],
+  lineal:['Lámpara lineal', 'techo', () => armaDeco(k => { [-0.5, 0.5].forEach(x => k.cil(NEG, x, 1.72, 0, 0.004, 0.004, 0.83)); k.caja(NEG, 0, 1.69, 0, 1.2, 0.04, 0.05); k.caja('#fff0d0', 0, 1.684, 0, 1.17, 0.008, 0.035, {emissive:new THREE.Color('#ffd9a0'), emissiveIntensity:0.9}); })],
+
+  ventana:['Ventana', 'pared', () => ventanaDeco(0, 0, 1.1, 1.15), {y:1.0}],
+  ventanaG:['Ventana grande', 'pared', () => ventanaDeco(0, 0, 1.9, 1.15), {y:1.0}],
+  ventanaC:['Ventana pequeña', 'pared', () => ventanaDeco(0, 0, 0.7, 0.6), {y:1.3}],
+  puerta:['Puerta', 'pared', () => armaDeco(k => { k.caja('#ffffff', 0, 0, 0.012, 0.92, 2.1, 0.03); k.caja('#c9a37a', 0, 0, 0.03, 0.8, 2.03, 0.03); [0.25, 1.15].forEach(y => k.caja('#bb9468', 0, y, 0.046, 0.56, 0.72, 0.006)); k.bola('#c9ccce', 0.33, 1.0, 0.075, 0.028, METAL); }), {y:0, fija:true}],
+  arco:['Paso abierto', 'pared', () => armaDeco(k => { k.caja('#8f897e', 0, 0, 0.004, 0.9, 2.1, 0.006, {roughness:1}); [-0.47, 0.47].forEach(x => k.caja('#ffffff', x, 0, 0.015, 0.06, 2.16, 0.03)); k.caja('#ffffff', 0, 2.1, 0.015, 0.9, 0.06, 0.03); }), {y:0, fija:true}],
+  cuadro:['Cuadro', 'pared', () => armaDeco(k => marcoDeco(k, 0, 0, 0.5, 0.65, '#dfe6df', (x, y) => { [['#4f7d6b', 0, 0.02], ['#d9a441', 0.05, 0.11]].forEach(([c, a, b], i) => { const m = k.cil(c, x + a, y + b - 0.002, 0.03, i ? 0.045 : 0.1, i ? 0.045 : 0.1, 0.004); m.rotation.x = Math.PI / 2; }); })), {y:1.35}],
+  cuadros:['Tres cuadros', 'pared', () => armaDeco(k => [['#d9b9a0', -0.42], ['#9fb7a6', 0], ['#e2cf9f', 0.42]].forEach(([c, x]) => marcoDeco(k, x, 0, 0.36, 0.48, c))), {y:1.4}],
+  reloj:['Reloj', 'pared', () => armaDeco(k => { const d = (c, r, z, h) => { const m = k.cil(c, 0, 0.18 - h / 2, z, r, r, h); m.rotation.x = Math.PI / 2; }; d(NEG, 0.18, 0.015, 0.03); d('#faf7f1', 0.165, 0.022, 0.03); k.caja(NEG, 0, 0.18, 0.04, 0.01, 0.12, 0.005); const m = k.caja(NEG, 0.035, 0.175, 0.04, 0.08, 0.012, 0.005); m.rotation.z = 0.3; }), {y:1.7}],
+  espejo:['Espejo redondo', 'pared', () => armaDeco(k => { const d = (c, r, z, h, o) => { const m = k.cil(c, 0, 0.35 - h / 2, z, r, r, h, o); m.rotation.x = Math.PI / 2; }; d('#b08a5a', 0.35, 0.012, 0.024); d('#cfdedd', 0.325, 0.02, 0.016, {roughness:0.05, metalness:0.6}); }), {y:1.25}],
+  repisa:['Repisa con tarros', 'pared', () => armaDeco(k => { k.caja(MAD, 0, 0.12, 0.11, 0.9, 0.03, 0.22); [-0.35, 0.35].forEach(x => { k.caja(NEG, x, 0, 0.012, 0.02, 0.12, 0.02); k.caja(NEG, x, 0.105, 0.1, 0.02, 0.015, 0.2); }); [['#e7d9bf', -0.36, 0.16], ['#c58a53', -0.24, 0.13], ['#9fb79a', -0.13, 0.15], ['#d9745a', -0.02, 0.11]].forEach(([c, x, h]) => { k.cil(c, x, 0.15, 0.11, 0.045, 0.045, h); k.cil('#8a5a34', x, 0.15 + h, 0.11, 0.047, 0.047, 0.018); }); librosDeco(k, 0.07, 0.15, 0.11, 4, 'rep'); k.cil('#ffffff', 0.34, 0.15, 0.11, 0.05, 0.04, 0.08); hojasDeco(k, 0.34, 0.22, 0.11, 10, 0.16, 'rr'); }), {y:1.4}],
+  repisas:['Dos repisas', 'pared', () => armaDeco((k, G) => [0, 0.38].forEach(y => { const g = DECO_CAT.repisa[2](); g.position.y = y; G.add(g); })), {y:1.3}],
+  barra:['Barra de utensilios', 'pared', () => armaDeco(k => { const b = k.cil(NEG, 0, 0.0, 0.05, 0.008, 0.008, 0.7); b.rotation.z = Math.PI / 2; b.position.y = 0.34; [-0.27, -0.14, 0, 0.14, 0.27].forEach((x, i) => { k.cil(i % 2 ? MAD : '#c9ccce', x, 0.11, 0.05, 0.007, 0.007, 0.22, i % 2 ? {} : METAL); const c = k.bola(i % 2 ? MAD : '#c9ccce', x, 0.07, 0.05, 1, i % 2 ? {} : METAL); c.scale.set(0.035, 0.05, 0.012); }); }), {y:1.1}],
+  tele:['Televisor', 'pared', () => armaDeco(k => { k.caja('#17191b', 0, 0, 0.03, 1.0, 0.58, 0.04, {roughness:0.2}); k.caja('#2f4550', 0, 0.015, 0.052, 0.97, 0.55, 0.002, {roughness:0.1}); }), {y:1.15}],
+  planter:['Mata colgante', 'pared', () => armaDeco(k => { k.caja(NEG, 0, 0.55, 0.06, 0.02, 0.02, 0.12); [-0.05, 0.05].forEach(x => { const h = k.cil('#d8c3a5', x / 2, 0.33, 0.12, 0.003, 0.003, 0.23); h.rotation.z = x * 4; }); k.cil('#e7e1d5', 0, 0.22, 0.13, 0.09, 0.06, 0.12); hojasDeco(k, 0, 0.32, 0.14, 12, 0.18, 'mc'); for (let i = 0; i < 9; i++) { const a = i * 0.7, m = k.bola(i % 2 ? '#5f9d55' : '#4f8a4a', Math.cos(a) * 0.09, 0.24 - (i % 4) * 0.06, 0.14 + Math.abs(Math.sin(a)) * 0.06, 1); m.scale.set(0.022, 0.04, 0.012); } }), {y:1.35}]
+};
+const DECO_GR = {meson:'Sobre el mesón', piso:'En el piso', techo:'Lámparas de techo', pared:'En la pared'};
+const DE_DECO = k => k.startsWith('deco:') ? k.slice(5) : '';   // en el catálogo los adornos van como "deco:clave"
+// Paredes donde se cuelgan ventanas, cuadros y repisas: la del fondo y, en L o en U, las de los lados. s = metros a lo largo
+function ponerEnPared(G, p, s, y){ const l = DIS.limDeco; G.position.set(p === 'izq' ? l.cor : p === 'der' ? l.cor + l.L : s, y, p === 'fondo' ? 0 : s); G.rotation.y = p === 'izq' ? Math.PI / 2 : p === 'der' ? -Math.PI / 2 : 0; }
+function paredBajo(ray){
+  const l = DIS.limDeco, q = new THREE.Vector3(); let mj = null;
+  [['fondo', [0, 0, 1], 0], ...(l.izq ? [['izq', [1, 0, 0], -l.cor]] : []), ...(l.der ? [['der', [-1, 0, 0], l.cor + l.L]] : [])].forEach(([p, n, c]) => { const pl = new THREE.Plane(new THREE.Vector3(...n), c); if (ray.direction.dot(pl.normal) >= 0 || !ray.intersectPlane(pl, q)) return;
+    const s = p === 'fondo' ? q.x : q.z, d = q.distanceTo(ray.origin); if (s < (p === 'fondo' ? l.x0 - 0.1 : 0) - 0.02 || s > (p === 'fondo' ? l.x1 + 0.1 : l[p] + 0.6)) return; if (!mj || d < mj.d) mj = {p, s, y:q.y, d}; });
+  return mj;
+}
+function cabeEnPared(d, p, s, y){ const l = DIS.limDeco, m = d.w / 2, a = p === 'fondo' ? l.x0 - 0.1 : 0, b = p === 'fondo' ? l.x1 + 0.1 : l[p] + 0.6;
+  return [Math.max(a + m, Math.min(b - m, s)), d.fija ? 0 : Math.max(0.02, Math.min(Math.max(0.02, l.techo - d.h), y))]; }
+// Pone un adorno del catálogo: donde lo sueltan o, si solo lo tocan, en el primer sitio libre
+function agregarDeco(k, ray){
+  const def = DECO_CAT[k], l = DIS.limDeco; if (!def || !l) return; const [nombre, tipo, arma, o = {}] = def, G = arma(), t = new THREE.Box3().setFromObject(G).getSize(new THREE.Vector3()), d = {key:'x' + uid(), tipo, G, w:t.x, h:t.y, r:0.2, ...o};
+  const otros = (DIS.deco || []).filter(x => x.tipo === tipo), libre = (x, z, m) => otros.every(q => Math.hypot(q.G.position.x - x, q.G.position.z - z) > m); let s = null;
+  if (tipo === 'pared'){ const q = ray && paredBajo(ray); if (q){ const [a, y] = cabeEnPared(d, q.p, q.s, q.y - d.h / 2); s = {p:q.p, x:a, y}; }
+    else { const cajas = [...DIS.cajas.filter(c => !esHueco(c.m)).map(c => c.box), ...otros.filter(q => (q.p || 'fondo') === 'fondo').map(cajaDeco)], y = d.y ?? 1.3, med = l.cor + l.L / 2; let mj = null;
+      for (let x = l.x0 + d.w / 2; x <= l.x1 - d.w / 2 + 0.001; x += 0.1){ const choca = cajas.filter(b => b.min.z < 0.3 && b.max.x > x - d.w / 2 - 0.05 && b.min.x < x + d.w / 2 + 0.05 && b.max.y > y && b.min.y < y + d.h).length, v = choca * 100 + Math.abs(x - med); if (!mj || v < mj.v) mj = {x, v}; }
+      s = {p:'fondo', x:mj ? mj.x : med, y}; }
+    if (s.p === 'fondo') s.x -= l.cor; }
+  else { const alto = tipo === 'meson' ? ((DIS.cajas.find(c => c.it.f === 'abajo') || {box:{max:{y:0.9}}}).box.max.y + l.meson) : tipo === 'techo' ? 1.6 : 0, q = ray && ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -alto), new THREE.Vector3()), P = [];
+    if (q) P.push([q.x, q.z]);
+    if (tipo === 'meson') for (const m of [0.3, 0]) DIS.cajas.filter(c => c.it.f === 'abajo').forEach(({box:b}) => { for (let x = b.min.x + 0.12; x < b.max.x; x += 0.1) for (let z = b.min.z + 0.2; z < b.max.z; z += 0.15) if (libre(x, z, m)) P.push([x, z]); });
+    else if (tipo === 'piso' && d.r > 0 && d.r < 0.21 && !/^(butaco|silla)/.test(k)) for (let z = 0.35; z < 3; z += 0.45) for (let x = l.x0 + 0.3; x < l.x1 - 0.2; x += 0.2) if (libre(x, z, 0.5)) P.push([x, z]);
+    if (tipo !== 'meson') for (const m of [Math.max(0.6, d.r + 0.45), 0]) for (let z = tipo === 'techo' ? 1.0 : 1.35; z < 3.2; z += 0.25) for (let i = 0; i < 24; i++){ const x = l.cor + l.L / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.25; if (libre(x, z, m)) P.push([x, z]); }
+    const v = P.find(([x, z]) => lugarDeco(d, x, z) !== null); if (!v) return avisoDeshacer(tipo === 'meson' ? 'Primero pon un mueble de abajo con espacio libre en el mesón.' : 'No encontré espacio libre para ponerlo.');
+    s = {x:v[0] - l.cor, z:v[1]}; }
+  ['x', 'y', 'z'].forEach(c => { if (s[c] !== undefined) s[c] = +s[c].toFixed(3); });
+  store.set('cotizador.decoDis', true); anotarDeco(d, {...s, k, nuevo:true}); DIS.sel = null; DIS.dsel = d.key; escenaDis();
+  avisoDeshacer(`Agregaste "${nombre}".`, () => { delete decoGuardada()[d.key]; guardar(); DIS.dsel = null; escenaDis(); });
+}
+/* --- Bordes de las paredes (línea a trazos) y botón Medidas --- */
+const cajasPared = e => ladosDe(e).map(l => { const alto = +e.altoPared || 2500, c = aMundo(e, l, {x:0, y:0, z:0, dx:largoLado(e, l), dy:0, dz:alto}), X = c.x + (V3.corr || 0);
+  return {l, largo:largoLado(e, l), alto, a:new THREE.Vector3(X / 1000, 0, c.y / 1000), b:new THREE.Vector3((X + c.dx) / 1000, alto / 1000, (c.y + c.dy) / 1000)}; });
+function bordesPared(sc, e){
+  const T = [];
+  DIS.paredes = cajasPared(e); DIS.paredes.forEach(({a, b, l}) => { const p = paredDe(e, l), n = p === 'izq' ? [0.006, 0] : p === 'der' ? [-0.006, 0] : [0, 0.006], v = (x, y, z) => new THREE.Vector3(x + n[0], y, z + n[1]);
+    const q = [v(a.x, 0.006, a.z), v(b.x, 0.006, b.z), v(b.x, b.y, b.z), v(a.x, b.y, a.z)];
+    q.forEach((i, j) => { const f = q[(j + 1) % 4], L = i.distanceTo(f), N = Math.max(1, Math.round(L / 0.15)), dir = f.clone().sub(i).normalize(); for (let k = 0; k < N; k++) T.push([i.clone().addScaledVector(dir, (k + 0.5) * L / N), dir, L / N * 0.6]); }); });
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.012, 0.012), new THREE.MeshBasicMaterial({color:0x8a5a2b}), T.length), M = new THREE.Matrix4(), X = new THREE.Vector3(1, 0, 0);
+  T.forEach(([c, d, w], i) => m.setMatrixAt(i, M.compose(c, new THREE.Quaternion().setFromUnitVectors(X, d), new THREE.Vector3(w, 1, 1)))); m.frustumCulled = false; m.raycast = () => {}; sc.add(m);
+}
+// Medidas como cotas de plano (pedido del usuario 16-12-2026): anchos en cadena al frente y arriba, altos y fondos al costado, y el total de la pared
+function cotasDis(e){
+  const Q = [], mm = v => cm(Math.round(v * 10000) / 10), hay = x => ladosDe(e).some(l => paredDe(e, l) === x), izq = !hay('izq'), der = !hay('der');
+  ladosTodos(e).forEach(l => { const p = paredDe(e, l), w = (DIS.paredes || []).find(q => q.l === l), cs = DIS.cajas.filter(c => c.l === l), lat = p === 'izq' || p === 'der';
+    const S = v => lat ? v.z : v.x, F = b => p === 'izq' ? b.max.x : p === 'der' ? b.min.x : b.max.z, sg = p === 'der' ? -1 : 1, P = (s, y, o) => lat ? new THREE.Vector3(o, y, s) : new THREE.Vector3(s, y, o), N = (a, b, t, ext = []) => Q.push({a, b, t, ext});
+    const frente = g => g.map(c => F(c.box)).reduce((x, y) => sg > 0 ? Math.max(x, y) : Math.min(x, y)), muro = w ? (p === 'izq' || p === 'der' ? w.a.x : w.a.z) : null;
+    const piso = cs.filter(c => c.box.min.y < 0.5), alto = cs.filter(c => c.box.min.y >= 0.5 && c.m.tipo !== 'campana').concat(cs.filter(c => c.box.min.y >= 0.5 && c.m.tipo === 'campana'));
+    const fila = (g, y, o, yo) => g.forEach(c => { const s0 = S(c.box.min), s1 = S(c.box.max), f = F(c.box); N(P(s0, y, o), P(s1, y, o), cm(+c.m.ancho || 0), [[P(s0, yo(c), f), P(s0, y, o)], [P(s1, yo(c), f), P(s1, y, o)]]); });
+    if (piso.length) fila(piso, 0.01, frente(piso) + sg * 0.2, () => 0.01);
+    if (alto.length) fila(alto, Math.max(...alto.map(c => c.box.max.y)) + 0.13, frente(alto), c => c.box.max.y);
+    if (w){   // la pared: largo total en el piso, por fuera de la cadena de muebles, y alto al lado
+      const s0 = S(w.a), s1 = S(w.b), o = (piso.length ? frente(piso) : muro + sg * 0.1) + sg * (piso.length ? 0.46 : 0.15), N2 = (...q) => { N(...q); Q[Q.length - 1].pa = true; };
+      N2(P(s0, 0.01, o), P(s1, 0.01, o), `Pared${varios(e) ? ' ' + l : ''}: ${cm(w.largo)}`, [[P(s0, 0.01, muro), P(s0, 0.01, o)], [P(s1, 0.01, muro), P(s1, 0.01, o)]]);
+      if (l === 1 && +e.altoPared){ const x = der ? s1 + 0.2 : izq ? s0 - 0.2 : s1 - 0.1; N2(P(x, 0, muro), P(x, w.b.y, muro), `Alto: ${cm(w.alto)}`, [[P(der ? s1 : s0, w.b.y, muro), P(x, w.b.y, muro)]]); } }
+    // Altos y fondos, en la punta libre de la pared
+    const bajos = piso.filter(c => c.it.f === 'abajo' && !esHueco(c.m) && !esDilat(c.m)), arr = alto.filter(c => c.m.tipo !== 'campana' && !esHueco(c.m) && !esForro(c.m) && !esDilat(c.m)), torres = piso.filter(c => c.it.f === 'completo' && !esHueco(c.m) && !esForro(c.m) && !esDilat(c.m));
+    const punta = lat || (ladosDe(e).some(x => paredDe(e, x) === 'izq') && !ladosDe(e).some(x => paredDe(e, x) === 'der')) ? 1 : -1, ext = g => g.map(c => punta > 0 ? S(c.box.max) : S(c.box.min)).reduce((x, y) => punta > 0 ? Math.max(x, y) : Math.min(x, y)), orilla = g => g.find(c => (punta > 0 ? S(c.box.max) : S(c.box.min)) === ext(g));
+    const B = bajos.length && orilla(bajos), A = arr.length && orilla(arr), T = torres.length && torres.reduce((x, c) => c.box.max.y > x.box.max.y ? c : x);
+    if (B || A){ const s = ext([...(B ? bajos : []), ...(A ? arr : [])]) + punta * 0.14, V = (c, o) => { const y0 = c.box.min.y, y1 = c.box.max.y, sc = punta > 0 ? S(c.box.max) : S(c.box.min); N(P(s, y0, o), P(s, y1, o), mm(y1 - y0), [[P(sc, y0, o), P(s, y0, o)], [P(sc, y1, o), P(s, y1, o)]]); if (muro !== null) N(P(s, c === B ? 0.01 : y1, muro), P(s, c === B ? 0.01 : y1, o), cm(+c.m.prof || 0)); };
+      if (B) V(B, F(B.box)); if (A) V(A, F(A.box)); if (A && B && A.box.min.y - B.box.max.y > 0.05) N(P(s, B.box.max.y, F(A.box)), P(s, A.box.min.y, F(A.box)), mm(A.box.min.y - B.box.max.y)); }
+    if (T){ const s = -punta > 0 ? S(T.box.max) : S(T.box.min), o = F(T.box), s2 = Math.max(...torres.map(c => S(c.box.max))), sx = punta < 0 ? s2 + 0.12 : s - 0.02; N(P(sx, 0, o), P(sx, T.box.max.y, o), mm(T.box.max.y), [[P(punta < 0 ? S(T.box.max) : s, T.box.max.y, o), P(sx, T.box.max.y, o)]]); }
+  });
+  return Q;
+}
+function pintarMedidas(){
+  const c = $('#disCotas'); c.hidden = !DIS.med; document.querySelector('[data-dis="medidas"]').classList.toggle('pri', !!DIS.med); if (!DIS.med){ c.innerHTML = ''; DIS.cotas = []; return; }
+  DIS.cotas = cotasDis(espDis()); DIS.camCotas = ''; moverMedidas();
+}
+function moverMedidas(){   // se redibujan cuando se mueve la cámara
+  if (!DIS.med || !DIS.cotas) return; const c = $('#disCotas'), W = c.clientWidth, H = c.clientHeight, k = [...V3.camera.matrixWorld.elements, W, H].join(); if (k === DIS.camCotas) return; DIS.camCotas = k;
+  const en = p => { const q = p.clone().project(V3.camera); return q.z < 1 ? [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H] : null; }, n = v => v.toFixed(1); let fina = '', linea = '', pared = '', txt = '';
+  DIS.cotas.forEach(({a, b, t, ext, pa}) => { const A = en(a), B = en(b); if (!A || !B) return; const L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 3) return;
+    ext.forEach(([p, q]) => { const x = en(p), y = en(q); if (x && y) fina += `M${n(x[0])} ${n(x[1])}L${n(y[0])} ${n(y[1])}`; });
+    const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, tx = (ux - uy) * 3.6, ty = (uy + ux) * 3.6;
+    const d = `M${n(A[0])} ${n(A[1])}L${n(B[0])} ${n(B[1])}` + [A, B].map(q => `M${n(q[0] - tx)} ${n(q[1] - ty)}L${n(q[0] + tx)} ${n(q[1] + ty)}`).join(''); linea += d; if (pa) pared += d;
+    if (L < 15) return; let g = Math.atan2(uy, ux) * 180 / Math.PI; if (g > 90) g -= 180; if (g <= -90) g += 180;
+    const fs = Math.max(10, Math.min(pa ? 15 : 13.5, L / (t.length * 0.62))); txt += `<text${pa ? ' class="p"' : ''} transform="translate(${n((A[0] + B[0]) / 2)} ${n((A[1] + B[1]) / 2)}) rotate(${n(g)})" y="-5" font-size="${n(fs)}">${t}</text>`; });
+  c.innerHTML = `<svg width="${W}" height="${H}"><path class="h" d="${linea}"/><path class="f" d="${fina}"/><path class="l" d="${linea}"/><path class="p" d="${pared}"/>${txt}</svg>`;
+}
 const decoGuardada = () => ((pr.decoDis || {})[DIS.eidDeco] || {});
 function anotarDeco(d, o){ const t = pr.decoDis = pr.decoDis || {}, e = t[DIS.eidDeco] = t[DIS.eidDeco] || {}; e[d.key] = {...e[d.key], ...o}; guardar(); }
 // Dónde puede quedar: lo del mesón, sobre un mesón; lo del piso, sin meterse en los muebles. Devuelve la altura, o null si ahí no cabe
@@ -8981,32 +9140,35 @@ function lugarDeco(d, x, z){
 }
 function decorarDis(sc, e){
   DIS.deco = []; DIS.eidDeco = e.id;
-  if (store.get('cotizador.decoDis', true) === false) return;
   const L = (+e.ancho || 0) / 1000, cor = (V3.corr || 0) / 1000, pared = l => paredDe(e, l), lados = ladosDe(e).map(pared), izq = !lados.includes('izq'), der = !lados.includes('der');
   const techo = Math.min(2.6, +e.altoPared ? e.altoPared / 1000 : 2.5);
-  DIS.limDeco = {cor, x0:cor - (izq ? 1.4 : -0.1), x1:cor + L + (der ? 1.4 : -0.1), z1:Math.max(6, V3.caja.max.z + 3), techo, meson:gruesoMeson3D(e) / 1000};
-  const sv = decoGuardada(), pieza = (key, tipo, nombre, G, o = {}) => { const s = sv[key] || {}, d = {key, tipo, nombre, G, ...o}; if (s.no) return;
-    if (s.x !== undefined){ const y = tipo === 'ventana' ? s.y : lugarDeco(d, s.x + cor, s.z); if (y !== null) G.position.set(s.x + cor, y, tipo === 'ventana' ? 0 : s.z); }
+  DIS.limDeco = {cor, x0:cor - (izq ? 1.4 : -0.1), x1:cor + L + (der ? 1.4 : -0.1), z1:Math.max(6, V3.caja.max.z + 3), techo, meson:gruesoMeson3D(e) / 1000, L, izq:izq ? 0 : largoLado(e, ladosDe(e).find(l => pared(l) === 'izq')) / 1000, der:der ? 0 : largoLado(e, ladosDe(e).find(l => pared(l) === 'der')) / 1000};
+  if (store.get('cotizador.decoDis', true) === false) return;
+  const sv = decoGuardada(), pieza = (key, tipo, nombre, G, o = {}) => { const s = sv[key] || {}, d = {key, tipo, nombre, G, r:0.2, ...o}; if (s.no) return;
+    const t = new THREE.Box3().setFromObject(G).getSize(new THREE.Vector3()), q = s.t || 1; d.w = t.x * q; d.h = t.y * q; G.scale.multiplyScalar(q); if (tipo === 'techo') G.position.y = 2.55 * (1 - q);   // q = agrandado o achicado
+    if (tipo === 'pared'){ if (s.x !== undefined){ d.p = s.p && (s.p === 'fondo' || DIS.limDeco[s.p]) ? s.p : 'fondo'; ponerEnPared(G, d.p, ...cabeEnPared(d, d.p, s.x + (d.p === 'fondo' ? cor : 0), s.y)); } else d.p = 'fondo'; }
+    else if (s.x !== undefined){ const y = lugarDeco(d, s.x + cor, s.z); if (y !== null) G.position.set(s.x + cor, y, s.z); else if (s.nuevo) return; }
     if (s.g) G.rotation.y += s.g; sc.add(G); G.updateMatrixWorld(true); DIS.deco.push(d); };
   const lampara = (...a) => pieza('lampara', 'techo', 'Lámpara', lamparaDeco(...a));
   // Una sola ventana (pedido del usuario 16-12-2026): al lado de la cocina, o en el primer tramo libre si hay pared a ambos lados. Se arrastra a donde vaya
   let vx = der ? cor + L + 0.85 : izq ? cor - 0.82 : null;
   if (vx === null){ let x = cor + 0.75; const tapado = DIS.cajas.filter(c => c.l === 1 && c.box.max.y > 1.12 && !esHueco(c.m)).map(c => [c.box.min.x, c.box.max.x]).sort((a, b) => a[0] - b[0]);
     for (const [a, b] of [...tapado, [cor + L - 0.75, 0]]){ if (a - x > 1.3){ vx = (x + a) / 2; break; } x = Math.max(x, b); } }
-  if (vx !== null) pieza('v0', 'ventana', 'Ventana', ventanaDeco(vx, 1.0, 1.1, 1.15), {w:1.1, h:1.15});
+  if (vx !== null) pieza('v0', 'pared', 'Ventana', ventanaDeco(vx, 1.0, 1.1, 1.15));
   // Cosas sobre el mesón: una por mueble, sin repetir seguido, y nunca sobre la estufa ni la poceta
   const cosas = ['cafetera', 'frutas', 'tabla', 'matera', 'hervidor', 'tarros'], g = gruesoMeson3D(e) / 1000; let i = 0;
   DIS.cajas.filter(c => c.it.f === 'abajo' && !esCubierta(c.m) && c.m.tipo !== 'poceta' && !esDilat(c.m) && !esForro(c.m) && !esHueco(c.m)).forEach(c => {
     const w = (+c.m.ancho || 0) / 1000; let k = null; for (let j = 0; j < cosas.length; j++){ const q = cosas[(i + j) % cosas.length]; if (DECO_MESON[q][0] <= w){ k = q; i += j + 1; break; } }
     k = (sv['m' + c.m.id] || {}).k || k; if (!k) return; const G = new THREE.Group(); DECO_MESON[k][1](piezasDeco(G));
     const p = pared(c.l), b = c.box, isla = c.l >= 4, cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2, at = isla ? 0 : 0.1;   // pegado un poco hacia la pared
-    G.position.set(cx + (p === 'izq' ? -at : p === 'der' ? at : 0), b.max.y + g, cz - (p === 'fondo' ? at : 0)); G.rotation.y = p === 'izq' ? Math.PI / 2 : p === 'der' ? -Math.PI / 2 : 0; pieza('m' + c.m.id, 'meson', NOMBRE_DECO[k], G, {k}); });
+    G.position.set(cx + (p === 'izq' ? -at : p === 'der' ? at : 0), b.max.y + g, cz - (p === 'fondo' ? at : 0)); G.rotation.y = p === 'izq' ? Math.PI / 2 : p === 'der' ? -Math.PI / 2 : 0; pieza('m' + c.m.id, 'meson', DECO_CAT[k][0], G, {k}); });
   // Alrededor: mata grande, mesa con lámpara; con isla, la lámpara va encima de la isla
   const ig = tieneIsla(e) ? islaGeo(pr, e) : null;
   if (ig){ const cx = cor + (ig.xi + (+e.isla.largo || 0) / 2) / 1000, cz = ig.yW / 1000; lampara(cx, cz, 2.65); }
   if (izq) pieza('planta', 'piso', 'Planta', plantaDeco(cor - 0.6, 0.34, 0.85), {r:0.17});
   if (der){ pieza('mesa', 'piso', 'Mesa con sillas', mesitaDeco(cor + L + 0.95, 0.85), {r:0.36}); if (!ig) lampara(cor + L + 0.95, 0.85, 2.55); }
   else if (izq && !ig) lampara(cor - 0.5, 1.2, 2.55);
+  Object.entries(sv).forEach(([key, v]) => { const q = v.nuevo && DECO_CAT[v.k]; if (q) pieza(key, q[1], q[0], q[2](), {...q[3], k:v.k}); });   // los que escogió el usuario
 }
 const cajaDeco = d => new THREE.Box3().setFromObject(d.G);
 const decoSel = () => !DIS.sel && DIS.dsel && (DIS.deco || []).find(d => d.key === DIS.dsel) || null;
@@ -9019,7 +9181,8 @@ function tocadaDeco(ev){   // el adorno bajo el mouse, si no lo tapa un mueble
 }
 function arrastrarDeco(a, ev){
   const d = a.deco.d, ray = rayoDis(ev), q = ray.intersectPlane(a.plano, new THREE.Vector3()); if (!q) return; const G = d.G, l = DIS.limDeco, v = q.sub(a.deco.p), x = a.ini.x + v.x, z = a.ini.z + v.z, de = G.position.clone();
-  if (d.tipo === 'ventana') G.position.set(Math.max(l.x0 + d.w / 2 - 0.1, Math.min(l.x1 - d.w / 2 + 0.1, x)), Math.max(0.1, Math.min(l.techo - d.h, a.ini.y + v.y)), 0);
+  if (d.tipo === 'pared'){ const h = paredBajo(ray); if (!h) return; if (!a.agarre){ const g0 = d.p === 'fondo' ? a.deco.p.x - a.ini.x : a.deco.p.z - a.ini.z; a.agarre = [g0, a.deco.p.y - a.ini.y]; }
+    const r0 = d.p; d.p = h.p; ponerEnPared(G, h.p, ...cabeEnPared(d, h.p, h.s - a.agarre[0], h.y - a.agarre[1])); if (r0 !== d.p){ G.updateMatrixWorld(true); return marcarDis(); } }
   else for (const [X, Z] of [[x, z], [x, de.z], [de.x, z]]){ const y = lugarDeco(d, X, Z); if (y !== null){ G.position.set(X, y, Z); break; } }   // si choca, resbala por el borde
   if (DIS.marca) DIS.marca.position.add(G.position.clone().sub(de));
 }
@@ -9056,9 +9219,10 @@ let arrDis = null;
 (h => {
   h.addEventListener('pointerdown', ev => {   // antes que el giro de la cámara: si se agarra el mueble marcado, se mueve el mueble
     if (!disOn() || !V3.renderer || ev.target !== V3.renderer.domElement || ev.button === 2) return;   // clic derecho: abre puertas (initVisor)
+    const fo = document.activeElement; if (fo && /^(INPUT|SELECT)$/.test(fo.tagName)) fo.blur();   // así Suprimir borra el mueble y no el texto
     const dc = ev.isPrimary && ev.button === 0 ? tocadaDeco(ev) : null;
     if (dc){   // un adorno se agarra y se arrastra de una vez; mirando casi de frente solo corre a los lados
-      const u = rayoDis(ev).direction, n = dc.d.tipo === 'ventana' ? new THREE.Vector3(0, 0, 1) : Math.abs(u.y) > 0.16 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(u.x, 0, u.z).normalize();
+      const u = rayoDis(ev).direction, n = Math.abs(u.y) > 0.16 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(u.x, 0, u.z).normalize();
       arrDis = {x:ev.clientX, y:ev.clientY, deco:dc, ini:dc.d.G.position.clone(), plano:new THREE.Plane().setFromNormalAndCoplanarPoint(n, dc.p)}; V3.controls.enabled = false; return; }
     const c = ev.isPrimary && ev.button === 0 ? tocadoDis(ev) : null; arrDis = {x:ev.clientX, y:ev.clientY, c};
     if (c && c.m.id === DIS.sel){ const p = enPared(rayoDis(ev), espDis(), c.l, +c.m.prof || 580); if (p){ arrDis.s0 = p.s; arrDis.dx = 0; V3.controls.enabled = false; } }
@@ -9073,7 +9237,7 @@ let arrDis = null;
     if (!arrDis.base) arrDis.base = DIS.marca.position.clone(); arrDis.dx = p.s - arrDis.s0; DIS.marca.position.copy(arrDis.base).addScaledVector(p.dir, arrDis.dx / 1000); });
   const fin = ev => { if (!arrDis) return; const a = arrDis; arrDis = null; if (V3.controls) V3.controls.enabled = true; if (!disOn()) return;
     const quieto = Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= (ev.pointerType === 'touch' ? 12 : 5);
-    if (a.deco){ const d = a.deco.d, G = d.G; if (a.va && ev.type === 'pointercancel') G.position.copy(a.ini); else if (a.va) anotarDeco(d, {x:+(G.position.x - DIS.limDeco.cor).toFixed(3), y:+G.position.y.toFixed(3), z:+G.position.z.toFixed(3), k:d.k});
+    if (a.deco){ const d = a.deco.d, G = d.G; if (a.va && ev.type === 'pointercancel'){ DIS.dsel = d.key; return escenaDis(); } else if (a.va) anotarDeco(d, d.tipo === 'pared' ? {p:d.p, x:+(d.p === 'fondo' ? G.position.x - DIS.limDeco.cor : G.position.z).toFixed(3), y:+G.position.y.toFixed(3), k:d.k} : {x:+(G.position.x - DIS.limDeco.cor).toFixed(3), y:+G.position.y.toFixed(3), z:+G.position.z.toFixed(3), k:d.k});
       DIS.sel = null; DIS.dsel = d.key; V3.renderer.domElement.style.cursor = ''; marcarDis(); return pintarEdDis(); }
     if (ev.type === 'pointercancel'){ marcarDis(); return; }
     if (!quieto && a.s0 !== undefined){ moverModulo(a.c.m.id, DIS.eid, a.c.l, a.dx); return; }
@@ -9083,9 +9247,10 @@ let arrDis = null;
   h.addEventListener('drop', ev => { const k = DIS.arr; DIS.arr = null; if (!k || !V3.renderer) return; ev.preventDefault();
     const e = espDis(), ray = rayoDis(ev); let mj = null;
     ladosTodos(e).forEach(l => { const p = enPared(ray, e, l, 300); if (p && (p.frente || l >= 4) && p.s > -300 && p.s < largoLado(e, l) + 300 && (!mj || p.d < mj.p.d)) mj = {l, p}; });
-    agregarDis(k, mj && mj.l, mj && mj.p.s); });
+    agregarDis(k, mj && mj.l, mj && mj.p.s, ray); });
 })($('#disC'));
-function agregarDis(k, l, x){
+function agregarDis(k, l, x, ray){
+  if (DE_DECO(k)) return agregarDeco(DE_DECO(k), ray);
   const e = espDis(); if (!e) return; const m = nuevoModulo(k), s = pr.modulos.find(y => y.id === DIS.sel); m.espacio = e.id; m.lado = l || (s ? +s.lado || 1 : DIS.lado);
   if (esForro(m)) m.desde = x == null ? 0 : Math.max(0, Math.min(Math.round(x - m.ancho / 2), largoLado(e, m.lado) - m.ancho));
   const i = s && x == null && (filaDe(s) === 'arriba') === (filaDe(m) === 'arriba') ? pr.modulos.indexOf(s) + 1 : pr.modulos.length;   // al lado del que está marcado
@@ -9108,6 +9273,10 @@ $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modul
   if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); campoEsp(k, v); }
   else if (t.id === 'disAn' && m && +t.value > 0){ anchoIn(m, +t.value * 10); renderGrupos(); } });
 $('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.dpiso === undefined) return; pr.pisoDis = ev.target.value; guardar(); escenaDis(); });
+// Suprimir o Borrar del teclado quitan lo que está marcado, mueble o adorno (pedido del usuario 16-12-2026); escribiendo en un campo, no
+document.addEventListener('keydown', ev => { if ((ev.key !== 'Delete' && ev.key !== 'Backspace') || !disOn() || ev.ctrlKey || ev.altKey || ev.metaKey) return;
+  const a = document.activeElement; if ((a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) || !$('#matModal').hidden) return;
+  const m = pr.modulos.find(x => x.id === DIS.sel); if (!m && !decoSel()) return; ev.preventDefault(); if (m) edicionDis('quitar', '', m); else edicionDeco('quitar'); });
 $('#t-dis').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') ev.target.blur(); });
 $('#t-dis').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset, e = espDis();
@@ -9125,13 +9294,18 @@ $('#t-dis').addEventListener('click', ev => {
 function edicionDeco(a){
   const d = decoSel(); if (!d) return;
   if (a === 'girar'){ d.G.rotation.y += Math.PI / 4; anotarDeco(d, {g:((decoGuardada()[d.key] || {}).g || 0) + Math.PI / 4, k:d.k}); return marcarDis(); }
+  if (a === 'menos' || a === 'mas'){ const t = Math.max(0.5, Math.min(2, +(((decoGuardada()[d.key] || {}).t || 1) * (a === 'mas' ? 1.1 : 1 / 1.1)).toFixed(3))); anotarDeco(d, {t, k:d.k}); return escenaDis(); }
+  if (a === 'otro') return agregarDeco(d.k || {pared:'ventana', techo:'lampara'}[d.tipo] || (d.key === 'mesa' ? 'mesa' : 'planta'));
   DIS.dsel = null; marcarDis(); pintarEdDis(); if (a !== 'quitar') return;
+  const s = decoGuardada()[d.key]; if (s && s.nuevo){ const t = decoGuardada(); delete t[d.key]; guardar(); escenaDis(); return avisoDeshacer(`Quitaste "${d.nombre}".`, () => { anotarDeco(d, s); escenaDis(); }); }
   anotarDeco(d, {no:true}); escenaDis(); avisoDeshacer(`Quitaste "${d.nombre}".`, () => { anotarDeco(d, {no:false}); escenaDis(); });
 }
 function accionDis(a, e){
   if (a === 'deshacer' || a === 'rehacer') return deshacerCambio(a === 'rehacer');
   if (a === 'v-ang' || a === 'v-fre') return vistaDis(a.slice(2));
   if (a === 'puertas'){ DIS.puertas = !DIS.puertas; document.querySelector('[data-dis="puertas"]').textContent = DIS.puertas ? 'Cerrar puertas' : 'Abrir puertas'; return marcarAbiertos(Object.keys(V3.movs || {}), DIS.puertas); }
+  if (a === 'medidas'){ DIS.med = !DIS.med; if (V3.camera){ const t = V3.controls.target, k = DIS.med ? 1.16 : 1 / 1.16; V3.camera.position.sub(t).multiplyScalar(k).add(t); V3.controls.update(); }   // se aleja un poco para que quepan las cotas
+    return pintarMedidas(); }
   if (a === 'panel'){ const x = document.querySelector('.ds').classList.toggle('sin'); document.querySelector('.ds-fl').textContent = x ? '›' : '‹'; return; }
   if (a === 'deco'){ Object.values((pr.decoDis || {})[e && e.id] || {}).forEach(x => { delete x.no; }); guardar(); store.set('cotizador.decoDis', store.get('cotizador.decoDis', true) === false); return escenaDis(); }
   if (a === 'esquina') return campoEsp('esquina', e.esquina === 'izq' ? 'der' : 'izq');
