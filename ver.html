@@ -6882,7 +6882,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
   const tt = esCocina ? '' : tipos.length === 1 && TEXTOS_TIPO[tipos[0]] ? tipos[0] : 'varios';   // textos del tipo (vacío = cocina)
   const inv = [{k:'muebles', i:'mueble', t:esCocina ? 'Muebles de cocina' : TEXTOS_TIPO[tt].inv, s:subMuebles, v:R.pMuebles},
     ...R.mesones.map((x, j) => ({k:'meson' + j, i:'meson', t:`Mesón en ${x.info.tipo.toLowerCase()}`, s:`${x.info.nombre}${x.barra ? ` · barra de ${cm(x.largo)} × ${cm(x.fondo)} cm` : x.isla ? ' · isla' : x.mlSalp ? ' · con salpicadero alto de 60 cm' : ' · con salpicadero de 7 cm'}${R.mesones.length > 1 && !x.isla ? ' · ' + x.e.nombre : ''}`, v:x.precio})),
-    ...R.especiales.map(x => ({k:'esp-' + x.k, i:baseH(x.k) === 'torreAlacena' ? 'canasta' : 'herraje', t:x.n.replace(/\s*\(.*\)\s*$/, ''), s:`${x.q > 1 ? x.q + ' unidades · ' : ''}herraje especial`, v:x.precio})),
+    ...R.especiales.map(x => ({k:'esp-' + x.k, i:baseH(x.k) === 'torreAlacena' ? 'canasta' : 'herraje', t:x.n.replace(/\s*\(.*\)\s*$/, ''), s:`${baseH(x.k) === 'gatoEspecial' ? x.q + (x.q > 1 ? ' pares · ' : ' par · ') : x.q > 1 ? x.q + ' unidades · ' : ''}herraje especial`, v:x.precio})),
     ...R.wallpanel.map(x => ({k:'wp-' + x.k, i:'mueble', t:x.n.replace(/\s*\(incluye[^)]*\)\s*$/, ''), s:`${x.q} ${x.q === 1 ? 'listón' : 'listones'}${x.incl ? ' · incluye el envío' : ''}`, v:x.precio}))];
   // Especificaciones del proyecto
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -7250,7 +7250,7 @@ async function excelResumen(){
   const b1 = bloque('1. Muebles', items1, MB ? MB.precio : R.pMuebles, R.desc ? `ya con el descuento en láminas de ${fmt(R.desc)}` : '');
   const bloques = [b1];
   if (MB && MB.pFijos) bloques.push(bloque('2. Aparte, sin aumento', MB.fijos.filter(x => x.q && x.p).map(x => [x.f.n || 'Ítem', x.q, 'und', x.q * x.p, `${fmt(x.p)} c/u`]), MB.pFijos));
-  if (R.especiales.length) bloques.push(bloque('2. Herrajes especiales', R.especiales.map(x => [x.n, x.q, 'und', x.costo, `${fmt(cfg.herrajes[x.k].p)} c/u`]), R.pEsp));
+  if (R.especiales.length) bloques.push(bloque('2. Herrajes especiales', R.especiales.map(x => [x.n, x.q, baseH(x.k) === 'gatoEspecial' ? 'par' : 'und', x.costo, `${fmt(cfg.herrajes[x.k].p)} c/u`]), R.pEsp));
   if (R.wallpanel.length) bloques.push(bloque(`${bloques.length + 1}. Wallpanel`, R.wallpanel.map(x => [x.n, x.q, 'listones', x.costo, `${fmt(cfg.herrajes[x.k].p)} c/u${x.incl ? ' + envío' : ''}`]), R.pWP));
   if (R.mesones.length) bloques.push(bloque(`${bloques.length + 1}. Mesón`, R.mesones.map(x => [`Mesón ${x.barra ? 'barra ' : x.isla ? 'isla ' : ''}${x.info.tipo} ${x.info.nombre}${x.mlSalp ? ' + salpicadero alto' : ''}`, +(x.ml + (x.mlSalp || 0)).toFixed(2), 'ml', x.costo, `${fmt(x.info.precio)} por ml`]), R.pMeson));
   // Total del proyecto
