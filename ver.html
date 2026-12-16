@@ -1250,6 +1250,7 @@ const HERRAJES_ESP = ['wallpanel', 'envioWallpanel', 'baseTV', 'instBaseTV', 'pu
 
 
 function migrarCfg(c){
+  if (!c.gatoV2){ const g = (c.herrajes || {}).gatoEspecial; if (g && +g.p === 0) g.p = 0; c.gatoV2 = true; }
   if ((+c.preciosVersion || 0) >= PRECIOS_VERSION) return c;
   const D = clone(DEFAULT_CONFIG);
   ['tablero', 'marcas', 'mesones', 'fondo', 'herrajes', 'manoObra', 'cobros'].forEach(k => c[k] = mergeDeep(clone(c[k] || {}), D[k]));
@@ -2388,7 +2389,7 @@ function generarPiezas(m){
       const hh = (H - hu - 4) / 2;
       pz.push(PV('Puerta hoja arriba', 'M15', hh, W - GAP, 1, 2, 2));
       pz.push(PV('Puerta hoja abajo', 'M15', hh + baja, W - GAP, 1, 2, 2));
-      add('bisagra', 4); add('gatoEspecial', 1);
+      add('bisagra', 4); add('gatoEspecial', +m.gatoUnid === 1 ? 0.5 : 1);   // en pares; m.gatoUnid = 1: una sola unidad en la puerta
     } else if (tp === 'arriba'){
       // 1 puerta a todo el ancho que abre hacia arriba con gato normal (bisagras arriba, al techo)
       pz.push(PV('Puerta', 'M15', hp, W - GAP, 1, 2, 2));
@@ -3031,6 +3032,7 @@ function calcular0(p, kU){
     return {o, q, costo:c*q, unit, precio:unit*q};
   });
   const hjTot = {}; mods.forEach(x => { for (const k in x.hj) hjTot[k] = (hjTot[k] || 0) + x.hj[k]; });
+  const gatoUso = hjTot.gatoEspecial || 0; if (gatoUso) hjTot.gatoEspecial = Math.ceil(gatoUso - 1e-9);   // el gato especial solo se compra por pares completos
   // Cobros del proyecto (van tal cual, sin margen). Instalación y transporte: si se escribió "otro valor", manda ese.
   const mob = calcMob(p), co = mob ? {} : p.cobros || {}, pc = k => +((cfg.cobros || {})[k] || {}).p || 0, nc = k => ((cfg.cobros || {})[k] || {}).n || k;
   const mlMods = sum(mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m) && !esHueco(x.m) && !flotaTV(x.m)), x => x.ml);
@@ -3050,7 +3052,7 @@ function calcular0(p, kU){
   // Herrajes especiales: aparte, con su propio margen
   const especiales = HERRAJES_ESP.filter(k => hjTot[k] > 0).map(k => {
     const q = hjTot[k], pu = cfg.herrajes[k] ? +cfg.herrajes[k].p || 0 : 0, unit = redondear(pu * (1 + mgEsp));
-    return {k, n:cfg.herrajes[k] ? cfg.herrajes[k].n : k, q, costo:pu * q, unit, precio:unit * q};
+    return {k, n:cfg.herrajes[k] ? cfg.herrajes[k].n : k, q, qUso:k === 'gatoEspecial' ? gatoUso : q, costo:pu * q, unit, precio:unit * q};
   });
   { const env = especiales.find(x => x.k === 'envioWallpanel'), wp = especiales.find(x => x.k === 'wallpanel' || x.k.startsWith('wp_'));   // pedido del usuario: wallpanel y envío, un solo renglón
     if (env && wp){ wp.costo += env.costo; wp.precio += env.precio; wp.unit = Math.round(wp.precio / wp.q); wp.n += ' (incluye el envío desde Barranquilla)'; wp.incl = 'envioWallpanel';
@@ -4032,6 +4034,7 @@ function editorHTML(m){
       <option value="abatible" ${puertaSup(m) === 'abatible' ? 'selected' : ''}>Abatibles (bisagra al lado)</option>
       <option value="arriba" ${puertaSup(m) === 'arriba' ? 'selected' : ''}>Hacia arriba con gato normal (1 puerta)</option>
       <option value="plegable" ${puertaSup(m) === 'plegable' ? 'selected' : ''}>Plegable de 2 hojas con gato especial</option></select></label>
+    ${puertaSup(m) === 'plegable' ? `<label class="f"><span>Gatos especiales en la puerta</span><select data-f="gatoUnid"><option value="2">Un par (2 unidades)</option><option value="1" ${+m.gatoUnid === 1 ? 'selected' : ''}>1 unidad</option></select><small class="hint">se compran por pares</small></label>` : ''}
     ${m.tipo === 'campana' ? campo(m, 'hueco', 'Alto del hueco de la campana', 'cm') : ''}${puertaSup(m) === 'abatible' ? campo(m, 'puertas', 'Puertas') : ''}${campo(m, 'entrepanos', 'Repisas')}${campo(m, 'bajaPuerta', 'La puerta baja más que el mueble', 'cm')}
     <span class="muted" style="grid-column:span 3;padding-bottom:6px">Sin gola ni tirador: la puerta sobresale abajo para abrirla · fondo 3 mm</span>`;
   else if (esGavetero(m)) campos = `${campo(m, 'zocalo', m.poyo ? 'Alto del poyo' : 'Alto zócalo', 'cm')}${campo(m, 'gavetas', 'Número de gavetas')}
@@ -5945,7 +5948,7 @@ $('#grupos').addEventListener('input', ev => {
   // Mueble útil con puertas abatibles: 2 puertas (a todo el ancho de 70 una sola no sirve); se puede cambiar
   if (f === 'tipoPuerta' && m.tipo === 'utilElev' && m.tipoPuerta === 'abatible' && (+m.puertas || 1) < 2) m.puertas = 2;
   if (f === 'alto' && (usaAltoAuto(m) || m.tipo === 'columna') && m.altoAuto !== false){ m.altoAuto = false; const c = row.querySelector('[data-f="altoAuto"]'); if (c) c.checked = false; }   // la editó a mano: queda fija
-  if (['espacio', 'ajusta', 'altoAuto', 'categoria', 'fila', 'matPropio', 'lado', 'tipoPuerta', 'canecas', 'hornoGas', 'microondas', 'puertasProv', 'tpArriba', 'tpHorno', 'tpMicro', 'interior', 'ladoCiego', 'pulgadas', 'base', 'frente', 'secciones', 'tubo', 'puertasAbajo', 'puertasT', 'matPuertaT', 'repisas', 'sep', 'led', 'conRack', 'hastaTab', 'acabado', 'tapaSup', 'refWP'].includes(f) || /^(fs|ep)\d$/.test(f)){ refrescar(); return; }
+  if (['espacio', 'ajusta', 'altoAuto', 'categoria', 'fila', 'matPropio', 'lado', 'tipoPuerta', 'gatoUnid', 'canecas', 'hornoGas', 'microondas', 'puertasProv', 'tpArriba', 'tpHorno', 'tpMicro', 'interior', 'ladoCiego', 'pulgadas', 'base', 'frente', 'secciones', 'tubo', 'puertasAbajo', 'puertasT', 'matPuertaT', 'repisas', 'sep', 'led', 'conRack', 'hastaTab', 'acabado', 'tapaSup', 'refWP'].includes(f) || /^(fs|ep)\d$/.test(f)){ refrescar(); return; }
   if (f === 'nombre'){ const b = row.querySelector('.nm b'); if (b) b.textContent = m.nombre; }
   recalc();
 });
@@ -6254,7 +6257,7 @@ $$('[data-co]').forEach(el => el.addEventListener('input', () => {
 /* ---------- Recalcular y resumen ---------- */
 // Parte de los herrajes especiales que le toca a un mueble (wallpanel, base del TV, torre de alacena…), en precio y costo
 const espDe = x => Object.entries(x.hj || {}).reduce((t, [k, q]) => { const s = HERRAJES_ESP.includes(k) && [...R.especiales, ...(R.wallpanel || [])].find(e => e.k === k);
-  if (s && s.q){ t.p += Math.round(s.precio * q / s.q); t.c += s.costo * q / s.q; } return t; }, {p:0, c:0});
+  if (s && s.q){ const n = s.qUso || s.q; t.p += Math.round(s.precio * q / n); t.c += s.costo * q / n; } return t; }, {p:0, c:0});
 let R = null;
 /* Control "Utilidad de esta cotización" (arriba del Resumen; solo pantalla, nunca en el PDF). Porcentaje sobre la venta total. */
 const utilReal = () => R.subtotal ? R.utilidad / R.subtotal * 100 : 0;
