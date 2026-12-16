@@ -412,6 +412,11 @@ input[type=radio]{accent-color:var(--ink)}
 .ub-fila input[type=range]{flex:1 1 100%;min-width:60px;accent-color:var(--oro);padding:0}
 .ub-inf{font-size:13px;color:#68635b;margin-top:10px;line-height:1.5}.ub-inf b{color:var(--ink)}
 .ub-nor{margin-top:10px;font-size:13px}
+.ac summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-weight:600;list-style:none}.ac summary::-webkit-details-marker{display:none}
+.ac-f{padding:10px 0 0;margin-top:10px;border-top:1px solid var(--line)}.ac-t{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+.ac-t b{font-weight:600}.ac-t span{color:#68635b;text-align:right}.ac-f.falta .ac-t b::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#d08a1d;margin-right:7px}
+.ac-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ac-b button{font-size:13px;padding:7px 13px;border-radius:999px}.ac-b button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#antesPdf{font-size:13px;color:#8a5a10;margin:12px 0 0;line-height:1.45}#antesPdf:empty{display:none}
 .rs{font-size:14px}
 .rs td{padding:7px 0}
 .rs tr.sec td{text-align:left;font-size:12.5px;padding-top:18px}
@@ -921,6 +926,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
     <aside class="sticky">
       <div class="card">
         <div class="plg-h"><h2>Resumen</h2><span class="plg-tot" id="resTotal"></span><button class="plg-b" data-plg="resumen"></button></div>
+        <details id="antesBox" class="ub ac" hidden><summary>Antes de cotizar <span class="ub-sem" id="antesSem" role="status"></span></summary><div id="antesLista"></div></details>
         <div id="utilBox" class="ub" hidden>
           <div class="ub-top"><label for="utilNum">Utilidad de esta cotización</label><span class="ub-sem" id="utilSem" role="status"></span></div>
           <div class="ub-fila"><button type="button" data-util="-1" aria-label="Bajar 1 %">−</button>
@@ -931,6 +937,7 @@ input[type="date"]::-webkit-date-and-time-value{text-align:left}
           <button type="button" class="ub-nor" id="utilNor" hidden></button>
         </div>
         <div id="resumen" data-plgc="resumen"></div>
+        <p id="antesPdf"></p>
         <div class="bar" style="margin-top:12px">
           <button class="pri" id="btnPdf">Descargar PDF para el cliente</button>
           <button id="btnPrint">Imprimir</button>
@@ -5211,7 +5218,7 @@ const ALIAS_TXT = {
   esqSup:['esquinero', 'esquina'], condAlto:['condimentero', 'superior condimentero'], platillero:['platillero', 'escurridor'],
   utilElev:['util', 'mueble util', 'elevable'], campana:['campana', 'extractor'], alacena:['alacena', 'despensa', 'alacena con entrepano'],
   alacenaRiel:['alacena con canasta', 'alacena con torre', 'torre de canasta', 'alacena canasta'], nevera:['nevera', 'refrigerador', 'nevecon'],
-  torreHornos:['torre de hornos', 'horno', 'torre horno'], columna:['columna'], antepecho:['antepecho'], dilatacion:['dilatacion'], dilatacionSup:['dilatacion superior']
+  torreHornos:['torre de hornos', 'horno', 'torre horno'], columna:['columna'], antepecho:['antepecho'], dilatacion:['dilatacion'], dilatacionSup:['dilatacion superior', 'dilatacion']
 };
 const FILA_CATS = {abajo:['cocina_inf'], arriba:['cocina_sup'], torre:['torre']};
 function moduloDeTexto(txt, fila, e){
@@ -5292,8 +5299,8 @@ function crearDesdeTexto(texto, destino){
       let cant = 1, mx;
       if ((mx = t.match(/(?:^|\s)[x×]\s*(\d+)\b/) || t.match(/^(\d+)\s*[x×]\s/))) cant = Math.min(10, +mx[1]);
       const cuenta = re => { const q = t.match(re); return q ? +q[1] : null; };
-      const gav = cuenta(/(\d+)\s*gavetas?/), pue = cuenta(/(\d+)\s*puertas?/), ent = cuenta(/(\d+)\s*(?:entrepan\w*|repisas?)/);
-      const resto = t.replace(/(?:^|\s)[x×]\s*\d+\b|^\d+\s*[x×]\s/g, ' ').replace(/\d+\s*(gavetas?|puertas?|entrepan\w*|repisas?)/g, ' ');
+      const gav = cuenta(/(\d+)\s*gavetas?/), pue = cuenta(/(\d+)\s*puertas?/), ent = cuenta(/(\d+)\s*(?:entrepan\w*|repisas?)/), gat = cuenta(/(\d+)\s*gatos?/);
+      const resto = t.replace(/(?:^|\s)[x×]\s*\d+\b|^\d+\s*[x×]\s/g, ' ').replace(/\d+\s*(gavetas?|puertas?|entrepan\w*|repisas?|gatos?)/g, ' ');
       const k = moduloDeTexto(resto, L.fila, e);
       if (!k){ avisos.push(`No reconocí el mueble "${it}".`); return; }
       const ancho = num(resto);
@@ -5301,18 +5308,19 @@ function crearDesdeTexto(texto, destino){
         const m = nuevoModulo(k); m.espacio = e.id; m.lado = lado;
         if (libreEsp(e)) m.ajusta = false;
         if (ancho > 0){
-          if (ancho < 10 || ancho > 400){ if (!c) avisos.push(`"${it}": ${ancho} cm no parece un ancho; dejé ${cm(m.ancho)} cm.`); }
+          if (ancho < (/^dilatacion/.test(k) ? 0.5 : 10) || ancho > 400){ if (!c) avisos.push(`"${it}": ${ancho} cm no parece un ancho; dejé ${cm(m.ancho)} cm.`); }
           else { const mm = Math.round(ancho * 10); m.ancho = m.anchoPedido = mm; m.ajusta = false; m.min = Math.min(+m.min || mm, mm); m.max = Math.max(+m.max || mm, mm); }
         }
         if (gav != null && 'gavetas' in m) m.gavetas = Math.max(1, gav);
         if (ent != null) m.entrepanos = Math.max(0, ent);
-        if (m.tipo === 'basurero'){ if (/sin caneca/.test(t)) m.canecas = false; else if (/caneca/.test(t)) m.canecas = true; }
+        if (m.tipo === 'basurero'){ if (/sin caneca/.test(t)) m.canecas = false; else if (/caneca/.test(t)) m.canecas = true; if (/caneca/.test(t)) chkDe(pr).caneca = 1; }
         if (m.tipo === 'esqGola' && /magica/.test(t)) m.interior = 'magica';
         if ((m.tipo === 'esqGola' || m.tipo === 'esqSup') && /ciego/.test(t)) m.ladoCiego = /izq/.test(t) ? 'izq' : /der/.test(t) ? 'der' : '';
         if (esAltoMP(m)){
           if (/plegable|elevable/.test(t)) m.tipoPuerta = 'plegable';
           else if (/abatible/.test(t)){ m.tipoPuerta = 'abatible'; if (m.tipo === 'utilElev' && (+m.puertas || 1) < 2) m.puertas = 2; }
           else if (/hacia arriba|gato/.test(t)) m.tipoPuerta = 'arriba';
+          if (gat != null && m.tipoPuerta === 'plegable') m.gatoUnid = gat === 1 ? 1 : 2;
         }
         if (pue != null) m.puertas = Math.max(1, pue);
         if (m.tipo === 'torreHornos'){ if (/con horno|horno a gas/.test(t)) m.hornoGas = true; if (/microondas/.test(t)) m.microondas = true; if (/provisional/.test(t)) m.puertasProv = true; }
@@ -5813,7 +5821,7 @@ function textoDeModulo(m){
   if (m.tipo === 'basurero') p.push(m.canecas ? 'con canecas' : 'sin canecas');
   if (m.tipo === 'esqGola' && magicaEsq(m)) p.push('con canasta mágica');
   if ((m.tipo === 'esqGola' || m.tipo === 'esqSup') && m.ladoCiego) p.push(`ciego ${m.ladoCiego === 'izq' ? 'izquierda' : 'derecha'}`);
-  if (esAltoMP(m)){ const t = puertaSup(m); p.push(t === 'plegable' ? 'plegable' : t === 'arriba' ? 'hacia arriba' : 'abatible'); if (t === 'abatible') p.push(`${Math.max(1, +m.puertas || 1)} puertas`); }
+  if (esAltoMP(m)){ const t = puertaSup(m); p.push(t === 'plegable' ? 'plegable' : t === 'arriba' ? 'hacia arriba' : 'abatible'); if (t === 'abatible') p.push(`${Math.max(1, +m.puertas || 1)} puertas`); if (t === 'plegable' && +m.gatoUnid === 1) p.push('1 gato'); }
   if (m.tipo === 'bajoPuertas' && +m.puertas) p.push(`${m.puertas} puertas`);
   if (m.tipo === 'torreHornos'){ if (m.hornoGas) p.push('con horno'); if (m.microondas) p.push('microondas'); if (m.puertasProv) p.push('puertas provisionales'); }
   return p.join(' ');
@@ -6298,6 +6306,74 @@ $$('[data-co]').forEach(el => el.addEventListener('input', () => {
 const espDe = x => Object.entries(x.hj || {}).reduce((t, [k, q]) => { const s = HERRAJES_ESP.includes(k) && [...R.especiales, ...(R.wallpanel || [])].find(e => e.k === k);
   if (s && s.q){ const n = s.qUso || s.q; t.p += Math.round(s.precio * q / n); t.c += s.costo * q / n; } return t; }, {p:0, c:0});
 let R = null;
+/* Lista "Antes de cotizar" (pedido del usuario 16-12-2026): solo en cocinas, para que no se olvide nada que mueva el precio.
+   Cada pregunta se responde con botones que cambian la cotización; pr.chk guarda lo que ya se confirmó aunque quede en el valor normal.
+   Solo avisa: no bloquea el PDF ni cambia nada sola. */
+const chkDe = p => p.chk || (p.chk = {});
+function itemsAntes(){
+  const es = pr.espacios.filter(e => tipoEsp(e) === 'cocina'), ids = new Set(es.map(e => e.id)), ms = pr.modulos.filter(m => ids.has(m.espacio) && !esHueco(m));
+  if (!es.length || !ms.length) return null;
+  const c = pr.chk || {}, co = pr.cobros || {}, hay = f => ms.filter(f), todos = f => es.every(f), L = [];
+  const add = (k, t, v, ok, ops) => L.push({k, t, v, ok:!!ok, ops});
+  const nomMat = ids => [...new Set(ids)].map(id => matLabel(matInfo(id))).join(' · ');
+  add('abajo', 'Color de abajo', todos(e => e.matEstructura) ? nomMat(es.map(e => e.matEstructura)) : 'sin elegir', todos(e => e.matEstructura), [['ir', todos(e => e.matEstructura) ? 'Cambiar color' : 'Elegir color']]);
+  if (hay(m => filaDe(m) === 'arriba').length){
+    const otro = es.some(e => e.filaMat && e.filaMat.arriba.activo), con = es.filter(e => e.filaMat && e.filaMat.arriba.activo);
+    const ok = otro ? con.every(e => e.filaMat.arriba.matEstructura) : c.arriba;
+    add('arriba', 'Color de arriba', otro ? (ok ? nomMat(con.map(e => e.filaMat.arriba.matEstructura)) : 'sin elegir') : 'igual al de abajo', ok, [['igual', 'Igual al de abajo', !otro && c.arriba], ['otro', 'Otro color', otro]]);
+  }
+  const cm1 = todos(e => e.meson), sin = es.every(e => !e.meson);
+  add('meson', 'Mesón', sin ? (c.meson ? 'no lleva' : 'sin elegir') : [...new Set(es.filter(e => e.meson).map(e => mesonInfo(e.meson).nombre))].join(' · '), cm1 || c.meson, [['ir', cm1 ? 'Cambiar mesón' : 'Elegir mesón', false], ['no', 'Sin mesón', sin && c.meson]]);
+  if (!sin){ const alto = es.some(e => e.meson && e.salpicadero === 'alto');
+    add('salp', 'Salpicadero', alto ? 'alto, 60 cm' : 'normal, 7 cm', alto || c.salp, [['normal', 'Normal 7 cm', !alto && c.salp], ['alto', 'Alto 60 cm', alto]]); }
+  const tel = todos(e => e.riel === 'tel');
+  add('riel', 'Rieles de los cajones', tel ? 'telescópicos' : 'según la calidad', tel || c.riel, [['tel', 'Telescópicos', tel], ['', 'Ocultos, según la calidad', !tel && c.riel]]);
+  const pl = hay(m => esAltoMP(m) && puertaSup(m) === 'plegable'), n = sum(pl, m => qty(m)), uno = pl.length && pl.every(m => +m.gatoUnid === 1);
+  if (n){ const pares = Math.ceil(sum(pl, m => qty(m) * (+m.gatoUnid === 1 ? 0.5 : 1)) - 1e-9);
+    add('gato', 'Puertas plegables hacia arriba', `${n} puerta${n === 1 ? '' : 's'} · se compra${pares === 1 ? ' 1 par' : `n ${pares} pares`} de gatos`, c.gato || pl.every(m => m.gatoUnid), [['1', '1 gato por puerta', uno], ['2', 'Un par por puerta', (c.gato || pl.every(m => m.gatoUnid)) && pl.every(m => +m.gatoUnid !== 1)]]); }
+  else add('sinGato', 'Puertas plegables hacia arriba', 'ninguna', c.sinGato, [['ok', 'No lleva', c.sinGato], ['mod', 'Sí lleva']]);
+  const ba = hay(m => m.tipo === 'basurero');
+  if (ba.length){ const cc = ba.every(m => m.canecas); add('caneca', 'Canecas del basurero', cc ? 'con canecas' : 'sin canecas', c.caneca, [['1', 'Con canecas', c.caneca && cc], ['0', 'Sin canecas', c.caneca && !cc]]); }
+  else add('sinBas', 'Basurero', 'no hay', c.sinBas, [['ok', 'No lleva', c.sinBas], ['mod', 'Sí lleva']]);
+  [['plat', 'Platillero', ['platillero']], ['cond', 'Condimentero', ['condGola', 'condAlto']]].forEach(([k, t, tipos]) => { const q = hay(m => tipos.includes(m.tipo)).length;
+    add(k, t, q ? (q === 1 ? 'lleva 1' : `lleva ${q}`) : 'no hay', q || c[k], q ? [] : [['ok', 'No lleva', c[k]], ['mod', 'Sí lleva']]); });
+  add('ledInf', 'Luz LED del mueble inferior', co.ledInf ? 'incluida' : 'no lleva', true, [['1', 'Sí', co.ledInf], ['', 'No', !co.ledInf]]);
+  if (hay(llevaLuzSup).length) add('luzSup', 'Luz LED de los muebles de arriba', co.luzLed ? 'incluida' : 'no lleva', co.luzLed || c.luzSup, [['1', 'Sí', co.luzLed], ['', 'No', !co.luzLed && c.luzSup]]);
+  return L;
+}
+let antesVisto = null;
+function pintarAntes(){
+  const L = itemsAntes(), box = $('#antesBox'); box.hidden = !L; $('#antesPdf').textContent = ''; if (!L) return;
+  const f = L.filter(x => !x.ok);
+  if (antesVisto !== pr.id){ antesVisto = pr.id; box.open = f.length > 0 && innerWidth > 900; }   // en el teléfono empieza cerrada
+  $('#antesSem').className = 'ub-sem ' + (f.length ? 'am' : 've'); $('#antesSem').textContent = f.length ? `Falta${f.length === 1 ? '' : 'n'} ${f.length}` : 'Todo definido';
+  $('#antesLista').innerHTML = L.map(x => `<div class="ac-f${x.ok ? '' : ' falta'}"><div class="ac-t"><b>${x.t}</b><span>${esc(x.v)}</span></div>${x.ops.length ? `<div class="ac-b">${x.ops.map(([v, t, on]) => `<button type="button" data-ac="${x.k}" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${!!on}">${t}</button>`).join('')}</div>` : ''}</div>`).join('');
+  if (f.length) $('#antesPdf').textContent = 'Falta confirmar: ' + f.map(x => x.t.toLowerCase().replace('led', 'LED')).join(', ') + '.';
+}
+function irSeccion(tit){   // lleva a esa parte del espacio (Materiales, Mesón…); si está cerrado, lo abre
+  const e = pr.espacios.find(x => tipoEsp(x) === 'cocina'); if (!e) return;
+  if (e.abierto === false){ e.abierto = true; renderGrupos(); }
+  const g = document.querySelector(`.grupo[data-eid="${e.id}"]`), s = g && [...g.querySelectorAll('.g-tit')].find(x => x.textContent.trim() === tit);
+  (s || g) && (s || g).scrollIntoView({behavior:'smooth', block:s ? 'center' : 'start'});
+}
+$('#antesLista').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-ac]'); if (!b) return;
+  const k = b.dataset.ac, v = b.dataset.v, es = pr.espacios.filter(e => tipoEsp(e) === 'cocina'), ids = new Set(es.map(e => e.id)), ms = pr.modulos.filter(m => ids.has(m.espacio));
+  if (v === 'ir') return irSeccion(k === 'meson' ? 'Mesón' : 'Materiales');
+  if (v === 'mod') return irSeccion('');
+  const c = chkDe(pr); c[k] = 1;
+  if (!pr.cobros) migrar(pr);
+  if (k === 'arriba') es.forEach(e => { e.filaMat = e.filaMat || filaMatVacia(); e.filaMat.arriba.activo = v === 'otro'; });
+  if (k === 'meson') es.forEach(e => { e.meson = ''; });
+  if (k === 'salp') es.forEach(e => { if (e.meson) e.salpicadero = v; });
+  if (k === 'riel') es.forEach(e => { e.riel = v; });
+  if (k === 'gato') ms.forEach(m => { if (esAltoMP(m) && puertaSup(m) === 'plegable') m.gatoUnid = +v; });
+  if (k === 'caneca') ms.forEach(m => { if (m.tipo === 'basurero') m.canecas = v === '1'; });
+  if (k === 'ledInf') pr.cobros.ledInf = !!v;
+  if (k === 'luzSup') pr.cobros.luzLed = pr.cobros.rielLed = !!v;
+  renderDatos(); renderGrupos();
+  if (k === 'arriba' && v === 'otro') irSeccion('Materiales');
+});
 /* Control "Utilidad de esta cotización" (arriba del Resumen; solo pantalla, nunca en el PDF). Porcentaje sobre la venta total. */
 const utilReal = () => R.subtotal ? R.utilidad / R.subtotal * 100 : 0;
 const mobNormal = () => Math.abs(margenMob(pr) - (+cfg.mob.margen || 0)) < 0.005;
@@ -6330,7 +6406,7 @@ $('#utilRango').addEventListener('input', ev => ponerUtil(ev.target.value));
 $('#utilBox').addEventListener('click', ev => { const b = ev.target.closest('[data-util]'); if (b) ponerUtil(Math.round(+$('#utilNum').value || 0) + +b.dataset.util); });
 $('#utilNor').onclick = () => ponerUtil(R.mob ? null : +cfg.utilMeta || null);
 function recalc(){
-  R = calcular(pr); pintarUtil();
+  R = calcular(pr); pintarUtil(); pintarAntes();
   $$('[data-hsp]').forEach(d => { const e = pr.espacios.find(x => x.id === d.dataset.hsp), h = e ? herrajesEsp(e) : ''; if (d._h !== h){ d._h = h; d.innerHTML = h; } });   // precios según la medida de los muebles
   R.mods.forEach(x => {
     const row = document.querySelector(`.mrow[data-id="${x.m.id}"]`); if (!row) return;
