@@ -9130,7 +9130,7 @@ async function escenaDis(){
       DIS.cajas.push({m, l, it, box:new THREE.Box3(new THREE.Vector3(X / 1000, c.z / 1000, c.y / 1000), new THREE.Vector3((X + c.dx) / 1000, (c.z + c.dz) / 1000, (c.y + c.dy) / 1000))}); }));
     cajasIsla(e); if (DIS.hoy) DIS.cajas = DIS.cajas.filter(c => esForro(c.m));   // cómo está hoy: sin los muebles nuevos
     DIS.cajas.filter(c => esHueco(c.m)).forEach(c => V3.scene.add(marco3D(c.box, 0xb9b2a6)));
-    bordesPared(V3.scene, e); dibujarObra(V3.scene, e); decorarDis(V3.scene, e); if (DIS.par){ pintarPanOb(); pintarEdOb(); }
+    altosPorPared(e); bordesPared(V3.scene, e); dibujarObra(V3.scene, e); decorarDis(V3.scene, e); if (DIS.par){ pintarPanOb(); pintarEdOb(); }
     marcarDis(); pintarMedidas(); if (DIS.dsel || DIS.sel === 'isla' || !$('#disEd').hidden) pintarEdDis(); if (!DIS.otra) mostrarApertura();
   } catch(err){ console.warn(err); msg.style.display = 'flex'; msg.textContent = window.THREE ? 'No se pudo dibujar la cocina. Recarga la página.' : 'Sin internet no se puede mostrar el 3D la primera vez. Conéctate y recarga la página.'; }
   DIS.busy = false; if (DIS.otra){ DIS.otra = false; escenaDis(); }
@@ -9397,7 +9397,7 @@ const matOb = {};
 const matO = (c, op) => matOb[c + op] || (matOb[c + op] = new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(), roughness:.95, side:THREE.DoubleSide, ...(op < 1 ? {transparent:true, opacity:op, depthWrite:false} : {})}));
 function dibujarObra(sc, e){
   if (!sc) return; if (DIS.obG && DIS.obG.parent){ DIS.obG.traverse(o => { if (o.geometry) o.geometry.dispose(); }); DIS.obG.parent.remove(DIS.obG); }
-  const G = DIS.obG = new THREE.Group(), cor = (V3.corr || 0) / 1000; sc.add(G); DIS.obHit = []; DIS.obBajo = [];
+  const G = DIS.obG = new THREE.Group(), cor = (V3.corr || 0) / 1000; sc.add(G); DIS.obHit = []; DIS.obBajo = []; DIS.obFijo = [];
   const ln = new THREE.LineBasicMaterial({color:0x8d877c}), hit = (m, t, id) => { m.userData.ob = {t, id}; DIS.obHit.push(m); return m; };
   const cx = (g, mat, x0, x1, y0, y1, d, z = 0) => { if (x1 - x0 < .004 || y1 - y0 < .004) return null; const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, d), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); m.castShadow = mat.opacity === 1; m.receiveShadow = true; g.add(m); return m; };
   const tinte = x => !DIS.par || DIS.hoy || x.e === 'h' ? '' : x.e === 'n' ? '#a9d3a4' : '#d9523f';
@@ -9417,7 +9417,7 @@ function dibujarObra(sc, e){
       tramos(alt, 9); tramos(baj, .22); DIS.obBajo.push({w, alt, baj});
     }
     const z = w.fijo ? -.03 * w.s : 0, prof = w.fijo ? .07 : g + .02;
-    tod.forEach(a => { const x0 = a.p - a.w / 2, x1 = a.p + a.w / 2, y0 = a.s, y1 = a.s + a.h, va = q || obVe(a), dd = new THREE.Group(); (w.fijo ? gr : alt).add(dd);
+    tod.forEach(a => { const x0 = a.p - a.w / 2, x1 = a.p + a.w / 2, y0 = a.s, y1 = a.s + a.h, va = q || obVe(a), dd = new THREE.Group(); (w.fijo ? gr : alt).add(dd); if (w.fijo) DIS.obFijo.push({p:w.id, dd});
       if (!va){ if (DIS.par && !DIS.hoy) hit(cx(dd, matO('#d9523f', .45), x0, x1, y0, y1, prof + .02), 'ab', a.id); return; }
       const nv = !q && a.e === 'n' && !!tinte(a), mc = matDeco(nv ? '#5fa35c' : a.k === 'puerta' ? '#8b6a48' : '#2d3436');
       if (a.k !== 'vano' || nv){ cx(dd, mc, x0, x0 + .04, y0, y1, prof, z); cx(dd, mc, x1 - .04, x1, y0, y1, prof, z); cx(dd, mc, x0, x1, y1 - .04, y1, prof, z); if (a.s > .05) cx(dd, mc, x0, x1, y0, y0 + .04, prof, z); }
@@ -9436,10 +9436,23 @@ function dibujarObra(sc, e){
   });
   bajarMuros();
 }
+// Lo que va alto en cada pared (muebles de arriba, torres, campana, salpicadero): se esconde junto con su pared
+function altosPorPared(e){
+  const cor = (V3.corr || 0) / 1000, L = (+e.ancho || 0) / 1000, hay = ladosDe(e).map(l => paredDe(e, l)), tor = DIS.cajas.filter(c => c.it.f === 'completo' && c.l < 4 && c.box.max.y > 1.2).map(c => c.box.clone().expandByScalar(.03)); DIS.altos = [];
+  V3.scene.children.forEach(o => { if (o.isLight || Object.values(V3.paredes || {}).includes(o)) return; const b = new THREE.Box3().setFromObject(o); if (b.isEmpty() || b.max.y < .05 || !((b.min.y > .9 && b.max.y > 1.1) || tor.some(t => t.containsBox(b)))) return;
+    const p = hay.filter(x => x === 'fondo' ? b.max.z < .75 : x === 'izq' ? b.max.x - cor < .75 : b.min.x - cor > L - .75); if (p.length) DIS.altos.push({o, p}); });
+}
+const cajaVe = c => !(DIS.sinPared || {})[paredDe(espDis(), c.l)] || (c.it.f !== 'arriba' && c.it.f !== 'completo');   // escondida no se toca
 // Los muros que quedan entre la cámara y la cocina se ven bajitos, para no taparla
 function bajarMuros(){
-  const l = DIS.obBajo; if (!l || !l.length || !V3.camera) return; const e = espDis(); if (!e) return; const c = [(+e.ancho || 0) / 2000, .4], k = V3.camera.position, cor = (V3.corr || 0) / 1000;
+  const l = DIS.obBajo || []; if (!V3.camera) return; const e = espDis(); if (!e) return; const c = [(+e.ancho || 0) / 2000, .4], k = V3.camera.position, cor = (V3.corr || 0) / 1000;
   l.forEach(({w, alt, baj}) => { const lado = p => (w.b[0] - w.a[0]) * (p[1] - w.a[1]) - (w.b[1] - w.a[1]) * (p[0] - w.a[0]), tapa = lado([k.x - cor, k.z]) * lado(c) < 0; alt.visible = !tapa; baj.visible = tapa; });
+  // Las paredes de la cocina también se quitan al mirar por detrás (pedido del usuario 17-12-2026), con sus ventanas, puertas y adornos
+  const L = (+e.ancho || 0) / 1000, ve = {fondo:k.z > 0, izq:k.x - cor > 0, der:k.x - cor < L};
+  DIS.sinPared = Object.fromEntries(Object.entries(ve).map(([p, v]) => [p, !v])); (DIS.altos || []).forEach(({o, p}) => { o.visible = p.every(x => ve[x]); });
+  Object.entries(V3.paredes || {}).forEach(([p, m]) => { m.visible = ve[p] !== false; });
+  (DIS.obFijo || []).forEach(({p, dd}) => { dd.visible = ve[p] !== false; });
+  (DIS.deco || []).forEach(d => { if (d.tipo === 'pared') d.G.visible = ve[d.p] !== false; }); const s = decoSel(); if (s && DIS.marca) DIS.marca.visible = s.G.visible;
 }
 // Decoración automática que estorba: la que queda encima de un muro, o la ventana de adorno cuando ya hay una de verdad
 function estorbaOb(d, e){
@@ -9621,7 +9634,7 @@ const cajaDeco = d => new THREE.Box3().setFromObject(d.G);
 const decoSel = () => !DIS.sel && DIS.dsel && (DIS.deco || []).find(d => d.key === DIS.dsel) || null;
 function tocadaDeco(ev){   // el adorno bajo el mouse, si no lo tapa un mueble
   const ray = rayoDis(ev), rc = new THREE.Raycaster(ray.origin, ray.direction), p = new THREE.Vector3(); let mj = null;
-  (DIS.deco || []).forEach(d => { let q = null; if (d.tipo === 'meson' || d.tipo === 'techo') q = ray.intersectBox(cajaDeco(d), p) && p.clone(); else { const h = rc.intersectObject(d.G, true)[0]; q = h && h.point; }
+  (DIS.deco || []).forEach(d => { if (!d.G.visible) return; let q = null; if (d.tipo === 'meson' || d.tipo === 'techo') q = ray.intersectBox(cajaDeco(d), p) && p.clone(); else { const h = rc.intersectObject(d.G, true)[0]; q = h && h.point; }
     if (q){ const n = q.distanceTo(ray.origin); if (!mj || n < mj.n) mj = {d, p:q, n}; } });
   if (mj && DIS.cajas.some(c => !esHueco(c.m) && ray.intersectBox(c.box, p) && p.distanceTo(ray.origin) < mj.n - 0.02)) return null;
   return mj;
@@ -9651,7 +9664,7 @@ function cajasIsla(e){   // las partes de la isla que se tocan: mesón, costados
 function tocadaIsla(ev){   // el punto tocado, si la isla está delante de los muebles
   const ray = rayoDis(ev), p = new THREE.Vector3(), d = b => ray.intersectBox(b, p) ? p.distanceTo(ray.origin) : Infinity; let mj = Infinity, pt = null;
   (DIS.islaCajas || []).forEach(b => { const x = d(b); if (x < mj){ mj = x; pt = p.clone(); } });
-  return pt && !DIS.cajas.some(c => d(c.box) < mj) ? pt : null;
+  return pt && !DIS.cajas.some(c => cajaVe(c) && d(c.box) < mj) ? pt : null;
 }
 function avisosIsla(e){   // choques y pasos angostos alrededor (90 cm es buena práctica, no norma)
   if (!tieneIsla(e)) return []; const {x0, x1, y0, y1} = rectIsla(e), av = []; let paso = null;
@@ -9712,7 +9725,7 @@ function vistaDis(v){
 const rayoDis = ev => { const rc = V3.renderer.domElement.getBoundingClientRect(), r = new THREE.Raycaster();
   r.setFromCamera(new THREE.Vector2(((ev.clientX - rc.left) / rc.width) * 2 - 1, -((ev.clientY - rc.top) / rc.height) * 2 + 1), V3.camera); return r.ray; };
 function tocadoDis(ev){ const ray = rayoDis(ev), p = new THREE.Vector3(); let mj = null;
-  DIS.cajas.forEach(c => { if (!ray.intersectBox(c.box, p)) return; const d = p.distanceTo(ray.origin); if (!mj || d < mj.d) mj = {c, d}; }); return mj && mj.c; }
+  DIS.cajas.forEach(c => { if (!cajaVe(c) || !ray.intersectBox(c.box, p)) return; const d = p.distanceTo(ray.origin); if (!mj || d < mj.d) mj = {c, d}; }); return mj && mj.c; }
 // La pared l como plano: s = mm a lo largo desde su comienzo
 function enPared(ray, e, l, prof){
   const ig = tieneIsla(e) ? islaGeo(pr, e) : null, P = (x, y) => { const c = aMundo(e, l, {x, y, z:0, dx:0, dy:0}, ig); return new THREE.Vector3((c.x + (V3.corr || 0)) / 1000, 0, c.y / 1000); };
