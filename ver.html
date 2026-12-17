@@ -9149,6 +9149,7 @@ async function escenaDis(){
     V3.caja.expandByPoint(new THREE.Vector3(0, 2.25, 0));
     const f = [e.id, e.forma, e.ancho, varios(e) && e.ancho2, esU(e) && e.ancho3, e.esquina].join();
     if (f !== DIS.firma){ DIS.firma = f; vistaDis('ang'); }
+    const vu = DIS.vuelve; DIS.vuelve = null; if (vu && vu.f === f.slice(f.indexOf(','))){ V3.camera.position.fromArray(vu.p); V3.controls.target.fromArray(vu.t); V3.controls.update(); DIS.campo = vu.campo; }   // al actualizar la página
     const ig = tieneIsla(e) ? islaGeo(pr, e) : null; DIS.cajas = [];
     ladosTodos(e).forEach(l => [...disposicion(pr, e, l), ...detrasDe(pr, e, l).map(m => ({m, x:+m.desde || 0, z0:0, f:'completo'}))].forEach(it => { const m = it.m, dil = esDilat(m);
       const c = aMundo(e, l, {x:it.x, y:0, z:it.z0, dx:+m.ancho || 0, dy:(dil ? frenteDilat(m) : +m.prof || 580) + 18, dz:(dil ? altoDilat(m) : +m.alto) || 900}, ig), X = c.x + (V3.corr || 0);
@@ -10732,9 +10733,12 @@ function pintarIni(){ const h = $('#csIni'); h.hidden = !!C; if (C) return; h.in
 async function pintar(){
   pintarIni(); if (!C) return; G = grafo(P(), ui.fase); buscarSel(); try { REV = ui.cli ? [] : revisar(); } catch(e){ console.error(e); REV = []; } pintarBarra(); pintarPanel(); pintarFicha(); if (ui.vista === 'plano') return pintarPlano();
   try { await iniciar3D(); } catch(e){ console.error(e); return avisoDeshacer('No se pudo abrir el 3D en este navegador. El plano sí funciona.'); }
-  if (ui.encaja){ ui.encaja = false; medir3D(); if (ui.vista === 'andar') entrar(); else encajar(); } await construir();
+  if (ui.encaja){ ui.encaja = false; medir3D(); if (ui.vista === 'andar') entrar(); else encajar();
+    if (vuelve && vuelve.v === ui.vista && vuelve.p){ T.cam.position.fromArray(vuelve.p); if (ui.vista === 'andar') T.cam.rotation.set(vuelve.r[0], vuelve.r[1], 0); else { T.ctl.target.fromArray(vuelve.t); T.ctl.update(); } T.sucio = true; } vuelve = null; } await construir();
 }
-function usar(c){ C = c; C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []; fut = []; ui.sel = null; ui.piso = 0; ui.tool = 'sel'; vb.lista = false; ui.encaja = true; marca(); guardarCasas(); pintar(); }
+let vuelve = null;   // dónde estaba la casa antes de actualizar la página
+const UI_V = ['fase', 'vista', 'toda', 'color', 'techo', 'med', 'muros', 'panel', 'gr'];
+function usar(c){ C = c; C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []; fut = []; ui.sel = null; ui.piso = 0; ui.tool = 'sel'; vb.lista = false; ui.encaja = true; if (vuelve && vuelve.id === c.id){ UI_V.forEach(k => { if (vuelve[k] !== undefined) ui[k] = vuelve[k]; }); ui.piso = Math.min(vuelve.piso || 0, C.pisos.length - 1); if (vuelve.vb) Object.assign(vb, vuelve.vb); } marca(); guardarCasas(); pintar(); }
 
 /* ---- Acciones ---- */
 const AC = {
@@ -10859,7 +10863,7 @@ function conectar(){
   const pad = $('#csPad'); pad.addEventListener('pointerdown', ev => { const k = ev.target.dataset.pad; if (k){ ev.preventDefault(); tecla[k] = 1; } }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(e => pad.addEventListener(e, suelta));
 }
 conectar();
-return {cliente, com:() => flotantes(), copia:() => ({casas, obra}), costo:(k, v) => { if (v !== undefined){ obra.p[k] = v; store.set('cotizador.obra', obra); } return +obra.p[k] || 0; }, fotos:() => casas.flatMap(c => c.pisos.map(p => p.fondo && p.fondo.k)).filter(Boolean),
+return {cliente, estado:() => C && !ui.cli ? {id:C.id, piso:ui.piso, v:ui.vista, ...Object.fromEntries(UI_V.map(k => [k, ui[k]])), vb:vb.lista ? {...vb} : null, ...(T.cam && T.ctl ? {p:T.cam.position.toArray(), t:T.ctl.target.toArray(), r:[T.cam.rotation.x, T.cam.rotation.y]} : {})} : vuelve, volver:v => { vuelve = v; }, com:() => flotantes(), copia:() => ({casas, obra}), costo:(k, v) => { if (v !== undefined){ obra.p[k] = v; store.set('cotizador.obra', obra); } return +obra.p[k] || 0; }, fotos:() => casas.flatMap(c => c.pisos.map(p => p.fondo && p.fondo.k)).filter(Boolean),
   abrir(){ if (!C){ const id = store.get('cotizador.casaId', null), c = casas.find(x => x.id === id) || casas[0]; return c ? usar(c) : pintarIni(); } pintar(); },
   sumar(d){ if (Array.isArray(d.casas)){ d.casas.forEach(c => { if (c && c.id && Array.isArray(c.pisos) && !casas.some(x => x.id === c.id)) casas.push(c); }); store.set('cotizador.casas', casas); } if (d.obra && d.obra.p){ obra.p = {...d.obra.p, ...obra.p}; store.set('cotizador.obra', obra); } },
   _:{ui, T, get C(){ return C; }, get G(){ return G; }, cantidades, cuentas, caminarA, rutaPaso, pisoTocado, revisar, get REV(){ return REV; }, AC, grafo, usar, enlaceC, ejemplo, vb}};
@@ -10964,6 +10968,26 @@ document.addEventListener('pointerdown', ev => {
   const q = PONER; terminarColocar();
   soltarModulo(q.tipo, q.eid, svg && !svg.dataset.estatico ? svg : null, {clientX:ev.clientX, clientY:ev.clientY});
 }, true);
+/* ---------- Al actualizar la página queda en el mismo lugar (pedido del usuario 16-12-2026) ----------
+   Se anota al salir y solo vale para esta pestaña del navegador (sessionStorage): al abrir el cotizador de nuevo arranca normal. */
+if (!SOLO3D){
+  const LUGAR = 'cotizador.lugar';
+  const anotarLugar = () => { try {
+    const t = (document.querySelector('#nav button.on') || {}).dataset, o = {t:t && t.t, pr:pr.id, y:scrollY, casa:CASA.estado()};
+    if (V3.renderer && DIS.firma && DIS.eid) o.dis = {eid:DIS.eid, f:DIS.firma.slice(DIS.firma.indexOf(',')), p:V3.camera.position.toArray(), t:V3.controls.target.toArray(), campo:DIS.campo, med:!!DIS.med, par:!!DIS.par, hoy:!!DIS.hoy, ob:DIS.ob, sel:DIS.sel, lado:DIS.lado, gr:DIS.gr};
+    else if (lugar0) o.dis = lugar0;
+    sessionStorage.setItem(LUGAR, JSON.stringify(o)); } catch(e){} };
+  let lugar0 = null;
+  addEventListener('pagehide', anotarLugar); document.addEventListener('visibilitychange', () => { if (document.hidden) anotarLugar(); });
+  try {
+    const o = JSON.parse(sessionStorage.getItem(LUGAR) || 'null');
+    if (o && o.t && document.querySelector(`#nav [data-t="${o.t}"]`)){
+      const d = o.dis; CASA.volver(o.casa || null);
+      if (d){ lugar0 = d; DIS.vuelve = d; DIS.med = d.med; if (pr.espacios.some(e => e.id === d.eid)){ DIS.eid = d.eid; DIS.par = d.par; DIS.hoy = d.hoy; DIS.ob = d.ob; DIS.sel = d.sel; DIS.lado = d.lado; DIS.gr = d.gr; } }
+      mostrarTab(o.t); if (o.y) [0, 400].forEach(ms => setTimeout(() => scrollTo(0, o.y), ms));
+    }
+  } catch(e){ console.warn(e); }
+}
 </script>
 </body>
 </html>
