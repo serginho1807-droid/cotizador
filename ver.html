@@ -7619,10 +7619,10 @@ $('#btnPrint').onclick = async () => {
 
 /* ---------- Pestañas ---------- */
 // Cocinas: todo el 3D está en Diseño. Closet, escritorio, TV y sofás todavía usan Vista 3D (pedido del usuario 16-12-2026: "podemos quitar la vista 3d porque ya la tenemos en diseño")
-function pintarNav3D(){ const t = tipoCotizacion(), coc = !t || t === 'cocina', b = x => document.querySelector(`#nav [data-t="${x}"]`); b('dis').hidden = !coc; b('v3d').hidden = coc; return coc; }
+function pintarNav3D(){ const t = tipoCotizacion(), coc = !t || t === 'cocina', b = x => document.querySelector(`#nav [data-t="${x}"]`); b('dis').hidden = false; b('v3d').hidden = coc; return coc; }
 function mostrarTab(t){
   if (!SOLO3D && t !== 'dis' && t !== 'v3d') quitarAuto();
-  if (!SOLO3D){ const coc = pintarNav3D(); if (t === 'v3d' && coc) t = 'dis'; else if (t === 'dis' && !coc) t = 'v3d'; }
+  if (!SOLO3D){ const coc = pintarNav3D(); if (t === 'v3d' && coc) t = 'dis'; }
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   $$('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
   if (t === 'desp') renderDespiece();
@@ -8950,7 +8950,8 @@ function abrirDis(){
   const e = espDis(), ini = $('#disIni');
   ini.hidden = !!e; document.querySelector('.ds').classList.toggle('ini', !e);
   if (!e){ DIS.sel = null; $('#disEd').hidden = true; ['#disMed', '#disCol', '#disPie', '#disCat', '#disGr'].forEach(s => { $(s).innerHTML = ''; });
-    ini.innerHTML = `<div><h2>Esta cotización no es de cocina</h2><p class="muted">Por ahora aquí se diseñan cocinas. Esta cotización queda guardada en Proyectos.</p><button class="pri" data-dis="nueva">Empezar una cocina nueva</button></div>`;
+const cs = proyectos.filter(p => p !== pr && tipoCotizacion(p) === 'cocina' && p.modulos.length).slice(0, 4);   // la pestaña está siempre, aunque lo abierto no sea cocina
+    ini.innerHTML = `<div><h2>Diseña una cocina</h2><p class="muted" style="margin-top:0">Lo que tienes abierto no es una cocina. Queda guardado en Proyectos.</p><button class="pri" data-dis="nueva">Empezar una cocina nueva</button>${cs.length ? `<p class="muted" style="margin:18px 0 6px">O sigue con una que ya tienes:</p><div style="display:flex;flex-direction:column;gap:6px">${cs.map(p => `<button type="button" data-dcoc="${p.id}" style="text-align:left">${esc([p.numero, p.cliente, p.proyecto].filter(Boolean).join(' · '))}</button>`).join('')}</div>` : ''}</div>`;
     return; }
   DIS.eid = e.id; if (DIS.sel && !pr.modulos.some(m => m.id === DIS.sel && m.espacio === e.id)) DIS.sel = null;
   if (!ladosTodos(e).includes(DIS.lado)) DIS.lado = 1;
@@ -9427,6 +9428,7 @@ $('#t-dis').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.tar
 $('#t-dis').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset, e = espDis();
   if (d.dadd) return agregarDis(d.dadd);
+  if (d.dcoc){ const p = proyectos.find(x => x.id === d.dcoc); if (p){ abrir(p); mostrarTab('dis'); } return; }
   if (d.dgr !== undefined){ DIS.gr = d.dgr === '' ? null : +d.dgr; DIS.q = $('#disQ').value = ''; $('#disCat').scrollTo(0, 0); return pintarCatDis(); }
 
   if (d.dsf) return campoEsp('forma', d.dsf);
