@@ -464,7 +464,6 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 .ds-ini>div{background:#fff;border-radius:24px;padding:26px;max-width:440px;width:100%;box-shadow:0 8px 30px #00000012}.ds-ini h2{margin:0 0 4px}
 @media (max-width:1100px){.ds{grid-template-columns:218px minmax(0,1fr);height:calc(100dvh - 140px)}.ds-m i{height:76px}.ds-p em{display:none}.ds-cols button{text-transform:capitalize}.ds-p input{width:70px;padding:6px 4px;-moz-appearance:textfield}.ds-p input::-webkit-inner-spin-button{display:none}.ds-p button{padding:6px 10px}}
 .ds.ini{grid-template-columns:minmax(0,1fr)}.ds.ini .ds-cat,.ds.ini .ds-fl{display:none!important}
-.ds-fo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.ds-fo button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px 12px;border-radius:18px;font-size:14px}.ds-fo svg{width:64px;height:45px;fill:#e6d3b3;stroke:#8a6a3c;stroke-width:1.2}
 .ds.sin{grid-template-columns:minmax(0,1fr)}.ds.sin .ds-cat{display:none}
 .ds-fl{position:absolute;left:0;top:50%;z-index:3;width:26px;height:48px;padding:0;margin-top:-24px;border-radius:0 12px 12px 0;border-left:0;font-size:18px}
 @media (max-width:640px){
@@ -2020,7 +2019,7 @@ document.addEventListener('keydown', ev => {
 function guardar(){
   anotarHistorial();
   if (!proyectos.includes(pr)){
-    if (!pr.modulos.length && !pr.otros.length && !pr.espacios.length && !pr.cliente && !pr.proyecto) return;   // no guardar cotizaciones vacías
+    if (!pr.modulos.length && !pr.otros.length && !pr.espacios.some(e => !e.auto) && !pr.cliente && !pr.proyecto) return;   // no guardar cotizaciones vacías
     proyectos.unshift(pr);
     if (pr._n) store.set('cotizador.consecutivo', Math.max(pr._n, store.get('cotizador.consecutivo', 0) || 0));
   }
@@ -4680,12 +4679,12 @@ $('#fotoInput').onchange = async ev => {
   } catch(err){ avisoDeshacer('No se pudo cargar esa foto. Prueba con otra imagen (JPG o PNG).'); }
 };
 const renderModulos = renderGrupos;
-function nuevoEspacio(tipo = 'cocina'){
+function nuevoEspacio(tipo = 'cocina', extra = {}){
   const prev = pr.espacios[pr.espacios.length - 1];
   const n = pr.espacios.filter(x => tipoEsp(x) === tipo).length;
   const e = {id:uid(), nombre:`${tipo === 'mob' ? 'Sala' : TIPOS_ESP[tipo]}${n ? ' ' + (n + 1) : ''}`, tipoEsp:tipo, alinear:'centro', forma:'recta', ancho:2500, ancho2:2000, ancho3:2000, esquina:'der', alturaAltos:1500, meson:'', abierto:true,
     matEstructura:prev ? prev.matEstructura : pr.matEstructura || '', mismoFrente:prev ? prev.mismoFrente : pr.mismoFrente !== false,
-    matFrente:prev ? prev.matFrente : pr.matFrente || '', filaMat:filaMatVacia()};
+    matFrente:prev ? prev.matFrente : pr.matFrente || '', filaMat:filaMatVacia(), ...extra};
   pr.espacios.forEach(x => { x.abierto = false; });
   pr.espacios.push(e); renderGrupos();
   const el = document.querySelector(`.grupo[data-eid="${e.id}"]`); if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
@@ -7617,6 +7616,7 @@ $('#btnPrint').onclick = async () => {
 // Cocinas: todo el 3D está en Diseño. Closet, escritorio, TV y sofás todavía usan Vista 3D (pedido del usuario 16-12-2026: "podemos quitar la vista 3d porque ya la tenemos en diseño")
 function pintarNav3D(){ const t = tipoCotizacion(), coc = !t || t === 'cocina', b = x => document.querySelector(`#nav [data-t="${x}"]`); b('dis').hidden = !coc; b('v3d').hidden = coc; return coc; }
 function mostrarTab(t){
+  if (!SOLO3D && t !== 'dis' && t !== 'v3d') quitarAuto();
   if (!SOLO3D){ const coc = pintarNav3D(); if (t === 'v3d' && coc) t = 'dis'; else if (t === 'dis' && !coc) t = 'v3d'; }
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   $$('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
@@ -8194,6 +8194,7 @@ function cajas3D(p, e, conMeson){
 }
 // Espacios a mostrar/exportar; con "todo el proyecto" se ponen uno al lado del otro
 function espaciosDe(sel){
+  if (V3.dis && sel){ const e = pr.espacios.find(x => x.id === sel); if (e && !pr.modulos.some(m => m.espacio === e.id)) return [e]; }   // cocina vacía: se ven las paredes
   const todos = [...pr.espacios, SUELTOS(pr)].filter(es => ladosTodos(es).some(l => disposicion(pr, es, l).length));
   return sel === '__todo' ? todos : todos.filter(es => es.id === sel).slice(0, 1);
 }
@@ -8934,17 +8935,17 @@ function ubicarLienzo(t){
 }
 // Huella en el piso de cada pared: muestra hasta dónde llega, aunque todavía no haya muebles
 const huella3D = e => ladosDe(e).map(l => ({...aMundo(e, l, {x:0, y:0, z:0, dx:largoLado(e, l), dy:600, dz:3}), grupo:'', nombre:'', mat:'HUELLA', sinBorde:true}));
+// Diseño arranca de una vez en un espacio con paredes, piso y decoración (pedido del usuario 16-12-2026), sin formulario.
+// Si sale de la pestaña sin haber puesto ni cambiado nada, el espacio se quita: la cotización sigue vacía y puede ser de otro mueble.
+const firmaAuto = e => [e.forma, e.ancho, e.ancho2, e.esquina, +e.altoPared || 0, e.meson || ''].join();
+function espacioAuto(){ const m = {forma:'L', ancho:3200, ancho2:2400, esquina:'izq'}; nuevoEspacio('cocina', {...m, auto:firmaAuto(m)}); DIS.eid = pr.espacios[0].id; DIS.firma = ''; }
+function quitarAuto(){ const e = pr.espacios[0]; if (pr.espacios.length !== 1 || !e.auto || e.auto !== firmaAuto(e) || pr.modulos.length || Object.keys((pr.decoDis || {})[e.id] || {}).length) return; pr.espacios = []; renderGrupos(); }
 function abrirDis(){
-  const e = espDis(), tipo = pr.espacios.length ? tipoCotizacion() : 'cocina', ini = $('#disIni');
+  if (!pr.espacios.length) espacioAuto();
+  const e = espDis(), ini = $('#disIni');
   ini.hidden = !!e; document.querySelector('.ds').classList.toggle('ini', !e);
   if (!e){ DIS.sel = null; $('#disEd').hidden = true; ['#disMed', '#disCol', '#disPie', '#disCat', '#disGr'].forEach(s => { $(s).innerHTML = ''; });
-    ini.innerHTML = tipo !== 'cocina' ? `<div><h2>Esta cotización no es de cocina</h2><p class="muted">Por ahora aquí se diseñan cocinas. Esta cotización queda guardada en Proyectos.</p><button class="pri" data-dis="nueva">Empezar una cocina nueva</button></div>`
-      : `<div><h2>Diseña tu cocina</h2><p class="muted" style="margin-top:0">Escoge la forma y escribe cuánto mide cada pared. Todo se puede cambiar después.</p>
-        <div class="ds-op ds-fo" id="disForma">${[['recta', 'Recta'], ['L', 'En L'], ['U', 'En U']].map(([v, t], i) => `<button type="button" data-dforma="${v}" class="${i ? '' : 'on'}">${ICO_FORMA[v] || ''}<span>${t}</span></button>`).join('')}</div>
-        <div class="grid" style="margin:14px 0"><label class="f"><span>Pared 1 (cm)</span><input type="number" id="disP1" value="300"></label>
-        <label class="f" data-dp="2" hidden><span>Pared 2 (cm)</span><input type="number" id="disP2" value="200"></label><label class="f" data-dp="3" hidden><span>Pared 3 (cm)</span><input type="number" id="disP3" value="200"></label>
-        <label class="f"><span>Alto del techo (cm)</span><input type="number" id="disTe" placeholder="Opcional"></label></div>
-        <button class="pri" data-dis="empezar">Empezar a diseñar</button></div>`;
+    ini.innerHTML = `<div><h2>Esta cotización no es de cocina</h2><p class="muted">Por ahora aquí se diseñan cocinas. Esta cotización queda guardada en Proyectos.</p><button class="pri" data-dis="nueva">Empezar una cocina nueva</button></div>`;
     return; }
   DIS.eid = e.id; if (DIS.sel && !pr.modulos.some(m => m.id === DIS.sel && m.espacio === e.id)) DIS.sel = null;
   if (!ladosTodos(e).includes(DIS.lado)) DIS.lado = 1;
@@ -9021,7 +9022,7 @@ function pintarBarrasDis(){
   if (s) Object.entries(s.lados).forEach(([l, r]) => ['abajo', 'arriba'].forEach(f => { const d = r[f]; if (d && d.n && Math.abs(d.dif) >= 1) av.push({t:`${varios(e) ? nombreLado(e, +l) + ', ' : ''}${f}: ${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm`}); }));
   (R.alertas || []).forEach(a => av.push({t:a.msg, m:a.m})); DIS.av = av;
   const hay = pr.modulos.some(m => m.espacio === e.id);
-  $('#disPie').innerHTML = `${hay ? av.length ? `<button type="button" class="ds-av" data-dis="avisos">${av.length === 1 ? esc(av[0].t.length < 34 ? av[0].t : '1 por revisar') : av.length + ' por revisar'}</button>` : '<span class="ds-ok">Todo cuadra</span>' : '<span class="muted">Toca un mueble para ponerlo</span>'}<button type="button" data-dis="mas">Enviar</button><button type="button" class="pri" data-dis="cotizar">Pasar a cotización</button>`;
+  $('#disPie').innerHTML = `${hay ? av.length ? `<button type="button" class="ds-av" data-dis="avisos">${av.length === 1 ? esc(av[0].t.length < 34 ? av[0].t : '1 por revisar') : av.length + ' por revisar'}</button>` : '<span class="ds-ok">Todo cuadra</span>' : '<span class="muted">Toca un mueble o arrástralo a la pared</span>'}<button type="button" data-dis="mas">Enviar</button><button type="button" class="pri" data-dis="cotizar">Pasar a cotización</button>`;
 }
 /* --- Cuadro del mueble que se tocó: pequeño, fijo a la derecha de la pantalla para no tapar el mueble, y lo demás en "Opciones" --- */
 const IC_DIS = {girar:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/>', menos:'<path d="M5 12h14"/>', mas:'<path d="M12 5v14M5 12h14"/>', izq:'<path d="M15 5l-7 7 7 7"/>', der:'<path d="M9 5l7 7-7 7"/>', dup:'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
@@ -9421,7 +9422,7 @@ $('#t-dis').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset, e = espDis();
   if (d.dadd) return agregarDis(d.dadd);
   if (d.dgr !== undefined){ DIS.gr = d.dgr === '' ? null : +d.dgr; DIS.q = $('#disQ').value = ''; $('#disCat').scrollTo(0, 0); return pintarCatDis(); }
-  if (d.dforma){ $$('#disForma button').forEach(x => x.classList.toggle('on', x === b)); $$('#disIni [data-dp]').forEach(x => { x.hidden = d.dforma === 'recta' || (x.dataset.dp === '3' && d.dforma !== 'U'); }); return; }
+
   if (d.dsf) return campoEsp('forma', d.dsf);
   if (d.dcol !== undefined && e){ const f = d.dcol; if (f) e.filaMat = e.filaMat || filaMatVacia(); const o = f ? e.filaMat[f] : e;
     return abrirSelector(f === 'arriba' ? 'Color de los muebles de arriba' : f ? 'Color de las torres' : 'Color de los muebles de abajo', f && !o.activo ? '' : o.matEstructura,
@@ -9456,9 +9457,6 @@ function accionDis(a, e){
   if (a === 'cotizar'){ mostrarTab('cot'); const b = $('#antesBox'); if (!b.hidden){ b.open = true; b.scrollIntoView({block:'center'}); } return; }
   if (a === 'avisos'){ const x = DIS.av[DIS.iAv = ((DIS.iAv ?? -1) + 1) % DIS.av.length]; if (x.m){ DIS.sel = x.m.id; marcarDis(); pintarEdDis(); } return avisoDeshacer(x.t); }
   if (a === 'nueva'){ pr = nuevoProyecto(); renderTodo(); return mostrarTab('dis'); }
-  if (a === 'empezar'){ const f = document.querySelector('#disForma .on').dataset.dforma, mm = (id, n) => Math.max(300, Math.round((+$(id).value || n) * 10)), w = [mm('#disP1', 300), mm('#disP2', 200), mm('#disP3', 200)], te = +$('#disTe').value || 0;
-    nuevoEspacio('cocina'); const n = pr.espacios[pr.espacios.length - 1]; Object.assign(n, {forma:f, ancho:w[0], ancho2:w[1], ancho3:w[2], nombre:n.nombre + (f === 'recta' ? '' : ' en ' + f)}); if (te) n.altoPared = Math.round(te * 10);
-    DIS.eid = n.id; DIS.firma = ''; renderGrupos(); }
 }
 function edicionDis(a, v, m){
   if (a === 'op'){ DIS.op = !DIS.op; return pintarEdDis(); }
