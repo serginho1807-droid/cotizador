@@ -466,7 +466,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 @media (max-width:1100px){.ds{grid-template-columns:218px minmax(0,1fr);height:calc(100dvh - 140px)}.ds-m i{height:76px}.ds-p em{display:none}.ds-cols button{text-transform:capitalize}.ds-p input{width:70px;padding:6px 4px;-moz-appearance:textfield}.ds-p input::-webkit-inner-spin-button{display:none}.ds-p button{padding:6px 10px}}
 .ds-com{position:absolute;z-index:3;width:228px;background:#fffffffa;border-radius:16px;box-shadow:0 8px 26px #1c18122e;padding:10px 12px;font-size:12px;line-height:1.38;text-align:left;animation:dsIn .18s ease-out}.ds-com[hidden]{display:none}.ds-com b{display:block;font-size:12.5px;padding-right:18px}.ds-com b i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}.ds-com p{margin:4px 0;color:#5f5a52}.ds-com small{display:flex;justify-content:space-between;align-items:center;color:#8a857c;font-size:11px}.ds-com button{border:0;background:none;padding:2px 4px;font-size:11.5px;color:#8a6a3c}.ds-com .ds-comx{position:absolute;right:6px;top:5px;font-size:16px;line-height:1;color:#8a857c}
 #csGiro{position:absolute;z-index:2;width:38px;height:38px;margin:-19px 0 0 -19px;padding:0;border:0;border-radius:50%;background:#c98a2b;color:#fff;box-shadow:0 3px 12px #0000003a;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}#csGiro[hidden]{display:none}#csGiro svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#disCrear{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.ds-cr{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ds-cr button{font-size:12.5px;padding:9px 6px}#disCrear .cs-seg{display:flex;background:#f4f1ec;box-shadow:none}#disCrear .cs-seg button{flex:1;padding:7px 3px;font-size:12px}#disCrear .cs-pl{border:0;padding:0 2px;font-size:12px}#disCrear .cs-pl ul{margin:6px 0 0;padding-left:16px;color:#5f5a52;max-height:120px;overflow:auto}#disCrear .dz-pide:empty{display:none}
+#disCrear{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.ds-cr{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ds-cr button{font-size:12.5px;padding:9px 6px}.cla-b{font-size:12.5px;padding:8px 6px}.cla-c{background:#f4f1ec;border-radius:14px;padding:10px 12px;font-size:12.5px;display:flex;flex-direction:column;gap:7px}.cla-c small{line-height:1.4}.cla-c ul{margin:0;padding-left:16px;line-height:1.45}.cla-c .no{color:#a3402f}.cla-c .bar{display:flex;flex-wrap:wrap;gap:6px;margin:0}.cla-c .bar button{font-size:12px;padding:6px 11px}.cla-c input{width:100%;background:#fff}.cla-g{border:0;background:none;box-shadow:none;padding:0 4px;font-size:11px;color:#8a8177;text-align:left;white-space:normal}#disCrear .cs-seg{display:flex;background:#f4f1ec;box-shadow:none}#disCrear .cs-seg button{flex:1;padding:7px 3px;font-size:12px}#disCrear .cs-pl{border:0;padding:0 2px;font-size:12px}#disCrear .cs-pl ul{margin:6px 0 0;padding-left:16px;color:#5f5a52;max-height:120px;overflow:auto}#disCrear .dz-pide:empty{display:none}
 .ds-tx{position:fixed;inset:0;z-index:60;background:#1c181266;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}.ds-tx[hidden]{display:none}.ds-tx>.card{width:min(980px,100%);margin:0}.ds-tx :is(#textoCrear,.tf-esp,label:has([data-tf="tipo"])){display:none!important}.ds-hola .ds-op{margin-top:2px}.ds-hola .ds-op button{font-size:13px;padding:8px 14px}
 #disObra{display:none;overflow:auto;min-height:0;flex:1;font-size:13px}.ds.par #disObra{display:block}.ds.par :is(#disCrear,#disQ,#disGr,#disCat,#disCol,#disHola,#disPie){display:none!important}
 #disObra .cs-seg{display:flex;background:#f4f1ec;box-shadow:none;margin-top:10px}#disObra .cs-seg button{flex:1;padding:7px 4px;font-size:12.5px}#disObra .cs-d{margin:8px 2px}#disObra .cs-t{display:block;margin:14px 2px 4px}.ds-vo{border:0;background:none;padding:2px;font-size:13px;text-decoration:underline;text-underline-offset:3px;color:#8a6a3c}
@@ -9004,7 +9004,7 @@ function pintarCrear(){
   const h = $('#disCrear'), e = espDis(), hay = pr.modulos.some(m => m.espacio === e.id); if (h.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; const tips = e.dz && DIS.tips && DIS.tips.id === e.id ? DIS.tips.l : [];
   h.innerHTML = `${hay && e.dz ? `<div class="cs-seg">${NIV_DIS.map(([k, t]) => `<button type="button" data-crea="nivel" data-v="${k}" class="${e.dz === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : `<div class="ds-cr"><button type="button" data-crea="disenar">Diseñar por mí</button><button type="button" data-crea="texto">Escribirla</button></div>`}
     <input type="text" id="disPide" placeholder="${hay ? 'Escribe un cambio: estufa de 80' : 'O dime cómo: nevera a la derecha'}" aria-label="Escribe qué quieres en la cocina" value="${esc(INSTR.txt[e.id] || '')}">
-    <div class="dz-pide">${hay ? pillsIn(INSTR.res[e.id], true) : ''}</div>${tips.length ? `<details class="cs-pl"><summary><span>Qué tuve en cuenta</span></summary><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}`;
+    <div class="dz-pide">${hay ? pillsIn(INSTR.res[e.id], true) : ''}</div>${hay ? claHTML(e) : ''}${tips.length ? `<details class="cs-pl"><summary><span>Qué tuve en cuenta</span></summary><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}`;
 }
 function datosDzDe(e){   // lo mismo que pregunta el formulario, sacado de lo que ya está dibujado
   const c = v => cmVal(v), L = l => c(largoLado(e, l)), forma = varios(e) ? e.forma : 'recta', q = poyoDe(e), cor = (V3.corr || 0) / 1000;
@@ -9024,9 +9024,133 @@ function disenarDis(nivel){
   const z = espDis(); z.dzF = firmaDz(z); guardar(); return true;
 }
 function escribirDis(t){
-  const e = espDis(); if (!t.trim()) return; if (pr.modulos.some(m => m.espacio === e.id && !esForro(m))){ DIS.sel = null; return aplicarInstr(e.id, t); }
+  const e = espDis(); if (!t.trim()) return; if (pr.modulos.some(m => m.espacio === e.id && !esForro(m))){ DIS.sel = null; const q = claCfg().clave && instrEn(e.id, t); if (q && q.no.length) return pedirClaude(t); CLA.st = null; return aplicarInstr(e.id, t); }   // lo que la casilla entiende sola es gratis; lo demás va a Claude
   const q = leerPedido(t); if (!q.ok.length) return avisoDeshacer('No entendí. Prueba: nevera a la derecha, con gavetas, mesón en cuarzo.'); e.dzPide = t; delete INSTR.txt[e.id]; disenarDis('equi'); if (q.no.length) avisoDeshacer('No entendí: ' + q.no.join(', ') + '.');
 }
+/* --- Claude dentro de Diseño (pedido del usuario 16-12-2026): escribe un cambio largo, Claude propone el orden y las medidas, el cotizador lo revisa con sus reglas y el usuario lo aplica.
+   Se paga por uso con la clave del usuario, guardada solo en este navegador (nunca en cfg, en las copias ni en los enlaces). A Claude le llegan muebles y medidas; nunca precios, utilidad ni datos del cliente. --- */
+const CLA = {k:'cotizador.claude', modelo:'claude-opus-5-5', usd:[4, 20], st:null, clave:false, ab:null};   // usd: dólares por millón de tokens que entran y que salen
+const claCfg = () => store.get(CLA.k, {}) || {}, claMes = () => new Date().toISOString().slice(0, 7);
+const claTipos = () => Object.entries(PLANTILLAS).filter(([k, v]) => !v.oculto && v.d.tipo === k && ['cocina_inf', 'cocina_sup', 'torre'].includes(v.d.categoria) && k !== 'panelesIsla');
+const claFirma = e => JSON.stringify([e.forma, e.ancho, e.ancho2, e.ancho3, e.esquina, e.altoPared, e.alturaAltos, e.meson, e.salpicadero, e.calHerr, e.matEstructura, e.matFrente, e.filaMat, pr.modulos.filter(m => m.espacio === e.id).map(m => [m.id, m.tipo, m.lado, m.ancho, m.puertas, m.tipoPuerta, m.abre, m.gavetas])]);
+const claFila = (p, e, l, f) => { const a = listaIn(p, e, l, f); return alIzqIn(e, l) ? a.reverse() : a; };   // de izquierda a derecha, mirando la pared de frente
+const claNom = m => (PLANTILLAS[m.tipo] || {}).label || m.nombre;
+function claDiseno(e){   // lo único que se le manda: sin nombres propios, precios ni cliente
+  const p = clone(pr), z = p.espacios.find(x => x.id === e.id), ids = {}; ajustarEspacios(p); let n = 0, ven = null; try { ven = datosDzDe(e).ven; } catch(err){}
+  const mu = m => { const a = 'm' + (++n), h = hojaDe(m), o = {id:a, tipo:m.tipo, ancho:Math.round(+m.ancho || 0) / 10}; ids[a] = m.id;
+    if (h && h.l.length) o.puerta = String(h.v).replace('abatible', ''); if (unaHoja(m)) o.bisagra = bisVista(e, m); if (esGavetero(m)) o.gavetas = +m.gavetas || 0; if (anclado(m)) o.fijo = true; return o; };
+  const d = {paredes:ladosDe(z).map(l => { const q = paredDe(z, l), fila = f => ({sobra_cm:Math.round(difIn(p, z, l, f)) / 10, muebles:claFila(p, z, l, f).map(mu)});
+    return {lado:l, largo_cm:largoLado(z, l) / 10, rincon:l > 1 ? (q === 'izq' ? 'der' : 'izq') : !varios(z) ? 'ninguno' : z.forma === 'U' ? 'los dos' : z.esquina === 'izq' ? 'izq' : 'der', abajo:fila('abajo'), arriba:fila('arriba')}; })};
+  if (ven) d.ventana = {lado:ven.lado, desde_cm:ven.a, hasta_cm:ven.b}; return {d, ids};
+}
+const claSistema = () => `Eres diseñador de cocinas en un taller colombiano de melamina. Recibes una cocina y un cambio pedido por el diseñador; devuelves cómo queda. Haz solo lo pedido y lo indispensable para que cuadre; lo demás se queda igual.
+
+Cómo leer el diseño: cada pared tiene una fila "abajo" (bajos y torres de piso a techo) y otra "arriba" (superiores). Los muebles van de izquierda a derecha, mirando esa pared de frente. Medidas en cm. "rincon" es el extremo que toca la otra pared. "sobra_cm" es lo que falta por llenar (negativo: no cabe).
+
+Cómo responder:
+- "paredes": solo las filas que cambian, cada una COMPLETA y en orden, incluidos los muebles que no tocaste. Un mueble conserva su "id"; uno nuevo lleva id "". El que no pongas en una fila que sí envías, se quita. Para pasarlo de pared, quítalo de una fila y ponlo en la otra con su mismo id.
+- "puerta", "bisagra" y "gavetas": ponlas solo si cambian o en muebles nuevos. "bisagra" es el lado visto de frente.
+- "generales": cambios de toda la cocina, una frase corta por cambio, solo de estas formas: "mesón en cuarzo blanco polar", "sin mesón", "salpicadero alto", "salpicadero normal", "puertas en <color>", "todo en <color>", "superiores en <color>", "torres en <color>", "estructura en <color>", "con luz LED", "sin luz LED", "herrajes económicos", "herrajes normales", "herrajes inoxidables", "techo a 240".
+- "explicacion": una o dos frases sencillas para el diseñador, sin tecnicismos ni ids.
+- "no_pude": lo pedido que no se puede con estas herramientas o medidas, y por qué. Si la petición no trata de esta cocina, deja lo demás vacío y dilo aquí.
+
+Reglas:
+- La suma de anchos de cada fila debe quedar igual a la de antes más lo que sobraba. Si algo crece o entra, quita ese ancho a los muebles normales vecinos (bajoPuertas, gavetero, gavCub; arriba utilElev) sin bajarlos de 30.
+- Las torres (nevera, alacena, alacenaRiel, torreHornos) ocupan también el lugar de arriba: si una se mueve, los superiores se corren, y si cambia de ancho o de pared, la fila de arriba gana o pierde ese ancho. Van en un extremo, no en la mitad del mesón.
+- Los esquineros no se mueven del rincón. Los muebles con "fijo" no se mueven ni cambian.
+- Mínimo 30 cm de mesón entre la estufa (cubiertaGola, cubiertaCub, cubiertaHorno) y la poceta.
+- La campana va justo encima de la estufa y el platillero encima de la poceta, con el mismo ancho: si se mueve el de abajo, mueve el de arriba. Los demás superiores también coinciden con su bajo cuando ya coincidían.
+- Evita correr la poceta si no lo piden, por el agua y el desagüe. Nada de superiores frente a la ventana.
+
+Muebles disponibles (tipo: nombre, ancho mínimo a máximo):
+${claTipos().map(([k, v]) => `- ${k}: ${v.label}, ${(+v.d.min || 150) / 10} a ${(+v.d.max || 1200) / 10}, ${filaDe(v.d) === 'arriba' ? 'arriba' : 'abajo'}`).join('\n')}`;
+const claEsquema = () => { const T = claTipos().map(x => x[0]).concat(['hueco', 'huecoSup', 'columna', 'antepecho', 'dilatacion', 'dilatacionSup'].filter(k => PLANTILLAS[k])), ob = (properties, required) => ({type:'object', properties, required, additionalProperties:false}), S = {type:'string'}, L = {type:'array', items:S};
+  const fila = {type:'array', items:{$ref:'#/$defs/mueble'}};
+  return {...ob({explicacion:S, paredes:{type:'array', items:ob({lado:{type:'integer'}, abajo:fila, arriba:fila}, ['lado'])}, generales:L, no_pude:L}, ['explicacion', 'paredes', 'generales', 'no_pude']),
+    $defs:{mueble:ob({id:S, tipo:{type:'string', enum:[...new Set(T)]}, ancho:{type:'number'}, puerta:{type:'string', enum:['1', '2', 'arriba', 'plegable']}, bisagra:{type:'string', enum:['izq', 'der']}, gavetas:{type:'integer'}}, ['id', 'tipo', 'ancho'])}}; };
+// Pone la respuesta sobre una copia del diseño y la revisa. malo = lo que hay que corregir (se le devuelve a Claude una vez)
+function claProbar(eid, r, ids){
+  const p = clone(pr), e = p.espacios.find(x => x.id === eid), malo = [], no = [...(r.no_pude || [])], ok = [], notas = new Set(), fijos = new Set(), usados = new Set(); p.cobros = p.cobros || {}; ajustarEspacios(p);
+  const antes = estadoIn(p, e), a0 = claFoto(p, e), filas = [], donde = l => varios(e) ? `pared ${l}, ` : '';
+  (r.paredes || []).forEach(w => ['abajo', 'arriba'].forEach(f => { if (!Array.isArray(w[f])) return; if (!ladosDe(e).includes(w.lado)) return malo.push(`no existe la pared ${w.lado}`); if (filas.some(x => x.l === w.lado && x.f === f)) return malo.push(`la fila ${f} de la pared ${w.lado} viene dos veces`); filas.push({l:w.lado, f, q:w[f], viejos:listaIn(p, e, w.lado, f)}); }));
+  filas.forEach(F => { F.nueva = F.q.map(x => {
+    const PL = PLANTILLAS[x.tipo], mm = Math.round(x.ancho * 10), id = x.id ? ids[x.id] : ''; let m = id && p.modulos.find(y => y.id === id);
+    if (!PL || !(mm > 0)) return malo.push(`mueble no válido: ${x.tipo}`), null; if (x.id && !m) return malo.push(`no existe el id ${x.id}`), null; if (m && usados.has(id)) return malo.push(`el id ${x.id} está repetido`), null;
+    if ((filaDe(PL.d) === 'arriba') !== (F.f === 'arriba')) return malo.push(`${PL.label} no va ${F.f}`), null;
+    const w0 = m ? Math.round(+m.ancho || 0) : -1, nuevo = !m || m.tipo !== x.tipo;
+    if (m && anclado(m) && (nuevo || Math.abs(mm - w0) > 1 || ladoDe(e, m) !== F.l)) return malo.push(`${claNom(m)} es fijo: no se cambia`), null;
+    if (nuevo || Math.abs(mm - w0) > 1){ const a = Math.min(+PL.d.min || 150, FLEX_IN.has(x.tipo) || x.tipo === 'utilElev' ? 200 : 1e4), b = +PL.d.max || 1200; if (!esHueco(PL.d) && (mm < a - 1 || mm > b + 1)) malo.push(`${PL.label} de ${cm(mm)} cm: el ancho va de ${cm(a)} a ${cm(b)}`); }
+    if (!m){ m = nuevoModulo(x.tipo); Object.assign(m, {espacio:eid}); p.modulos.push(m); } else if (nuevo) m = tipoIn(p, m, x.tipo);
+    usados.add(m.id); m.lado = F.l; if (nuevo || Math.abs(mm - w0) > 1){ anchoIn(m, mm); fijos.add(m); }
+    if (x.puerta){ const h = hojaDe(m), v = h && h.l.map(y => y[0]).find(y => String(y).replace('abatible', '') === x.puerta); if (v !== undefined && v !== null) ponerHoja(m, v); }
+    if (x.bisagra && unaHoja(m)) m.abre = x.bisagra; if (x.gavetas && esGavetero(m)) m.gavetas = Math.max(1, Math.min(8, x.gavetas)); return m; }).filter(Boolean); });
+  if (!malo.length){
+    const sale = new Set(filas.flatMap(F => F.viejos).filter(m => !usados.has(m.id)).map(m => m.id)); p.modulos = p.modulos.filter(m => !sale.has(m.id));
+    filas.forEach(F => { const a = alIzqIn(e, F.l) ? [...F.nueva].reverse() : F.nueva; if (a.map(m => m.id).join() !== F.viejos.map(m => m.id).join()) a.forEach(m => { delete m.tramo; }); ordenarIn(p, e, F.l, a, F.f); });
+    frasesInstr((r.generales || []).join('\n')).forEach(({fr, t}) => { const sn = JSON.stringify([p.cobros, e]); try { ok.push(instrCocina(p, e, t, notas)); } catch (err){ const [c, v] = JSON.parse(sn); p.cobros = c; Object.keys(e).forEach(k => delete e[k]); Object.assign(e, v); no.push(`${fr}${err.instr ? ': ' + err.instr : ''}`); } });
+    ajustarEspacios(p); ladosDe(e).forEach(l => ['abajo', 'arriba'].forEach(f => { const n = masIn(difIn(p, e, l, f), antes.dif[l + f]), a = listaIn(p, e, l, f); if (Math.abs(n) >= 1 && Math.abs(n) <= 150 && a.length) repartirIn(p, e, l, f, n, a[a.length - 1], () => true, fijos); }));   // diferencias pequeñas: las cuadra el cotizador
+    ajustarEspacios(p); const s = estadoIn(p, e);
+    Object.keys(s.dif).forEach(k => { const d = masIn(s.dif[k], antes.dif[k]); if (Math.abs(d) >= 10) malo.push(`${donde(k[0])}${k.slice(1)}: ${d > 0 ? 'sobran' : 'faltan'} ${cm(Math.round(Math.abs(d)))} cm`); });
+    const x = fallaIn(p, e, antes); if (x && !malo.length) malo.push(x);
+  }
+  return {p, e, ok:[...claDif(e, a0, claFoto(p, e)), ...ok], no, notas:[...notas], malo, txt:r.explicacion || ''};
+}
+const claFoto = (p, e) => ({m:new Map(p.modulos.filter(m => m.espacio === e.id).map(m => [m.id, {n:claNom(m), t:m.tipo, w:Math.round(+m.ancho || 0), l:ladoDe(e, m), g:esGavetero(m) ? +m.gavetas : 0, h:(hojaDe(m) || {}).v, b:m.abre || '', hueco:esHueco(m)}])), o:Object.fromEntries(ladosDe(e).flatMap(l => ['abajo', 'arriba'].map(f => [l + f, claFila(p, e, l, f).map(m => m.id)])))});
+function claDif(e, a, b){   // qué cambió de verdad: lo cuenta el cotizador, no Claude
+  const out = []; b.m.forEach((v, id) => { const q = a.m.get(id); if (v.hueco) return; if (!q) return out.push(`Entra ${v.n} de ${cm(v.w)} cm`);
+    if (q.t !== v.t) out.push(`${q.n} → ${v.n}`); if (q.l !== v.l) out.push(`${v.n}: pasa a la pared ${v.l}`); if (Math.abs(q.w - v.w) > 1) out.push(`${v.n}: ${cm(q.w)} → ${cm(v.w)} cm`);
+    if (q.t === v.t){ if (q.g !== v.g) out.push(`${v.n}: ${v.g} gavetas`); if (String(q.h) !== String(v.h)) out.push(`${v.n}: cambia la puerta`); if (q.b !== v.b && v.b) out.push(`${v.n}: bisagra a la ${v.b === 'izq' ? 'izquierda' : 'derecha'}`); } });
+  a.m.forEach((v, id) => { if (!b.m.has(id) && !v.hueco) out.push(`Sale ${v.n} de ${cm(v.w)} cm`); });
+  Object.keys(b.o).forEach(k => { const x = a.o[k].filter(i => b.o[k].includes(i)), y = b.o[k].filter(i => a.o[k].includes(i)); if (x.join() !== y.join()) out.push(`Nuevo orden ${k.slice(1)}${varios(e) ? ', pared ' + k[0] : ''}: ${b.o[k].map(i => b.m.get(i).n).join(' · ')}`); });
+  return out;
+}
+async function claLlamar(clave, messages, signal){
+  let r; try { r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', signal, headers:{'content-type':'application/json', 'x-api-key':clave, 'anthropic-version':'2026-10-21', 'anthropic-beta':'server-side-fallback-2026-07-01', 'anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:CLA.modelo, max_tokens:16000, fallbacks:'default', system:claSistema(), output_config:{effort:'low', format:{type:'json_schema', schema:claEsquema()}}, messages})}); }
+  catch(err){ throw err.name === 'AbortError' ? err : {cla:'No hay conexión con Claude. Revisa el internet.'}; }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok){ const t = (j.error || {}).message || ''; console.warn('Claude', r.status, t);
+    throw {cla:r.status === 401 ? 'La clave no sirve. Cámbiala abajo.' : /credit balance/i.test(t) ? 'La cuenta de Anthropic no tiene saldo. Recárgala en platform.claude.com.' : r.status === 403 ? 'Esa clave no tiene permiso para usar Claude.' : r.status === 429 ? 'Se llegó al límite de uso. Espera un momento o revisa el tope en platform.claude.com.' : r.status >= 500 ? 'Claude está ocupado. Prueba en un momento.' : 'Claude no aceptó el pedido (' + r.status + ').', clave:r.status === 401}; }
+  const c = claCfg(), u = j.usage || {}, mes = claMes(), g = c.mes === mes ? c : {n:0, usd:0}; store.set(CLA.k, {...c, mes, n:(g.n || 0) + 1, usd:(g.usd || 0) + (((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0)) * CLA.usd[0] + (u.output_tokens || 0) * CLA.usd[1]) / 1e6});
+  if (j.stop_reason === 'refusal') throw {cla:'Claude no quiso responder ese pedido. Escríbelo de otra forma.'}; if (j.stop_reason === 'max_tokens') throw {cla:'El cambio es muy largo. Pídelo por partes.'};
+  let o; try { o = JSON.parse(j.content.filter(b => b.type === 'text').map(b => b.text).join('')); } catch(err){ throw {cla:'La respuesta llegó incompleta. Prueba otra vez.'}; }
+  return {o, content:j.content};
+}
+async function pedirClaude(t){
+  const e = espDis(), c = claCfg(); t = String(t || '').trim(); if (!e || (CLA.st && CLA.st.est === 'piensa')) return; if (!c.clave){ CLA.clave = true; return pintarCrear(); }
+  if (!t){ CLA.st = {id:e.id, est:'mal', msg:'Escribe arriba qué quieres cambiar.'}; return pintarCrear(); }
+  const st = CLA.st = {id:e.id, est:'piensa', t, f:claFirma(e)}, ab = CLA.ab = new AbortController(), reloj = setTimeout(() => ab.abort(), 150 * 1e3); INSTR.txt[e.id] = t; delete INSTR.res[e.id]; pintarCrear();
+  try {
+    const {d, ids} = claDiseno(e), ms = [{role:'user', content:`Cocina actual:\n${JSON.stringify(d)}\n\nCambio pedido:\n${t}`}]; let r = await claLlamar(c.clave, ms, ab.signal);
+    if (claFirma(e) !== st.f) throw {cla:'Cambiaste el diseño mientras Claude pensaba. Pídelo otra vez.'}; let q = claProbar(e.id, r.o, ids);
+    if (q.malo.length){ ms.push({role:'assistant', content:r.content}, {role:'user', content:`Al ponerlo en la cocina no cuadró: ${q.malo.join('; ')}. Corrígelo y devuelve otra vez la respuesta completa, partiendo de la cocina actual del primer mensaje.`});
+      r = await claLlamar(c.clave, ms, ab.signal); if (claFirma(e) !== st.f) throw {cla:'Cambiaste el diseño mientras Claude pensaba. Pídelo otra vez.'}; q = claProbar(e.id, r.o, ids); }
+    if (CLA.st !== st) return; if (q.malo.length) throw {cla:'No se logró que cuadrara: ' + q.malo.join('; ') + '. Tu diseño sigue igual.'}; Object.assign(st, {est:'listo', q});
+  } catch(err){ if (CLA.st !== st) return; if (err.cla === undefined && err.name !== 'AbortError') console.error(err); if (err.clave) CLA.clave = true;
+    Object.assign(st, {est:'mal', msg:err.cla || (err.name === 'AbortError' ? 'Claude se demoró demasiado. Prueba otra vez.' : 'Algo falló. Tu diseño sigue igual.')}); }
+  finally { clearTimeout(reloj); if (CLA.st === st) pintarCrear(); }
+}
+function aplicarClaude(){
+  const st = CLA.st, i = st ? pr.espacios.findIndex(x => x.id === st.id) : -1; if (!st || st.est !== 'listo' || i < 0) return;
+  if (claFirma(pr.espacios[i]) !== st.f){ CLA.st = {id:st.id, est:'mal', msg:'El diseño cambió después de esta propuesta. Pídela otra vez.'}; return pintarCrear(); }
+  const antes = {e:pr.espacios[i], m:pr.modulos, c:pr.cobros}; CLA.st = null; DIS.sel = DIS.dsel = null; delete INSTR.txt[st.id]; delete INSTR.res[st.id];
+  pr.espacios[i] = st.q.e; pr.modulos = st.q.p.modulos; pr.cobros = st.q.p.cobros; renderDatos(); renderGrupos(); pintarCrear();
+  avisoDeshacer('Cambio de Claude aplicado.', () => { const k = pr.espacios.findIndex(x => x.id === st.id); if (k >= 0) pr.espacios[k] = antes.e; pr.modulos = antes.m; pr.cobros = antes.c; INSTR.txt[st.id] = st.t; renderDatos(); renderGrupos(); pintarCrear(); });
+}
+function claHTML(e){
+  const c = claCfg(), st = CLA.st && CLA.st.id === e.id ? CLA.st : null, q = st && st.q, li = (a, k) => a.map(x => `<li${k ? ' class="no"' : ''}>${esc(x)}</li>`).join('');
+  const clave = CLA.clave ? `<div class="cla-c"><b>Conectar Claude</b><small>Se paga por uso a Anthropic, aparte de tu plan de Claude: unos centavos de dólar por cambio. Crea tu clave en platform.claude.com y pégala aquí. Queda guardada solo en este navegador.</small>
+      <input type="password" id="claClave" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave" aria-label="Clave de Claude"><div class="bar"><button type="button" class="pri" data-cla="guardar">Guardar</button><button type="button" data-cla="cerrar">Ahora no</button>${c.clave ? '<button type="button" data-cla="quitar">Quitar clave</button>' : ''}</div></div>` : '';
+  const caja = !st ? '' : st.est === 'piensa' ? '<div class="cla-c"><b>Claude está pensando…</b><small>Puede tardar hasta un minuto.</small><div class="bar"><button type="button" data-cla="cancelar">Cancelar</button></div></div>' : st.est === 'mal' ? `<div class="cla-c"><small class="no">${esc(st.msg)}</small></div>`
+    : `<div class="cla-c"><b>${q.ok.length ? 'Claude propone' : 'Sin cambios'}</b>${q.txt ? `<small>${esc(q.txt)}</small>` : ''}<ul>${li(q.ok)}${li(q.no.map(x => 'No se pudo: ' + x), 1)}${li(q.notas)}</ul><div class="bar">${q.ok.length ? '<button type="button" class="pri" data-cla="aplicar">Aplicar</button>' : ''}<button type="button" data-cla="descartar">${q.ok.length ? 'Descartar' : 'Cerrar'}</button></div></div>`;
+  const g = c.mes === claMes() ? c : {n:0, usd:0};
+  return `${st && st.est === 'piensa' ? '' : '<button type="button" class="cla-b" data-cla="pedir">Pedírselo a Claude</button>'}${caja}${clave}${c.clave && !CLA.clave ? `<button type="button" class="cla-g" data-cla="clave">Claude este mes: ${g.n || 0} consulta${g.n === 1 ? '' : 's'}, aprox. US$ ${(g.usd || 0).toFixed(2).replace('.', ',')} · Clave</button>` : ''}`;
+}
+$('#t-dis').addEventListener('click', ev => { const b = ev.target.closest('[data-cla]'); if (!b) return; const a = b.dataset.cla, c = claCfg();
+  if (a === 'pedir') return pedirClaude($('#disPide').value); if (a === 'aplicar') return aplicarClaude(); if (a === 'clave') CLA.clave = true; if (a === 'cerrar') CLA.clave = false;
+  if (a === 'cancelar'){ CLA.st = null; if (CLA.ab) CLA.ab.abort(); } if (a === 'descartar') CLA.st = null; if (a === 'quitar'){ delete c.clave; store.set(CLA.k, c); CLA.clave = false; }
+  if (a === 'guardar'){ const v = $('#claClave').value.trim(); if (!v) return $('#claClave').focus(); store.set(CLA.k, {...c, clave:v}); $('#claClave').value = ''; CLA.clave = false; CLA.st = null; avisoDeshacer('Clave guardada en este navegador.'); }
+  if (document.activeElement && $('#disCrear').contains(document.activeElement)) document.activeElement.blur(); pintarCrear(); });
 let anclaTx = null;
 function textoDis(abrir){   // el formulario es el mismo de Cotización: se trae aquí y al cerrar vuelve a su sitio
   const h = $('#disTxt'), c = $('#textoCard'); if (!anclaTx){ anclaTx = document.createElement('div'); anclaTx.hidden = true; c.before(anclaTx); }
@@ -9833,7 +9957,7 @@ function ponerHoja(m, v){
 }
 function bisVista(e, m){   // lado de la bisagra como se ve de frente, aunque esté en automático
   if (m.abre) return m.abre; if (m.tipo === 'esqGola' || m.tipo === 'esqSup') return ciegoIzqEsq(m) ? 'izq' : 'der';
-  const l = ladoDe(e, m), it = disposicion(pr, e, l).find(o => o.m === m); if (!it) return ''; return (bisagraLado(pr, e, l, it) === 'ini') !== (paredDe(e, l) === 'izq' || l === 4) ? 'izq' : 'der';
+  const l = ladoDe(e, m), it = disposicion(pr, e, l).find(o => o.m.id === m.id); if (!it) return ''; return (bisagraLado(pr, e, l, it) === 'ini') !== (paredDe(e, l) === 'izq' || l === 4) ? 'izq' : 'der';
 }
 function mostrarApertura(){   // abre la puerta un momento para ver cómo quedó, y la vuelve a cerrar
   const id = DIS.muestra; DIS.muestra = null; if (!id) return; const ks = Object.keys(V3.movs || {}).filter(k => k.startsWith(id + '-') && !/:(g\d*|c)$/.test(k)); ks.forEach(k => { V3.movs[k].target = 1; });
