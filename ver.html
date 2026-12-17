@@ -9488,10 +9488,10 @@ function pintarEdOb(){
   comOb(); const box = $('#disEd'), e = espDis(), x = objOb(); box.hidden = !x; box.dataset.id = ''; if (!x) return;
   const ops = (f, v, l) => `<div class="ds-op">${l.map(([a, t]) => `<button type="button" data-obe="${f}" data-v="${a}" class="${String(v) === String(a) ? 'on' : ''}">${t}</button>`).join('')}</div>`, I = (f, t, v) => `<div class="ds-f"><b>${t}</b><input type="number" step="1" min="0" data-obi="${f}" value="${Math.round(v * 1000) / 10}" aria-label="${t} en cm"></div>`;
   let h = DIS.hoy ? '' : ops('e', x.e, x.fijo ? [['h', 'Ya está'], ['n', 'Nueva']] : [['h', 'Ya está'], ['q', x.t === 'ab' ? 'Se quita' : 'Se tumba'], ['n', 'Nuevo']]);
-  if (x.t === 'muro'){ h += I('largo', 'Largo', largoM(x)); if (!x.fijo) h += I('h', 'Alto', altoM(e, x)); h += ops('m', x.m, Object.entries(OB_T).map(([k, v]) => [k, v[0]])); }
+  if (x.t === 'muro'){ h += I('largo', 'Largo', largoM(x)); if (!x.fijo) h += I('h', 'Alto', altoM(e, x)); const sp = sepOb(e, x); if (sp) h += I('sep', 'Al mueble', Math.max(0, sp.d)); h += ops('m', x.m, Object.entries(OB_T).map(([k, v]) => [k, v[0]])); }
   else { h += I('w', 'Ancho', x.w) + I('h', 'Alto', x.h) + (x.k === 'ventana' ? I('s', 'Desde el piso', x.s) : '') + I('p', 'Desde la esquina', x.p - x.w / 2); if (x.k === 'puerta') h += ops('gira', '', [['l', 'Abre al otro lado'], ['b', 'Cambiar bisagra']]); }
   box.innerHTML = `<h3><span>${nomOb(e, x)}</span><button type="button" class="ds-ic ds-x" data-obe="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24">${IC_DIS.cerrar}</svg></button></h3><div class="ds-eo">${h}
-    ${x.fijo ? '<p class="cs-d">En esta pared van los muebles.</p>' : `<div class="ds-op">${x.t === 'muro' ? '<button type="button" data-obe="girar">Girar</button>' : ''}<button type="button" data-obe="quitar" style="color:#a33b2f">${x.e === 'q' ? 'Que se quede' : x.e === 'h' && !DIS.hoy && x.t === 'muro' ? 'Tumbar' : 'Quitar'}</button></div>`}</div>`;
+    ${x.fijo ? '<p class="cs-d">En esta pared van los muebles.</p>' : `<div class="ds-op">${x.t === 'muro' ? (x.e !== 'q' && Math.abs((sepOb(e, x) || {d:0}).d) > .001 ? '<button type="button" data-obe="pegar">Pegar al mueble</button>' : '') + '<button type="button" data-obe="girar">Girar</button>' : ''}<button type="button" data-obe="quitar" style="color:#a33b2f">${x.e === 'q' ? 'Que se quede' : x.e === 'h' && !DIS.hoy && x.t === 'muro' ? 'Tumbar' : 'Quitar'}</button></div>`}</div>`;
 }
 // En la propuesta, lo que ya existe no se mueve: queda marcado "se quita" y lo movido es nuevo
 function editableOb(x){
@@ -9519,10 +9519,11 @@ function quitarOb(){
   if (x.e === 'q'){ x.e = 'h'; t = `${n}: se queda.`; } else if (x.e === 'h' && !DIS.hoy) x.e = 'q'; else { o.it = o.it.filter(a => a !== x && a.en !== x.id); DIS.ob = null; t = `Se quitó: ${n.toLowerCase()}.`; }
   cambioOb(); avisoDeshacer(t, () => { e.obra = antes; DIS.ob = null; cambioOb(); });
 }
+function separarOb(v){ const e = espDis(), q = sepOb(e, objOb()); if (!q) return; const x = editableOb(objOb()), c = r3Ob(q.c + q.s * v); x.a[q.i] = x.b[q.i] = c; cambioOb(); }
 function campoOb(f, v){
   const e = espDis(); let x = objOb(); if (!x || !(v >= 0)) return; v /= 100;
   if (x.fijo) return f === 'largo' && v >= .3 ? paredDis(x.l === 1 ? 'ancho' : 'ancho' + x.l, r2(v * 100)) : pintarEdOb();
-  if (f !== 's' && f !== 'p' && v < .2) return pintarEdOb(); x = editableOb(x);
+  if (f === 'sep') return separarOb(v); if (f !== 's' && f !== 'p' && v < .2) return pintarEdOb(); x = editableOb(x);
   if (x.t === 'muro'){ if (f === 'h') x.h = r2(Math.min(4, v)); else x.b = puntoM(x, Math.min(12, v)).map(r3Ob); absOb(e, x).forEach(a => { a.p = cabeAb(e, x, a, a.p); }); }
   else { const w = muroOb(e, x.en), H = altoM(e, w), [i, k] = limAb(e, w), p0 = x.p - x.w / 2; if (f === 'w') x.w = r2(Math.min(v, k - i - .06)); if (f === 'h') x.h = r2(Math.min(v, H - x.s)); if (f === 's') x.s = r2(Math.max(0, Math.min(v, H - x.h))); x.p = cabeAb(e, w, x, (f === 'p' ? v : p0) + x.w / 2); }
   cambioOb();
@@ -9539,16 +9540,32 @@ function accionOb(a, v){
 function edicionOb(a, v){
   const e = espDis(); let x = objOb(); if (a === 'cerrar'){ DIS.ob = null; pintarEdOb(); return dibujarObra(V3.scene, e); } if (!x) return; if (a === 'quitar') return quitarOb();
   if (x.fijo){ obraDe(e).par[x.id] = {e:x.e, m:x.m, [a]:v}; return cambioOb(); }
-  if (a === 'e') x.e = v; else if (a === 'm') x.m = DIS.obMat = v; else { x = editableOb(x); if (a === 'gira') x[v] = -(x[v] || 1);
+  if (a === 'pegar') return separarOb(0); const q = a === 'm' && x.t === 'muro' && sepOb(e, x);
+  if (a === 'e') x.e = v; else if (a === 'm'){ x.m = DIS.obMat = v; if (q && Math.abs(q.d) < .002) return separarOb(0); } else { x = editableOb(x); if (a === 'gira') x[v] = -(x[v] || 1);
     if (a === 'girar'){ const c = [(x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2], g = p => [r3Ob(c[0] - (p[1] - c[1])), r3Ob(c[1] + (p[0] - c[0]))]; x.a = g(x.a); x.b = g(x.b); const z = Math.min(x.a[1], x.b[1]); if (z < 0){ x.a[1] = r3Ob(x.a[1] - z); x.b[1] = r3Ob(x.b[1] - z); } } }
   cambioOb();
 }
 /* Tocar y arrastrar */
 function tocadoOb(ev){ const r = rayoDis(ev), vis = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; }, hs = new THREE.Raycaster(r.origin, r.direction).intersectObjects(DIS.obHit || [], false).filter(h => vis(h.object)); return hs.find(h => h.object.userData.ob.t === 'p') || hs[0] || null; }
 let arrOb = null;
+// Caras libres de los muebles (y de la pared) donde un muro recto queda pegado exacto, cara con cara (pedido del usuario 16-12-2026).
+// c = dónde va el centro del muro; s = hacia qué lado queda. Las caras entre dos muebles juntos no cuentan.
+const ejeOb = (a, b) => Math.abs(a[0] - b[0]) < .03 ? 0 : Math.abs(a[1] - b[1]) < .03 ? 1 : -1;   // eje de lado a lado del muro (0 = x, 1 = fondo); -1 = torcido
+function cajasOb(){ const cor = (V3.corr || 0) / 1000; return (DIS.cajas || []).filter(c => !esHueco(c.m) && !esDilat(c.m)).map(c => [[c.box.min.x - cor, c.box.max.x - cor], [c.box.min.z, c.box.max.z]]); }
+function carasOb(e, w, a, b, marg){
+  const i = ejeOb(a, b); if (i < 0) return []; const j = 1 - i, g = OB_T[w.m][1] / 2, B = cajasOb(), j0 = Math.min(a[j], b[j]) - marg, j1 = Math.max(a[j], b[j]) + marg, sal = [];
+  B.forEach(q => { if (q[j][1] < j0 || q[j][0] > j1) return; [-1, 1].forEach(s => { const f = q[i][s < 0 ? 0 : 1]; if (!B.some(o => o !== q && o[j][0] < q[j][1] - .02 && o[j][1] > q[j][0] + .02 && o[i][0] < f + s * .02 && o[i][1] > f + s * .02)) sal.push({c:f + s * g, s, m:true}); }); });
+  if (i === 1) sal.push({c:g, s:1}); else { const L = largoLado(e, 1) / 1000, hay = p => ladosDe(e).some(l => paredDe(e, l) === p); sal.push({c:g, s:1}, {c:L - g, s:-1}); if (!hay('izq')) sal.push({c:-g, s:-1}); if (!hay('der')) sal.push({c:L + g, s:1}); }
+  return sal;
+}
+// Separación entre el muro y la cara del mueble más cercano (0 = pegado)
+function sepOb(e, w){ const i = ejeOb(w.a, w.b); if (w.fijo || i < 0) return null; return carasOb(e, w, w.a, w.b, .05).filter(q => q.m).map(q => ({...q, i, d:(w.a[i] - q.c) * q.s})).filter(q => q.d > -.3 && q.d < 2).sort((p, q) => Math.abs(p.d) - Math.abs(q.d))[0] || null; }
 function imanOb(e, w, ps){   // ps = puntas que se mueven juntas: se pegan a las paredes y a las puntas de los otros muros, y si no, van de 5 en 5 cm
   const L = largoLado(e, 1) / 1000, pts = murosOb(e).filter(o => o.id !== w.id && obVe(o)).flatMap(o => [o.a, o.b]), T = [[0, L, ...pts.map(p => p[0])], [0, ...pts.map(p => p[1])]], lim = [[-4, L + 4], [0, 8]];
-  return [0, 1].map(i => { let d = null; ps.forEach(p => T[i].forEach(t => { const q = t - p[i]; if (Math.abs(q) < .09 && (d === null || Math.abs(q) < Math.abs(d))) d = q; })); if (d === null) d = Math.round(ps[0][i] * 20) / 20 - ps[0][i];
+  const eje = ps.length > 1 ? ejeOb(...ps) : -1, caras = eje < 0 ? [] : carasOb(e, w, ...ps, .05), B = cajasOb(), otro = ejeOb(w.a, w.b) === 0 ? 1 : 0;
+  if (eje !== 1) T[1].push(...B.map(q => q[1][1])); if (eje === 1 || (eje < 0 && otro === 0)) T[0].push(...B.flatMap(q => q[0]));   // las puntas, a ras del frente o del costado de los muebles
+  if (eje === 0) T[0] = pts.map(p => p[0]); if (eje === 1) T[1] = pts.map(p => p[1]);   // de lado manda la cara del muro, no su centro
+  return [0, 1].map(i => { let d = null; if (i === eje) caras.forEach(q => { const k = q.c - ps[0][i]; if (Math.abs(k) < .12 && (d === null || Math.abs(k) < Math.abs(d))) d = k; }); if (d === null) ps.forEach(p => T[i].forEach(t => { const q = t - p[i]; if (Math.abs(q) < .09 && (d === null || Math.abs(q) < Math.abs(d))) d = q; })); if (d === null) d = Math.round(ps[0][i] * 20) / 20 - ps[0][i];
     const mn = Math.min(...ps.map(p => p[i])) + d, mx = Math.max(...ps.map(p => p[i])) + d; return d + (mn < lim[i][0] ? lim[i][0] - mn : mx > lim[i][1] ? lim[i][1] - mx : 0); });
 }
 function abajoOb(ev){
