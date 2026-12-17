@@ -8407,13 +8407,35 @@ function texturaWP(k){
 // Muestra pequeña (para el selector): el lienzo como imagen
 const MUESTRA_WP = {};
 const muestraWP = w => MUESTRA_WP[w.k] || (MUESTRA_WP[w.k] = lienzoWP(w).then(c => c.toDataURL('image/jpeg', 0.8)));
+/* Veta completa (pedido del usuario 16-12-2026): la muestra del catálogo mide 38 cm y al repetirla se veía el corte.
+   Se empareja el tono, se funden los bordes para que empate consigo misma y, si tiene veta, se alarga: corre de seguido por todo el frente. */
+const LARGO_VETA = 2.6;   // cuántas veces se alarga la muestra a lo largo de la veta (38 cm → casi 1 m)
+function telaSinCorte(img, veta){
+  const N = Math.min(512, img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'); x.drawImage(img, 0, 0, N, N);
+  const d = x.getImageData(0, 0, N, N).data; let a = new Float32Array(N * N * 3); for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) a[i * 3 + c] = d[i * 4 + c];
+  if (veta){
+    let gx = 0, gy = 0; for (let y = 0; y < N - 1; y++) for (let k = 0; k < N - 1; k++){ const i = (y * N + k) * 3 + 1; gx += Math.abs(a[i + 3] - a[i]); gy += Math.abs(a[i + N * 3] - a[i]); }
+    if (gy > gx * 1.4){ const g = new Float32Array(a.length); for (let y = 0; y < N; y++) for (let k = 0; k < N; k++) for (let c = 0; c < 3; c++) g[(k * N + y) * 3 + c] = a[(y * N + k) * 3 + c]; a = g; }   // la muestra venía acostada: la veta se pone a lo largo
+  }
+  const M = [0, 0, 0]; for (let i = 0; i < a.length; i++) M[i % 3] += a[i] / (N * N);
+  if (veta) for (let y = 0; y < N; y++) for (let c = 0; c < 3; c++){ let s = 0; for (let k = 0; k < N; k++) s += a[(y * N + k) * 3 + c]; s = M[c] - s / N; for (let k = 0; k < N; k++) a[(y * N + k) * 3 + c] += s; }   // mismo tono de arriba abajo
+  // funde el final con el comienzo; k repone el contraste que se pierde al mezclar
+  const funde = (a, W, H, ov, alto) => { const W2 = alto ? W : W - ov, H2 = alto ? H - ov : H, o = new Float32Array(W2 * H2 * 3), at = (p, q, c) => a[(alto ? p * W + q : q * W + p) * 3 + c], L = alto ? H2 : W2, T = alto ? W : H;
+    let ab = 0, aa = 0, bb = 0; for (let p = 0; p < ov; p++) for (let q = 0; q < T; q++){ const u = at(p + L, q, 1) - M[1], v = at(p, q, 1) - M[1]; ab += u * v; aa += u * u; bb += v * v; } const co = Math.max(0, ab / (Math.sqrt(aa * bb) || 1));
+    for (let p = 0; p < L; p++){ const w = p < ov ? (p + 0.5) / ov : 1, k = 1 / Math.sqrt(w * w + (1 - w) * (1 - w) + 2 * w * (1 - w) * co);
+      for (let q = 0; q < T; q++) for (let c = 0; c < 3; c++){ const v = at(p, q, c), r = w < 1 ? M[c] + ((at(p + L, q, c) - M[c]) * (1 - w) + (v - M[c]) * w) * k : v; o[(alto ? p * W2 + q : q * W2 + p) * 3 + c] = r; } }
+    return [o, W2, H2]; };
+  let W = N, H = N; [a, W, H] = funde(a, W, H, Math.round(N * 0.3), true); [a, W, H] = funde(a, W, H, Math.round(N * 0.16), false);
+  cv.width = W; cv.height = H; const o = x.createImageData(W, H); for (let i = 0; i < W * H; i++){ for (let c = 0; c < 3; c++) o.data[i * 4 + c] = a[i * 3 + c]; o.data[i * 4 + 3] = 255; } x.putImageData(o, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.repeat.set(N / W, N / H / (veta ? LARGO_VETA : 1)); return t;
+}
 function texturaDe(id){
   if (String(id).startsWith('WP:')) return texCache[id] || (texCache[id] = texturaWP(id.slice(3)));
   if (!texCache[id]){
     const src = imagenDe(id);
     texCache[id] = !src ? Promise.resolve(null) : new Promise(ok => {
       const img = new Image();
-      img.onload = () => { const t = new THREE.Texture(img); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      img.onload = () => { let t; try { if (String(id).startsWith('MS:')) throw 0; t = telaSinCorte(img, (matInfo(id) || {}).veta); } catch(err){ t = new THREE.Texture(img); } t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; t.needsUpdate = true; ok(t); };
       img.onerror = () => ok(null); img.src = src;
     });
