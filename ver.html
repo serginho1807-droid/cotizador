@@ -451,7 +451,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 .ds-mas{border-top:1px solid #eee7dc;margin-top:8px;padding:2px 4px 4px;max-width:360px}
 .ds-f{margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:14px}.ds-f>b{font-size:12.5px;color:#68635b;font-weight:500}
 .ds-op{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ds-op button{border-radius:999px;font-size:12.5px;padding:5px 11px}
-.ds-mas>button{border:0;background:transparent;color:#8a6a3c;font-size:12.5px;padding:8px 0 2px}
+.ds-pu{padding:0 4px 6px}.ds-pu .ds-f{display:block;margin-top:6px}.ds-pu .ds-f>b{display:block;margin:0 4px 3px;font-size:11.5px}.ds-pu .ds-op{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0}.ds-pu .ds-op button{padding:5px 4px;font-size:12px;white-space:nowrap}.ds-mas>button{border:0;background:transparent;color:#8a6a3c;font-size:12.5px;padding:8px 0 2px}
 .ds-l h4{grid-column:1/-1;margin:8px 2px 0;font-size:12.5px;color:#68635b;font-weight:600}
 #disCotas{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}#disCotas[hidden]{display:none}
 #disCotas path{fill:none}#disCotas .h{stroke:#fff;stroke-width:3.5;opacity:.65}#disCotas .f{stroke:#6b4a26;stroke-width:.8;opacity:.6}#disCotas .l{stroke:#5a3b1b;stroke-width:1.2}
@@ -4357,7 +4357,7 @@ function editorHTML(m){
         ${campos}
         ${selMC(m)}
         ${unaHoja(m) ? `<label class="f"><span>Bisagra de la puerta de 1 hoja</span><select data-f="abre">
-          <option value="" ${!m.abre ? 'selected' : ''}>Automático (hacia la pared o la torre)</option>
+          <option value="" ${!m.abre ? 'selected' : ''}>Automático (${m.tipo === 'esqGola' || m.tipo === 'esqSup' ? 'hacia el frente ciego' : 'hacia la pared o la torre'})</option>
           <option value="izq" ${m.abre === 'izq' ? 'selected' : ''}>A la izquierda</option>
           <option value="der" ${m.abre === 'der' ? 'selected' : ''}>A la derecha</option></select></label>` : ''}
         ${matModHTML(m)}
@@ -7684,6 +7684,7 @@ function aMundo(e, lado, c, ig){
 function unaHoja(m){
   if (esAltoMP(m)) return puertaSup(m) === 'abatible' && Math.max(1, Math.floor(+m.puertas || 1)) === 1;
   if (esAlacena(m)) return puertasAlacena(m) === 1;
+  if (m.tipo === 'esqGola' || m.tipo === 'esqSup') return true;
   if (m.tipo === 'nevera') return tipoBloque(m.tipoPuerta, 'arriba') === 'abatible1';
   if (m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta') return puertasBajo(m) === 1;
   if (m.tipo === 'torreHornos') return tipoBloque(m.tpArriba, 'arriba') === 'abatible1'
@@ -7960,7 +7961,7 @@ function cajas3D(p, e, conMeson){
         add(g, 'Frente ciego', fre, xc, Dc, Z0 - baja, ciegoDe(m), T, hF);
         add(g, 'Frente ciego unión', fre, xu, Dc, Z0 - baja, UNION_ESQ, T, hF);
         add(g, 'Retorno ciego', fre, izq ? xu + UNION_ESQ - T : xu, Dc - RETORNO_ESQ, Z0 - baja, T, RETORNO_ESQ, hF);
-        puerta('p0', 'Puerta', fre, xp, Dc, Z0 - baja, puertaEsq(m), hF, 'abatible', izq ? 'ini' : 'fin');   // abre hacia el lado del ciego: esquinero derecho abre a la derecha (pedido del usuario)
+        puerta('p0', 'Puerta', fre, xp, Dc, Z0 - baja, puertaEsq(m), hF, 'abatible', m.abre ? bis1 : izq ? 'ini' : 'fin');   // abre hacia el lado del ciego: esquinero derecho abre a la derecha (pedido del usuario); m.abre lo cambia a mano
         return;
       }
       if (esAltoMP(m)){   // superior: caja de prof − 2 cm, puertas delante que bajan un poco más que la base
@@ -8110,7 +8111,7 @@ function cajas3D(p, e, conMeson){
           add(g, 'Frente ciego unión', fre, xu, Dc, zc, UNION_ESQ, T, hF);
           add(g, 'Retorno ciego', fre, izq ? xu + UNION_ESQ - T : xu, Dc - RETORNO_ESQ, zc, T, RETORNO_ESQ, hF);
           add(g, 'Parante', est, izq ? xu + UNION_ESQ - T : xu, Dc - RETORNO_ESQ - 70, zc + T, T, 70, H - T - 57);
-          puerta('p0', 'Puerta', fre, xp, Dc, zc, wp, hF, 'abatible', izq ? 'ini' : 'fin');   // abre hacia el lado del ciego: esquinero derecho abre a la derecha (pedido del usuario)
+          puerta('p0', 'Puerta', fre, xp, Dc, zc, wp, hF, 'abatible', m.abre ? bis1 : izq ? 'ini' : 'fin');   // abre hacia el lado del ciego: esquinero derecho abre a la derecha (pedido del usuario); m.abre lo cambia a mano
         } else if (m.tipo === 'bajoPuertas'){   // puertas abatibles bajo la gola + entrepaños
           const np = puertasBajo(m), ne = Math.max(0, Math.floor(+m.entrepanos || 0));
           for (let i = 1; i <= ne; i++) add(g, 'Entrepaño', est, X + T, 0, zc + T + i * (H - 57 - T) / (ne + 1) - T/2, Wi, D - 39, T);
@@ -9126,16 +9127,15 @@ function pintarEdDis(){
   const ic = (a, t, cls = '', dentro) => `<button type="button" class="ds-ic ${cls}" data-ded="${a}" title="${t}${a === 'quitar' ? ' (tecla Supr)' : ''}" aria-label="${t}">${dentro || `<svg viewBox="0 0 24 24">${IC_DIS[a]}</svg>`}</button>`;
   let o = '';
   if (esGavetero(m)) o += F('Gavetas', ops('gavetas', gavetasDe(m), [[2, 2], [3, 3], [4, 4]]));
-  if (esAltoMP(m)){ const t = puertaSup(m); o += F('Abre', ops('tipoPuerta', t, [['abatible', 'Al lado'], ['arriba', 'Hacia arriba'], ['plegable', 'Plegable']]));
-    if (t === 'abatible') o += F('Puertas', ops('puertas', Math.max(1, +m.puertas || 1), [[1, 1], [2, 2]])); }
   if (m.tipo === 'alacena' || m.tipo === 'utilElev' || m.tipo === 'condAlto') o += F('Entrepaños', ops('entrepanos', +m.entrepanos || 0, m.tipo === 'alacena' ? [[3, 3], [4, 4], [5, 5], [6, 6]] : [[0, 0], [1, 1], [2, 2]]));
   if (m.tipo === 'basurero') o += F('Canecas', ops('canecas', m.canecas ? 1 : 0, [[1, 'Con'], [0, 'Sin']]));
   if (m.tipo === 'torreHornos') o += F('Incluir', `<div class="ds-op"><button type="button" data-ded="hornoGas" class="${m.hornoGas ? 'on' : ''}">Horno</button><button type="button" data-ded="microondas" class="${m.microondas ? 'on' : ''}">Microondas</button></div>`);
   if (e && conLados(e)) o += F('Pared', ops('lado', m.lado || 1, ladosTodos(e).map(l => [l, l >= 4 ? nombreLado(e, l) : l])));
+  const hj = hojaDe(m), pu = hj ? `<div class="ds-pu">${hj.l.length ? F('Puerta', ops('hoja', hj.v, hj.l)) : ''}${unaHoja(m) ? F('Bisagra', ops('abre', bisVista(e, m), [['izq', 'Izquierda'], ['der', 'Derecha']])) : ''}</div>` : '';
   box.innerHTML = `<h3><span title="Ancho × alto × fondo">${esc(m.nombre)}${obra ? '' : `<small>${esc(matInfo(mm.fre).nombre)}</small><small>${cm(+m.ancho || 0)} × ${cm(+m.alto || 0)} × ${cm(+m.prof || 0)} cm</small>`}</span>${ic('cerrar', 'Cerrar', 'ds-x')}</h3>
     <div class="ds-fi"><span class="ds-an">${ic('menos', 'Más angosto')}<input type="number" step="0.1" id="disAn" value="${cmVal(m.ancho)}" aria-label="Ancho en cm" title="Ancho en cm">${ic('mas', 'Más ancho')}</span>
       <span class="ds-sep"></span>${obra ? '' : ic('color', 'Color de este mueble', '', muestraMat(mm.fre))}${ic('op', 'Opciones', DIS.op ? 'on' : '')}<span class="ds-sep"></span>${ic('izq', 'Correr 5 cm a la izquierda (si toca a otro, cambian de puesto)')}${ic('der', 'Correr 5 cm a la derecha (si toca a otro, cambian de puesto)')}<span class="ds-sep"></span>${ic('dup', 'Duplicar')}${ic('quitar', 'Quitar', 'rojo')}</div>
-    ${DIS.op ? `<div class="ds-mas">${o}${m.xlLado === (m.lado || 1) ? '<button type="button" data-ded="juntar">Juntar los muebles de esta pared</button><br>' : ''}<button type="button" data-ded="mas-op">Ver todas las medidas y detalles</button></div>` : ''}`;
+    ${pu}${DIS.op ? `<div class="ds-mas">${o}${m.xlLado === (m.lado || 1) ? '<button type="button" data-ded="juntar">Juntar los muebles de esta pared</button><br>' : ''}<button type="button" data-ded="mas-op">Ver todas las medidas y detalles</button></div>` : ''}`;
 }
 /* --- Escena --- */
 async function escenaDis(){
@@ -9157,7 +9157,7 @@ async function escenaDis(){
     if (DIS.hoy) DIS.cajas = DIS.cajas.filter(c => esForro(c.m));   // cómo está hoy: sin los muebles nuevos
     DIS.cajas.filter(c => esHueco(c.m)).forEach(c => V3.scene.add(marco3D(c.box, 0xb9b2a6)));
     bordesPared(V3.scene, e); dibujarObra(V3.scene, e); decorarDis(V3.scene, e); if (DIS.par){ pintarPanOb(); pintarEdOb(); }
-    marcarDis(); pintarMedidas(); if (DIS.dsel || !$('#disEd').hidden) pintarEdDis();
+    marcarDis(); pintarMedidas(); if (DIS.dsel || !$('#disEd').hidden) pintarEdDis(); if (!DIS.otra) mostrarApertura();
   } catch(err){ console.warn(err); msg.style.display = 'flex'; msg.textContent = window.THREE ? 'No se pudo dibujar la cocina. Recarga la página.' : 'Sin internet no se puede mostrar el 3D la primera vez. Conéctate y recarga la página.'; }
   DIS.busy = false; if (DIS.otra){ DIS.otra = false; escenaDis(); }
 }
@@ -9820,6 +9820,25 @@ function accionDis(a, e){
   if (a === 'avisos'){ const x = DIS.av[DIS.iAv = ((DIS.iAv ?? -1) + 1) % DIS.av.length]; if (x.m){ DIS.sel = x.m.id; marcarDis(); pintarEdDis(); } return avisoDeshacer(x.t); }
   if (a === 'nueva'){ pr = nuevoProyecto(); renderTodo(); return mostrarTab('dis'); }
 }
+// Cómo abre el mueble, para el cuadro de Diseño (pedido del usuario 16-12-2026): cuántas hojas o hacia arriba, y de qué lado va la bisagra
+function hojaDe(m){
+  if (esAltoMP(m)){ const t = puertaSup(m); return {v:t === 'abatible' ? Math.max(1, +m.puertas || 1) : t, l:[[1, '1 hoja'], [2, '2 hojas'], ['arriba', 'Hacia arriba'], ['plegable', 'Plegable']]}; }
+  if (m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta') return {v:puertasBajo(m), l:[[1, '1 hoja'], [2, '2 hojas']]};
+  if (m.tipo === 'nevera' || m.tipo === 'torreHornos') return {v:tipoBloque(m.tipo === 'nevera' ? m.tipoPuerta : m.tpArriba, 'arriba'), l:[['abatible1', '1 hoja'], ['abatible2', '2 hojas'], ['arriba', 'Hacia arriba']]};
+  return unaHoja(m) ? {v:'', l:[]} : null;
+}
+function ponerHoja(m, v){
+  if (m.tipo === 'nevera') m.tipoPuerta = v; else if (m.tipo === 'torreHornos') m.tpArriba = v;
+  else if (esAltoMP(m) && (v === 'arriba' || v === 'plegable')) m.tipoPuerta = v; else { if (esAltoMP(m)) m.tipoPuerta = 'abatible'; m.puertas = +v; }
+}
+function bisVista(e, m){   // lado de la bisagra como se ve de frente, aunque esté en automático
+  if (m.abre) return m.abre; if (m.tipo === 'esqGola' || m.tipo === 'esqSup') return ciegoIzqEsq(m) ? 'izq' : 'der';
+  const l = ladoDe(e, m), it = disposicion(pr, e, l).find(o => o.m === m); if (!it) return ''; return (bisagraLado(pr, e, l, it) === 'ini') !== (paredDe(e, l) === 'izq' || l === 4) ? 'izq' : 'der';
+}
+function mostrarApertura(){   // abre la puerta un momento para ver cómo quedó, y la vuelve a cerrar
+  const id = DIS.muestra; DIS.muestra = null; if (!id) return; const ks = Object.keys(V3.movs || {}).filter(k => k.startsWith(id + '-') && !/:(g\d*|c)$/.test(k)); ks.forEach(k => { V3.movs[k].target = 1; });
+  clearTimeout(DIS.tMuestra); DIS.tMuestra = setTimeout(() => { const s = new Set(pr.abiertos3D || []); ks.forEach(k => { if (V3.movs[k] && !s.has(k)) V3.movs[k].target = 0; }); }, 2200);
+}
 function edicionDis(a, v, m){
   if (a === 'op'){ DIS.op = !DIS.op; return pintarEdDis(); }
   if (a === 'cerrar'){ DIS.sel = null; marcarDis(); return pintarEdDis(); }
@@ -9832,10 +9851,11 @@ function edicionDis(a, v, m){
   if (a === 'juntar') return juntarMuebles(espDis(), ladoDe(espDis(), m));
   if (a === 'mas-op'){ mostrarTab('cot'); return abrirModulo(m.id); }
   if (a === 'hornoGas' || a === 'microondas') m[a] = !m[a];
+  else if (a === 'hoja'){ ponerHoja(m, v); DIS.muestra = m.id; }
   else if (a === 'canecas'){ m.canecas = v === '1'; chkDe(pr).caneca = 1; }
   else m[a] = ['gavetas', 'puertas', 'entrepanos', 'lado'].includes(a) ? +v : v;
   if (a === 'lado') DIS.lado = +v;
-  if (a === 'tipoPuerta' && m.tipo === 'utilElev' && v === 'abatible' && (+m.puertas || 1) < 2) m.puertas = 2;
+  if (a === 'abre') DIS.muestra = m.id;
   renderGrupos();
 }
 /* ---------- Vista 3D para el cliente: el diseño va comprimido dentro del mismo enlace (no se sube a ningún lado) ---------- */
