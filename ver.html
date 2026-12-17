@@ -460,6 +460,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 #disMas{position:absolute;right:12px;bottom:72px;z-index:5;width:min(340px,calc(100% - 24px));max-height:calc(100% - 90px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 10px 34px #1c18122e;padding:14px;animation:dsIn .18s ease-out}#disMas[hidden]{display:none}
 #disMas h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}#disMas>button{display:block;width:100%;margin-bottom:8px}#disMas summary{cursor:pointer;font-size:13px;color:#8a6a3c;padding:6px 2px}
 #disMas .card{box-shadow:none;background:#f7f4ee;padding:12px;margin:4px 0 8px}#disMas .card h2{font-size:15px;margin:0 0 4px}#disMas .card p{font-size:12.5px}#disMas .card .bar{gap:6px}#disMas .card .bar button{font-size:12.5px;padding:7px 11px}
+.ds-hola{position:absolute;left:50%;bottom:84px;translate:-50% 0;z-index:2;background:#fffffff5;border-radius:20px;box-shadow:0 10px 34px #1c18122e;padding:16px 20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;width:max-content;max-width:calc(100% - 32px);animation:dsIn .18s ease-out}@media (min-width:641px) and (max-width:1100px){.ds-hola{bottom:136px}}.ds-hola[hidden]{display:none}.ds-hola b{font-size:17px}.ds-hola span{font-size:13.5px;color:#68635b;line-height:1.5}
 .ds-ini{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:#f5f4f0;padding:20px}
 .ds-ini>div{background:#fff;border-radius:24px;padding:26px;max-width:440px;width:100%;box-shadow:0 8px 30px #00000012}.ds-ini h2{margin:0 0 4px}
 @media (max-width:1100px){.ds{grid-template-columns:218px minmax(0,1fr);height:calc(100dvh - 140px)}.ds-m i{height:76px}.ds-p em{display:none}.ds-cols button{text-transform:capitalize}.ds-p input{width:70px;padding:6px 4px;-moz-appearance:textfield}.ds-p input::-webkit-inner-spin-button{display:none}.ds-p button{padding:6px 10px}}
@@ -472,7 +473,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
  .ds-l{display:flex;overflow-x:auto;padding-bottom:6px}.ds-m{flex:0 0 124px}
  .ds-ed{position:fixed!important;left:50%;right:auto;top:auto;bottom:12px;translate:-50% 0;z-index:30;width:max-content;max-width:calc(100vw - 16px);max-height:60vh}.ds-ed .ds-an{width:auto;margin:0}
  .ds-t,.ds-b{position:static;gap:6px;padding:8px;flex-direction:column;align-items:stretch}.ds-t{order:1}.ds-b{order:3}
- .ds-p{padding:6px 8px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;box-shadow:none}.ds-p>*{flex:none;white-space:nowrap}#disPie{justify-content:space-between;order:-1;flex-wrap:wrap}
+ .ds-p{padding:6px 8px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;box-shadow:none}.ds-p>*{flex:none;white-space:nowrap}#disPie{justify-content:space-between;order:-1;flex-wrap:wrap}.ds-hola{position:static;translate:none;order:2;width:auto;max-width:none;box-shadow:none;margin:8px 8px 0}
 }
 .ac summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-weight:600;list-style:none}.ac summary::-webkit-details-marker{display:none}
 .ac-f{padding:10px 0 0;margin-top:10px;border-top:1px solid var(--line)}.ac-t{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
@@ -751,7 +752,7 @@ body.en-casa main{max-width:none}
 .cs-seg button{border:0;background:none;border-radius:999px;padding:7px 13px;font-size:13px;white-space:nowrap}.cs-seg button:hover{background:#f1ede5}.cs-seg button.on{background:var(--ink);color:#fff}.cs-seg button:disabled{opacity:.35}
 .cs-avi{background:#1c1c1c;color:#fff;border-radius:999px;padding:7px 8px 7px 18px;font-size:13.5px;display:flex;gap:12px;align-items:center;margin:0 auto}.cs-avi button{border:0;border-radius:999px;background:#fff;color:#1c1c1c;padding:6px 13px;font-size:13px}
 .cs-ley{position:absolute;left:16px;bottom:66px;z-index:1;display:flex;gap:12px;font-size:12px;background:#ffffffdf;border-radius:999px;padding:5px 12px;pointer-events:none}.cs-ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.cs-fi{position:absolute;right:12px;top:66px;z-index:3;width:268px;max-height:calc(100% - 136px);overflow:auto;scrollbar-width:thin;background:#fffffff7;backdrop-filter:blur(10px);border-radius:20px;box-shadow:0 10px 34px #1c18122e;padding:12px 14px 14px;animation:dsIn .18s ease-out}
+.cs-fi{position:absolute;right:12px;top:66px;z-index:3;width:236px;max-height:calc(100% - 136px);overflow:auto;scrollbar-width:thin;background:#fffffff7;backdrop-filter:blur(10px);border-radius:20px;box-shadow:0 10px 34px #1c18122e;padding:12px 14px 14px;animation:dsIn .18s ease-out}
 .cs-fi h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .cs-x{border:0!important;background:none!important;font-size:20px!important;line-height:1;padding:4px 8px!important;color:#8a857c}
 .cs-t{display:block;font-size:13.5px;margin:16px 0 8px}.cs-fi .cs-t{margin:12px 0 6px}.cs-d{font-size:12.5px;color:#76716a;margin:6px 0;line-height:1.4}
@@ -772,13 +773,16 @@ body.en-casa main{max-width:none}
 #csPad{position:absolute;right:18px;bottom:66px;z-index:3;display:grid;grid-template-columns:repeat(3,52px);gap:6px;touch-action:none}#csPad button{height:52px;border-radius:16px;padding:0;font-size:18px;background:#fffffff0;border:0;box-shadow:0 2px 12px #00000022;touch-action:none}#csPad button:first-child{grid-column:2}#csPad button:nth-child(2){grid-column:1}
 #csNom{position:absolute;left:16px;bottom:66px;z-index:2;background:#ffffffe8;border-radius:999px;padding:7px 15px;font-size:13.5px}.cs-no{max-width:420px;margin:30vh auto;text-align:center;padding:0 20px}
 body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocasa main>*:not(#t-casa){display:none!important}body.solocasa main{max-width:none;margin:0;padding:0}body.solocasa .cs{display:block;height:100vh;height:100dvh;min-height:0}body.solocasa .cs-c{height:100%;border-radius:0}body.solocasa .cs-top{flex-wrap:wrap}
-@media (max-width:900px){
+/* ventana mediana: el panel sigue al lado y la ficha sigue pequeña a la derecha (no le gustó la ficha grande abajo) */
+@media (min-width:641px) and (max-width:1100px){.cs{grid-template-columns:272px minmax(0,1fr);height:calc(100dvh - 140px)}.cs-pan{padding:0 10px 16px}.cs-top,.cs-bot{gap:6px;left:8px;right:8px}.cs-top .cs-seg button,.cs-bot .cs-seg button{padding:6px 10px;font-size:12px}.cs-tabs .cs-seg button{font-size:11px;padding:7px 2px}.cs-tabs i{padding:1px 5px;font-size:10px}.cs-fi{top:96px;max-height:calc(100% - 200px)}.cs-ley{bottom:96px}.cs-pan .cs-f input,.cs-pan .cs-f select{width:120px}.cs-gr{gap:6px}.cs-gr button{padding:9px 10px}}
+@media (max-width:640px){
  body:not(.solocasa) .cs{display:flex;flex-direction:column;height:auto;min-height:0}body:not(.solocasa) .cs-c{order:-1;height:62vh;height:62dvh;flex:none}.cs-pan{overflow:visible}.cs-tabs{top:0}
  body:not(.solocasa) .cs-top,.cs-bot{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;left:0;right:0;padding:0 8px;pointer-events:auto}.cs-top>*,.cs-bot>*{flex:none}.cs-seg button{padding:8px 11px;font-size:12.5px}.cs-avi{white-space:normal;flex:1 1 auto!important;border-radius:18px;justify-content:space-between}
- .cs-fi{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:46vh;z-index:30}.cs-op{grid-template-columns:1fr}.cs-ley{bottom:60px;left:8px}#csIni{position:relative;order:-2;padding:4px 0}
+ .cs-fi{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:34vh;z-index:30}.cs-op{grid-template-columns:1fr}.cs-ley{bottom:60px;left:8px}#csIni{position:relative;order:-2;padding:4px 0}
  .cs:has(#csIni:not([hidden]))>.cs-c,.cs:has(#csIni:not([hidden]))>.cs-pan{display:none}
 }
 @media print{#t-casa{display:none!important}}
+.cs-pl{border-top:1px solid var(--line);font-size:12.5px;padding:8px 0}.cs-pl summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;font-weight:600;line-height:1.35}.cs-pl summary::-webkit-details-marker{display:none}.cs-pl summary::after{content:'›';margin-left:auto;color:#8a857c;transition:rotate .15s}.cs-pl[open] summary::after{rotate:90deg}.cs-pl summary i{flex:none;width:8px;height:8px;border-radius:50%}.cs-pl p{margin:6px 0 4px 16px;color:#5f5a52;line-height:1.4;font-size:12px}.cs-pl em{margin-left:16px;font-style:normal;font-size:11px;color:#9a8f7d}
 /*<CASA-CSS*/
 </style>
 </head>
@@ -1084,6 +1088,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         <button type="button" class="pri" data-dis="enviar">Enviar al cliente</button><button type="button" data-dis="imagen">Descargar imagen</button><button type="button" data-dis="skp">Descargar para SketchUp</button>
         <div id="disMasEnv"></div>
         <details><summary>Opciones del dibujo</summary><div id="disMasOp"></div></details></div>
+      <div class="ds-hola" id="disHola" hidden><b>Empieza a diseñar tu cocina</b><span>1. Escribe arriba cuánto miden tus paredes.<br>2. Toca un mueble, o arrástralo a la pared.</span><button type="button" class="pri" data-dgr="0">Poner el primer mueble</button></div>
       <div class="ds-ini" id="disIni" hidden></div>
     </div>
   </div>
@@ -8949,6 +8954,7 @@ function abrirDis(){
     return; }
   DIS.eid = e.id; if (DIS.sel && !pr.modulos.some(m => m.id === DIS.sel && m.espacio === e.id)) DIS.sel = null;
   if (!ladosTodos(e).includes(DIS.lado)) DIS.lado = 1;
+  $('#disHola').hidden = pr.modulos.some(m => m.espacio === e.id);
   pintarCatDis(); pintarBarrasDis(); pintarEdDis(); escenaDis();
 }
 let disT = 0;
@@ -9053,7 +9059,7 @@ function pintarEdDis(){
 async function escenaDis(){
   if (DIS.busy){ DIS.otra = true; return; }
   const e = espDis(); if (!e) return; DIS.busy = true;
-  const msg = $('#v3dMsg'); if (!V3.renderer){ msg.style.display = 'flex'; msg.textContent = 'Cargando el 3D…'; }
+  const msg = $('#v3dMsg'); if (!V3.renderer){ msg.style.display = 'flex'; msg.textContent = 'Preparando tu cocina…'; }
   try {
     await construirEscena(e.id);
     if (!disOn()){ DIS.busy = DIS.otra = false; if ($('#t-v3d').classList.contains('on')) abrir3D(); return; }
@@ -9068,7 +9074,7 @@ async function escenaDis(){
     DIS.cajas.filter(c => esHueco(c.m)).forEach(c => V3.scene.add(marco3D(c.box, 0xb9b2a6)));
     bordesPared(V3.scene, e); decorarDis(V3.scene, e);
     marcarDis(); pintarMedidas(); if (DIS.dsel || !$('#disEd').hidden) pintarEdDis();
-  } catch(err){ console.warn(err); msg.style.display = 'flex'; msg.textContent = 'No se pudo cargar el 3D. Necesita conexión a internet la primera vez.'; }
+  } catch(err){ console.warn(err); msg.style.display = 'flex'; msg.textContent = window.THREE ? 'No se pudo dibujar la cocina. Recarga la página.' : 'Sin internet no se puede mostrar el 3D la primera vez. Conéctate y recarga la página.'; }
   DIS.busy = false; if (DIS.otra){ DIS.otra = false; escenaDis(); }
 }
 /* --- Decoración de Diseño (pedido del usuario 16-12-2026): ventanas, plantas, lámparas, mesa y cosas sobre el mesón.
@@ -10289,9 +10295,9 @@ function panelRev(){ const l = REV, d = l.map((r, j) => [r, j]);
     + Object.entries(NIV).map(([n, [t, col]]) => { const q = d.filter(([r]) => r.n === n); return q.length ? `<b class="cs-t"><i class="cs-pt" style="background:${col}"></i>${t} · ${q.length}</b>` + q.map(([r, j]) => `<button type="button" class="cs-cot cs-av" style="border-left-color:${col}" data-cs="irRev" data-v="${j}"><b>${esc(r.t)}</b><small>${esc(r.d)}</small><em>${r.i !== null && C.pisos.length > 1 ? esc(C.pisos[r.i].n) + ' · ' : ''}${esc(r.f)}</em></button>`).join('') : ''; }).join('')
     + `<b class="cs-t">Guía rápida</b>${GUIA.map(([t, q]) => `<details class="cs-gu"><summary>${t}</summary>${q.map(([x, f]) => `<p>${x}<em>${f ? 'NSR-10 ' + f : BP}</em></p>`).join('')}</details>`).join('')}<p class="cs-d">Es una ayuda para cotizar y diseñar. No reemplaza al ingeniero estructural ni al arquitecto responsable.</p>`; }
 const avisosDe = s => REV.filter(r => r.s && r.i === ui.piso && (r.s.id ? r.s.id === s.id : s.t === 'cuarto' && s.c && dentro(r.s.p[0], r.s.p[1], s.c.pts)));
-const fichaRev = s => { const l = avisosDe(s); return l.length ? `<b class="cs-t">Para tener en cuenta</b>` + l.map(r => `<div class="cs-av" style="border-left-color:${NIV[r.n][1]}"><b>${esc(r.t)}</b><small>${esc(r.d)}</small><em>${esc(r.f)}</em></div>`).join('') : ''; };
+const fichaRev = s => avisosDe(s).map(r => `<details class="cs-pl"><summary><i style="background:${NIV[r.n][1]}"></i><span>${esc(r.t)}</span></summary><p>${esc(r.d)}</p><em>${esc(r.f)}</em></details>`).join('');
 function irRev(j){ const r = REV[+j]; if (!r) return; if (r.i !== null && r.i !== ui.piso){ ui.piso = r.i; vb.lista = false; ui.encaja = true; } if (ui.vista === 'andar'){ if (T.r) salir(); ui.vista = '3d'; } if (ui.toda){ ui.toda = false; ui.encaja = true; } poner('sel');
-  if (r.s){ ui.color = true; ui.sel = {...r.s}; } else ui.sel = null; pintar(); if (innerWidth <= 900) $('#csLienzo').scrollIntoView({block:'nearest', behavior:'smooth'}); }
+  if (r.s){ ui.color = true; ui.sel = {...r.s}; } else ui.sel = null; pintar(); if (innerWidth <= 640) $('#csLienzo').scrollIntoView({block:'nearest', behavior:'smooth'}); }
 
 /* ---- Pantalla ---- */
 const bt = (a, t, x = '') => `<button type="button" data-cs="${a}" ${x}>${t}</button>`, seg = (a, l, v) => `<span class="cs-seg">${l.map(([k, t]) => bt(a, t, `data-v="${k}" class="${k === v ? 'on' : ''}"`)).join('')}</span>`;
@@ -10393,7 +10399,7 @@ const AC = {
 };
 function usarTool(v, arg){
   let re = false; if (ui.vista === 'andar'){ if (T.r) salir(); ui.vista = '3d'; re = true; } if (ui.toda){ ui.toda = false; re = true; } if (v === 'escala' && ui.vista !== 'plano'){ ui.vista = 'plano'; re = true; }
-  if (re){ ui.encaja = true; ui.sel = null; pintar(); } else elegir(null); poner(v, arg); if (innerWidth <= 900) $('#csLienzo').scrollIntoView({block:'nearest', behavior:'smooth'}); }
+  if (re){ ui.encaja = true; ui.sel = null; pintar(); } else elegir(null); poner(v, arg); if (innerWidth <= 640) $('#csLienzo').scrollIntoView({block:'nearest', behavior:'smooth'}); }
 function encajarFondo(){ const f = P().fondo, h = $('#csLienzo'), W = h.clientWidth, H = h.clientHeight; if (f && W && !P().muros.length){ vb.k = Math.max(f.w / W, f.w * f.r / H) * 1.15; vb.x = f.x + f.w / 2 - W / 2 * vb.k; vb.z = f.z + f.w * f.r / 2 - H / 2 * vb.k; vb.lista = true; } pintar(); }
 // En la propuesta, cambiar algo que ya existe = se quita lo de hoy y queda lo nuevo
 function editar(f){ const s = ui.sel; if (!s || !s.o) return; marca(); const viejo = clone(s.o), o = s.o; f(o);
