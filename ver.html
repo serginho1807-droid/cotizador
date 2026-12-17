@@ -8998,6 +8998,7 @@ function disenarDis(nivel){
   if (q.e.filaMat && e.filaMat) q.e.filaMat = clone(e.filaMat); Object.assign(q.e, {id:e.id, matEstructura:e.matEstructura, matFrente:e.matFrente, mismoFrente:e.mismoFrente, dz:nivel, dzPide:e.dzPide || '', instr:e.instr}); if (e.obra) q.e.obra = e.obra; q.mods.forEach(m => { m.espacio = e.id; });
   DIS.sel = DIS.dsel = null; DIS.tips = {id:e.id, l:q.tips.filter(t => !/\$/.test(t))}; delete INSTR.res[e.id]; PROPS_DZ = []; PROPS_DZ[i] = q; escogerPropuesta(i);
   const k = (e.instr || []).length && instrEn(e.id, e.instr.join(', ')), p = k ? pr.espacios.findIndex(x => x.id === e.id) : -1; if (k && k.ok.length && p >= 0){ pr.espacios[p] = k.e; pr.modulos = k.p.modulos; pr.cobros = k.p.cobros; renderGrupos(); }   // lo que pidió por escrito se conserva al cambiar de nivel
+  const z = espDis(); z.dzF = firmaDz(z); guardar(); return true;
 }
 function escribirDis(t){
   const e = espDis(); if (!t.trim()) return; if (pr.modulos.some(m => m.espacio === e.id && !esForro(m))){ DIS.sel = null; return aplicarInstr(e.id, t); }
@@ -9083,6 +9084,7 @@ function pintarBarrasDis(){
     + `<select data-dpiso aria-label="Piso" title="Piso: solo para ver, no se cotiza">${Object.entries(PISOS_DIS).map(([k, p]) => `<option value="${k}" ${k === (pr.pisoDis || 'madera') ? 'selected' : ''}>Piso: ${p[0].toLowerCase()}</option>`).join('')}</select>`;
   const s = (R.esp || {})[e.id], av = [];
   if (s) Object.entries(s.lados).forEach(([l, r]) => ['abajo', 'arriba'].forEach(f => { const d = r[f]; if (d && d.n && Math.abs(d.dif) >= 1) av.push({t:`${varios(e) ? nombreLado(e, +l) + ', ' : ''}${f}: ${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm`}); }));
+  ladosDe(e).forEach(l => disposicion(pr, e, l).forEach(o => { const d = o.x + (+o.m.ancho || 0) - largoLado(e, l); if (o.f !== 'completo' && !esHueco(o.m) && !esDilat(o.m) && !esForro(o.m) && d >= 10) av.unshift({t:`"${o.m.nombre}" se sale ${cm(Math.round(d))} cm de la pared${varios(e) ? ' ' + l : ''}: no cabe donde va. Hazlo más angosto o quítalo.`, m:o.m}); }));
   (R.alertas || []).forEach(a => av.push({t:a.msg, m:a.m})); DIS.av = av;
   const hay = pr.modulos.some(m => m.espacio === e.id);
   $('#disPie').innerHTML = `${hay ? av.length ? `<button type="button" class="ds-av" data-dis="avisos">${av.length === 1 ? esc(av[0].t.length < 34 ? av[0].t : '1 por revisar') : av.length + ' por revisar'}</button>` : '<span class="ds-ok">Todo cuadra</span>' : '<span class="muted">Toca un mueble o arrástralo a la pared</span>'}<button type="button" data-dis="mas">Enviar</button><button type="button" class="pri" data-dis="cotizar">Pasar a cotización</button>`;
@@ -9497,7 +9499,7 @@ function quitarOb(){
 }
 function campoOb(f, v){
   const e = espDis(); let x = objOb(); if (!x || !(v >= 0)) return; v /= 100;
-  if (x.fijo) return f === 'largo' && v >= .3 ? campoEsp(x.l === 1 ? 'ancho' : 'ancho' + x.l, r2(v * 100)) : pintarEdOb();
+  if (x.fijo) return f === 'largo' && v >= .3 ? paredDis(x.l === 1 ? 'ancho' : 'ancho' + x.l, r2(v * 100)) : pintarEdOb();
   if (f !== 's' && f !== 'p' && v < .2) return pintarEdOb(); x = editableOb(x);
   if (x.t === 'muro'){ if (f === 'h') x.h = r2(Math.min(4, v)); else x.b = puntoM(x, Math.min(12, v)).map(r3Ob); absOb(e, x).forEach(a => { a.p = cabeAb(e, x, a, a.p); }); }
   else { const w = muroOb(e, x.en), H = altoM(e, w), [i, k] = limAb(e, w), p0 = x.p - x.w / 2; if (f === 'w') x.w = r2(Math.min(v, k - i - .06)); if (f === 'h') x.h = r2(Math.min(v, H - x.s)); if (f === 's') x.s = r2(Math.max(0, Math.min(v, H - x.h))); x.p = cabeAb(e, w, x, (f === 'p' ? v : p0) + x.w / 2); }
@@ -9622,7 +9624,8 @@ function marcarDis(){
 }
 // Con Medidas la cámara se aleja y mira un poco más arriba: las cotas de las paredes van sobre los muebles y las barras no deben taparlas
 function campoCotas(si){
-  const c = V3.camera, t = V3.controls.target, K = 1.2, sube = s => { const y = s * 0.17 * c.position.distanceTo(t) * Math.tan(c.fov * Math.PI / 360); c.position.y += y; t.y += y; }, lejos = k => c.position.sub(t).multiplyScalar(k).add(t);
+  const c = V3.camera, t = V3.controls.target, b = $('#t-dis .ds-t'), H = $('#disLienzo').clientHeight || 1, f = innerWidth > 640 ? Math.min(0.4, b.offsetHeight / H) : 0.2; if (si) DIS.campo = [1.2 + Math.max(0, f - 0.2) * 1.8, Math.max(0.17, f * 0.9)];
+  const [K, S] = DIS.campo || [1.2, 0.17], sube = s => { const y = s * S * c.position.distanceTo(t) * Math.tan(c.fov * Math.PI / 360); c.position.y += y; t.y += y; }, lejos = k => c.position.sub(t).multiplyScalar(k).add(t);
   if (si){ lejos(K); sube(1); } else { sube(-1); lejos(1 / K); } V3.controls.update();
 }
 function vistaDis(v){
@@ -9700,13 +9703,25 @@ function pasoDis(m, sent){   // un puesto a la izquierda (−1) o a la derecha (
   fijarFila(e, l, yo.f); const x0 = Math.min(yo.x, v.x); m.xl = sent < 0 ? x0 : x0 + W(v); v.m.xl = sent < 0 ? x0 + W(yo) : x0; fijarFila(e, l, yo.f); renderGrupos();
 }
 // Los datos del espacio se cambian por los mismos campos de la pestaña Cotización (así siguen sus mismas reglas)
+// Al cambiar la forma o el largo de una pared, los muebles deben seguir cabiendo (aviso del usuario 16-12-2026: de L a Recta la pared 2 se pegaba a la 1).
+// Cocina armada con "Diseñar por mí" y sin cambios a mano: se vuelve a armar sola. Si la armó o la cambió a mano no se toca: solo se avisa.
+const firmaDz = e => pr.modulos.filter(m => m.espacio === e.id).map(m => [m.tipo, Math.round(+m.ancho), m.lado || 1].join(':')).join();
+function paredDis(k, v){
+  const e = espDis(), hay = pr.modulos.some(m => m.espacio === e.id); if (!hay) return campoEsp(k, v);
+  const id = e.id, antes = {e:clone(e), m:clone(pr.modulos), c:clone(pr.cobros || {})}, suya = e.dz && (!e.dzF || e.dzF === firmaDz(e)), fir = x => JSON.stringify([varios(x) ? x.forma : 'recta', x.esquina, ladosDe(x).map(l => largoLado(x, l))]), f0 = fir(e);
+  campoEsp(k, v); const x = espDis(); if (fir(x) === f0) return;
+  const volver = () => { const i = pr.espacios.findIndex(y => y.id === id); if (i < 0) return; pr.espacios[i] = antes.e; pr.modulos = antes.m; pr.cobros = antes.c; DIS.sel = null; renderGrupos(); };
+  if (suya){ if (disenarDis(x.dz)) avisoDeshacer('La cocina se volvió a armar para que quepa en las paredes nuevas.', volver); return; }
+  const mal = Object.entries(((R.esp || {})[id] || {lados:{}}).lados).map(([l, q]) => [l, Math.min(0, ...['abajo', 'arriba'].map(f => q[f] && q[f].n ? q[f].dif : 0))]).filter(q => q[1] <= -1);
+  if (mal.length) avisoDeshacer(`Los muebles no caben: se pasan ${cm(-mal[0][1])} cm de la pared${varios(x) ? ' ' + mal[0][0] : ''}. Quita los que sobran o ${x.dz ? 'toca Económica, Intermedia o Completa para volver a armarla' : 'toca "Diseñar por mí"'}.`, volver);
+}
 function campoEsp(k, v){ const c = document.querySelector(`#grupos .grupo[data-eid="${DIS.eid}"] [data-e="${k}"]`); if (!c) return; c.value = v; c.dispatchEvent(new Event('input', {bubbles:true})); }
 $('#t-dis').addEventListener('dragstart', ev => { const b = ev.target.closest('[data-dadd]'); if (!b) return; DIS.arr = b.dataset.dadd; ev.dataTransfer.setData('text/plain', b.dataset.dadd); ev.dataTransfer.effectAllowed = 'copy'; });
 $('#t-dis').addEventListener('dragend', () => { DIS.arr = null; });
 $('#disQ').addEventListener('input', ev => { DIS.q = ev.target.value; pintarCatDis(); });
 $('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.obi){ const t = ev.target, v = +t.value; t.blur(); campoOb(t.dataset.obi, v); } });
 $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modulos.find(x => x.id === DIS.sel);
-  if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); campoEsp(k, v); }
+  if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); /^ancho/.test(k) ? paredDis(k, v) : campoEsp(k, v); }
   else if (t.id === 'disAn' && m && +t.value > 0){ anchoIn(m, +t.value * 10); renderGrupos(); } });
 $('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.despacio !== undefined){ DIS.eid = ev.target.value; DIS.sel = DIS.dsel = null; DIS.lado = 1; ev.target.blur(); return abrirDis(); } if (ev.target.dataset.dpiso === undefined) return; pr.pisoDis = ev.target.value; guardar(); escenaDis(); });
 // Suprimir o Borrar del teclado quitan lo que está marcado, mueble o adorno (pedido del usuario 16-12-2026); escribiendo en un campo, no
@@ -9722,7 +9737,7 @@ $('#t-dis').addEventListener('click', ev => {
   if (d.dcoc){ const p = proyectos.find(x => x.id === d.dcoc); if (p){ abrir(p); mostrarTab('dis'); } return; }
   if (d.dgr !== undefined){ DIS.gr = d.dgr === '' ? null : +d.dgr; DIS.q = $('#disQ').value = ''; $('#disCat').scrollTo(0, 0); return pintarCatDis(); }
 
-  if (d.dsf) return campoEsp('forma', d.dsf);
+  if (d.dsf) return paredDis('forma', d.dsf);
   if (d.dcol !== undefined && e){ const f = d.dcol; if (f) e.filaMat = e.filaMat || filaMatVacia(); const o = f ? e.filaMat[f] : e;
     return abrirSelector(f === 'arriba' ? 'Color de los muebles de arriba' : f ? 'Color de las torres' : 'Color de los muebles de abajo', f && !o.activo ? '' : o.matEstructura,
       id => { if (f) o.activo = !!id; Object.assign(o, {matEstructura:id, matFrente:'', mismoFrente:true}); refrescar(); }, f ? 'Igual al de abajo' : null); }
@@ -9753,7 +9768,7 @@ function accionDis(a, e){
     return pintarMedidas(); }
   if (a === 'panel'){ const x = document.querySelector('.ds').classList.toggle('sin'); document.querySelector('.ds-fl').textContent = x ? '›' : '‹'; return; }
   if (a === 'deco'){ Object.values((pr.decoDis || {})[e && e.id] || {}).forEach(x => { delete x.no; }); guardar(); store.set('cotizador.decoDis', store.get('cotizador.decoDis', true) === false); return escenaDis(); }
-  if (a === 'esquina') return campoEsp('esquina', e.esquina === 'izq' ? 'der' : 'izq');
+  if (a === 'esquina') return paredDis('esquina', e.esquina === 'izq' ? 'der' : 'izq');
   if (a === 'cotizar'){ mostrarTab('cot'); const b = $('#antesBox'); if (!b.hidden){ b.open = true; b.scrollIntoView({block:'center'}); } return; }
   if (a === 'avisos'){ const x = DIS.av[DIS.iAv = ((DIS.iAv ?? -1) + 1) % DIS.av.length]; if (x.m){ DIS.sel = x.m.id; marcarDis(); pintarEdDis(); } return avisoDeshacer(x.t); }
   if (a === 'nueva'){ pr = nuevoProyecto(); renderTodo(); return mostrarTab('dis'); }
@@ -9858,7 +9873,7 @@ async function alargar3D(t){
 async function enlaceCliente(){
   // Solo lo que se dibuja: ni cliente, ni precios, ni notas, ni fotos
   const limpio = (o, fuera) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !k.startsWith('_') && !fuera.includes(k) && v !== undefined && v !== null && v !== ''));
-  const p = {espacios:pr.espacios.map(e => limpio(e, ['foto', 'instr', 'abierto', 'notas', 'obra', 'auto', 'dz', 'dzPide', 'formTexto'])), modulos:pr.modulos.map(m => limpio(m, ['notas']))};
+  const p = {espacios:pr.espacios.map(e => limpio(e, ['foto', 'instr', 'abierto', 'notas', 'obra', 'auto', 'dz', 'dzF', 'dzPide', 'formTexto'])), modulos:pr.modulos.map(m => limpio(m, ['notas']))};
   ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'lucesOff3D'].forEach(k => { if (pr[k] !== undefined) p[k] = pr[k]; });
   if (pr.cobros && pr.cobros.luzLed) p.cobros = {luzLed:true};   // solo si lleva luz, sin valores
   const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', t:pr.proyecto || '', s:$('#v3dEsp').value, m:$('#v3dMeson').checked, b:$('#v3dBordes').checked, f:$('#v3dFondo').value, p};
