@@ -7129,6 +7129,8 @@ $('#importar').onchange = e => {
           pr = proyectos.includes(antes) ? antes : proyectos[0] || nuevoProyecto(); renderTodo(); renderProyectos(); });
         return;
       }
+      if (d.casa && Array.isArray(d.casa.pisos) && !d.proyectos){   // una casa sola: se suma, no toca nada más
+        CASA.sumar({casas:[d.casa]}); mostrarTab('casa'); CASA.abrirId(d.casa.id); return avisoDeshacer(`Se agregó "${d.casa.nombre}" en la pestaña Casa.`); }
       if (!Array.isArray(d.proyectos)) throw new Error('formato');
       Object.entries(d.fotos || {}).forEach(([k, v]) => fotosDB.set(k, v).catch(() => {}));
       if (d.fotosHerr && typeof d.fotosHerr === 'object'){ Object.entries(d.fotosHerr).forEach(([k, v]) => { if (!FOTOS_H[k]) FOTOS_H[k] = v; }); guardarFotosH(); }   // fotos de herrajes: se suman
@@ -10935,6 +10937,7 @@ function conectar(){
 conectar();
 return {cliente, estado:() => C && !ui.cli ? {id:C.id, piso:ui.piso, v:ui.vista, ...Object.fromEntries(UI_V.map(k => [k, ui[k]])), vb:vb.lista ? {...vb} : null, ...(T.cam && T.ctl ? {p:T.cam.position.toArray(), t:T.ctl.target.toArray(), r:[T.cam.rotation.x, T.cam.rotation.y]} : {})} : vuelve, volver:v => { vuelve = v; }, com:() => flotantes(), copia:() => ({casas, obra}), costo:(k, v) => { if (v !== undefined){ obra.p[k] = v; store.set('cotizador.obra', obra); } return +obra.p[k] || 0; }, fotos:() => casas.flatMap(c => c.pisos.map(p => p.fondo && p.fondo.k)).filter(Boolean),
   abrir(){ if (!C){ const id = store.get('cotizador.casaId', null), c = casas.find(x => x.id === id) || casas[0]; return c ? usar(c) : pintarIni(); } pintar(); },
+  abrirId(id){ const c = casas.find(x => x.id === id); if (c){ ui.fase = 'hoy'; ui.vista = '3d'; ui.piso = 0; usar(c); } },
   sumar(d){ if (Array.isArray(d.casas)){ d.casas.forEach(c => { if (c && c.id && Array.isArray(c.pisos) && !casas.some(x => x.id === c.id)) casas.push(c); }); store.set('cotizador.casas', casas); } if (d.obra && d.obra.p){ obra.p = {...d.obra.p, ...obra.p}; store.set('cotizador.obra', obra); } },
   _:{ui, T, get C(){ return C; }, get G(){ return G; }, cantidades, cuentas, caminarA, rutaPaso, pisoTocado, revisar, get REV(){ return REV; }, AC, grafo, usar, enlaceC, ejemplo, vb}};
 })();
