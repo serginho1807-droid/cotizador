@@ -449,6 +449,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 .ds-ic .ds-sw{margin:0;width:22px;height:22px}.ds-sep{width:1px;height:22px;background:#e9e2d6;margin:0 5px;flex:none}
 .ds-an{display:flex;align-items:center;background:#f5f1ea;border-radius:12px}.ds-an input{width:46px!important;padding:6px 0!important;background:transparent;border:0;text-align:center;font-weight:600;font-size:14px;-moz-appearance:textfield}.ds-an input::-webkit-inner-spin-button{display:none}.ds-an .ds-ic{width:30px}
 .ds-mas{border-top:1px solid #eee7dc;margin-top:8px;padding:2px 4px 4px;max-width:360px}
+.ds-isla input{width:62px!important;padding:6px!important;text-align:center}.ds-isla .ds-op{flex-wrap:nowrap}.ds-isla select{width:100%;margin-top:8px}.ds-isla p{margin:8px 0 0}.ds-ed .ds-fi .muted{font-size:12px;flex:1;padding-left:4px}
 .ds-f{margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:14px}.ds-f>b{font-size:12.5px;color:#68635b;font-weight:500}
 .ds-op{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ds-op button{border-radius:999px;font-size:12.5px;padding:5px 11px}
 .ds-pu{padding:0 4px 6px}.ds-pu .ds-f{display:block;margin-top:6px}.ds-pu .ds-f>b{display:block;margin:0 4px 3px;font-size:11.5px}.ds-pu .ds-op{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0}.ds-pu .ds-op button{padding:5px 4px;font-size:12px;white-space:nowrap}.ds-mas>button{border:0;background:transparent;color:#8a6a3c;font-size:12.5px;padding:8px 0 2px}
@@ -4414,7 +4415,7 @@ const mesonOpsHTML = id => '<option value="">Sin mesón</option>' + TIPOS_MESON.
     .map(x => `<option value="${x.id}" ${id === x.id ? 'selected' : ''}>${esc(x.nombre)}${x.marca !== t && x.marca !== 'Granito natural' && x.marca !== 'Cuarzo' ? ' · ' + esc(x.marca) : ''}</option>`).join('')}</optgroup>`).join('');
 function grupoHTML(e){
   if (e.id && tipoEsp(e) === 'mob') return grupoMob(e);
-  const suelto = !e.id, coc = !suelto && tipoEsp(e) === 'cocina', pal = !suelto && (!coc || tieneIsla(e));   // la cocina se arma en Diseño (17-12-2026): aquí solo queda lo que allá no está; con isla sigue el catálogo, porque la isla solo se arma aquí
+  const suelto = !e.id, coc = !suelto && tipoEsp(e) === 'cocina', pal = !suelto && !coc;   // la cocina se arma en Diseño, con su isla (17-12-2026): aquí solo queda lo que allá no está
   const abierto = suelto ? pr.sueltosAbierto !== false : e.abierto !== false;
   const mods = suelto ? modsDe(pr, e, 1) : pr.modulos.filter(m => m.espacio === e.id);
   // "Muebles sin espacio" solo se muestra si alguna cotización vieja tiene muebles ahí
@@ -4467,22 +4468,7 @@ function grupoHTML(e){
           <option value="" ${e.riel !== 'tel' ? 'selected' : ''}>Según la calidad</option>
           <option value="tel" ${e.riel === 'tel' ? 'selected' : ''}>Telescópicos</option></select>
           <small class="hint">Según la calidad: ocultos, o de extensión en la económica.</small></label>
-      </div><div class="mcp-g" data-hsp="${e.id}">${herrajesEsp(e)}</div></details>
-      <details class="g-sec g-blq g-det" data-mas="isl-${e.id}" ${MAS_OP.has('isl-' + e.id) ? 'open' : ''}><summary class="g-tit">Isla <span>${tieneIsla(e) ? `de ${cm(e.isla.largo)} × ${cm(e.isla.fondo)} cm` : 'no lleva'}</span><em>Cambiar</em></summary>
-        <label class="chk" style="padding:0"><input type="checkbox" data-isla="activa" ${tieneIsla(e) ? 'checked' : ''}> <b>Lleva isla</b></label>
-        ${tieneIsla(e) ? (() => { const ig = islaGeo(pr, e), is = e.isla;
-          return `<div class="grid" style="margin-top:8px;padding:8px;background:#faf7f2;border:1px solid #ece4d8;border-radius:8px">
-          <label class="f"><span>Largo de la isla (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-isla="largo" value="${cmVal(is.largo)}"></label>
-          <label class="f"><span>Fondo del mesón (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-isla="fondo" value="${cmVal(is.fondo)}"></label>
-          <label class="f"><span>Pasillo hasta los muebles del fondo (cm)</span><input type="number" min="0" step="0.1" data-cm="1" data-isla="pasillo" value="${cmVal(is.pasillo)}"></label>
-          <label class="f"><span>Corrimiento (cm, + a la derecha)</span><input type="number" step="0.1" data-cm="1" data-isla="corrimiento" value="${cmVal(is.corrimiento)}"></label>
-          <label class="f wide"><span>Tipo</span><select data-isla="tipo">
-            <option value="barra" ${is.tipo !== 'doble' ? 'selected' : ''}>Muebles hacia la cocina + barra para sillas</option>
-            <option value="doble" ${is.tipo === 'doble' ? 'selected' : ''}>Muebles por los dos lados</option></select></label>
-          <label class="f wide"><span>Mesón de la isla</span><select data-isla="meson">${mesonOps.replace('<option value="">Sin mesón</option>', `<option value="">Igual que la cocina</option>`).replace(/ selected/g, '').replace(`value="${is.meson}"`, `value="${is.meson}" selected`)}</select></label>
-          <p class="muted" style="grid-column:1/-1;margin:0">${is.tipo === 'doble' ? 'Lleva muebles por los dos lados' : `Voladizo para sillas: <b>${cm(ig.voladizo)} cm</b> · panel trasero`} y costados vistos en el material de las puertas. Agrega sus muebles eligiendo "en: Isla" abajo.</p>
-        </div>`; })() : ''}
-      </details>`}
+      </div><div class="mcp-g" data-hsp="${e.id}">${herrajesEsp(e)}</div></details>`}
       ${coc ? `<details class="g-sec g-blq g-det" data-mas="mat-${e.id}" ${MAS_OP.has('mat-' + e.id) ? 'open' : ''}><summary class="g-tit">Colores por partes <span>puertas distintas a la estructura</span><em>Cambiar</em></summary>` : '<div class="g-sec g-blq"><div class="g-tit">Materiales</div>'}${suelto ? bloqueMat(pr, 'sueltos') : bloqueMat(e, 'e:' + e.id)}
         ${suelto ? '' : ['arriba', 'completo'].map(f => { const fm = (e.filaMat || filaMatVacia())[f];
           return `<div style="margin-top:8px"><label class="chk" style="padding:0"><input type="checkbox" data-fm="${f}" data-eid="${e.id}" ${fm.activo ? 'checked' : ''}>
@@ -4533,6 +4519,7 @@ function renderGrupos(){
   recalc();
 }
 var INI_TIPO = 'cocina';
+try { localStorage.removeItem('cotizador.claude'); } catch(err){}   // clave del botón de Claude, que se quitó el 17-12-2026
 function cocinaEnDis(){ nuevoEspacio('cocina'); DIS.eid = pr.espacios[pr.espacios.length - 1].id; mostrarTab('dis'); scrollTo(0, 0); }   // las cocinas se arman en Diseño
 $('#inicio').addEventListener('click', ev => {
   const t = ev.target.closest('[data-ini]'), m = ev.target.closest('[data-inimodo]');
@@ -5440,7 +5427,7 @@ function crearDesdeTexto(texto, destino){
       listas.push({fila:f, lado:+(m[2] || 1), items:val.split(/,(?!\d)|;|\s\+\s/).map(s => s.trim()).filter(Boolean)});
       return;
     }
-    if (/^isla/.test(clave)){ avisos.push(`"${l}": la isla todavía hay que armarla a mano (en el espacio, "Isla").`); return; }
+    if (/^isla/.test(clave)){ avisos.push(`"${l}": la isla se pone con el botón "Isla" de Diseño.`); return; }
     avisos.push(`No entendí este renglón: "${l}"`);
   });
   if (!listas.length) return {avisos:[...avisos, 'No encontré muebles: escribe un renglón "Abajo:", "Arriba:" o "Torre:".']};
@@ -8978,7 +8965,7 @@ const cs = proyectos.filter(p => p !== pr && tipoCotizacion(p) === 'cocina' && p
     ini.innerHTML = `<div><h2>Diseña una cocina</h2><p class="muted" style="margin-top:0">Lo que tienes abierto no es una cocina. Queda guardado en Proyectos.</p><button class="pri" data-dis="nueva">Empezar una cocina nueva</button>${cs.length ? `<p class="muted" style="margin:18px 0 6px">O sigue con una que ya tienes:</p><div style="display:flex;flex-direction:column;gap:6px">${cs.map(p => `<button type="button" data-dcoc="${p.id}" style="text-align:left">${esc([p.numero, p.cliente, p.proyecto].filter(Boolean).join(' · '))}</button>`).join('')}</div>` : ''}</div>`;
     return; }
   document.querySelector('.ds').classList.toggle('par', !!DIS.par); if (DIS.par){ DIS.sel = DIS.dsel = null; if (!objOb()) DIS.ob = null; }
-  DIS.eid = e.id; if (DIS.sel && !pr.modulos.some(m => m.id === DIS.sel && m.espacio === e.id)) DIS.sel = null;
+  DIS.eid = e.id; if (DIS.sel && !(DIS.sel === 'isla' && tieneIsla(e)) && !pr.modulos.some(m => m.id === DIS.sel && m.espacio === e.id)) DIS.sel = null;
   if (!ladosTodos(e).includes(DIS.lado)) DIS.lado = 1;
   $('#disHola').hidden = pr.modulos.some(m => m.espacio === e.id);
   pintarCrear(); if (DIS.par) pintarPanOb(); else pintarCatDis(); pintarBarrasDis(); pintarEdDis(); escenaDis();
@@ -9084,7 +9071,7 @@ function pintarBarrasDis(){
   if (!escribe(med)) med.innerHTML = (cocs.length > 1 ? `<select data-despacio aria-label="Cocina">${cocs.map(x => `<option value="${x.id}" ${x.id === e.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>` : '') + [['recta', 'Recta'], ['L', 'L'], ['U', 'U']].map(([v, t]) => `<button type="button" data-dsf="${v}" class="${(varios(e) ? e.forma : 'recta') === v ? 'pri' : ''}">${t}</button>`).join('')
     + ladosDe(e).map(l => `<label>${varios(e) ? 'Pared ' + l : 'Pared'} <input type="number" step="0.1" min="30" data-dse="${l === 1 ? 'ancho' : 'ancho' + l}" value="${cmVal(largoLado(e, l))}"></label>`).join('')
     + `<label>Techo <input type="number" step="0.1" min="0" data-dse="altoPared" value="${+e.altoPared ? cmVal(e.altoPared) : ''}" placeholder="—"></label>`
-    + (esL(e) ? `<button type="button" data-dis="esquina">Esquina a la ${e.esquina === 'izq' ? 'izquierda' : 'derecha'}</button>` : '') + `<button type="button" data-dis="paredes" class="${DIS.par ? 'pri' : ''}" title="Poner, correr o tumbar muros, puertas y ventanas">Paredes</button>`;
+    + (esL(e) ? `<button type="button" data-dis="esquina">Esquina a la ${e.esquina === 'izq' ? 'izquierda' : 'derecha'}</button>` : '') + `<button type="button" data-dis="isla" class="${tieneIsla(e) ? 'pri' : ''}" title="${tieneIsla(e) ? 'Ver o cambiar la isla' : 'Poner una isla en el centro'}">Isla</button>` + `<button type="button" data-dis="paredes" class="${DIS.par ? 'pri' : ''}" title="Poner, correr o tumbar muros, puertas y ventanas">Paredes</button>`;
   const visto = o => !o ? '' : o.mismoFrente === false && o.matFrente || o.matEstructura || '';
   const col = (f, t) => { const a = f ? (e.filaMat || {})[f] : e, id = f && !(a && a.activo) ? '' : visto(a); return `<button type="button" data-dcol="${f}" title="${id ? esc(matLabel(matInfo(id))) : f ? 'Igual al de abajo' : 'Sin elegir'}">${muestraMat(id || (f ? visto(e) : ''))}${t}</button>`; };
   if (!escribe($('#disCol'))) $('#disCol').innerHTML = col('', '<em>Color </em>abajo') + col('arriba', '<em>Color </em>arriba') + col('completo', '<em>Color </em>torres')
@@ -9094,7 +9081,7 @@ function pintarBarrasDis(){
   const s = (R.esp || {})[e.id], av = [];
   if (s) Object.entries(s.lados).forEach(([l, r]) => ['abajo', 'arriba'].forEach(f => { const d = r[f]; if (d && d.n && Math.abs(d.dif) >= 1) av.push({t:`${varios(e) ? nombreLado(e, +l) + ', ' : ''}${f}: ${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm`}); }));
   ladosDe(e).forEach(l => disposicion(pr, e, l).forEach(o => { const d = o.x + (+o.m.ancho || 0) - largoLado(e, l); if (o.f !== 'completo' && !esHueco(o.m) && !esDilat(o.m) && !esForro(o.m) && d >= 10) av.unshift({t:`"${o.m.nombre}" se sale ${cm(Math.round(d))} cm de la pared${varios(e) ? ' ' + l : ''}: no cabe donde va. Hazlo más angosto o quítalo.`, m:o.m}); }));
-  (R.alertas || []).forEach(a => av.push({t:a.msg, m:a.m})); DIS.av = av;
+  avisosIsla(e).forEach(a => av.unshift(a)); (R.alertas || []).forEach(a => av.push({t:a.msg, m:a.m})); DIS.av = av;
   const hay = pr.modulos.some(m => m.espacio === e.id);
   $('#disPie').innerHTML = `${hay ? av.length ? `<button type="button" class="ds-av" data-dis="avisos">${av.length === 1 ? esc(av[0].t.length < 34 ? av[0].t : '1 por revisar') : av.length + ' por revisar'}</button>` : '<span class="ds-ok">Todo cuadra</span>' : '<span class="muted">Toca un mueble o arrástralo a la pared</span>'}<button type="button" data-dis="mas">Enviar</button><button type="button" class="pri" data-dis="cotizar">Pasar a cotización</button>`;
 }
@@ -9106,6 +9093,7 @@ function pintarEdDis(){
   const box = $('#disEd'), m = pr.modulos.find(x => x.id === DIS.sel), dd = decoSel(); if (m) DIS.dsel = null;
   if (dd){ const b = (a, t, i, cls = '') => `<button type="button" class="ds-ic ${cls}" data-dde="${a}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24">${IC_DIS[i]}</svg></button>`; box.hidden = false; box.dataset.id = '';
     box.innerHTML = `<h3><span>${dd.nombre}</span>${b('cerrar', 'Cerrar', 'cerrar', 'ds-x')}</h3><div class="ds-fi">${b('menos', 'Más pequeño', 'menos')}${b('mas', 'Más grande', 'mas')}${dd.tipo === 'pared' ? '' : b('girar', 'Girar', 'girar')}${b('otro', 'Poner otro igual', 'dup')}${b('quitar', 'Quitar', 'quitar', 'rojo')}</div>`; return; }
+  if (DIS.sel === 'isla' && tieneIsla(espDis())) return pintarEdIsla(box);
   if (!m){ box.hidden = true; return; }
   if (box.dataset.id !== m.id){ DIS.op = false; box.dataset.id = m.id; } box.hidden = false;
   const ops = (f, v, l) => `<div class="ds-op">${l.map(([a, t]) => `<button type="button" data-ded="${f}" data-v="${a}" class="${String(v) === String(a) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
@@ -9116,7 +9104,7 @@ function pintarEdDis(){
   if (m.tipo === 'alacena' || m.tipo === 'utilElev' || m.tipo === 'condAlto') o += F('Entrepaños', ops('entrepanos', +m.entrepanos || 0, m.tipo === 'alacena' ? [[3, 3], [4, 4], [5, 5], [6, 6]] : [[0, 0], [1, 1], [2, 2]]));
   if (m.tipo === 'basurero') o += F('Canecas', ops('canecas', m.canecas ? 1 : 0, [[1, 'Con'], [0, 'Sin']]));
   if (m.tipo === 'torreHornos') o += F('Incluir', `<div class="ds-op"><button type="button" data-ded="hornoGas" class="${m.hornoGas ? 'on' : ''}">Horno</button><button type="button" data-ded="microondas" class="${m.microondas ? 'on' : ''}">Microondas</button></div>`);
-  if (e && conLados(e)) o += F('Pared', ops('lado', m.lado || 1, ladosTodos(e).map(l => [l, l >= 4 ? nombreLado(e, l) : l])));
+  if (e && conLados(e)) o += F('Pared', ops('lado', m.lado || 1, ladosTodos(e).filter(l => l < 4 || filaDe(m) !== 'arriba').map(l => [l, l === 4 ? 'Isla' : l === 5 ? 'Isla, otro lado' : l])));
   const hj = hojaDe(m), pu = hj ? `<div class="ds-pu">${hj.l.length ? F('Puerta', ops('hoja', hj.v, hj.l)) : ''}${unaHoja(m) ? F('Bisagra', ops('abre', bisVista(e, m), [['izq', 'Izquierda'], ['der', 'Derecha']])) : ''}</div>` : '';
   box.innerHTML = `<h3><span title="Ancho × alto × fondo">${esc(m.nombre)}${obra ? '' : `<small>${esc(matInfo(mm.fre).nombre)}</small><small>${cm(+m.ancho || 0)} × ${cm(+m.alto || 0)} × ${cm(+m.prof || 0)} cm</small>`}</span>${ic('cerrar', 'Cerrar', 'ds-x')}</h3>
     <div class="ds-fi"><span class="ds-an">${ic('menos', 'Más angosto')}<input type="number" step="0.1" id="disAn" value="${cmVal(m.ancho)}" aria-label="Ancho en cm" title="Ancho en cm">${ic('mas', 'Más ancho')}</span>
@@ -9140,10 +9128,10 @@ async function escenaDis(){
     ladosTodos(e).forEach(l => [...disposicion(pr, e, l), ...detrasDe(pr, e, l).map(m => ({m, x:+m.desde || 0, z0:0, f:'completo'}))].forEach(it => { const m = it.m, dil = esDilat(m);
       const c = aMundo(e, l, {x:it.x, y:0, z:it.z0, dx:+m.ancho || 0, dy:(dil ? frenteDilat(m) : +m.prof || 580) + 18, dz:(dil ? altoDilat(m) : +m.alto) || 900}, ig), X = c.x + (V3.corr || 0);
       DIS.cajas.push({m, l, it, box:new THREE.Box3(new THREE.Vector3(X / 1000, c.z / 1000, c.y / 1000), new THREE.Vector3((X + c.dx) / 1000, (c.z + c.dz) / 1000, (c.y + c.dy) / 1000))}); }));
-    if (DIS.hoy) DIS.cajas = DIS.cajas.filter(c => esForro(c.m));   // cómo está hoy: sin los muebles nuevos
+    cajasIsla(e); if (DIS.hoy) DIS.cajas = DIS.cajas.filter(c => esForro(c.m));   // cómo está hoy: sin los muebles nuevos
     DIS.cajas.filter(c => esHueco(c.m)).forEach(c => V3.scene.add(marco3D(c.box, 0xb9b2a6)));
     bordesPared(V3.scene, e); dibujarObra(V3.scene, e); decorarDis(V3.scene, e); if (DIS.par){ pintarPanOb(); pintarEdOb(); }
-    marcarDis(); pintarMedidas(); if (DIS.dsel || !$('#disEd').hidden) pintarEdDis(); if (!DIS.otra) mostrarApertura();
+    marcarDis(); pintarMedidas(); if (DIS.dsel || DIS.sel === 'isla' || !$('#disEd').hidden) pintarEdDis(); if (!DIS.otra) mostrarApertura();
   } catch(err){ console.warn(err); msg.style.display = 'flex'; msg.textContent = window.THREE ? 'No se pudo dibujar la cocina. Recarga la página.' : 'Sin internet no se puede mostrar el 3D la primera vez. Conéctate y recarga la página.'; }
   DIS.busy = false; if (DIS.otra){ DIS.otra = false; escenaDis(); }
 }
@@ -9323,6 +9311,9 @@ function cotasDis(e){
       if (B) V(B, F(B.box)); if (A) V(A, F(A.box)); if (A && B && A.box.min.y - B.box.max.y > 0.05) N(P(s, B.box.max.y, F(A.box)), P(s, A.box.min.y, F(A.box)), mm(A.box.min.y - B.box.max.y)); }
     if (T){ const s = -punta > 0 ? S(T.box.max) : S(T.box.min), o = F(T.box), s2 = Math.max(...torres.map(c => S(c.box.max))), sx = punta < 0 ? s2 + 0.12 : s - 0.02; N(P(sx, 0, o), P(sx, T.box.max.y, o), mm(T.box.max.y), [[P(punta < 0 ? S(T.box.max) : s, T.box.max.y, o), P(sx, T.box.max.y, o)]]); }
   });
+  if (tieneIsla(e) && DIS.islaCaja){ const b = DIS.islaCaja, {ig} = rectIsla(e), y = b.max.y + 0.02, z = b.max.z + 0.12, x = b.max.x + 0.12, V = (a, c) => new THREE.Vector3(a, y, c), zA = ig.yA / 1000, zP = zA - (+e.isla.pasillo || 0) / 1000, xm = (b.min.x + b.max.x) / 2;
+    Q.push({a:V(b.min.x, z), b:V(b.max.x, z), t:mm(b.max.x - b.min.x), ext:[[V(b.min.x, b.max.z), V(b.min.x, z)], [V(b.max.x, b.max.z), V(b.max.x, z)]]}, {a:V(x, b.min.z), b:V(x, b.max.z), t:mm(b.max.z - b.min.z), ext:[[V(b.max.x, b.min.z), V(x, b.min.z)], [V(b.max.x, b.max.z), V(x, b.max.z)]]});
+    if (zA - zP > 0.05) Q.push({a:new THREE.Vector3(xm, 0.01, zP), b:new THREE.Vector3(xm, 0.01, zA), t:mm(zA - zP), ext:[]}); }
   return Q;
 }
 function pintarMedidas(){
@@ -9348,7 +9339,7 @@ function lugarDeco(d, x, z){
   const l = DIS.limDeco; if (x < l.x0 || x > l.x1 || z < 0.1 || z > l.z1) return null;
   const en = (c, m) => x > c.box.min.x - m && x < c.box.max.x + m && z > c.box.min.z - m && z < c.box.max.z + m;
   if (d.tipo === 'meson'){ const c = DIS.cajas.find(c => c.it.f === 'abajo' && !esHueco(c.m) && !esCubierta(c.m) && c.m.tipo !== 'poceta' && en(c, -0.04)); return c ? c.box.max.y + l.meson : null; }
-  if (d.tipo === 'piso') return DIS.cajas.some(c => c.box.min.y < 0.5 && !esHueco(c.m) && en(c, d.r)) ? null : 0;
+  if (d.tipo === 'piso') return (DIS.islaCaja && en({box:DIS.islaCaja}, d.r)) || DIS.cajas.some(c => c.box.min.y < 0.5 && !esHueco(c.m) && en(c, d.r)) ? null : 0;
   return d.G.position.y;
 }
 function decorarDis(sc, e){
@@ -9648,9 +9639,58 @@ function marco3D(box, color, relleno){
   if (relleno) G.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.1, depthWrite:false})));
   box.getCenter(G.position); return G;
 }
+/* --- Isla en Diseño (pedido del usuario 17-12-2026): botón "Isla", se toca, se arrastra y se cambia en su cuadro. Mismos datos de siempre (e.isla) --- */
+function rectIsla(e){ const ig = islaGeo(pr, e); return {ig, x0:ig.xi - T, x1:ig.xi + ig.largo + T, y0:ig.yA - 20, y1:ig.yA - 20 + ig.fondoMeson}; }
+function cajasIsla(e){   // las partes de la isla que se tocan: mesón, costados y espalda (y todo el cuerpo si aún no tiene muebles)
+  DIS.islaCajas = []; DIS.islaCaja = null; if (!tieneIsla(e)) return;
+  const {ig, x0, x1, y0, y1} = rectIsla(e), c = V3.corr || 0, B = (a, b, p, q, z0, z1) => new THREE.Box3(new THREE.Vector3((a + c) / 1000, z0 / 1000, p / 1000), new THREE.Vector3((b + c) / 1000, z1 / 1000, q / 1000));
+  DIS.islaCaja = B(x0, x1, y0, y1, 0, ig.H + 30); DIS.islaCajas = [B(x0, x1, y0, y1, ig.H, ig.H + 30), B(x0, ig.xi, ig.yA, ig.yFin, 0, ig.H), B(ig.xi + ig.largo, x1, ig.yA, ig.yFin, 0, ig.H)];
+  if (e.isla.tipo !== 'doble') DIS.islaCajas.push(B(x0, x1, ig.yW, ig.yFin, 0, ig.H));
+  if (![4, 5].some(l => modsDe(pr, e, l).length)) DIS.islaCajas.push(B(x0, x1, ig.yA, ig.yFin, 0, ig.H));
+}
+function tocadaIsla(ev){   // el punto tocado, si la isla está delante de los muebles
+  const ray = rayoDis(ev), p = new THREE.Vector3(), d = b => ray.intersectBox(b, p) ? p.distanceTo(ray.origin) : Infinity; let mj = Infinity, pt = null;
+  (DIS.islaCajas || []).forEach(b => { const x = d(b); if (x < mj){ mj = x; pt = p.clone(); } });
+  return pt && !DIS.cajas.some(c => d(c.box) < mj) ? pt : null;
+}
+function avisosIsla(e){   // choques y pasos angostos alrededor (90 cm es buena práctica, no norma)
+  if (!tieneIsla(e)) return []; const {x0, x1, y0, y1} = rectIsla(e), av = []; let paso = null;
+  ladosDe(e).forEach(l => { const p = paredDe(e, l), y2 = largoLado(e, l), muro = p === 'izq' ? 0 : p === 'der' ? +e.ancho || 0 : null, G = (g, n) => { if (g < -1) av.push({t:`La isla choca con ${n}.`}); else if (g < 899 && (paso === null || g < paso)) paso = g; };
+    if (muro !== null && y0 < y2) G(muro ? muro - x1 : x0, 'la pared');
+    disposicion(pr, e, l).forEach(o => { if (o.f === 'arriba' || esHueco(o.m)) return; const c = aMundo(e, l, {x:o.x, y:0, z:0, dx:+o.m.ancho || 0, dy:(+o.m.prof || 0) + T, dz:1});
+      if (muro === null){ if (c.x < x1 && c.x + c.dx > x0) G(y0 + 20 - c.y - c.dy, `"${o.m.nombre}"`); } else if (c.y < y1 && c.y + c.dy > y0) G(muro ? c.x - x1 : x0 - c.x - c.dx, `"${o.m.nombre}"`); }); });
+  const u = av.filter((a, i) => av.findIndex(b => b.t === a.t) === i).slice(0, 1); return u.length ? u : paso !== null ? [{t:`Junto a la isla quedan ${cm(Math.round(paso))} cm de paso. Se recomiendan 90 o más.`}] : [];
+}
+function islaDis(){
+  const e = espDis(); if (!e) return; if (DIS.par) modoParedes(false); DIS.dsel = null; DIS.lado = 4;
+  if (tieneIsla(e)){ DIS.sel = DIS.sel === 'isla' ? null : 'isla'; marcarDis(); return pintarEdDis(); }
+  const antes = clone(e.isla || null), hay = p => ladosDe(e).some(l => paredDe(e, l) === p), a = hay('izq') ? 1560 : 0, b = (+e.ancho || 0) - (hay('der') ? 1560 : 0);   // hasta 66 de mueble + 90 de paso donde hay pared al lado
+  const nueva = !antes || JSON.stringify({...antes, activa:false}) === JSON.stringify(islaVacia()), L = Math.max(1000, Math.min(1800, Math.floor((b - a) / 50) * 50));
+  e.isla = nueva ? {...islaVacia(), activa:true, largo:L, corrimiento:Math.round((a + b) / 2 - (+e.ancho || 0) / 2)} : {...antes, activa:true};
+  DIS.sel = 'isla'; DIS.firma = null; renderGrupos(); avisoDeshacer('Pusiste una isla. Arrastra muebles de la lista hasta ella.', () => { const x = espDis(); x.isla = antes; DIS.sel = null; renderGrupos(); });
+}
+function cambiarIsla(o){ const e = espDis(); if (!tieneIsla(e)) return; if (o.largo !== undefined) o.largo = Math.max(300, o.largo); if (o.pasillo !== undefined) o.pasillo = Math.max(0, o.pasillo); Object.assign(e.isla, o); renderGrupos(); }
+function edicionIsla(a, v){
+  const e = espDis(); if (a === 'cerrar'){ DIS.sel = null; marcarDis(); return pintarEdDis(); } if (!tieneIsla(e)) return;
+  if (a === 'tipo') return cambiarIsla({tipo:v});
+  if (a === 'menos' || a === 'mas') return cambiarIsla({largo:(+e.isla.largo || 0) + (a === 'mas' ? 50 : -50)});
+  if (a === 'quitar'){ const m0 = pr.modulos.slice(), n = m0.filter(m => m.espacio === e.id && ladoDe(e, m) >= 4).length; pr.modulos = m0.filter(m => !(m.espacio === e.id && ladoDe(e, m) >= 4)); e.isla.activa = false; DIS.sel = null; DIS.lado = 1; renderGrupos();
+    avisoDeshacer(n ? `Se quitó la isla con sus ${n} mueble(s).` : 'Se quitó la isla.', () => { const x = espDis(); x.isla.activa = true; pr.modulos = m0; DIS.sel = 'isla'; renderGrupos(); }); }
+}
+function pintarEdIsla(box){
+  const e = espDis(), is = e.isla, ig = islaGeo(pr, e), ic = (a, t, i, cls = '') => `<button type="button" class="ds-ic ${cls}" data-disla="${a}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24">${IC_DIS[i]}</svg></button>`;
+  const N = (k, t, v) => `<label class="ds-f"><b>${t}</b><input type="number" step="1" data-dislav="${k}" value="${cmVal(Math.round(v))}"></label>`; box.hidden = false; box.dataset.id = 'isla';
+  box.innerHTML = `<h3><span>Isla<small>${cm(ig.largo)} × ${cm(Math.round(ig.fondoMeson))} cm</small></span>${ic('cerrar', 'Cerrar', 'cerrar', 'ds-x')}</h3>
+    <div class="ds-fi"><span class="ds-an">${ic('menos', 'Más corta', 'menos')}<input type="number" step="1" data-dislav="largo" value="${cmVal(is.largo)}" aria-label="Largo en cm" title="Largo en cm">${ic('mas', 'Más larga', 'mas')}</span><span class="muted">Arrástrala para moverla</span>${ic('quitar', 'Quitar la isla (tecla Supr)', 'quitar', 'rojo')}</div>
+    <div class="ds-mas ds-isla">${N('fondo', 'Fondo del mesón', ig.fondoMeson)}${N('pasillo', 'Pasillo', is.pasillo)}
+      <div class="ds-f"><b>Detrás</b><div class="ds-op">${[['barra', 'Sillas'], ['doble', 'Muebles']].map(([v, t]) => `<button type="button" data-disla="tipo" data-v="${v}" class="${is.tipo === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+      <select data-dislav="meson" aria-label="Mesón de la isla">${mesonOpsHTML(is.meson).replace('Sin mesón', 'Mesón igual a la cocina')}</select>
+      ${is.tipo === 'doble' ? '' : `<p class="muted">El mesón sale ${cm(Math.round(ig.voladizo))} cm para las sillas.</p>`}</div>`;
+}
 function marcarDis(){
   if (!V3.scene) return; if (DIS.marca && DIS.marca.parent) DIS.marca.parent.remove(DIS.marca); DIS.marca = null;
   const dd = decoSel(); if (dd){ V3.scene.add(DIS.marca = marco3D(cajaDeco(dd), 0xc98a2b, true)); return; }
+  if (DIS.sel === 'isla' && DIS.islaCaja){ V3.scene.add(DIS.marca = marco3D(DIS.islaCaja, 0xc98a2b, true)); return; }
   const c = DIS.cajas.filter(x => x.m.id === DIS.sel); if (!c.length) return;
   const b = c[0].box.clone(); c.forEach(x => b.union(x.box)); V3.scene.add(DIS.marca = marco3D(b, 0xc98a2b, true));
 }
@@ -9690,7 +9730,8 @@ let arrDis = null;
     if (dc){   // un adorno se agarra y se arrastra de una vez; mirando casi de frente solo corre a los lados
       const u = rayoDis(ev).direction, n = Math.abs(u.y) > 0.16 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(u.x, 0, u.z).normalize();
       arrDis = {x:ev.clientX, y:ev.clientY, deco:dc, ini:dc.d.G.position.clone(), plano:new THREE.Plane().setFromNormalAndCoplanarPoint(n, dc.p)}; V3.controls.enabled = false; return; }
-    const c = ev.isPrimary && ev.button === 0 ? tocadoDis(ev) : null; arrDis = {x:ev.clientX, y:ev.clientY, c};
+    const is = ev.isPrimary && ev.button === 0 && !DIS.hoy ? tocadaIsla(ev) : null, c = !is && ev.isPrimary && ev.button === 0 ? tocadoDis(ev) : null; arrDis = {x:ev.clientX, y:ev.clientY, c, is};
+    if (is){ if (DIS.sel === 'isla'){ const u = rayoDis(ev).direction, n = Math.abs(u.y) > 0.16 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(u.x, 0, u.z).normalize(); arrDis.pl = new THREE.Plane().setFromNormalAndCoplanarPoint(n, is); V3.controls.enabled = false; } return; }
     if (c && c.m.id === DIS.sel){ const p = enPared(rayoDis(ev), espDis(), c.l, +c.m.prof || 580); if (p){ arrDis.s0 = p.s; arrDis.dx = 0; V3.controls.enabled = false; } }
   }, true);
   addEventListener('pointermove', ev => {
@@ -9699,6 +9740,9 @@ let arrDis = null;
     if (!arrDis || !arrDis.deco || (!arrDis.va && Math.hypot(ev.clientX - arrDis.x, ev.clientY - arrDis.y) <= 5)) return;
     if (!arrDis.va){ arrDis.va = true; DIS.sel = null; DIS.dsel = arrDis.deco.d.key; marcarDis(); pintarEdDis(); V3.renderer.domElement.style.cursor = 'grabbing'; }
     arrastrarDeco(arrDis, ev); });
+  addEventListener('pointermove', ev => { if (!arrDis || !arrDis.pl || !DIS.marca) return; const q = rayoDis(ev).intersectPlane(arrDis.pl, new THREE.Vector3()); if (!q) return;
+    if (!arrDis.base) arrDis.base = DIS.marca.position.clone(); const R1 = v => Math.round(v * 100) * 10, is = espDis().isla; arrDis.mv = [R1(q.x - arrDis.is.x), Math.max(-(+is.pasillo || 0), R1(q.z - arrDis.is.z))];
+    DIS.marca.position.copy(arrDis.base).add(new THREE.Vector3(arrDis.mv[0] / 1000, 0, arrDis.mv[1] / 1000)); });
   addEventListener('pointermove', ev => { if (!arrDis || arrDis.s0 === undefined || !DIS.marca) return;
     const p = enPared(rayoDis(ev), espDis(), arrDis.c.l, +arrDis.c.m.prof || 580); if (!p) return;
     if (!arrDis.base) arrDis.base = DIS.marca.position.clone(); arrDis.dx = p.s - arrDis.s0; DIS.marca.position.copy(arrDis.base).addScaledVector(p.dir, arrDis.dx / 1000); });
@@ -9708,17 +9752,20 @@ let arrDis = null;
       DIS.sel = null; DIS.dsel = d.key; V3.renderer.domElement.style.cursor = ''; marcarDis(); return pintarEdDis(); }
     if (ev.type === 'pointercancel'){ marcarDis(); return; }
     if (!quieto && a.s0 !== undefined){ moverModulo(a.c.m.id, DIS.eid, a.c.l, a.dx); return; }
+    if (a.is){ if (!quieto && a.mv){ const is = espDis().isla; return cambiarIsla({corrimiento:(+is.corrimiento || 0) + a.mv[0], pasillo:(+is.pasillo || 0) + a.mv[1]}); } if (quieto){ DIS.dsel = null; DIS.sel = 'isla'; DIS.lado = 4; marcarDis(); pintarEdDis(); } return; }
     if (quieto){ DIS.dsel = null; DIS.sel = a.c ? a.c.m.id : null; if (a.c) DIS.lado = a.c.l; marcarDis(); pintarEdDis(); } };
   addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
   h.addEventListener('dragover', ev => { if (DIS.arr) ev.preventDefault(); });
   h.addEventListener('drop', ev => { const k = DIS.arr; DIS.arr = null; if (!k || !V3.renderer) return; ev.preventDefault();
     const e = espDis(), ray = rayoDis(ev); let mj = null;
-    ladosTodos(e).forEach(l => { const p = enPared(ray, e, l, 300); if (p && (p.frente || l >= 4) && p.s > -300 && p.s < largoLado(e, l) + 300 && (!mj || p.d < mj.p.d)) mj = {l, p}; });
+    const pi = new THREE.Vector3(), alto = !DE_DECO(k) && filaDe(nuevoModulo(k)) === 'arriba';
+    if (!alto && !DE_DECO(k) && DIS.islaCaja && ray.intersectBox(DIS.islaCaja, pi)){ const ig = islaGeo(pr, e); return agregarDis(k, e.isla.tipo === 'doble' && V3.camera.position.z * 1000 > ig.yW ? 5 : 4, pi.x * 1000 - (V3.corr || 0) - ig.xi, ray); }
+    ladosDe(e).forEach(l => { const p = enPared(ray, e, l, 300); if (p && p.frente && p.s > -300 && p.s < largoLado(e, l) + 300 && (!mj || p.d < mj.p.d)) mj = {l, p}; });
     agregarDis(k, mj && mj.l, mj && mj.p.s, ray); });
 })($('#disC'));
 function agregarDis(k, l, x, ray){
   if (DE_DECO(k)) return agregarDeco(DE_DECO(k), ray);
-  const e = espDis(); if (!e) return; const m = nuevoModulo(k), s = pr.modulos.find(y => y.id === DIS.sel); m.espacio = e.id; m.lado = l || (s ? +s.lado || 1 : DIS.lado);
+  const e = espDis(); if (!e) return; const m = nuevoModulo(k), s = pr.modulos.find(y => y.id === DIS.sel); m.espacio = e.id; m.lado = l || (s ? +s.lado || 1 : DIS.lado); if (m.lado >= 4 && filaDe(m) === 'arriba') m.lado = 1;   // en la isla no van muebles de arriba
   if (esForro(m)) m.desde = x == null ? 0 : Math.max(0, Math.min(Math.round(x - m.ancho / 2), largoLado(e, m.lado) - m.ancho));
   const i = s && x == null && (filaDe(s) === 'arriba') === (filaDe(m) === 'arriba') ? pr.modulos.indexOf(s) + 1 : pr.modulos.length;   // al lado del que está marcado
   pr.modulos.splice(i, 0, m); DIS.sel = m.id;
@@ -9754,13 +9801,15 @@ $('#t-dis').addEventListener('dragend', () => { DIS.arr = null; });
 $('#disQ').addEventListener('input', ev => { DIS.q = ev.target.value; pintarCatDis(); });
 $('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.obi){ const t = ev.target, v = +t.value; t.blur(); campoOb(t.dataset.obi, v); } });
 $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modulos.find(x => x.id === DIS.sel);
-  if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); /^ancho/.test(k) ? paredDis(k, v) : campoEsp(k, v); }
+  if (t.dataset.dislav){ const k = t.dataset.dislav, v = k === 'meson' ? t.value : Math.round(+t.value * 10) || 0; t.blur(); cambiarIsla({[k]:v}); }
+  else if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); /^ancho/.test(k) ? paredDis(k, v) : campoEsp(k, v); }
   else if (t.id === 'disAn' && m && +t.value > 0){ anchoIn(m, +t.value * 10); renderGrupos(); } });
 $('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.despacio !== undefined){ DIS.eid = ev.target.value; DIS.sel = DIS.dsel = null; DIS.lado = 1; ev.target.blur(); return abrirDis(); } if (ev.target.dataset.dpiso === undefined) return; pr.pisoDis = ev.target.value; guardar(); escenaDis(); });
 // Suprimir o Borrar del teclado quitan lo que está marcado, mueble o adorno (pedido del usuario 16-12-2026); escribiendo en un campo, no
 document.addEventListener('keydown', ev => { if ((ev.key !== 'Delete' && ev.key !== 'Backspace') || !disOn() || ev.ctrlKey || ev.altKey || ev.metaKey) return;
   const a = document.activeElement; if ((a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) || !$('#matModal').hidden) return;
   if (DIS.par){ if (DIS.ob){ ev.preventDefault(); quitarOb(); } return; }
+  if (DIS.sel === 'isla'){ ev.preventDefault(); return edicionIsla('quitar'); }
   const m = pr.modulos.find(x => x.id === DIS.sel); if (!m && !decoSel()) return; ev.preventDefault(); if (m) edicionDis('quitar', '', m); else edicionDeco('quitar'); });
 $('#t-dis').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.tagName === 'INPUT') ev.target.blur(); });
 $('#t-dis').addEventListener('click', ev => {
@@ -9776,6 +9825,7 @@ $('#t-dis').addEventListener('click', ev => {
       id => { if (f) o.activo = !!id; Object.assign(o, {matEstructura:id, matFrente:'', mismoFrente:true}); refrescar(); }, f ? 'Igual al de abajo' : null); }
   if (d.dis) return accionDis(d.dis, e);
   if (d.dde) return edicionDeco(d.dde);
+  if (d.disla) return edicionIsla(d.disla, d.v);
   if (d.ded) edicionDis(d.ded, d.v, pr.modulos.find(x => x.id === DIS.sel));
 });
 function edicionDeco(a){
@@ -9801,6 +9851,7 @@ function accionDis(a, e){
     return pintarMedidas(); }
   if (a === 'panel'){ const x = document.querySelector('.ds').classList.toggle('sin'); document.querySelector('.ds-fl').textContent = x ? '›' : '‹'; return; }
   if (a === 'deco'){ Object.values((pr.decoDis || {})[e && e.id] || {}).forEach(x => { delete x.no; }); guardar(); store.set('cotizador.decoDis', store.get('cotizador.decoDis', true) === false); return escenaDis(); }
+  if (a === 'isla') return islaDis();
   if (a === 'esquina') return paredDis('esquina', e.esquina === 'izq' ? 'der' : 'izq');
   if (a === 'cotizar'){ mostrarTab('cot'); const b = $('#antesBox'); if (!b.hidden){ b.open = true; b.scrollIntoView({block:'center'}); } return; }
   if (a === 'avisos'){ const x = DIS.av[DIS.iAv = ((DIS.iAv ?? -1) + 1) % DIS.av.length]; if (x.m){ DIS.sel = x.m.id; marcarDis(); pintarEdDis(); } return avisoDeshacer(x.t); }
