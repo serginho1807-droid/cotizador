@@ -9300,9 +9300,9 @@ function cotasDis(e){
     const fila = (g, y, o, yo) => g.forEach(c => { const s0 = S(c.box.min), s1 = S(c.box.max), f = F(c.box); N(P(s0, y, o), P(s1, y, o), cm(+c.m.ancho || 0), [[P(s0, yo(c), f), P(s0, y, o)], [P(s1, yo(c), f), P(s1, y, o)]]); });
     if (piso.length) fila(piso, 0.01, frente(piso) + sg * 0.2, () => 0.01);
     if (alto.length) fila(alto, Math.max(...alto.map(c => c.box.max.y)) + 0.13, frente(alto), c => c.box.max.y);
-    if (w){   // la pared: largo total en el piso, por fuera de la cadena de muebles, y alto al lado
-      const s0 = S(w.a), s1 = S(w.b), o = (piso.length ? frente(piso) : muro + sg * 0.1) + sg * (piso.length ? 0.46 : 0.15), N2 = (...q) => { N(...q); Q[Q.length - 1].pa = true; };
-      N2(P(s0, 0.01, o), P(s1, 0.01, o), `Pared${varios(e) ? ' ' + l : ''}: ${cm(w.largo)}`, [[P(s0, 0.01, muro), P(s0, 0.01, o)], [P(s1, 0.01, muro), P(s1, 0.01, o)]]);
+    if (w){   // la pared: largo total ARRIBA, sobre los muebles (pedido del usuario 16-12-2026), y alto al lado
+      const s0 = S(w.a), s1 = S(w.b), y = Math.max(w.b.y, ...cs.map(c => c.box.max.y + 0.16)) + 0.12, N2 = (...q) => { N(...q); Q[Q.length - 1].pa = true; };
+      N2(P(s0, y, muro), P(s1, y, muro), `Pared${varios(e) ? ' ' + l : ''}: ${cm(w.largo)}`, [[P(s0, w.b.y, muro), P(s0, y, muro)], [P(s1, w.b.y, muro), P(s1, y, muro)]]);
       if (l === 1 && +e.altoPared){ const x = der ? s1 + 0.2 : izq ? s0 - 0.2 : s1 - 0.1; N2(P(x, 0, muro), P(x, w.b.y, muro), `Alto: ${cm(w.alto)}`, [[P(der ? s1 : s0, w.b.y, muro), P(x, w.b.y, muro)]]); } }
     // Altos y fondos, en la punta libre de la pared
     const bajos = piso.filter(c => c.it.f === 'abajo' && !esHueco(c.m) && !esDilat(c.m)), arr = alto.filter(c => c.m.tipo !== 'campana' && !esHueco(c.m) && !esForro(c.m) && !esDilat(c.m)), torres = piso.filter(c => c.it.f === 'completo' && !esHueco(c.m) && !esForro(c.m) && !esDilat(c.m));
@@ -9620,13 +9620,18 @@ function marcarDis(){
   const c = DIS.cajas.filter(x => x.m.id === DIS.sel); if (!c.length) return;
   const b = c[0].box.clone(); c.forEach(x => b.union(x.box)); V3.scene.add(DIS.marca = marco3D(b, 0xc98a2b, true));
 }
+// Con Medidas la cámara se aleja y mira un poco más arriba: las cotas de las paredes van sobre los muebles y las barras no deben taparlas
+function campoCotas(si){
+  const c = V3.camera, t = V3.controls.target, K = 1.2, sube = s => { const y = s * 0.17 * c.position.distanceTo(t) * Math.tan(c.fov * Math.PI / 360); c.position.y += y; t.y += y; }, lejos = k => c.position.sub(t).multiplyScalar(k).add(t);
+  if (si){ lejos(K); sube(1); } else { sube(-1); lejos(1 / K); } V3.controls.update();
+}
 function vistaDis(v){
   const e = espDis(); if (!e || !V3.caja) return; const q = esL(e) ? (e.esquina === 'izq' ? -1 : 1) : 0;
   if (DIS.par) murosOb(e).forEach(w => [w.a, w.b].forEach(p => V3.caja.expandByPoint(new THREE.Vector3((V3.corr || 0) / 1000 + p[0], 0, p[1]))));
   if (v === 'sup') return encuadrar3D(0, 1, 0.02, 1.35);
   if (v === 'fre') encuadrar3D(0, 0.1, 1, 1.3); else if (esU(e)) encuadrar3D(0, 0.75, 1, 1.3); else encuadrar3D(q ? -0.9 * q : -0.45, q ? 0.6 : 0.42, 1, 1.3);
   const al = 0.09 * V3.camera.position.distanceTo(V3.controls.target) * Math.tan(V3.camera.fov * Math.PI / 360);   // un poco más abajo: las barras de arriba no tapan los muebles
-  V3.camera.position.y += al; V3.controls.target.y += al; V3.controls.update();
+  V3.camera.position.y += al; V3.controls.target.y += al; V3.controls.update(); if (DIS.med) campoCotas(true);
 }
 /* --- Tocar, arrastrar y soltar sobre el 3D --- */
 const rayoDis = ev => { const rc = V3.renderer.domElement.getBoundingClientRect(), r = new THREE.Raycaster();
@@ -9744,7 +9749,7 @@ function accionDis(a, e){
     if (a === 'skp') return $('#v3dSkp').click();
     $('#v3dFondo').value = {porcelanato:'porcelanato', concreto:'concreto'}[pr.pisoDis] || 'calido'; return $('#v3dEnviar').click(); }   // el cliente lo ve con el mismo tipo de piso
   if (a === 'imagen'){ if (!V3.scene) return; const q = DIS.marca; if (q) q.visible = false; V3.vista = 'diseno'; $('#v3dPng').click(); if (q) q.visible = true; return; }
-  if (a === 'medidas'){ DIS.med = !DIS.med; if (V3.camera){ const t = V3.controls.target, k = DIS.med ? 1.16 : 1 / 1.16; V3.camera.position.sub(t).multiplyScalar(k).add(t); V3.controls.update(); }   // se aleja un poco para que quepan las cotas
+  if (a === 'medidas'){ DIS.med = !DIS.med; if (V3.camera) campoCotas(DIS.med);   // se aleja un poco para que quepan las cotas
     return pintarMedidas(); }
   if (a === 'panel'){ const x = document.querySelector('.ds').classList.toggle('sin'); document.querySelector('.ds-fl').textContent = x ? '›' : '‹'; return; }
   if (a === 'deco'){ Object.values((pr.decoDis || {})[e && e.id] || {}).forEach(x => { delete x.no; }); guardar(); store.set('cotizador.decoDis', store.get('cotizador.decoDis', true) === false); return escenaDis(); }
