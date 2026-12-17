@@ -9568,7 +9568,13 @@ function imanOb(e, w, ps){   // ps = puntas que se mueven juntas: se pegan a las
   return [0, 1].map(i => { let d = null; if (i === eje) caras.forEach(q => { const k = q.c - ps[0][i]; if (Math.abs(k) < .12 && (d === null || Math.abs(k) < Math.abs(d))) d = k; }); if (d === null) ps.forEach(p => T[i].forEach(t => { const q = t - p[i]; if (Math.abs(q) < .09 && (d === null || Math.abs(q) < Math.abs(d))) d = q; })); if (d === null) d = Math.round(ps[0][i] * 20) / 20 - ps[0][i];
     const mn = Math.min(...ps.map(p => p[i])) + d, mx = Math.max(...ps.map(p => p[i])) + d; return d + (mn < lim[i][0] ? lim[i][0] - mn : mx > lim[i][1] ? lim[i][1] - mx : 0); });
 }
+// Un muro, puerta o ventana puesto por el usuario se agarra de una vez, también sin estar en Paredes (pedido 16-12-2026: "puse el muro y no lo puedo mover")
+function obSuelto(ev){
+  const h = tocadoOb(ev), g = h && h.object.userData.ob; if (!g || /^(fondo|izq|der)$/.test(g.id)) return null; const ray = rayoDis(ev), p = new THREE.Vector3();
+  return (DIS.cajas || []).some(c => ray.intersectBox(c.box, p) && p.distanceTo(ray.origin) < h.distance - .01) ? null : g;   // si hay un mueble por delante, manda el mueble
+}
 function abajoOb(ev){
+  const gs = DIS.obTool || (objOb() && (g => g && g.object.userData.ob.t === 'p')(tocadoOb(ev))) ? null : obSuelto(ev); if (gs) DIS.ob = gs.id;
   const h = ev.isPrimary && ev.button === 0 ? tocadoOb(ev) : null, g = h && h.object.userData.ob, x = objOb(); arrOb = {x:ev.clientX, y:ev.clientY, g, pt:h && h.point.clone()};
   if (DIS.obTool || !x || x.fijo || !g || (x.e === 'q' && !DIS.hoy)) return; if (g.t === 'p' || g.id === DIS.ob){ arrOb.mov = g.t === 'p' ? g.id : x.t; V3.controls.enabled = false; }
 }
@@ -9693,6 +9699,7 @@ let arrDis = null;
     const fo = document.activeElement; if (fo && /^(INPUT|SELECT)$/.test(fo.tagName)) fo.blur();   // así Suprimir borra el mueble y no el texto
     if (DIS.par) return abajoOb(ev);
     const dc = ev.isPrimary && ev.button === 0 ? tocadaDeco(ev) : null;
+    if (!dc && ev.isPrimary && ev.button === 0 && obSuelto(ev)){ DIS.par = true; DIS.hoy = false; DIS.obTool = DIS.sel = DIS.dsel = null; abajoOb(ev); if (arrOb) arrOb.entra = true; return; }
     if (dc){   // un adorno se agarra y se arrastra de una vez; mirando casi de frente solo corre a los lados
       const u = rayoDis(ev).direction, n = Math.abs(u.y) > 0.16 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(u.x, 0, u.z).normalize();
       arrDis = {x:ev.clientX, y:ev.clientY, deco:dc, ini:dc.d.G.position.clone(), plano:new THREE.Plane().setFromNormalAndCoplanarPoint(n, dc.p)}; V3.controls.enabled = false; return; }
@@ -9700,15 +9707,15 @@ let arrDis = null;
     if (c && c.m.id === DIS.sel){ const p = enPared(rayoDis(ev), espDis(), c.l, +c.m.prof || 580); if (p){ arrDis.s0 = p.s; arrDis.dx = 0; V3.controls.enabled = false; } }
   }, true);
   addEventListener('pointermove', ev => {
-    if (arrOb) return moverOb(ev); if (DIS.par){ if (!ev.buttons && disOn() && V3.renderer && ev.target === V3.renderer.domElement){ const h = tocadoOb(ev), g = h && h.object.userData.ob; ev.target.style.cursor = !g ? '' : DIS.obTool ? 'copy' : g.t === 'p' || g.id === DIS.ob ? 'grab' : 'pointer'; } return; }
-    if (!arrDis && !ev.buttons && disOn() && V3.renderer && ev.target === V3.renderer.domElement) ev.target.style.cursor = tocadaDeco(ev) ? 'grab' : '';
+    if (arrOb) return moverOb(ev); if (DIS.par){ if (!ev.buttons && disOn() && V3.renderer && ev.target === V3.renderer.domElement){ const h = tocadoOb(ev), g = h && h.object.userData.ob; ev.target.style.cursor = !g ? '' : DIS.obTool ? 'copy' : g.t === 'p' || obSuelto(ev) ? 'grab' : 'pointer'; } return; }
+    if (!arrDis && !ev.buttons && disOn() && V3.renderer && ev.target === V3.renderer.domElement) ev.target.style.cursor = tocadaDeco(ev) || obSuelto(ev) ? 'grab' : '';
     if (!arrDis || !arrDis.deco || (!arrDis.va && Math.hypot(ev.clientX - arrDis.x, ev.clientY - arrDis.y) <= 5)) return;
     if (!arrDis.va){ arrDis.va = true; DIS.sel = null; DIS.dsel = arrDis.deco.d.key; marcarDis(); pintarEdDis(); V3.renderer.domElement.style.cursor = 'grabbing'; }
     arrastrarDeco(arrDis, ev); });
   addEventListener('pointermove', ev => { if (!arrDis || arrDis.s0 === undefined || !DIS.marca) return;
     const p = enPared(rayoDis(ev), espDis(), arrDis.c.l, +arrDis.c.m.prof || 580); if (!p) return;
     if (!arrDis.base) arrDis.base = DIS.marca.position.clone(); arrDis.dx = p.s - arrDis.s0; DIS.marca.position.copy(arrDis.base).addScaledVector(p.dir, arrDis.dx / 1000); });
-  const fin = ev => { if (arrOb) return arribaOb(ev); if (!arrDis) return; const a = arrDis; arrDis = null; if (V3.controls) V3.controls.enabled = true; if (!disOn()) return;
+  const fin = ev => { if (arrOb){ const en = arrOb.entra; arribaOb(ev); if (en) abrirDis(); return; } if (!arrDis) return; const a = arrDis; arrDis = null; if (V3.controls) V3.controls.enabled = true; if (!disOn()) return;
     const quieto = Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= (ev.pointerType === 'touch' ? 12 : 5);
     if (a.deco){ const d = a.deco.d, G = d.G; if (a.va && ev.type === 'pointercancel'){ DIS.dsel = d.key; return escenaDis(); } else if (a.va) anotarDeco(d, d.tipo === 'pared' ? {p:d.p, x:+(d.p === 'fondo' ? G.position.x - DIS.limDeco.cor : G.position.z).toFixed(3), y:+G.position.y.toFixed(3), k:d.k} : {x:+(G.position.x - DIS.limDeco.cor).toFixed(3), y:+G.position.y.toFixed(3), z:+G.position.z.toFixed(3), k:d.k});
       DIS.sel = null; DIS.dsel = d.key; V3.renderer.domElement.style.cursor = ''; marcarDis(); return pintarEdDis(); }
