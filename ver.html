@@ -829,6 +829,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
 @media print{#t-casa{display:none!important}}
 .cs-pl{border-top:1px solid var(--line);font-size:12.5px;padding:8px 0}.cs-pl summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline;font-weight:600;line-height:1.35}.cs-pl summary::-webkit-details-marker{display:none}.cs-pl summary::after{content:'›';margin-left:auto;color:#8a857c;transition:rotate .15s}.cs-pl[open] summary::after{rotate:90deg}.cs-pl summary i{flex:none;width:8px;height:8px;border-radius:50%}.cs-pl p{margin:6px 0 4px 16px;color:#5f5a52;line-height:1.4;font-size:12px}.cs-pl em{margin-left:16px;font-style:normal;font-size:11px;color:#9a8f7d}
 /*<CASA-CSS*/
+#toast{z-index:95}#resApp{position:fixed;inset:0;z-index:90;background:#f5f3ee}#resApp iframe{width:100%;height:100%;border:0;display:block}#resApp p{text-align:center;margin-top:30vh}
 </style>
 </head>
 <body class="en-cot">
@@ -1100,11 +1101,12 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         </div>
         <div id="resumen" data-plgc="resumen"></div>
         <p id="antesPdf"></p>
+        <p class="muted" id="resNota" hidden></p>
         <div class="bar" style="margin-top:12px">
           <button class="pri" id="btnPdf">Descargar PDF para el cliente</button>
           <button id="btnPrint">Imprimir</button>
           <button id="btnXlsResumen" title="Para el taller: los costos de esta cotización, con una columna para escribir lo que realmente costó">Resumen en Excel</button>
-          <button id="btnHtmlResumen" title="Para el taller: los costos en un archivo que se abre en el navegador y se puede editar">Resumen editable (HTML)</button>
+          <button id="btnHtmlResumen" title="Para el taller: los costos de esta cotización, con precios especiales para este cliente. Se guarda solo">Resumen editable</button>
           <button data-goto="desp">Ver despiece</button>
         </div>
       </div>
@@ -2156,17 +2158,18 @@ let pr = proyectos.find(p => p.id === store.get('cotizador.actualId', null)) || 
    Se guarda una copia de la cotización cada vez que cambia (los cambios seguidos, como escribir en un campo, cuentan
    como uno solo). Los últimos 25 pasos quedan en sessionStorage: al recargar la página se puede seguir deshaciendo. No incluye la pestaña Precios. */
 const HIST = {pila:[], rehacer:[], ultimo:null, pid:null, t:0, restaurando:false};
+const textoHist = () => JSON.stringify(pr, (k, v) => k === 'resCostos' ? undefined : v);   // los precios especiales del resumen no entran en el deshacer del diseño
 const sinFecha = t => String(t).replace(/"actualizado":"[^"]*",?/, '');
 function histGuardado(){ try { const g = JSON.parse(sessionStorage.getItem('cotizador.hist') || 'null'); return g && g.pid === pr.id && Array.isArray(g.pila) ? {...g, n:g.pila.length} : null; } catch(e){ return null; } }
 // Al recargar la página no se pierde la flecha de deshacer (pedido del usuario 18-12-2026)
 addEventListener('pagehide', () => { if (SOLO3D || HIST.pid === null) return; for (const n of [25, 8, 3]) try { sessionStorage.setItem('cotizador.hist', JSON.stringify({pid:HIST.pid, pila:HIST.pila.slice(-n), rehacer:HIST.rehacer.slice(-n), ultimo:HIST.ultimo})); return; } catch(e){ sessionStorage.removeItem('cotizador.hist'); } });
 function anotarHistorial(){
   if (HIST.restaurando) return;
-  const s = JSON.stringify(pr), ahora = Date.now();
+  const s = textoHist(), ahora = Date.now();
   if (HIST.pid !== pr.id){ const g = HIST.pid === null ? histGuardado() : null, pila = g ? g.pila : [];
     if (g && sinFecha(g.ultimo) !== sinFecha(s)) pila.push(g.ultimo);
     Object.assign(HIST, {pila, rehacer:g && pila.length === g.n ? g.rehacer : [], pid:pr.id, ultimo:s, t:0}); return; }
-  if (s === HIST.ultimo) return;
+  if (sinFecha(s) === sinFecha(HIST.ultimo)) return;   // guardar sin cambios no cuenta como un paso
   if (ahora - HIST.t > 700){ HIST.pila.push(HIST.ultimo); if (HIST.pila.length > 80) HIST.pila.shift(); }
   HIST.rehacer = []; HIST.ultimo = s; HIST.t = ahora;
 }
@@ -2177,9 +2180,9 @@ function deshacerCambio(rehacer){
   a.push(HIST.ultimo);
   const s = de.pop(), nuevo = JSON.parse(s);
   HIST.restaurando = true;
-  try { Object.keys(pr).forEach(k => delete pr[k]); Object.assign(pr, nuevo); renderTodo(); }   // el mismo objeto: sigue en la lista de proyectos
+  try { const rc = pr.resCostos; Object.keys(pr).forEach(k => delete pr[k]); Object.assign(pr, nuevo); if (rc) pr.resCostos = rc; renderTodo(); }   // el mismo objeto: sigue en la lista de proyectos
   finally { HIST.restaurando = false; }
-  HIST.ultimo = JSON.stringify(pr); HIST.t = 0; guardar();
+  HIST.ultimo = textoHist(); HIST.t = 0; guardar();
   avisoDeshacer(rehacer ? 'Cambio rehecho.' : 'Cambio deshecho. Ctrl+Y para rehacerlo.');
 }
 document.addEventListener('keydown', ev => {
@@ -6857,6 +6860,7 @@ $('#antesLista').addEventListener('click', ev => {
 const utilReal = () => R.subtotal ? R.utilidad / R.subtotal * 100 : 0;
 const mobNormal = () => Math.abs(margenMob(pr) - (+cfg.mob.margen || 0)) < 0.005;
 function pintarUtil(){
+  notaResumen();
   const hay = hayCot(pr) && R.costo > 0; $('#utilBox').hidden = !hay; if (!hay) return;
   const u = utilReal(), min = +cfg.utilMin || 0, meta = +cfg.utilMeta || 0, propia = R.mob ? !mobNormal() : hayUtilObj(pr);
   const v = Math.round((!R.mob && propia ? +pr.utilObj : u) * 10) / 10;
@@ -7366,7 +7370,7 @@ $('#listaProy').addEventListener('click', e => {
   const p = proyectos.find(x => x.id === e.target.closest('tr').dataset.id);
   if (a === 'abrir') abrir(p);
   if (a === 'dup'){
-    const c = clone(p), sn = siguienteNumero(); c.id = uid(); c._n = sn.n; c.numero = sn.txt; c.fecha = new Date().toISOString().slice(0,10);
+    const c = clone(p), sn = siguienteNumero(); delete c.resCostos;   // los precios especiales son de ese cliente c.id = uid(); c._n = sn.n; c.numero = sn.txt; c.fecha = new Date().toISOString().slice(0,10);
     const mapa = {}; c.espacios.forEach(es => { const n = uid(); mapa[es.id] = n; es.id = n; });
     c.modulos.forEach(m => { m.id = uid(); if (m.espacio) m.espacio = mapa[m.espacio] || ''; });
     pr = c; guardar(); abrir(c);
@@ -7886,14 +7890,15 @@ $('#btnXlsResumen').onclick = () => excelResumen().catch(err => avisoDeshacer('N
    Un archivo suelto, sin internet: se cambian cantidades y valores, se agregan renglones y pendientes, y recalcula la utilidad.
    No cambia la cotización. appResumen va completa dentro del archivo: no puede usar nada de afuera de ella. */
 function appResumen(){
-  const J = document.getElementById('datos'), LL = 'resumen-' + JSON.parse(J.textContent).id; let D = JSON.parse(J.textContent), hist = [];
-  try { const g = JSON.parse(localStorage.getItem(LL) || 'null'); if (g && g.t > D.t){   // cambios guardados con una versión anterior del resumen: se les pone el dato de lo normal, sin tocar lo que escribió el usuario
+  const J = document.getElementById('datos'), LL = 'resumen-' + JSON.parse(J.textContent).id; let D = JSON.parse(J.textContent), hist = [], APP = null;
+  try { if (window.parent !== window && window.parent.recibirResumen) APP = window.parent; } catch (x) {}   // abierto dentro del cotizador: se guarda en la cotización
+  if (!APP) try { const g = JSON.parse(localStorage.getItem(LL) || 'null'); if (g && g.t > D.t){   // cambios guardados con una versión anterior del resumen: se les pone el dato de lo normal, sin tocar lo que escribió el usuario
       g.bloques.forEach((b, n) => { const o = ((D.bloques[n] || {}).items || []).slice(); b.items.forEach(i => { if (i.nuevo) return; const x = o.find(y => y.n === i.n && y.antes === i.antes) || o.find(y => y.antes === i.antes); if (!x) return; o.splice(o.indexOf(x), 1); if (!i.u0) ['q0', 'u0', 'quien'].forEach(k => { if (x[k] !== undefined) i[k] = x[k]; }); }); }); g.meta = D.meta; g.min = D.min; D = g; } } catch (x) {}
   const E = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])), $ = s => document.querySelector(s);
   const pesos = v => (v < 0 ? '-' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('es-CO'), pct = v => (Math.round(v * 10) / 10).toLocaleString('es-CO') + ' %';
   const nPesos = t => Math.round(+String(t).replace(/[^\d-]/g, '') || 0), nCant = t => { t = String(t).trim(); return +(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t) || 0; }, txtCant = v => String(Math.round(v * 100) / 100).replace('.', ',');
   const costo = it => Math.round(it.q * it.u), suma = (a, f) => a.reduce((t, x) => t + f(x), 0), costoB = b => suma(b.items, costo), antesB = b => suma(b.items, i => i.antes);
-  const guardar = () => { D.t = Date.now(); try { localStorage.setItem(LL, JSON.stringify(D)); } catch (x) {} };
+  const guardar = () => { D.t = Date.now(); if (APP) return APP.recibirResumen(JSON.stringify(D)); try { localStorage.setItem(LL, JSON.stringify(D)); } catch (x) {} };
   const cambio = f => { hist.push(JSON.stringify(D)); if (hist.length > 40) hist.shift(); f(); guardar(); pintar(); };
   const inp = (k, v, c = '', ph = '') => `<input data-k="${k}" value="${E(v)}" class="${c}" placeholder="${E(ph)}">`;
   const FO = document.getElementById('fotos'), pctB = (v, c) => txtCant(v ? Math.round((v - c) / v * 1000) / 10 : 0) + ' %', nPct = t => Math.max(0, Math.min(90, nCant(String(t).replace(/[^\d.,]/g, '')))), conUtil = (c, p) => Math.round(c / (1 - p / 100) / 1000) * 1000;
@@ -7908,21 +7913,25 @@ function appResumen(){
   // Advertencia al bajar a mano un valor que venía del cotizador (pedido del usuario 19-12-2026): precio al cliente de cada parte o valor c/u de un costo
   const bajoV = b => b.venta0 - b.venta >= 1, normal = it => it.q0 === 1 && it.q !== 1 ? it.antes : Math.round(it.q * (it.u0 || 0)), bajoU = it => !it.nuevo && it.u0 && normal(it) - costo(it) >= Math.max(1, normal(it) * .005);
   // La nota va al frente de cada precio y sale mientras se escribe (pedido del usuario 19-12-2026). "Ya me confirmó" vale solo para ese valor: si cambia, vuelve a avisar
-  const firmaC = i => i.q + ':' + i.u, porConf = i => bajoU(i) && i.conf !== firmaC(i);
+  const firmaC = i => i.q0 === 1 && i.q !== 1 ? 't' + costo(i) : 'u' + i.u, porConf = i => bajoU(i) && i.conf !== firmaC(i) && i.conf !== i.q + ':' + i.u;   // el precio confirmado sigue valiendo si cambia la cantidad
   function avisoFila(i){ if (!bajoU(i)) return ''; const ok = !porConf(i), tot = i.q0 === 1 && i.q !== 1, no = tot ? pesos(i.antes) + ' en total' : pesos(i.u0);
     return `<div class="avf ${ok ? 'si' : 'cf'}" role="status"><b>${ok ? (i.quien ? `El ${i.quien} ya confirmó` : 'Confirmado') : i.quien ? `Confirma con el ${i.quien}` : 'Confirma este precio'}</b><span>Lo normal: ${no}</span>${ok ? '' : `<span>Si cobran lo normal: ${pesos(normal(i) - costo(i))} más</span>`}<button data-a="conf">${ok ? 'Quitar' : 'Ya me confirmó'}</button></div>`; }
+  // Después de cambiar el diseño: cantidad escrita a mano que ya no coincide, o costo nuevo (pedido del usuario 19-12-2026)
+  const cantD = i => !i.nuevo && i.qd !== undefined && i.q !== i.q0 && i.qd !== i.q0;
+  const avisoDis = i => i.dn ? `<div class="avf am"><b>Nuevo del diseño</b><span>Revisa su precio</span><button data-a="visto">Revisado</button></div>` : cantD(i) ? `<div class="avf am"><b>El diseño ahora pide ${txtCant(i.q0)} ${E(i.und)}</b><span>Dejé tu cantidad: ${txtCant(i.q)}</span><button data-a="usaq">Usar ${txtCant(i.q0)}</button> <button data-a="dejaq">Dejar la mía</button></div>` : '';
+  const avisoCamb = () => (D.camb || []).length ? `<div class="av cb"><b>El diseño cambió. Tus precios siguen igual</b><ul>${D.camb.map(x => `<li>${E(x)}</li>`).join('')}</ul><button data-a="entendido">Entendido</button></div>` : '';
   function avisoTop(){ const a = D.bloques.flatMap(b => b.items.filter(porConf)); if (!a.length) return ''; const C = suma(D.bloques, costoB), V = suma(D.bloques, b => b.venta), m = suma(a, i => normal(i) - costo(i));
     return `<p class="av">${a.length === 1 ? 'Falta confirmar <b>1 precio</b> que bajaste' : `Falta confirmar <b>${a.length} precios</b> que bajaste`}. Si te cobran lo normal, pagas <b>${pesos(m)}</b> más y tu utilidad queda en <b>${pctB(V, C + m)}</b>.</p>`; }
-  const ponIt = (it, k, v) => { if (k === 'q') it.q = nCant(v); else if (k === 'u') it.u = nPesos(v); else if (k === 'c'){ if (!it.q) it.q = 1; it.u = nPesos(v) / it.q; } else it[k] = v; };
+  const ponIt = (it, k, v) => { if (k === 'q'){ it.q = nCant(v); it.qd = it.q0; } else if (k === 'u') it.u = nPesos(v); else if (k === 'c'){ if (!it.q) it.q = 1; it.u = nPesos(v) / it.q; } else it[k] = v; };
   function pintar(){
     if (FO) document.getElementById('guarda').append(FO);
     const C = suma(D.bloques, costoB), V = suma(D.bloques, b => b.venta), C0 = suma(D.bloques, antesB), V0 = suma(D.bloques, b => b.venta0), U = V - C, p = V ? U / V * 100 : 0, se = p >= D.meta - .15 ? ['ve', 'Buena'] : p >= D.min - .15 ? ['am', 'Ajustada'] : ['ro', 'Por debajo del ' + D.min + ' %'];
     const total = D.bloques.reduce((t, b) => t + b.items.length, 0), rev = suma(D.bloques, b => b.items.filter(i => i.ok).length), falt = D.pend.filter(x => !x.ok).length, piso = Math.ceil(C / (1 - D.min / 100) / 1000) * 1000;
-    $('#app').innerHTML = `<header><div><h1>Resumen de costos</h1><p>${E(D.titulo)}</p><p class="g">Interno: no enviar al cliente. Los cambios de este archivo no cambian la cotización.</p></div>
-      <div class="bt"><button data-a="deshacer" ${hist.length ? '' : 'disabled'}>Deshacer</button><button data-a="imprimir">Imprimir</button><button class="pri" data-a="guardar">Guardar una copia</button></div></header>
+    $('#app').innerHTML = `<header><div><h1>Resumen de costos</h1><p>${E(D.titulo)}</p><p class="g">${APP ? 'Interno: no enviar al cliente. Se guarda solo en esta cotización; tus precios normales no cambian.' : 'Interno: no enviar al cliente. Los cambios de este archivo no cambian la cotización.'}</p></div>
+      <div class="bt"><button data-a="deshacer" ${hist.length ? '' : 'disabled'}>Deshacer</button><button data-a="imprimir">Imprimir</button>${APP ? '<button data-a="cargar">Cargar un archivo</button><button data-a="guardar">Descargar</button><button class="pri" data-a="cerrar">Listo</button>' : '<button class="pri" data-a="guardar">Guardar una copia</button>'}</div></header>
       <section class="tot"><div><small>Costo</small><b>${pesos(C)}</b><i>${C === C0 ? 'igual al cotizador' : 'antes ' + pesos(C0)}</i></div><div><small>Valor para el cliente${D.iva ? ' (sin IVA)' : ''}</small>${inp('ventaT', pesos(V), 'ut vt')}<i>${D.iva ? 'con IVA ' + pesos(V * (1 + D.iva / 100)) : V === V0 ? 'igual al cotizador' : 'antes ' + pesos(V0)}</i></div>
         <div><small>Utilidad</small>${inp('utilT', pesos(U), 'ut vt')}<i>antes ${pesos(V0 - C0)}</i></div><div><small>Utilidad sobre la venta</small>${inp('util', pctB(V, C), 'ut')}<span class="sem ${se[0]}">${se[1]}</span><i class="mt2">Meta ${D.meta} % · antes ${pctB(V0, C0)}</i></div></section>
-      ${avisoTop()}
+      ${avisoCamb()}${avisoTop()}
       ${V !== V0 ? `<p class="g nota">Con estos cambios el cliente pagaría <b>${pesos(Math.abs(V - V0))} ${V > V0 ? 'más' : 'menos'}</b> y la utilidad ${U === V0 - C0 ? 'queda igual' : `${U > V0 - C0 ? 'sube' : 'baja'} <b>${pesos(Math.abs(U - V0 + C0))}</b>`}. <button data-a="original">Volver al precio del cotizador</button></p>` : ''}
       ${FO && FO.innerHTML ? '<section class="card"><h2>El proyecto</h2><div id="lugar"></div></section>' : ''}
       ${D.ml ? (() => { const n2 = v => v.toLocaleString('es-CO', {minimumFractionDigits:2, maximumFractionDigits:2}), M = D.ml, pa = (t, x) => x ? `<div><small>${t}</small><b>${n2(x.ml)} ml${x.u ? ` + ${x.u} por mueble` : ''}</b><i>${pesos(x.v)} en el cotizador</i></div>` : '';
@@ -7932,10 +7941,10 @@ function appResumen(){
         ${D.pend.map((x, i) => `<div class="pe ${x.ok ? 'ok' : ''}" data-p="${i}"><input type="checkbox" data-k="pok" ${x.ok ? 'checked' : ''} aria-label="Revisado"><textarea data-k="pt" rows="1">${E(x.t)}</textarea><button class="x" data-a="quitarP" title="Quitar">×</button></div>`).join('')}
         <button class="mas" data-a="masP">+ Agregar pendiente</button></section>
       ${D.bloques.map((b, n) => { const c = costoB(b), u = b.venta - c; return `<section class="card" data-b="${n}"><h2>${E(b.n)}</h2><div class="tw"><table><thead><tr><th title="Revisado">✓</th><th>Concepto</th><th class="n">Cantidad</th><th>Unidad</th><th class="n">Valor c/u</th><th class="n">Costo</th><th class="n">En el cotizador</th><th class="n">Diferencia</th><th>Nota</th><th></th></tr></thead><tbody>
-        ${b.items.map((it, i) => { const k = costo(it), d = k - it.antes; return `<tr data-i="${i}" class="${it.ok ? 'ok' : ''}${k ? '' : ' cero'}"><td><input type="checkbox" data-k="ok" ${it.ok ? 'checked' : ''} aria-label="Revisado"></td><td class="co"><span class="pr">${E(it.n)}</span>${inp('n', it.n, 'cn', 'Concepto')}</td><td class="n">${inp('q', txtCant(it.q), 'n q')}</td><td>${inp('und', it.und, 'un')}</td><td class="n">${inp('u', pesos(it.u), 'n' + (bajoU(it) ? ' baj' : ''))}</td><td class="n">${inp('c', pesos(k), 'n f')}</td><td class="n g">${it.nuevo ? 'nuevo' : pesos(it.antes)}</td><td class="n ${d > 0 ? 'mal' : d < 0 ? 'bien' : 'g'}">${d ? (d > 0 ? '+' : '') + pesos(d) : '—'}</td><td class="no"><div class="avl">${avisoFila(it)}</div>${inp('nota', it.nota)}</td><td><button class="x" data-a="quitar" title="Quitar">×</button></td></tr>`; }).join('')}
+        ${b.items.map((it, i) => { const k = costo(it), d = k - it.antes; return `<tr data-i="${i}" class="${it.ok ? 'ok' : ''}${k ? '' : ' cero'}"><td><input type="checkbox" data-k="ok" ${it.ok ? 'checked' : ''} aria-label="Revisado"></td><td class="co"><span class="pr">${E(it.n)}</span>${inp('n', it.n, 'cn', 'Concepto')}</td><td class="n">${inp('q', txtCant(it.q), 'n q')}</td><td>${inp('und', it.und, 'un')}</td><td class="n">${inp('u', pesos(it.u), 'n' + (bajoU(it) ? ' baj' : ''))}</td><td class="n">${inp('c', pesos(k), 'n f')}</td><td class="n g">${it.nuevo ? 'nuevo' : pesos(it.antes)}</td><td class="n ${d > 0 ? 'mal' : d < 0 ? 'bien' : 'g'}">${d ? (d > 0 ? '+' : '') + pesos(d) : '—'}</td><td class="no"><div>${avisoDis(it)}</div><div class="avl">${avisoFila(it)}</div>${inp('nota', it.nota)}</td><td><button class="x" data-a="quitar" title="Quitar">×</button></td></tr>`; }).join('')}
         </tbody></table></div><button class="mas" data-a="mas">+ Agregar costo</button>
         <div class="pie"><span>Costo <b>${pesos(c)}</b></span><label>Valor para el cliente ${inp('venta', pesos(b.venta), 'n f' + (bajoV(b) ? ' baj' : ''))}${bajoV(b) ? `<small class="bj">era ${pesos(b.venta0)}</small>` : ''}</label><label>Utilidad ${inp('utilB', pctB(b.venta, c), 'n q f')}</label>${inp('utilP', pesos(u), 'n f')}</div>${n ? '' : conMas()}</section>`; }).join('')}
-      <section class="card"><h2>Notas</h2><textarea data-k="notas" rows="4" placeholder="Escribe aquí lo que quieras recordar">${E(D.notas)}</textarea></section>`;
+      <section class="card"><h2>Notas</h2><textarea data-k="notas" rows="4" placeholder="Escribe aquí lo que quieras recordar">${E(D.notas)}</textarea></section>${APP ? '<p class="g nota"><button data-a="limpiar">Quitar mis cambios y volver a los precios normales</button></p>' : ''}`;
     const lu = $('#lugar'); if (lu) lu.append(FO);
     document.querySelectorAll('.pe textarea').forEach(t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; });
   }
@@ -7943,7 +7952,7 @@ function appResumen(){
   document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('input:not([type=checkbox])')) ev.target.blur(); });
   document.addEventListener('change', ev => { const t = ev.target, k = t.dataset.k; if (!k || !t.isConnected) return; const bl = t.closest('[data-b]'), tr = t.closest('[data-i]'), pe = t.closest('[data-p]'), b = bl && D.bloques[+bl.dataset.b], it = tr && b.items[+tr.dataset.i], v = t.value;
     setTimeout(() => { const foco = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k ? [...document.querySelectorAll('[data-k]')].indexOf(document.activeElement) : -1;   // al pasar con Tab no se pierde el sitio
-      cambio(() => { if (pe){ const x = D.pend[+pe.dataset.p]; if (k === 'pok') x.ok = t.checked; else x.t = v; } else if (k === 'notas') D.notas = v; else if (k === 'venta') b.venta = nPesos(v); else if (k === 'util') ponUtil(nPct(v)); else if (k === 'ventaT') ponVenta(nPesos(v)); else if (k === 'utilT') ponVenta(suma(D.bloques, costoB) + nPesos(v)); else if (k === 'utilP') b.venta = Math.max(0, costoB(b) + nPesos(v)); else if (k === 'utilB') b.venta = conUtil(costoB(b), nPct(v));
+      cambio(() => { if (/^(ventaT?|utilT?|util[BP])$/.test(k)) D.fija = /^venta/.test(k) ? 'v' : /^util(B)?$/.test(k) ? 'p' : 'u'; if (pe){ const x = D.pend[+pe.dataset.p]; if (k === 'pok') x.ok = t.checked; else x.t = v; } else if (k === 'notas') D.notas = v; else if (k === 'venta') b.venta = nPesos(v); else if (k === 'util'){ D.pct = nPct(v); ponUtil(D.pct); } else if (k === 'ventaT') ponVenta(nPesos(v)); else if (k === 'utilT') ponVenta(suma(D.bloques, costoB) + nPesos(v)); else if (k === 'utilP') b.venta = Math.max(0, costoB(b) + nPesos(v)); else if (k === 'utilB') b.venta = conUtil(costoB(b), nPct(v));
         else if (k === 'ok') it.ok = t.checked; else ponIt(it, k, v); });
       const f = foco >= 0 && document.querySelectorAll('[data-k]')[foco]; if (f) f.focus(); }, 0); });
   const itDe = x => { const tr = x.closest('[data-i]'); return tr && D.bloques[+tr.closest('[data-b]').dataset.b].items[+tr.dataset.i]; };
@@ -7954,12 +7963,19 @@ function appResumen(){
     else if (a === 'imprimir') print();
     else if (a === 'conf'){ const i = itDe(t), f = document.activeElement, k = f && f.dataset && f.closest('tr') === t.closest('tr') ? f.dataset.k : ''; cambio(() => { if (/^[ucq]$/.test(k || '')) ponIt(i, k, f.value); i.conf = porConf(i) ? firmaC(i) : ''; }); }
     else if (a === 'sumar') cambio(() => { const x = D.bloques[+t.dataset.j]; x.mas = !x.mas; });
-    else if (a === 'original') cambio(() => D.bloques.forEach(b => b.venta = b.venta0));
-    else if (a === 'quitar') cambio(() => b.items.splice(+t.closest('[data-i]').dataset.i, 1));
-    else if (a === 'quitarP') cambio(() => D.pend.splice(+t.closest('[data-p]').dataset.p, 1));
+    else if (a === 'original') cambio(() => { D.fija = ''; D.bloques.forEach(b => b.venta = b.venta0); });
+    else if (a === 'cerrar') APP.cerrarResumen();
+    else if (a === 'cargar') APP.cargarResumen();
+    else if (a === 'limpiar') APP.limpiarResumen();
+    else if (a === 'entendido') cambio(() => { D.camb = []; });
+    else if (a === 'visto') cambio(() => { delete itDe(t).dn; });
+    else if (a === 'usaq') cambio(() => { const i = itDe(t); i.q = i.q0; delete i.qd; });
+    else if (a === 'dejaq') cambio(() => { const i = itDe(t); i.qd = i.q0; });
+    else if (a === 'quitar') cambio(() => { const [x] = b.items.splice(+t.closest('[data-i]').dataset.i, 1); if (!x.nuevo) (D.bor = D.bor || []).push(x.k || x.n); });
+    else if (a === 'quitarP') cambio(() => { const [x] = D.pend.splice(+t.closest('[data-p]').dataset.p, 1); if (x.k) (D.borP = D.borP || []).push(x.k); });
     else if (a === 'mas'){ const n = +bl.dataset.b; cambio(() => b.items.push({n:'', q:1, und:'und', u:0, antes:0, nota:'', nuevo:true})); const r = document.querySelectorAll(`[data-b="${n}"] .co input`); r[r.length - 1].focus(); }
     else if (a === 'masP'){ cambio(() => D.pend.push({t:'', ok:false})); const r = document.querySelectorAll('.pe textarea'); r[r.length - 1].focus(); }
-    else if (a === 'guardar'){ D.t = Date.now(); const h = document.documentElement.cloneNode(true); const fo = h.querySelector('#fotos'), gu = h.querySelector('#guarda'); if (fo && gu) gu.append(fo); h.querySelector('#app').innerHTML = ''; h.querySelector('#datos').textContent = JSON.stringify(D).replace(/</g, '\\u003c');
+    else if (a === 'guardar'){ D.t = Date.now(); const h = document.documentElement.cloneNode(true); const fo = h.querySelector('#fotos'), gu = h.querySelector('#guarda'); if (fo && gu) gu.append(fo); h.querySelector('#app').innerHTML = ''; h.querySelector('#datos').textContent = JSON.stringify(APP ? {...D, id:D.id + Date.now().toString(36), camb:[]} : D).replace(/</g, '\\u003c');
       const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + h.outerHTML], {type:'text/html'})); l.download = D.archivo; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 1000); } });
   /* Hoja para imprimir (pedido del usuario 19-12-2026): se arma aparte de la pantalla, en oficio vertical, sin casillas ni botones.
      El margen va dentro de la tabla .hj (se repite en cada hoja) y @page queda en 0: así el navegador no pone la fecha ni la ruta del archivo. */
@@ -7996,7 +8012,7 @@ input:not([type=checkbox]),textarea{width:100%;font:inherit;color:inherit;border
 input[type=checkbox]{width:17px;height:17px;accent-color:#1d1b18}input.n{text-align:right;background:#f7f4ee!important;width:108px!important}input.q{width:76px!important}input.un{width:82px!important}input.f{font-weight:600}.co{min-width:270px}.no{min-width:150px}.no input{color:#7a7468}tr.ok{background:#f6faf7}tr.cero{background:#fdf3f0}.mal{color:#a3402b}.bien{color:#1d6b4f}
 #fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}#fotos figure{margin:0;min-width:0}#fotos .gr{grid-column:1/-1}#fotos svg{width:100%;height:auto;max-height:560px}#fotos figcaption{text-align:center;color:#7a7468;font-size:12.5px;margin-top:4px}#fotos img{width:100%;border-radius:12px}table.mt{min-width:0}.mt td{padding:5px 6px}.mt .su td{border-top:2px solid #1d1b18;font-weight:600}.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}.ml{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}.ml>div{background:#f7f4ee;border-radius:14px;padding:10px 16px}.ml small,.ml b{display:block}.ml b{font-size:18px}.ml small,.ml i{color:#7a7468;font-style:normal;font-size:12.5px}input.ut{font-size:20px!important;font-weight:700;width:120px!important;background:#f7f4ee!important;padding:2px 8px!important}.mt2{display:block}input.vt{display:block;width:100%!important;max-width:210px;margin:0 0 2px -8px}.nota button{padding:3px 12px;margin-left:6px}
 .pe{display:flex;align-items:flex-start;gap:8px;border-top:1px solid #eee9df;padding:4px 0}.pe input{margin-top:9px}.pe textarea{resize:none;overflow:hidden}.pe.ok textarea{color:#a39c8f;text-decoration:line-through}
-.pie{display:flex;gap:10px 28px;align-items:center;justify-content:flex-end;flex-wrap:wrap;border-top:2px solid #1d1b18;margin-top:12px;padding-top:12px}.pie label{display:flex;align-items:center;gap:8px}.av{background:#f7ecd4;color:#7d5a1c;border-radius:16px;padding:12px 16px;margin:10px 0}.avf{border-radius:12px;padding:7px 10px;margin:3px 0;font-size:12.5px;line-height:1.35;min-width:205px}.avf b,.avf span{display:block}.avf.cf{background:#f7e0da;color:#8f3524}.avf.si{background:#e3efe6;color:#1d6b4f}.avf button{color:#1d1b18;padding:3px 12px;margin-top:5px;font-size:12.5px}input.baj{background:#f7ecd4!important;color:#7d5a1c}.bj{display:block;color:#7d5a1c;font-size:12px;white-space:nowrap}.sm{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-top:12px;color:#7a7468}.sm button{padding:5px 14px}.sm button:not(.pri){color:#1d1b18}.pie.jt{background:#f7f4ee;border:0;border-radius:14px;padding:12px 14px}.jn{margin-right:auto;font-weight:600}section>textarea{background:#f7f4ee}
+.pie{display:flex;gap:10px 28px;align-items:center;justify-content:flex-end;flex-wrap:wrap;border-top:2px solid #1d1b18;margin-top:12px;padding-top:12px}.pie label{display:flex;align-items:center;gap:8px}.av{background:#f7ecd4;color:#7d5a1c;border-radius:16px;padding:12px 16px;margin:10px 0}.avf{border-radius:12px;padding:7px 10px;margin:3px 0;font-size:12.5px;line-height:1.35;min-width:205px}.avf b,.avf span{display:block}.avf.cf{background:#f7e0da;color:#8f3524}.avf.si{background:#e3efe6;color:#1d6b4f}.avf.am{background:#f7ecd4;color:#7d5a1c}.cb ul{margin:4px 0 8px;padding-left:18px}.cb button{color:#1d1b18;padding:5px 14px}.avf button{color:#1d1b18;padding:3px 12px;margin-top:5px;font-size:12.5px}input.baj{background:#f7ecd4!important;color:#7d5a1c}.bj{display:block;color:#7d5a1c;font-size:12px;white-space:nowrap}.sm{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-top:12px;color:#7a7468}.sm button{padding:5px 14px}.sm button:not(.pri){color:#1d1b18}.pie.jt{background:#f7f4ee;border:0;border-radius:14px;padding:12px 14px}.jn{margin-right:auto;font-weight:600}section>textarea{background:#f7f4ee}
 @media(max-width:720px){#fotos{grid-template-columns:1fr}.tot{position:static;grid-template-columns:1fr 1fr}.tot b{font-size:17px}}
 .pr{display:none}
 #papel{display:none}@page{size:216mm 330mm;margin:0}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{background:#fff}#app{display:none}#papel{display:block;font-size:10.5px;line-height:1.35;color:#1d1b18}#papel table{min-width:0;width:100%}.hj>thead>tr>td,.hj>tfoot>tr>td{height:10mm;padding:0;border:0}.hj>tbody>tr>td{padding:0 12mm;border:0}
@@ -8055,15 +8071,63 @@ function fotoCotas(e){
   const X = [0, W, a1[0], a2[0], h1[0], h2[0], f1[0], f2[0]], Y = [0, H, a1[1], a2[1], h1[1], h2[1], f1[1], f2[1]], x0 = Math.min(...X) - fs * 1.5, x1 = Math.max(...X) + fs * 1.5, y0 = Math.min(...Y), y1 = Math.max(...Y) + fs * 1.5;
   return `<figure class="gr"><svg class="pl-svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" style="--fs:${fs}px" xmlns="http://www.w3.org/2000/svg"><image href="${f.url}" width="${W}" height="${H}"/>${s}</svg><figcaption>El proyecto completo. Sobre cada mueble va su ancho en cm</figcaption></figure>`;
 }
+// Los datos del resumen con el diseño y los precios de ahora
+function frescoResumen(){
+  R = calcular(pr); const bs = datosResumen();
+  return {id:uid(), t:Date.now(), archivo:nombreArchivo('resumen_costos') + '.html', titulo:[pr.numero, pr.cliente, pr.proyecto].filter(Boolean).join(' · ') + ' · ' + new Date().toLocaleDateString('es-CO'), iva:pr.aplicarIva ? +cfg.iva || 0 : 0, min:+cfg.utilMin || 0, meta:+cfg.utilMeta || 0, notas:'', ml:metrosResumen(), pend:pendientesResumen(bs).map(x => ({...x, k:x.t})),
+    bloques:bs.map(b => ({n:b.parte + (b.nota ? ` (${b.nota})` : ''), venta:Math.round(b.venta), venta0:Math.round(b.venta), items:b.items.map(([n, q, und, c, nota, quien]) => { const k = +q || 1; c = Math.round(c || 0); return {n, k:n, q:k, und:und || 'und', u:c / k, u0:c / k, q0:k, quien, antes:c, nota:nota || ''}; })}))};
+}
+/* Precios especiales de una cotización (pedido del usuario 19-12-2026): lo que se cambia en el resumen queda en pr.resCostos. Al volver a abrirlo se junta con el diseño
+   de ahora: las cantidades salen del diseño; los valores, textos, costos agregados y confirmaciones del usuario se quedan. G = lo guardado, D = lo de ahora. */
+function unirResumen(G, D){
+  const nom = b => b.n.replace(/^\d+\.\s*/, '').replace(/\s*\(.*$/, ''), costo = i => Math.round(i.q * i.u), tot = (X, f) => sum(X.bloques, f), costoT = X => tot(X, b => sum(b.items, costo)), ventaT = X => tot(X, b => b.venta);
+  const c2 = v => String(Math.round(v * 100) / 100).replace('.', ','), limpio = s => s.replace(/^Herraje: /, ''), camb = [], bor = G.bor || [], otro = (a, b) => Math.abs(a - b) > Math.max(.5, Math.abs(b) * .0005), Cs = costoT(G), Vs = ventaT(G), usados = new Set();
+  D.bloques.forEach(b => { const g = G.bloques.find(x => nom(x) === nom(b)), viejos = g ? g.items.filter(i => !i.nuevo) : [], toma = f => { const x = viejos.find(y => !usados.has(y) && f(y)); if (x) usados.add(x); return x; };
+    const par = new Map(); b.items.forEach(i => { const x = toma(y => (y.k || y.n) === i.k); if (x) par.set(i, x); }); b.items.forEach(i => { if (par.has(i)) return; const x = toma(y => !y.k && y.antes === i.antes && !b.items.some(z => z.k === y.n)); if (x) par.set(i, x); });   // archivo viejo con el nombre cambiado
+    b.items = b.items.filter(i => par.has(i) || !bor.includes(i.k));
+    b.items.forEach(i => { const x = par.get(i); if (!x){ if (G.bloques.length){ i.dn = 1; camb.push(`Nuevo: ${limpio(i.n)}, ${c2(i.q)} ${i.und}`); } return; }
+      const u0 = x.u0 || i.u0, q0 = x.q0 || (u0 ? Math.round(x.antes / u0 * 1e4) / 1e4 : x.q), uMan = otro(x.u, u0), qMan = Math.abs(x.q - q0) > .004, cambia = Math.abs(q0 - i.q0) > .004;
+      if (uMan) i.u = x.u; if (qMan){ i.q = x.q; i.qd = x.qd !== undefined ? x.qd : q0; } if (x.n !== (x.k || i.k)) i.n = x.n; if (x.nota && x.nota !== i.nota && !/^\$?\s*[\d.,]+ /.test(x.nota)) i.nota = x.nota; if (x.dn) i.dn = 1;
+      const firma = z => z.q0 === 1 && z.q !== 1 ? 't' + costo(z) : 'u' + z.u; if (x.conf) i.conf = x.conf === x.q + ':' + x.u ? firma(i) : x.conf; i.ok = !!x.ok && costo(i) === costo(x);
+      if (cambia) camb.push(qMan ? `${limpio(i.n)}: el diseño pasó de ${c2(q0)} a ${c2(i.q0)} ${i.und}; dejé tu cantidad, ${c2(i.q)}` : `${limpio(i.n)}: de ${c2(q0)} a ${c2(i.q0)} ${i.und}`); else if (!uMan && otro(i.antes, x.antes)) camb.push(`${limpio(i.n)}: de ${fmt(x.antes)} a ${fmt(i.antes)}`); });
+    if (g){ b.items.push(...g.items.filter(i => i.nuevo)); if (g.mas) b.mas = true; } });
+  G.bloques.forEach(g => { const esta = D.bloques.some(b => nom(b) === nom(g)); if (!esta) D.bloques[0].items.push(...g.items.filter(i => i.nuevo)); g.items.forEach(i => { if (!i.nuevo && !usados.has(i)) camb.push(`Ya no va: ${limpio(i.n)}`); }); });
+  // Valor para el cliente: se queda lo último que escribió (el valor, el % o la utilidad en pesos); si no lo tocó, el del cotizador
+  const fija = G.fija || (G.bloques.some(b => Math.abs(b.venta - b.venta0) >= 1) ? 'v' : ''), C = costoT(D); D.fija = fija; if (G.pct !== undefined) D.pct = G.pct;
+  if (fija){ const pv = Vs ? (Vs - Cs) / Vs : 0, mm = v => Math.round(v / 1000) * 1000, igual = camb.length === 0 && C === Cs, V = fija === 'v' || igual ? Vs : fija === 'p' ? mm(C / (1 - (G.pct !== undefined && Math.abs(G.pct / 100 - pv) < .0015 ? G.pct / 100 : pv))) : C + Vs - Cs, pesos = D.bloques.map(b => { const g = G.bloques.find(x => nom(x) === nom(b)); return g ? g.venta : b.venta; }), P = sum(pesos, x => x) || 1; let q = V;
+    D.bloques.forEach((b, i) => { if (!i) return; b.venta = Math.abs(P - V) < 1 ? pesos[i] : mm(pesos[i] / P * V); q -= b.venta; }); D.bloques[0].venta = q; }
+  const V = ventaT(D), p1 = (v, c) => num(v ? (v - c) / v * 100 : 0, 1) + ' %';
+  if (camb.length) camb.push(`Costo: de ${fmt(Cs)} a ${fmt(C)}. Valor para el cliente: ${V === Vs ? `sigue en ${fmt(V)}` : `de ${fmt(Vs)} a ${fmt(V)}`}. Utilidad: de ${p1(Vs, Cs)} a ${p1(V, C)}.`);
+  D.camb = [...(G.camb || []), ...camb].slice(-40); D.bor = bor; D.borP = G.borP || []; D.notas = G.notas || '';
+  const pg = G.pend || []; D.pend = [...D.pend.filter(x => !D.borP.includes(x.k)).map(x => { const y = pg.find(y => (y.k || y.t) === x.k); return y ? {...x, t:y.t, ok:y.ok} : x; }), ...pg.filter(y => !y.k && !D.pend.some(x => x.k === y.t))];
+  return D;
+}
+let fotoRes = {k:'', h:''};
 async function htmlResumen(){
   if (!hayCot(pr)){ avisoDeshacer('Agrega al menos un mueble para sacar el resumen.'); return; }
-  R = calcular(pr); const bs = datosResumen(), t = Date.now(), D = {id:uid(), t, archivo:nombreArchivo('resumen_costos') + '.html', titulo:[pr.numero, pr.cliente, pr.proyecto].filter(Boolean).join(' · ') + ' · ' + new Date().toLocaleDateString('es-CO'), iva:pr.aplicarIva ? +cfg.iva || 0 : 0, min:+cfg.utilMin || 0, meta:+cfg.utilMeta || 0, notas:'', ml:metrosResumen(), pend:pendientesResumen(bs),
-    bloques:bs.map(b => ({n:b.parte + (b.nota ? ` (${b.nota})` : ''), venta:Math.round(b.venta), venta0:Math.round(b.venta), items:b.items.map(([n, q, und, c, nota, quien]) => { const k = +q || 1; c = Math.round(c || 0); return {n, q:k, und:und || 'und', u:c / k, u0:c / k, q0:k, quien, antes:c, nota:nota || ''}; })}))};
-  const fin = '<' + '/script>', fotos = await fotosResumen(), cssPl = fotos ? [...document.styleSheets].flatMap(h => { try { return [...h.cssRules]; } catch (x) { return []; } }).filter(c => c.selectorText && /^\.pl-/.test(c.selectorText)).map(c => c.cssText).join('') : '';
-  descargar(D.archivo, `<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Resumen de costos ${esc(D.titulo)}</title><style>${cssPl}${CSS_RESUMEN}</style></head><body><main id="app"></main><div id="guarda" hidden><div id="fotos">${fotos}</div></div><script type="application/json" id="datos">${JSON.stringify(D).replace(/</g, '\\u003c')}${fin}<script>(${appResumen.toString()})()${fin}</body></html>`, 'text/html');
-  avisoDeshacer('Listo: el resumen en HTML quedó en tu carpeta de Descargas.');
+  const q = pr, caja = cajaResumen(); caja.innerHTML = '<p>Preparando el resumen…</p>'; document.documentElement.style.overflow = 'hidden';
+  try {
+    const D = pr.resCostos ? unirResumen(clone(pr.resCostos), frescoResumen()) : frescoResumen(), kf = JSON.stringify([pr.id, pr.modulos, pr.espacios]);
+    if (fotoRes.k !== kf){ const h = await fotosResumen(); fotoRes = {k:h ? kf : '', h}; } if (pr !== q || !caja.isConnected) return cerrarResumen();
+    if (pr.resCostos){ pr.resCostos = soloDatosRes(D); guardar(); }
+    const fin = '<' + '/script>', fotos = fotoRes.h, cssPl = fotos ? [...document.styleSheets].flatMap(h => { try { return [...h.cssRules]; } catch (x) { return []; } }).filter(c => c.selectorText && /^\.pl-/.test(c.selectorText)).map(c => c.cssText).join('') : '', f = document.createElement('iframe'); f.title = 'Resumen de costos';
+    f.srcdoc = `<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Resumen de costos ${esc(D.titulo)}</title><style>${cssPl}${CSS_RESUMEN}</style></head><body><main id="app"></main><div id="guarda" hidden><div id="fotos">${fotos}</div></div><script type="application/json" id="datos">${JSON.stringify(D).replace(/</g, '\\u003c')}${fin}<script>(${appResumen.toString()})()${fin}</body></html>`;
+    caja.replaceChildren(f);
+  } catch (err){ cerrarResumen(); throw err; }
 }
-$('#btnHtmlResumen').onclick = () => htmlResumen().catch(err => { console.warn(err); avisoDeshacer('No se pudo crear el HTML (' + (err && err.message || err) + ').'); });
+const soloDatosRes = D => { const o = {...D}; delete o.ml; return o; };
+function cajaResumen(){ let c = $('#resApp'); if (!c){ c = document.createElement('div'); c.id = 'resApp'; document.body.append(c); } return c; }
+// Lo que el resumen abierto le pide al cotizador
+window.recibirResumen = s => { pr.resCostos = soloDatosRes(JSON.parse(s)); guardar(); };
+window.cerrarResumen = () => { const c = $('#resApp'); if (c) c.remove(); document.documentElement.style.overflow = ''; pintarUtil(); };
+window.limpiarResumen = () => { const a = pr.resCostos, p = pr; delete pr.resCostos; guardar(); htmlResumen(); avisoDeshacer('Se quitaron tus cambios del resumen.', () => { p.resCostos = a; if (pr === p){ guardar(); htmlResumen(); } }); };
+window.cargarResumen = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.html,text/html'; i.onchange = async () => {
+  const m = /<script type="application\/json" id="datos">([\s\S]*?)<\/script>/.exec(i.files[0] ? await i.files[0].text() : ''); let G = null; try { G = m && JSON.parse(m[1]); } catch (x) {}
+  if (!G || !Array.isArray(G.bloques)) return avisoDeshacer('Ese archivo no es un resumen de costos del cotizador.');
+  const a = pr.resCostos, p = pr, n = String(G.titulo || '').split(' · ')[0]; pr.resCostos = soloDatosRes(G); guardar(); htmlResumen();
+  avisoDeshacer(n && n !== pr.numero ? `Ojo: ese resumen es de ${n} y esta cotización es ${pr.numero}.` : 'Listo: tus cambios quedaron en esta cotización.', () => { if (a) p.resCostos = a; else delete p.resCostos; if (pr === p){ guardar(); htmlResumen(); } }); }; i.click(); };
+function notaResumen(){ const g = pr.resCostos, v = g ? sum(g.bloques, b => b.venta) : 0, el = $('#resNota'); el.hidden = !g; if (g) el.innerHTML = `En el resumen editable tienes precios especiales para este cliente${Math.abs(v - R.subtotal) >= 1 ? `: <b>${fmt(v)}</b>. El PDF del cliente sale con <b>${fmt(R.subtotal)}</b>.` : '.'}`; }
+$('#btnHtmlResumen').onclick = () => htmlResumen().catch(err => { console.warn(err); avisoDeshacer('No se pudo abrir el resumen (' + (err && err.message || err) + ').'); });
 
 // El PDF del cliente es SOLO la hoja de la propuesta (pedido del usuario: una hoja, práctica; el cliente no debe ver
 // el detalle mueble por mueble ni los cobros internos como gasolina, ayudante o instalación por aparte).
