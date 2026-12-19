@@ -9031,6 +9031,7 @@ function pintarCrear(){
   const h = $('#disCrear'), e = espDis(), hay = pr.modulos.some(m => m.espacio === e.id); if (h.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; const tips = e.dz && DIS.tips && DIS.tips.id === e.id ? DIS.tips.l : [];
   h.innerHTML = `${hay && e.dz ? `<div class="cs-seg">${NIV_DIS.map(([k, t]) => `<button type="button" data-crea="nivel" data-v="${k}" class="${e.dz === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : `<div class="ds-cr"><button type="button" data-crea="disenar">Diseñar por mí</button><button type="button" data-crea="texto">Escribirla</button></div>`}
     <input type="text" id="disPide" placeholder="${manoDis(e) ? 'Escribe: gavetero de 60' : hay ? 'Escribe un cambio: estufa de 80' : 'Escribe un mueble o cómo la quieres'}" aria-label="Escribe qué quieres en la cocina" title="${manoDis(e) ? 'Pone solo el mueble que escribas: gavetero de 60 con 4 cajones, 2 superiores de 80, nevera a la derecha' : ''}" value="${esc(INSTR.txt[e.id] || '')}">
+    ${pr.modulos.some(m => m.espacio === e.id && !esForro(m)) ? '<button type="button" data-dis="vaciar" title="Quita todos los muebles para empezar de nuevo. Las paredes, columnas y colores quedan">Vaciar cocina</button>' : ''}
     <div class="dz-pide">${hay ? pillsIn(INSTR.res[e.id], true) : ''}</div>${tips.length ? `<details class="cs-pl"><summary><span>Qué tuve en cuenta</span></summary><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}`;
 }
 function datosDzDe(e){   // lo mismo que pregunta el formulario, sacado de lo que ya está dibujado
@@ -9073,7 +9074,7 @@ function ponerEscritos(qs){
   pintarCrear(); avisoDeshacer(`Pusiste ${nom.join(', ')}.`, () => { pr.modulos = antes; e.dz = dz; DIS.sel = null; renderGrupos(); });
 }
 function escribirDis(t){
-  const e = espDis(); if (!t.trim()) return; const hay = pr.modulos.some(m => m.espacio === e.id && !esForro(m)), mano = manoDis(e), fr = frasesInstr(t).map(x => ({fr:x.fr, q:muebleEscrito(x.t, e)})), suyos = fr.filter(x => x.q);
+  const e = espDis(); if (!t.trim()) return; if (/^(?:vaci\w*|(?:borr|quit|elimin)\w*\s+(?:todo|toda la cocina|todos los muebles|la cocina))\b/.test(normTxt(t).trim())) return vaciarDis(e); const hay = pr.modulos.some(m => m.espacio === e.id && !esForro(m)), mano = manoDis(e), fr = frasesInstr(t).map(x => ({fr:x.fr, q:muebleEscrito(x.t, e)})), suyos = fr.filter(x => x.q);
   // Armándola a mano, o si solo escribió muebles: se ponen esos y nada más (aviso del usuario 19-12-2026: escribía un gavetero y salía una cocina entera)
   if (!(hay && e.dz) && suyos.length && (mano || (suyos.length === fr.length && !/cocina|disen/.test(normTxt(t))))){ const resto = fr.filter(x => !x.q).map(x => x.fr).join(', ');
     ponerEscritos(suyos.map(x => x.q)); if (resto) aplicarInstr(e.id, resto); return; }
@@ -9951,6 +9952,12 @@ function edicionDeco(a){
   const s = decoGuardada()[d.key]; if (s && s.nuevo){ const t = decoGuardada(); delete t[d.key]; guardar(); escenaDis(); return avisoDeshacer(`Quitaste "${d.nombre}".`, () => { anotarDeco(d, s); escenaDis(); }); }
   anotarDeco(d, {no:true}); escenaDis(); avisoDeshacer(`Quitaste "${d.nombre}".`, () => { anotarDeco(d, {no:false}); escenaDis(); });
 }
+// Quitar todos los muebles de una vez (pedido del usuario 19-12-2026): quedan las paredes, columnas, poyos, isla y colores, lista para armarla a mano
+function vaciarDis(e){
+  const id = e.id, antes = [...pr.modulos], g = clone(e), arma = DIS.arma; pr.modulos = pr.modulos.filter(m => m.espacio !== id || esForro(m));
+  ['dz', 'dzF', 'dzPide', 'instr', 'auto'].forEach(k => delete e[k]); delete INSTR.txt[id]; delete INSTR.res[id]; DIS.tips = null; DIS.sel = DIS.dsel = null; DIS.arma = id; renderGrupos(); pintarEdDis(); pintarCrear();
+  avisoDeshacer('Cocina vacía: ya puedes armarla.', () => { pr.modulos = antes; const i = pr.espacios.findIndex(x => x.id === id); if (i >= 0) pr.espacios[i] = g; DIS.arma = arma; renderGrupos(); });
+}
 function accionDis(a, e){
   if (a === 'deshacer' || a === 'rehacer') return deshacerCambio(a === 'rehacer');
   if (a === 'paredes') return modoParedes(!DIS.par);
@@ -9966,6 +9973,7 @@ function accionDis(a, e){
   if (a === 'panel'){ const x = document.querySelector('.ds').classList.toggle('sin'); document.querySelector('.ds-fl').textContent = x ? '›' : '‹'; return; }
   if (a === 'deco'){ Object.values((pr.decoDis || {})[e && e.id] || {}).forEach(x => { delete x.no; }); guardar(); store.set('cotizador.decoDis', store.get('cotizador.decoDis', true) === false); return escenaDis(); }
   if (a === 'armar'){ DIS.arma = e.id; $('#disHola').hidden = true; document.querySelector('.ds').classList.remove('sin'); DIS.gr = 0; DIS.q = $('#disQ').value = ''; pintarCrear(); pintarCatDis(); if (innerWidth < 641) $('#disGr').scrollIntoView({behavior:'smooth', block:'center'}); return avisoDeshacer(innerWidth < 641 ? 'Toca un mueble de la lista para ponerlo en la pared.' : 'Toca un mueble de la izquierda, o arrástralo hasta la pared.'); }
+  if (a === 'vaciar') return vaciarDis(e);
   if (a === 'isla') return islaDis();
   if (a === 'esquina') return paredDis('esquina', e.esquina === 'izq' ? 'der' : 'izq');
   if (a === 'cotizar'){ mostrarTab('cot'); const b = $('#antesBox'); if (!b.hidden){ b.open = true; b.scrollIntoView({block:'center'}); } return; }
