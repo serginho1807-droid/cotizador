@@ -1754,6 +1754,8 @@ const MIS_MODULOS = {
   bajoPuertas: {label:'Bajo con puertas y entrepaño', d:{tipo:'bajoPuertas', nombre:'Bajo con puertas', categoria:'cocina_inf', ancho:800, alto:900, prof:585, zocalo:100, puertas:0, entrepanos:1, ajusta:false, min:300, max:1200}},
   // Cajón arriba y puerta(s) abajo, con gola arriba y gola intermedia (pedido del usuario 04-12-2026).
   cajonPuerta: {label:'Bajo con cajón y puerta', d:{tipo:'cajonPuerta', nombre:'Bajo con cajón y puerta', categoria:'cocina_inf', ancho:500, alto:900, prof:585, zocalo:100, altoCajon:180, puertas:0, entrepanos:1, ajusta:false, min:300, max:1200}},
+  // El mismo, al revés: puerta(s) arriba y gaveta abajo (pedido del usuario 19-12-2026). Es un cajonPuerta con cajonAbajo.
+  puertaCajon: {label:'Bajo con puertas y gaveta abajo', d:{tipo:'cajonPuerta', cajonAbajo:true, nombre:'Bajo con puertas y gaveta', categoria:'cocina_inf', ancho:800, alto:900, prof:585, zocalo:100, altoCajon:250, puertas:0, entrepanos:1, ajusta:false, min:300, max:1200}},
   // MBAJ1CIEGO001 — Esquinero inferior (CSV de 90 cm, tapa fija derecha): frente ciego 43,5 + L de unión (6,5 y 5) + 1 puerta.
   // El CSV trae tirador; por pedido del usuario va con gola en melamina como los demás bajos. El mismo mueble sirve a la
   // derecha o a la izquierda (el ciego queda hacia la esquina sola). Interior: entrepaño o canasta mágica (herraje).
@@ -1879,7 +1881,7 @@ function reservaEsquinas(p, e){
 // Bajo con cajón y puerta: frente del cajón (18 cm, editable), alto de la puerta (lo que queda entre las 2 golas) y de la caja del
 // cajón (cabe entre la gola intermedia y el amarre de la gola de arriba)
 const altoCajonCP = m => Math.max(0, +m.altoCajon || 180), puertaCP = m => altoCaja(m) - 60 - altoCajonCP(m);
-const cajaCajonCP = m => Math.min(150, Math.max(60, Math.floor((altoCajonCP(m) - 62) / 10) * 10));
+const cajaCajonCP = m => Math.min(m.cajonAbajo ? 180 : 150, Math.max(60, Math.floor((altoCajonCP(m) - 62) / 10) * 10));
 const gavetasDe = m => Math.max(1, Math.min(8, Math.floor(+m.gavetas || 3)));                         // gavetero: número de gavetas
 const tapaGav = m => Math.floor((altoCaja(m) - 30 * gavetasDe(m)) / gavetasDe(m));                  // alto de cada tapa (mm enteros)
 const altoCajonGav = hf => Math.min(150, Math.max(60, Math.floor((hf - 20) / 10) * 10));             // alto del cajón según la tapa
@@ -2810,8 +2812,10 @@ function generarPiezas(m){
       const np = puertasBajo(m), wp = (W - GAP * np) / np, ne = Math.max(0, Math.floor(+m.entrepanos || 0));
       pz.push(PV('Frente de cajón', 'M15', hf, W - GAP, 1, 2, 2));
       pz.push(PV('Puerta', 'M15', hp, wp, np, 2, 2));
-      pz.push(P('Listón', 'M15', hp - 21, 26, 2, 1, 0));
-      pz.push(P('Listón', 'M15', H - 57 - (hp + 51), 26, 2, 1, 0));
+      const hb = m.cajonAbajo ? hf : hp;   // alto del frente que queda abajo
+      pz.push(P('Listón', 'M15', hb - 21, 26, 2, 1, 0));
+      pz.push(P('Listón', 'M15', H - 57 - (hb + 51), 26, 2, 1, 0));
+      if (m.cajonAbajo) pz.push(P('Repisa fija sobre la gaveta', 'M15', Wi, D - 67, 1, 1, 0));   // piso de las puertas: llega hasta la gola intermedia
       pz.push(P('Gola intermedia vertical', 'M15', W, 72, 1, 1, 0));
       pz.push(P('Gola intermedia horizontal', 'M15', W, 26, 2, 1, 0));
       pz.push(P('Costado cajón', 'M15', Lc, hc, 2, 1, 0));
@@ -3525,6 +3529,8 @@ function dibujo(m){
     }
     if (m.tipo === 'cajonPuerta'){   // cajón arriba, gola intermedia y puerta(s) abajo
       const hf = altoCajonCP(m), hp = puertaCP(m), np = puertasBajo(m), wp = (W - GAP * np) / np;
+      if (m.cajonAbajo){ for (let j = 0; j < np; j++) g += `<rect x="${GAP/2 + j * (wp + GAP)}" y="30" width="${wp}" height="${Math.max(0, hp)}" fill="#fff" ${ST}/>`;
+        g += `<rect x="0" y="${30 + hp}" width="${W}" height="30" fill="#3a3a3a"/><rect x="${GAP/2}" y="${60 + hp}" width="${W - GAP}" height="${hf}" fill="#fff" ${ST}/>`; return {g, W, TH}; }
       g += `<rect x="${GAP/2}" y="30" width="${W - GAP}" height="${hf}" fill="#fff" ${ST}/><rect x="0" y="${30 + hf}" width="${W}" height="30" fill="#3a3a3a"/>`;
       for (let j = 0; j < np; j++) g += `<rect x="${GAP/2 + j * (wp + GAP)}" y="${60 + hf}" width="${wp}" height="${Math.max(0, hp)}" fill="#fff" ${ST}/>`;
       return {g, W, TH};
@@ -3740,6 +3746,7 @@ function rxInterior(m, d){
   }
   else if (m.tipo === 'cubiertaHorno'){ g += caja(T + 15, 44, W - 2*T - 30, HUECO_HORNO - 30, 'stroke-dasharray="0" stroke="#6b7076"');
     g += `<text x="${W / 2}" y="${44 + HUECO_HORNO / 2}" font-size="70" text-anchor="middle" fill="#6b7076">horno</text>`; cajon(H - tapaHorno(m), tapaHorno(m), {alto:100}); }
+  else if (m.tipo === 'cajonPuerta' && m.cajonAbajo){ const hp = puertaCP(m); cajon(60 + hp, altoCajonCP(m), {alto:cajaCajonCP(m)}); g += repisas(Math.max(0, +m.entrepanos || 0), 30, 30 + hp) + repisas(1, 30 + hp, 46 + hp); }
   else if (m.tipo === 'cajonPuerta'){ cajon(30, altoCajonCP(m), {alto:cajaCajonCP(m)}); g += repisas(Math.max(0, +m.entrepanos || 0), 60 + altoCajonCP(m), H); }
   else if (esGola(m)) g += repisas(Math.max(0, +m.entrepanos || 0), 30, H);
   else if (esAlacena(m)){
@@ -4092,7 +4099,7 @@ function descripcion0(m, mm){
   } else if (m.tipo === 'bajoPuertas'){
     d.push(`Mueble bajo con ${pl(puertasBajo(m), 'puerta abatible', 'puertas abatibles')}`, pl(+m.entrepanos || 0, 'entrepaño', 'entrepaños'), bisTxt(m), 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'cajonPuerta'){
-    d.push(`Mueble bajo con 1 cajón arriba y ${pl(puertasBajo(m), 'puerta abatible', 'puertas abatibles')} abajo`, pl(+m.entrepanos || 0, 'entrepaño', 'entrepaños'), 'correderas ocultas', bisTxt(m), 'apertura con gola en melamina (sin tirador)');
+    d.push(m.cajonAbajo ? `Mueble bajo con ${pl(puertasBajo(m), 'puerta abatible', 'puertas abatibles')} arriba y 1 gaveta abajo` : `Mueble bajo con 1 cajón arriba y ${pl(puertasBajo(m), 'puerta abatible', 'puertas abatibles')} abajo`, pl(+m.entrepanos || 0, 'entrepaño', 'entrepaños'), 'correderas ocultas', bisTxt(m), 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'condGola'){
     d.push(`Condimentero extraíble con ${pl(+m.bandejas || 3, 'bandeja', 'bandejas')}`, 'correderas telescópicas de 55 cm', 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'poceta'){
@@ -5428,7 +5435,7 @@ const ALIAS_TXT = {
   condGola:['condimentero'], basurero:['basurero', 'caneca'], cubiertaGola:['cubierta', 'estufa', 'cubierta sin cubiertero'],
   cubiertaCub:['cubierta con cubiertero', 'cubiertero'], poceta:['poceta', 'lavaplatos', 'fregadero'],
   gavetero:['gavetero', 'gaveta', 'cajonero'], gavCub:['gavetero con cubiertero', 'gaveta con cubiertero'],
-  bajoPuertas:['bajo con puertas', 'bajo puertas', 'puerta'], esqGola:['esquinero', 'esquina', 'canasta magica'],
+  bajoPuertas:['bajo con puertas', 'bajo puertas', 'puerta'], puertaCajon:['puertas y gaveta', 'bajo con puertas y gaveta', 'puertas y gaveta abajo', 'puertas y cajon abajo'], esqGola:['esquinero', 'esquina', 'canasta magica'],
   esqSup:['esquinero', 'esquina'], condAlto:['condimentero', 'superior condimentero'], platillero:['platillero', 'escurridor'],
   utilElev:['util', 'mueble util', 'elevable'], campana:['campana', 'extractor'], alacena:['alacena', 'despensa', 'alacena con entrepano'],
   alacenaRiel:['alacena con canasta', 'alacena con torre', 'torre de canasta', 'alacena canasta'], nevera:['nevera', 'refrigerador', 'nevecon'],
@@ -6860,7 +6867,7 @@ function planoTallerSVG(e, p = pr){
       if (!v.dentro || !uno) for (const r of it.d.g.matchAll(/<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="#fff"/g)){
         const [rx, ry, rw, rh] = r.slice(1).map(Number), t = `${cm(Math.round(rw))} × ${cm(Math.round(rh))}`, fs = Math.min(24, rw * k / (t.length * 0.6));
         if (fs >= 14 && rh * k > 44) g += tx(xi + (rx + rw / 2) * k, yi + (ry + rh) * k - 14, t, fs, {a:'middle', c:GR, h:1}); }
-      const R = 25, chico = h < 70, cx = it.m.tipo === 'panelTV' ? xi + R + 12 : xi + w / 2, cy = chico ? yi - 46 : it.m.tipo === 'panelTV' ? yi + R + 12 : yi + h * (it.m.tipo === 'cajonPuerta' ? 0.55 : 0.48);
+      const R = 25, chico = h < 70, cx = it.m.tipo === 'panelTV' ? xi + R + 12 : xi + w / 2, cy = chico ? yi - 46 : it.m.tipo === 'panelTV' ? yi + R + 12 : yi + h * (it.m.tipo === 'cajonPuerta' && !it.m.cajonAbajo ? 0.55 : 0.48);
       if (chico) g += ln(cx, cy + R, cx, yi + h / 2, OR, 2.5) + `<circle cx="${cx}" cy="${yi + h / 2}" r="5" fill="${OR}"/>`;
       g += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#fff" stroke="${OR}" stroke-width="4"/>` + tx(cx, cy + 10, it.num, 28, {a:'middle', b:700}); });
     // Anchos: abajo (con lo que queda libre), el total y la fila de arriba
@@ -8145,16 +8152,17 @@ function cajas3D(p, e, conMeson){
           puertas('p', 'Puerta', fre, X, Dc, zc, W, H - 30, np, 'abatible');
         } else if (m.tipo === 'cajonPuerta'){   // puerta(s) abajo con entrepaño, gola intermedia y cajón arriba
           const hf = altoCajonCP(m), hp = puertaCP(m), Lc = largoRiel(D) - 10, hc = cajaCajonCP(m), bw = Wi - 10, xb = X + T + 5, yb = Dc - Lc;
-          const np = puertasBajo(m), ne = Math.max(0, Math.floor(+m.entrepanos || 0)), y0 = zc + hp + 30;
-          for (let i = 1; i <= ne; i++) add(g, 'Entrepaño', est, X + T, 0, zc + T + i * (hp - 21 - T) / (ne + 1) - T/2, Wi, D - 39, T);
-          puertas('p', 'Puerta', fre, X, Dc, zc, W, hp, np, 'abatible');
+          const np = puertasBajo(m), ne = Math.max(0, Math.floor(+m.entrepanos || 0)), ab = !!m.cajonAbajo, hb = ab ? hf : hp, y0 = ab ? zc : zc + hp + 30, zp = ab ? zc + hf + 30 : zc;
+          for (let i = 1; i <= ne; i++) add(g, 'Entrepaño', est, X + T, 0, (ab ? zp : zc + T) + i * (hp - 21 - T) / (ne + 1) - T/2, Wi, D - 39, T);
+          if (ab) add(g, 'Repisa fija sobre la gaveta', est, X + T, 0, zp - T, Wi, D - 67, T);
+          puertas('p', 'Puerta', fre, X, Dc, zp, W, hp, np, 'abatible');
           gaveta('g0', () => {
             add(g, 'Frente de cajón', fre, X + GAP/2, Dc, y0, W - GAP, T, hf);
             cajaGaveta(add, g, est, xb, yb, y0 + T + 10, bw, Lc, hc);
           });
-          add(g, 'Gola intermedia vertical', est, X, Dc - 26 - T, zc + hp - 21, W, T, 72);
-          add(g, 'Gola intermedia horizontal', est, X, Dc - 26, zc + hp, W, 26, T);
-          add(g, 'Gola intermedia horizontal', est, X, Dc - 26, zc + hp + 30 - T, W, 26, T);
+          add(g, 'Gola intermedia vertical', est, X, Dc - 26 - T, zc + hb - 21, W, T, 72);
+          add(g, 'Gola intermedia horizontal', est, X, Dc - 26, zc + hb, W, 26, T);
+          add(g, 'Gola intermedia horizontal', est, X, Dc - 26, zc + hb + 30 - T, W, 26, T);
         } else { movAct = mvExtra; add(g, 'Frente', fre, X + GAP/2, Dc, zc, W - GAP, T, H - 30); movAct = null; }
         add(g, 'Gola vertical', est, X, Dc - 26 - T, zc + H - 57, W, T, 57);
         add(g, 'Gola horizontal', est, X, Dc - 26, zc + H - 30 - T, W, 26, T);
@@ -9074,7 +9082,7 @@ function ponerEscritos(qs){
   pintarCrear(); avisoDeshacer(`Pusiste ${nom.join(', ')}.`, () => { pr.modulos = antes; e.dz = dz; DIS.sel = null; renderGrupos(); });
 }
 function escribirDis(t){
-  const e = espDis(); if (!t.trim()) return; if (/^(?:vaci\w*|(?:borr|quit|elimin)\w*\s+(?:todo|toda la cocina|todos los muebles|la cocina))\b/.test(normTxt(t).trim())) return vaciarDis(e); const hay = pr.modulos.some(m => m.espacio === e.id && !esForro(m)), mano = manoDis(e), fr = frasesInstr(t).map(x => ({fr:x.fr, q:muebleEscrito(x.t, e)})), suyos = fr.filter(x => x.q);
+  const e = espDis(); if (!t.trim()) return; if (/^(?:vaci\w*|(?:borr|quit|elimin)\w*\s+(?:todo|toda la cocina|todos los muebles|la cocina))\b/.test(normTxt(t).trim())) return vaciarDis(e); const hay = pr.modulos.some(m => m.espacio === e.id && !esForro(m)), mano = manoDis(e), fr = frasesInstr(t.replace(/((?:gavetas?|caj[oó]n(?:es)?|puertas?)(?: (?:abajo|arriba|interior|inferior|superior)(?:es)?)?) y (?=(?:(?:una?|las?|\d|dos) )?(?:gavetas?|caj[oó]n|puertas?)\b)/gi, '$1 con ')).map(x => ({fr:x.fr, q:muebleEscrito(x.t, e)})), suyos = fr.filter(x => x.q);
   // Armándola a mano, o si solo escribió muebles: se ponen esos y nada más (aviso del usuario 19-12-2026: escribía un gavetero y salía una cocina entera)
   if (!(hay && e.dz) && suyos.length && (mano || (suyos.length === fr.length && !/cocina|disen/.test(normTxt(t))))){ const resto = fr.filter(x => !x.q).map(x => x.fr).join(', ');
     ponerEscritos(suyos.map(x => x.q)); if (resto) aplicarInstr(e.id, resto); return; }
@@ -10030,7 +10038,7 @@ const C3D_K = ('t n s m b f e x k d id v tipo cant zocalo techo entrepanos divis
   + 'secciones frente acabado desde pulgadas base repisas sep led conRack hastaTab puertasT matPuertaT altoPuerta gavetas altoCajon bajaPuerta interior hueco hornoGas microondas anchoPedido poyo tipoPuerta '
   + 'canecas puertasProv tpArriba tpHorno tpMicro ladoCiego puertasAbajo abre matPropio matEstructura mismoFrente matFrente altoAuto doble tapaSup matTapa tipoEsp alinear forma ancho2 ancho3 esquina calHerr '
   + 'alturaAltos altoPared meson salpicadero poyoAlto altoTotal gruesoMeson barra barraFondo barraLargo arribaBarra altoPared1 altoPared2 altoPared3 filaMat isla arriba completo activo activa largo pasillo corrimiento '
-  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero').split(' ');
+  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo').split(' ');
 const C3D_V = ('poceta esqGola cubiertaCub nevera gavetero utilElev campana esqSup condAlto platillero cubiertaGola bajoPuertas gavCub alacena torreHornos condGola basurero cubiertaHorno cajonPuerta alacenaRiel '
   + 'base cajonera cubierta condimentero torre closet tv escritorio esqBajo esqAlto caja rackTV panelWP televisor panelTV repisaTV nichoTV torreTV hueco huecoSup dilatacion dilatacionSup columna antepecho '
   + 'L U recta izq der centro cocina mob normal alto barra inox eco completo travesanos entrepano abajo arriba cocina_inf cocina_sup otro wallpanel taller abatible abatible1 plegable gaveta azulejo meson ninguno '
