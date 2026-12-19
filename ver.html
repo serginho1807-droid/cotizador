@@ -458,7 +458,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 #disGuias{position:absolute;z-index:1;pointer-events:none;overflow:hidden}#disGuias path{fill:none}#disGuias .b{stroke:#fff;stroke-width:4;opacity:.6}#disGuias .g{stroke:#1f6fb2;stroke-width:1.6;stroke-dasharray:7 5}#disGuias .v{opacity:.55}#disGuias .m{stroke:#1f6fb2;stroke-width:2}
 #disGuias text{text-anchor:middle;font-weight:700;font-size:13.5px;fill:#12466f;stroke:#fff;stroke-width:4px;paint-order:stroke;stroke-linejoin:round}#disGuias circle{stroke:#fff;stroke-width:1.5}#disGuias .i{fill:#1f6fb2}#disGuias .s{fill:#1f6fb277}
 .ds-mh{margin:0 6px 8px;font-size:12.5px;line-height:1.4;color:#68635b}.ds-mf{display:block;margin:0 4px 8px;font-size:11.5px;font-weight:600}.ds-mf span{display:block;margin:0 2px 3px}.ds-mf input{width:100%;text-align:center;border-radius:10px}.ds-mg{display:flex;flex-direction:column;gap:4px;margin:0 4px 6px;max-height:190px;overflow:auto}.ds-mg button,.ds-mt{display:flex;justify-content:space-between;padding:5px 10px;font-size:12.5px;border-radius:999px}.ds-mt{margin:0 4px 4px;width:calc(100% - 8px);justify-content:center}
-.ds-rf{position:absolute;z-index:3;background:#fffffff5;border-radius:16px;box-shadow:0 8px 26px #1c18122e;padding:6px;cursor:move;touch-action:none;user-select:none}.ds-rf[hidden]{display:none}.ds-rf h3{display:flex;align-items:center;gap:4px;margin:0 2px 5px;font-size:12.5px}.ds-rf h3 span{flex:1}.ds-rf button{font-size:11.5px;padding:3px 8px;border-radius:999px}.ds-rf .ds-ic{width:26px;height:26px;padding:4px}.ds-rf img{display:block;width:100%;object-fit:contain;border-radius:11px}.ds-rf img[hidden]{display:none}.ds-rf p{font-size:12px;margin:4px 6px 10px}.rf-z{position:absolute;right:0;bottom:0;width:34px;height:34px;touch-action:none;cursor:nwse-resize;border-radius:0 0 16px 0;background:linear-gradient(135deg,transparent 52%,#b08a5a 52% 60%,transparent 60% 70%,#b08a5a 70% 78%,transparent 78%)}
+.ds-rf{position:absolute;z-index:3;background:#fffffff5;border-radius:16px;box-shadow:0 8px 26px #1c18122e;padding:6px;cursor:move;touch-action:none;user-select:none}.ds-rf[hidden]{display:none}.ds-rf h3{display:flex;align-items:center;gap:4px;margin:0 2px 5px;font-size:12.5px}.ds-rf h3 span{flex:1}.ds-rf button{font-size:11.5px;padding:3px 8px;border-radius:999px}.ds-rf .ds-ic{width:26px;height:26px;padding:4px}.ds-rf img{display:block;width:100%;object-fit:contain;border-radius:11px}.ds-rf img[hidden]{display:none}.ds-rf p{font-size:12px;margin:4px 6px 10px}.ds-rf.mini h3{display:none}.ds-rf.mini{border-radius:12px}.ds-rf.mini .rf-z{width:20px;height:20px;border-radius:0 0 12px 0}.rf-z{position:absolute;right:0;bottom:0;width:34px;height:34px;touch-action:none;cursor:nwse-resize;border-radius:0 0 16px 0;background:linear-gradient(135deg,transparent 52%,#b08a5a 52% 60%,transparent 60% 70%,#b08a5a 70% 78%,transparent 78%)}
 #disCotas{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}#disCotas[hidden]{display:none}
 #disCotas path{fill:none}#disCotas .h{stroke:#fff;stroke-width:3.5;opacity:.65}#disCotas .f{stroke:#6b4a26;stroke-width:.8;opacity:.6}#disCotas .l{stroke:#5a3b1b;stroke-width:1.2}
 #disCotas path.p{stroke:#b5541c;stroke-width:2}#disCotas text.p{fill:#9a4312!important;font-weight:700}
@@ -8634,6 +8634,7 @@ function iniciarVisor(){
   V3.controls = new THREE.OrbitControls(V3.camera, r.domElement);
   V3.controls.enableDamping = false;   // al soltar el mouse se queda quieta (pedido del usuario 05-12-2026)
   V3.controls.rotateSpeed = 0.5; V3.controls.screenSpacePanning = true;   // el mueble sigue al mouse: con 1 giraba el doble de lo que se movía la mano
+  ratonSketchUp(r.domElement, V3.camera, V3.controls, () => V3.scene);
   const loop = () => { requestAnimationFrame(loop); if (V3.scene && (V3.dis || $('#t-v3d').classList.contains('on'))){ animarMovs(); V3.controls.update(); r.render(V3.scene, V3.camera); if (V3.dis) moverMedidas(); } };
   loop();
   // Tocar una puerta o gaveta la abre o la cierra (un clic sin arrastrar; arrastrar sigue girando la vista)
@@ -8660,6 +8661,28 @@ function iniciarVisor(){
   r.domElement.addEventListener('pointermove', ev => { if (ev.buttons) return; r.domElement.style.cursor = tocado(ev) ? 'pointer' : ''; });
   new ResizeObserver(() => ajustarVisor()).observe(host);
   ajustarVisor();
+}
+/* Mouse como en SketchUp (pedido del usuario 18-12-2026), en Diseño y en Casa: rueda hundida = orbitar; con Control, Mayúsculas o el botón izquierdo = mover
+   la vista (se puede cambiar a mitad del arrastre); girar la rueda = acercar hacia donde está el cursor. El izquierdo y el derecho siguen como estaban. */
+function ratonSketchUp(dom, cam, ctl, escena){
+  const ve = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; }, rayo = new THREE.Raycaster(), Y = new THREE.Vector3(0, 1, 0); let a = null;
+  const bajo = ev => {   // punto del dibujo bajo el cursor; si no hay nada, a la distancia de lo que se está mirando
+    const c = dom.getBoundingClientRect(), d = cam.position.distanceTo(ctl.target); rayo.setFromCamera(new THREE.Vector2((ev.clientX - c.left) / c.width * 2 - 1, 1 - (ev.clientY - c.top) / c.height * 2), cam);
+    const sc = escena(), h = sc && rayo.intersectObjects(sc.children, true).find(x => x.object.isMesh && x.distance > .05 && ve(x.object)); if (h && h.distance < Math.max(6, d * 2.5)) return h.point.clone();
+    const n = cam.getWorldDirection(new THREE.Vector3()); return rayo.ray.at(d / Math.max(.2, rayo.ray.direction.dot(n)), new THREE.Vector3()); };
+  const orbita = (dx, dy) => { const k = Math.PI * 1.1 / dom.clientHeight, v = cam.position.clone().sub(ctl.target), fi = v.angleTo(Y), f2 = Math.max(Math.max(.02, ctl.minPolarAngle), Math.min(Math.min(Math.PI - .02, ctl.maxPolarAngle), fi - dy * k));
+    const q = new THREE.Quaternion().setFromAxisAngle(Y, -dx * k), der = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0); q.multiply(new THREE.Quaternion().setFromAxisAngle(der, f2 - fi));
+    [cam.position, ctl.target].forEach(p => p.sub(a.p).applyQuaternion(q).add(a.p)); };
+  const mueve = (dx, dy) => { const n = cam.getWorldDirection(new THREE.Vector3()), d = Math.max(.5, a.p.clone().sub(cam.position).dot(n)), k = 2 * d * Math.tan(cam.fov * Math.PI / 360) / dom.clientHeight;   // lo que se agarró sigue al cursor
+    const v = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).multiplyScalar(-dx * k).addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), dy * k); cam.position.add(v); ctl.target.add(v); };
+  dom.addEventListener('mousedown', ev => { if (ev.button === 1) ev.preventDefault(); });   // sin el desplazamiento automático del navegador
+  dom.addEventListener('pointerdown', ev => { if (ev.button !== 1 || !ctl.enabled) return; ev.preventDefault(); ev.stopImmediatePropagation(); a = {x:ev.clientX, y:ev.clientY, p:bajo(ev), c:dom.style.cursor}; try { dom.setPointerCapture(ev.pointerId); } catch(e){} }, true);
+  dom.addEventListener('pointermove', ev => { if (!a) return; ev.stopImmediatePropagation(); if (!(ev.buttons & 4)) return fin(); const dx = ev.clientX - a.x, dy = ev.clientY - a.y; a.x = ev.clientX; a.y = ev.clientY; if (!dx && !dy) return;
+    const m = ev.ctrlKey || ev.shiftKey || ev.metaKey || !!(ev.buttons & 1); dom.style.cursor = m ? 'move' : 'grabbing'; (m ? mueve : orbita)(dx, dy); ctl.update(); cam.updateMatrixWorld(); }, true);
+  const fin = () => { if (a) dom.style.cursor = a.c; a = null; };
+  dom.addEventListener('pointerup', ev => { if (!a) return; ev.stopImmediatePropagation(); if (!(ev.buttons & 4)) fin(); }, true); dom.addEventListener('pointercancel', fin, true);
+  dom.addEventListener('wheel', ev => { if (!ctl.enabled) return; ev.preventDefault(); ev.stopImmediatePropagation(); const px = ev.deltaY * (ev.deltaMode === 1 ? 33 : 1), p = bajo(ev), f = Math.exp(Math.max(-240, Math.min(240, px)) * .0013), d = cam.position.distanceTo(p) * f;
+    if ((f < 1 && d < .25) || (f > 1 && d > 90)) return; [cam.position, ctl.target].forEach(v => v.sub(p).multiplyScalar(f).add(p)); ctl.update(); cam.updateMatrixWorld(); }, {capture:true, passive:false});
 }
 function ajustarVisor(){
   const host = $('#v3dLienzo'), w = host.clientWidth, h = host.clientHeight;
@@ -9630,8 +9653,8 @@ async function pintarRef(){
 function ubicarRef(p){
   const b = $('#disRef'), z = $('#disLienzo'); if (b.hidden) return; const g = p || store.get('cotizador.refDis', null) || {x:10, y:innerWidth < 641 ? 10 : $('#t-dis .ds-t').offsetHeight + 22, w:innerWidth < 641 ? 228 : 250}, W = z.clientWidth, H = z.clientHeight;
   // el recuadro completo queda siempre dentro de la pantalla: con fotos verticales la esquina de agrandar se salía por abajo (aviso del usuario 18-12-2026)
-  const im = b.querySelector('img'), cab = b.querySelector('h3').offsetHeight + 19, pr = im.naturalWidth ? im.naturalHeight / im.naturalWidth : .75, w = Math.max(Math.min(228, W - 8), Math.min(W - 8, (H - 8 - cab) / pr + 12, g.w)), h = cab + Math.min(Math.max(80, H - 8 - cab), (w - 12) * pr);
-  const x = Math.max(4, Math.min(W - w - 4, g.x)), y = Math.max(4, Math.min(H - h - 4, g.y)); im.style.maxHeight = Math.max(80, H - 8 - cab) + 'px'; b.style.width = w + 'px'; b.style.left = z.offsetLeft + x + 'px'; b.style.top = z.offsetTop + y + 'px'; return {x, y, w};
+  const im = b.querySelector('img'), mini = g.w < 228, cab = (b.classList.toggle('mini', mini), mini ? 12 : b.querySelector('h3').offsetHeight + 19), pr = im.naturalWidth ? im.naturalHeight / im.naturalWidth : .75, w = Math.max(mini ? 56 : Math.min(228, W - 8), Math.min(W - 8, (H - 8 - cab) / pr + 12, g.w)), h = cab + Math.min(Math.max(80, H - 8 - cab), (w - 12) * pr);
+  const x = Math.max(4, Math.min(W - w - 4, g.x)), y = Math.max(4, Math.min(H - h - 4, g.y)); im.style.maxHeight = Math.max(80, H - 8 - cab) + 'px'; b.style.width = w + 'px'; b.style.left = z.offsetLeft + x + 'px'; b.style.top = z.offsetTop + y + 'px'; b.title = mini ? 'Toca la foto para verla grande' : ''; return {x, y, w:mini ? Math.min(w, 227) : w, big:mini ? g.big || 250 : w};   // mini: solo la foto, sin botones (pedido del usuario 18-12-2026: dejarla a un lado sin estar oprimiendo Foto)
 }
 async function subirRef(f){ if (!f) return; const e = espDis(); if (!e) return; try { const k = 'ref_' + uid(); await fotosDB.set(k, await reducirFoto(f)); e.ref = k; delete e.refNo; guardar(); pintarRef(); } catch(err){ avisoDeshacer('No se pudo abrir esa foto. Prueba con una imagen JPG o PNG.'); } }
 (b => { let a = null; const zoom = f => { const g = ubicarRef(); if (g) store.set('cotizador.refDis', ubicarRef({...g, w:g.w * f})); };
@@ -9641,8 +9664,8 @@ async function subirRef(f){ if (!f) return; const e = espDis(); if (!e) return; 
     if (q === 'mas' || q === 'menos') return zoom(q === 'mas' ? 1.25 : .8);
     if (q === 'cambiar') return $('#disRefIn').click(); if (q === 'ver') e.refNo = true; else { const k = e.ref; delete e.ref; avisoDeshacer('Se quitó la foto de referencia.', () => { e.ref = k; delete e.refNo; guardar(); pintarRef(); }); } guardar(); pintarRef(); });
   b.addEventListener('pointerdown', ev => { if (ev.button || ev.target.closest('button')) return; ev.preventDefault(); const g = ubicarRef(); a = {x:ev.clientX, y:ev.clientY, g, z:!!ev.target.closest('.rf-z')}; try { b.setPointerCapture(ev.pointerId); } catch(err){} });
-  b.addEventListener('pointermove', ev => { if (!a) return; const dx = ev.clientX - a.x, dy = ev.clientY - a.y; a.p = ubicarRef(a.z ? {...a.g, w:a.g.w + dx} : {...a.g, x:a.g.x + dx, y:a.g.y + dy}); });
-  ['pointerup', 'pointercancel'].forEach(t => b.addEventListener(t, () => { if (a && a.p) store.set('cotizador.refDis', a.p); a = null; }));
+  b.addEventListener('pointermove', ev => { if (!a) return; const dx = ev.clientX - a.x, dy = ev.clientY - a.y; if (!a.p && Math.hypot(dx, dy) < 4) return; a.p = ubicarRef(a.z ? {...a.g, w:a.g.w + dx} : {...a.g, x:a.g.x + dx, y:a.g.y + dy}); });
+  ['pointerup', 'pointercancel'].forEach(t => b.addEventListener(t, () => { if (a && !a.p && t === 'pointerup' && a.g && a.g.w < 228) a.p = ubicarRef({...a.g, w:a.g.big}); if (a && a.p) store.set('cotizador.refDis', a.p); a = null; }));
 })($('#disRef'));
 const decoGuardada = () => ((pr.decoDis || {})[DIS.eidDeco] || {});
 function anotarDeco(d, o){ const t = pr.decoDis = pr.decoDis || {}, e = t[DIS.eidDeco] = t[DIS.eidDeco] || {}; e[d.key] = {...e[d.key], ...o}; guardar(); }
@@ -10051,7 +10074,7 @@ function enPared(ray, e, l, prof){
 let arrDis = null;
 (h => {
   h.addEventListener('pointerdown', ev => {   // antes que el giro de la cámara: si se agarra el mueble marcado, se mueve el mueble
-    if (!disOn() || !V3.renderer || ev.target !== V3.renderer.domElement || ev.button === 2) return;   // clic derecho: abre puertas (initVisor)
+    if (!disOn() || !V3.renderer || ev.target !== V3.renderer.domElement || ev.button) return;   // clic derecho: abre puertas (initVisor)
     const fo = document.activeElement; if (fo && /^(INPUT|SELECT)$/.test(fo.tagName)) fo.blur();   // así Suprimir borra el mueble y no el texto
     if (DIS.met){ if (ev.isPrimary && ev.button === 0) DIS.tocM = {x:ev.clientX, y:ev.clientY}; return; }
     if (DIS.par) return abajoOb(ev);
@@ -10665,6 +10688,7 @@ async function iniciar3D(){
   const sc = T.sc = new THREE.Scene(); sc.background = new THREE.Color('#dfe7e4'); sc.environment = entornoLuz(r);
   T.cam = new THREE.PerspectiveCamera(36, 1, .05, 400); T.cam.rotation.order = 'YXZ';
   T.ctl = new THREE.OrbitControls(T.cam, r.domElement); T.ctl.enableDamping = false; T.ctl.rotateSpeed = .5; T.ctl.maxPolarAngle = Math.PI * .495; T.ctl.addEventListener('change', () => { T.sucio = true; });
+  ratonSketchUp(r.domElement, T.cam, T.ctl, () => T.sc);
   T.ctl.mouseButtons = {LEFT:THREE.MOUSE.ROTATE, MIDDLE:THREE.MOUSE.PAN, RIGHT:THREE.MOUSE.PAN};
   sc.add(new THREE.HemisphereLight(0xfffaf2, 0x9c9488, .3)); const s = T.sol = new THREE.DirectionalLight(0xfff1e0, 1.15); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -.0004; s.shadow.normalBias = .03; sc.add(s, s.target);
   const suelo = new THREE.Mesh(new THREE.CircleGeometry(120, 48), new THREE.MeshStandardMaterial({color:lin('#c9d2c4'), roughness:1})); suelo.rotation.x = -Math.PI / 2; suelo.position.y = -.03; suelo.receiveShadow = true; sc.add(suelo); T.suelo = suelo;
