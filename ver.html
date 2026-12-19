@@ -3257,14 +3257,26 @@ const poyoDe = e => { if (!e || !e.poyo || tipoEsp(e) !== 'cocina') return null;
   const h = +e.poyoAlto > 0 ? +e.poyoAlto : 70, total = +e.altoTotal >= 600 ? +e.altoTotal : 920, mes = e.gruesoMeson == null ? (mesonMel(e) ? T : 20) : Math.max(0, +e.gruesoMeson || 0);
   return {h, total, mes, caja:total - mes - h}; };
 const gruesoMeson3D = e => { if (mesonMel(e)) return T; const q = poyoDe(e); return q ? q.mes || 30 : 30; };
+// Zócalo mueble por mueble (pedido del usuario 18-12-2026): m.zocOp = 'no' (sin zócalo, va sobre un poyo), 'si' (con zócalo aunque la cocina tenga poyo) o vacío = como la cocina.
+const llevaZoc = m => filaDe(m) !== 'arriba' && !esForro(m) && !esHueco(m) && +(m._sinPoyo || m).zocalo > 0;
+const ponerZoc = (m, v) => { const q = poyoDe(pr.espacios.find(x => x.id === m.espacio)); m.zocOp = (v === 'no') === !!q ? '' : v; };
+// alto del poyo de ese mueble: el que esté dibujado debajo; si no hay, el de la cocina o 7 cm
+function altoPoyoBajo(p, e, m){
+  const po = e ? p.modulos.filter(x => esPoyoPiso(x) && x.espacio === e.id && ladoDe(e, x) === ladoDe(e, m)) : [], o = po.length && disposicion(p, e, ladoDe(e, m)).find(x => x.m === m);
+  const h = o ? Math.max(0, ...po.filter(x => o.x < (+x.desde || 0) + (+x.ancho || 0) - 20 && o.x + (+m.ancho || 0) > (+x.desde || 0) + 20).map(x => +x.alto || 0)) : 0;
+  return h || (e && +e.poyoAlto > 0 ? +e.poyoAlto : 70); }
 function sincPoyo(p){
   (p.modulos || []).forEach(m => {
-    const q = m.espacio ? poyoDe((p.espacios || []).find(x => x.id === m.espacio)) : null;
+    const e = m.espacio ? (p.espacios || []).find(x => x.id === m.espacio) : null, q = m.zocOp === 'si' ? null : poyoDe(e);
+    if (!q && m.zocOp === 'no' && llevaZoc(m)){   // solo este mueble va sobre poyo: su alto total no cambia, la caja crece lo que baja la base
+      const h = altoPoyoBajo(p, e, m), k = 'p' + h; if (m.poyo === k) return;
+      if (!m.poyo) m._sinPoyo = {zocalo:m.zocalo}; else if (m._sinPoyo && m._sinPoyo.alto !== undefined){ m.alto = m._sinPoyo.alto; m._sinPoyo = {zocalo:m._sinPoyo.zocalo}; }
+      m.zocalo = h; m.poyo = k; return; }
     if (!q){ if (m.poyo){ Object.assign(m, m._sinPoyo || {}); delete m.poyo; delete m._sinPoyo; } return; }
     const bajo = m.categoria === 'cocina_inf' || m.tipo === 'hueco';
     if (!m.poyo && !(+m.zocalo > 0 && (bajo || m.categoria === 'torre')) && m.tipo !== 'hueco') return;
     const k = [q.h, q.total, q.mes].join('/'); if (m.poyo === k) return;
-    if (!m.poyo) m._sinPoyo = {zocalo:m.zocalo, alto:m.alto};
+    if (!m.poyo) m._sinPoyo = {zocalo:m.zocalo, alto:m.alto}; else if (m._sinPoyo && m._sinPoyo.alto === undefined) m._sinPoyo.alto = m.alto;
     if (m.tipo !== 'hueco') m.zocalo = q.h;
     if (bajo) m.alto = q.total - q.mes;
     m.poyo = k;
@@ -4481,6 +4493,7 @@ function editorHTML(m){
         ${campo(m, 'prof', 'Profundidad', 'cm')}
         ${campos}
         ${selMC(m)}
+        ${llevaZoc(m) ? `<label class="chk" style="grid-column:1/-1"><input type="checkbox" data-zoc="1" ${m.poyo ? 'checked' : ''}> Sin zócalo: ya hay poyo de cemento</label>` : ''}
         ${unaHoja(m) ? `<label class="f"><span>Bisagra de la puerta de 1 hoja</span><select data-f="abre">
           <option value="" ${!m.abre ? 'selected' : ''}>Automático (${m.tipo === 'esqGola' || m.tipo === 'esqSup' ? 'hacia el frente ciego' : 'hacia la pared o la torre'})</option>
           <option value="izq" ${m.abre === 'izq' ? 'selected' : ''}>A la izquierda</option>
@@ -6282,6 +6295,7 @@ $('#grupos').addEventListener('input', ev => {
     const es = pr.espacios.find(x => x.id === grupo.dataset.eid); if (!es) return;
     ponerCampoEsp(es, t.dataset.e, val()); return;
   }
+  if (t.dataset.zoc){ const row = t.closest('.mrow'), m = row && pr.modulos.find(x => x.id === row.dataset.id); if (!m) return; ponerZoc(m, t.checked ? 'no' : 'si'); return renderGrupos(); }
   if (t.dataset.tapa){ const row = t.closest('.mrow'), m = row && pr.modulos.find(x => x.id === row.dataset.id); if (!m) return; ponerTapa(m, t.dataset.tapa); return renderGrupos(); }
   if (t.dataset.desde){ const row = t.closest('.mrow'), m = row && pr.modulos.find(x => x.id === row.dataset.id); if (!m) return;
     const v = parseFloat(String(t.value).replace(',', '.')); m.desde = t.value === '' || !(v >= 0) ? '' : Math.round(v * 10); recalc(); return; }
@@ -9343,13 +9357,14 @@ function pintarEdDis(){
   const ic = (a, t, cls = '', dentro) => `<button type="button" class="ds-ic ${cls}" data-ded="${a}" title="${t}${a === 'quitar' ? ' (tecla Supr)' : ''}" aria-label="${t}">${dentro || `<svg viewBox="0 0 24 24">${IC_DIS[a]}</svg>`}</button>`;
   let o = '';
   const it = e && disposicion(pr, e, ladoDe(e, m)).find(x => x.m === m), esq = esEsqTaller(m), vid = (esAltoMP(m) && m.tipo !== 'campana') || m.tipo === 'bajoPuertas';
-  const med = esForro(m) ? [] : esVacio(m) || esDilat(m) ? [['alto', 'Alto']] : [['alto', 'Alto'], ['prof', 'Fondo'], ...(+m.zocalo > 0 && !m.poyo ? [['zocalo', 'Zócalo']] : []), ...(filaDe(m) === 'arriba' && it ? [['piso', 'Del piso', it.z0]] : []),
+  const med = esForro(m) ? [] : esVacio(m) || esDilat(m) ? [['alto', 'Alto']] : [['alto', 'Alto'], ['prof', 'Fondo'], ...(+m.zocalo > 0 ? [['zocalo', m.poyo ? 'Alto poyo' : 'Zócalo']] : []), ...(filaDe(m) === 'arriba' && it ? [['piso', 'Del piso', it.z0]] : []),
     ...(m.tipo === 'cajonPuerta' ? [['altoCajon', 'Alto gaveta']] : []), ...(m.tipo === 'nevera' || m.tipo === 'campana' ? [['hueco', 'Alto del hueco']] : []), ...(esq ? [['ciegoFijo', 'Frente ciego', ciegoDe(m)]] : []),
     ...(m.bajaPuerta !== undefined && m.bajaPuerta !== '' && filaDe(m) !== 'abajo' ? [['bajaPuerta', 'Puerta baja']] : []), ...(vidrioDe(m) ? [['marco', 'Marco', vidrioDe(m)]] : [])];
   const cant = [...(esGavetero(m) ? [['gavetas', 'Gavetas', gavetasDe(m), 1, 8]] : []), ...(m.tipo === 'estructura' ? [['repisas', 'Tableros', Math.max(1, +m.repisas || 1), 1, 6]] : []),
     ...((esAltoMP(m) || m.tipo === 'alacena' || m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta' || (esq && !magicaEsq(m))) ? [['entrepanos', 'Entrepaños', +m.entrepanos || 0, 0, 10]] : [])];
   const medH = med.length + cant.length ? `<div class="ds-eo ds-md">${med.map(([k, t, v]) => F(t, `<input type="number" step="0.1" min="0" data-dmed="${k}" value="${cmVal(v ?? (+m[k] || 0))}" aria-label="${t} en cm">`)).join('')}${cant.map(([k, t, v, a, b]) => F(t, `<input type="number" step="1" min="${a}" max="${b}" data-dcant="${k}" value="${v}" aria-label="${t}">`)).join('')}</div>` : '';
   const pv = llevaPuertaV(m) ? `<div class="ds-pu">${F('Material de la puerta', `<div class="ds-op ds-pv">${[['', 'Melamina'], ['mel', 'Marco melamina y vidrio'], ['alu', 'Marco aluminio y vidrio']].map(([a, t]) => `<button type="button" data-ded="vidrio" data-v="${a}" class="${tipoVid(m) === a ? 'on' : ''}">${t}</button>`).join('')}</div>`)}${vidrioDe(m) ? F('Vidrio', ops('humo', m.humo ? 1 : '', [['', 'Claro'], [1, 'Ahumado']])) : ''}</div>` : '';
+  if (llevaZoc(m)) o += F('Base', ops('zocOp', m.poyo ? 'no' : 'si', [['si', 'Con zócalo'], ['no', 'Ya hay poyo']]));
   if (vid) o += F('Luz interior', ops('luzInt', m.luzInt ? 1 : '', [['', 'No'], [1, 'Sí']]));
   if (m.tipo === 'esqGola') o += F('Adentro', ops('interior', magicaEsq(m) ? 'magica' : 'entrepano', [['entrepano', 'Entrepaño'], ['magica', 'Canasta']]));
   if (m.tipo === 'basurero') o += F('Canecas', ops('canecas', m.canecas ? 1 : 0, [[1, 'Con'], [0, 'Sin']]));
@@ -10327,6 +10342,7 @@ function edicionDis(a, v, m){
   else if (a === 'hoja'){ ponerHoja(m, v); DIS.muestra = m.id; }
   else if (a === 'vidrio'){ if (v !== tipoVid(m)) delete m.marco; m.vidrio = v; }
   else if (a === 'tapas') ponerTapa(m, v);
+  else if (a === 'zocOp') ponerZoc(m, v);
   else if (a === 'tapaToda') m.tapaToda = !!v;
   else if (a === 'humo') m.humo = !!v;
   else if (a === 'luzInt') m.luzInt = !!v;
@@ -10347,7 +10363,7 @@ const C3D_K = ('t n s m b f e x k d id v tipo cant zocalo techo entrepanos divis
   + 'secciones frente acabado desde pulgadas base repisas sep led conRack hastaTab puertasT matPuertaT altoPuerta gavetas altoCajon bajaPuerta interior hueco hornoGas microondas anchoPedido poyo tipoPuerta '
   + 'canecas puertasProv tpArriba tpHorno tpMicro ladoCiego puertasAbajo abre matPropio matEstructura mismoFrente matFrente altoAuto doble tapaSup matTapa tipoEsp alinear forma ancho2 ancho3 esquina calHerr '
   + 'alturaAltos altoPared meson salpicadero poyoAlto altoTotal gruesoMeson barra barraFondo barraLargo arribaBarra altoPared1 altoPared2 altoPared3 filaMat isla arriba completo activo activa largo pasillo corrimiento '
-  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec').split(' ');
+  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp').split(' ');
 const C3D_V = ('poceta esqGola cubiertaCub nevera gavetero utilElev campana esqSup condAlto platillero cubiertaGola bajoPuertas gavCub alacena torreHornos condGola basurero cubiertaHorno cajonPuerta alacenaRiel '
   + 'base cajonera cubierta condimentero torre closet tv escritorio esqBajo esqAlto caja rackTV panelWP televisor panelTV repisaTV nichoTV torreTV hueco huecoSup dilatacion dilatacionSup columna antepecho '
   + 'L U recta izq der centro cocina mob normal alto barra inox eco completo travesanos entrepano abajo arriba cocina_inf cocina_sup otro wallpanel taller abatible abatible1 plegable gaveta azulejo meson ninguno '
