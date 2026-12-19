@@ -1931,7 +1931,7 @@ const esElectro = m => m.tipo === 'electro' || m.tipo === 'estructura';   // ocu
 const esVacio = m => esHueco(m) && !esElectro(m);
 const tuboDe = m => Math.round((4 * (+m.alto || 0) + (1 + Math.max(1, Math.floor(+m.repisas || 1))) * 2 * ((+m.ancho || 0) + (+m.prof || 0))) / 100) / 10;   // metros de tubo
 const puertasBajo = m => Math.floor(+m.puertas || 0) > 0 ? Math.floor(+m.puertas) : ((+m.ancho || 0) > 500 ? 2 : 1);   // 0 = automático                   // bajos con gola (sin tirador)
-const sobreNev = m => !!m && m.tipo === 'utilElev' && (m.sobreNev || m.nombre === 'Superior sobre nevera');   // superior sobre la nevera: sin costados
+const sobreNev = m => !!m && m.tipo === 'utilElev' && (m.sobreNev || m.nombre === 'Superior sobre nevera');   // superior sobre la nevera: armado como el cajón del mueble nevera
 const esAltoMP = m => m.tipo === 'condAlto' || m.tipo === 'platillero' || m.tipo === 'utilElev' || m.tipo === 'campana';
 const esAlacena = m => m.tipo === 'alacena' || m.tipo === 'alacenaRiel';                              // alacenas de piso a techo (MBA001)
 const puertasAlacena = m => m.tipo === 'alacena' && (+m.ancho || 0) > 700 ? 2 : 1;                    // 1 puerta; 2 si pasa de 70 cm (con riel siempre 1)
@@ -2722,11 +2722,12 @@ function generarPiezas(m){
     // Campana: los costados van completos y la base sube lo del hueco; puerta y fondo se acortan en eso.
     const hu = huecoCampana(m);
     const baja = Math.max(0, +m.bajaPuerta || 0), wp = (W - GAP * np) / np, hp = H - hu - 2 + baja;
-    if (sobreNev(m)){   // superior sobre la nevera (pedido del usuario 19-12-2026): como el cajón del mueble nevera, SIN costados; piezas a todo el ancho
-      pz.push(P('Techo', 'M15', W, D - 26 - AIRE_NEVERA, 1, 1, 0));
-      pz.push(P('Base cajón', 'M15', W, D - 26 - AIRE_NEVERA - 20, 1, 1, 0));
-      pz.push(P('Amarre', 'M15', W, 100, 3, 1, 0));
-      pz.push(P('Amarre a la pared', 'M15', W, 100, 1, 1, 0));   // atrás, para instalarlo a la pared
+    if (sobreNev(m)){   // superior sobre la nevera (pedido del usuario 19-12-2026): como el cajón del mueble nevera; costados hasta la pared, techo y base recortados
+      pz.push(P('Costado', 'M15', H, D - 20, 2, 1, 0));
+      pz.push(P('Techo', 'M15', Wi, D - 26 - AIRE_NEVERA, 1, 1, 0));
+      pz.push(P('Base cajón', 'M15', Wi, D - 26 - AIRE_NEVERA - 20, 1, 1, 0));
+      pz.push(P('Amarre', 'M15', Wi, 100, 3, 1, 0));
+      pz.push(P('Amarre a la pared', 'M15', Wi, 100, 1, 1, 0));   // atrás, para instalarlo a la pared
     } else {
     pz.push(P('Costado', 'M15', H, D - 20, 2, 1, 0));                // PInt1: alto × (fondo − 2)
     pz.push(P('Techo', 'M15', Wi, D, 1, 1, 0));                      // (ancho − 3) × fondo
@@ -8202,15 +8203,16 @@ function cajas3D(p, e, conMeson){
         const Dc = D - 20, Wi = W - 2*T, np = Math.max(1, Math.floor(+m.puertas || 1)), wp = (W - GAP * np) / np;
         const ne = Math.max(0, Math.floor(+m.entrepanos || 0)), baja = Math.max(0, +m.bajaPuerta || 0);
         const hu = huecoCampana(m), Zb = Z0 + hu, Hb = Ht - hu;   // campana: la base sube lo del hueco
-        if (sobreNev(m)){ const Lt = Math.max(T, D - 26 - AIRE_NEVERA), Lb = Math.max(T, Lt - 20);   // sin costados: techo y base a todo el ancho, cortos atrás; amarre a la pared
-          add(g, 'Techo', est, X, Dc - Lt, Z0 + Ht - T, W, Lt, T); add(g, 'Base cajón', est, X, Dc - Lb, Zb, W, Lb, T); add(g, 'Amarre a la pared', est, X, 0, Z0 + Ht - T - 100, W, T, 100); }
+        if (sobreNev(m)){ const Lt = Math.max(T, D - 26 - AIRE_NEVERA), Lb = Math.max(T, Lt - 20);   // costados hasta la pared; techo y base cortos atrás; amarre a la pared
+          add(g, 'Costado', est, X, 0, Z0, T, Dc, Ht); add(g, 'Costado', est, X + W - T, 0, Z0, T, Dc, Ht);
+          add(g, 'Techo', est, X + T, Dc - Lt, Z0 + Ht - T, Wi, Lt, T); add(g, 'Base cajón', est, X + T, Dc - Lb, Zb, Wi, Lb, T); add(g, 'Amarre a la pared', est, X + T, 0, Z0 + Ht - T - 100, Wi, T, 100); }
         else {
         add(g, 'Costado', est, X, 0, Z0, T, Dc, Ht);
         add(g, 'Costado', est, X + W - T, 0, Z0, T, Dc, Ht);
         add(g, 'Base', est, X + T, 0, Zb, Wi, Dc, T);
         add(g, 'Techo', est, X + T, 0, Z0 + Ht - T, Wi, Dc, T); }
         for (let i = 1; i <= ne; i++) add(g, 'Repisa', est, X + T, F, Zb + T + i * (Hb - 2*T) / (ne + 1) - T/2, Wi, D - 39, T);
-        if (m.fondo !== false) sobreNev(m) ? add(g, 'Fondo', 'FON', X, Math.max(0, Dc - Math.max(T, D - 26 - AIRE_NEVERA) - F), Zb + T, W, F, Hb - 2*T) : add(g, 'Fondo', 'FON', X + T, 0, Zb + T, Wi, F, Hb - 2*T);
+        if (m.fondo !== false) sobreNev(m) ? add(g, 'Fondo', 'FON', X + T, Math.max(0, Dc - Math.max(T, D - 26 - AIRE_NEVERA) - F), Zb + T, Wi, F, Hb - 2*T) : add(g, 'Fondo', 'FON', X + T, 0, Zb + T, Wi, F, Hb - 2*T);
         if (m.luzInt) [X + T, X + W - T - 8].forEach(x => add(g, 'Luz LED interior', 'LED', x, Dc / 2 - 6, Zb + T + 5, 8, 12, Hb - 2*T - 10));   // un riel en cada costado, a mitad del fondo: se ve por el vidrio (pedido del usuario 19-12-2026)
         const tp = puertaSup(m);
         if (tp === 'plegable'){   // 2 hojas una encima de la otra (la de abajo baja un poco más)
