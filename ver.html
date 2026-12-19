@@ -8263,9 +8263,8 @@ function renderPlano(){
   let nl = 0; try { nl = perfilesPlano(e).length ? 1 : 0; } catch (x) { console.warn('lado', x); }
   const ag = [true, false].filter(a => { try { return hayAngulo(e, a).length; } catch (x) { return false; } });
   const hojas = [n => planoProyecto(e, n, N), n => planoPlanta(e, n, N), ...ls.map(l => n => planoPared(e, l, n, N)), nl && (n => planoLado(e, n, N)), ...ag.map(a => n => planoAngulo(e, a, n, N))].filter(Boolean), N = hojas.length;
-  if (LINEA_G) LINEA_G.linewidth = GRUESO_PLANO;
   const mvP = Object.values(V3.movs || {}), tP = mvP.map(q => q.t); mvP.forEach(q => { q.t = 0; aplicarMov(q); });   // el plano sale con todo cerrado aunque en Diseño estén abiertas
-  const htmlH = hojas.map((f, i) => { try { return f(i + 1); } catch (x) { console.warn('hoja', i + 1, x); return ''; } }).join(''); if (LINEA_G) LINEA_G.linewidth = GRUESO_DIS; mvP.forEach((q, i) => { q.t = tP[i]; aplicarMov(q); });
+  const htmlH = hojas.map((f, i) => { try { return f(i + 1); } catch (x) { console.warn('hoja', i + 1, x); return ''; } }).join(''); mvP.forEach((q, i) => { q.t = tP[i]; aplicarMov(q); });
   box.innerHTML = htmlH || '<div class="card"><p class="muted">Esta cocina todavía no tiene muebles.</p></div>';
 }
 function imprimirPlano(){ renderPlano(); const p = $('#print'), old = p.innerHTML; p.innerHTML = $('#plHojas').innerHTML; const fin = () => { p.innerHTML = old; removeEventListener('afterprint', fin); }; addEventListener('afterprint', fin); print(); }
@@ -9305,9 +9304,9 @@ const PISOS_DIS = {madera:['Madera', '#b98f66', 'madera'], clara:['Madera clara'
 const ambienteDis = () => { const p = PISOS_DIS[pr.pisoDis] || PISOS_DIS.madera; return {...AMBIENTES.diseno, piso:p[1], tipoPiso:p[2]}; };
 let LINEA_DIS = null;
 // Bordes de Diseño gruesos y negros como en SketchUp (pedido del usuario 19-12-2026): LineSegments2 de three; sin ellas, líneas de 1 píxel
-let LINEA_G = null; const GRUESO_DIS = 1.1, GRUESO_PLANO = 1.7;   // en pantalla, finas; en las fotos del plano (más grandes), más gruesas
+let LINEA_G = null;
 function bordes3D(geo){ let ln;
-  if (V3.dis && THREE.LineSegments2 && THREE.LineMaterial){ LINEA_G = LINEA_G || new THREE.LineMaterial({color:0x1d1b18, linewidth:GRUESO_DIS, resolution:new THREE.Vector2(1000, 700)});
+  if (V3.dis && THREE.LineSegments2 && THREE.LineMaterial){ LINEA_G = LINEA_G || new THREE.LineMaterial({color:0x14110e, linewidth:1.7, resolution:new THREE.Vector2(1000, 700)});
     ln = new THREE.LineSegments2(new THREE.LineSegmentsGeometry().setPositions(geo.attributes.position.array), LINEA_G); ln.esBorde = true; geo.dispose(); }
   else ln = new THREE.LineSegments(geo, linea3D());
   ln.raycast = () => {}; return ln; }
@@ -9948,14 +9947,6 @@ function ubicarEd(x, y){
   ['pointerup', 'pointercancel'].forEach(t => b.addEventListener(t, () => { if (a && a.p) store.set('cotizador.edDis', a.p); a = null; b.classList.remove('va'); }));
 })($('#disEd'));
 /* --- Escena --- */
-// Diseño se ve como el Plano taller (pedido del usuario 19-12-2026): color plano, luz pareja, sin sombras ni brillos, y líneas finas
-const MAT_PLANO = new WeakMap();
-function matPlano(m){ let p = MAT_PLANO.get(m); if (!p){ p = new THREE.MeshLambertMaterial({color:m.color ? m.color.clone() : 0xffffff, map:m.map || null, transparent:m.transparent, opacity:m.opacity, side:m.side, vertexColors:m.vertexColors, alphaTest:m.alphaTest, depthWrite:m.depthWrite, polygonOffset:m.polygonOffset, polygonOffsetFactor:m.polygonOffsetFactor, polygonOffsetUnits:m.polygonOffsetUnits}); MAT_PLANO.set(m, p); }
-  else if (m.color) p.color.copy(m.color); return p; }
-function estiloPlano(sc){
-  const lu = []; sc.traverse(o => { if (o.isLight) lu.push(o); else if (o.isMesh && !o.esBorde && o.material && !Array.isArray(o.material) && o.material.isMeshStandardMaterial && !(o.material.emissive && o.material.emissive.getHex())) o.material = matPlano(o.material); });
-  lu.forEach(l => l.parent.remove(l)); const sol = new THREE.DirectionalLight(0xffffff, .3); sol.position.set(-2, 7, 5); sc.add(new THREE.AmbientLight(0xffffff, .8), sol);
-}
 async function escenaDis(){
   if (DIS.busy){ DIS.otra = true; return; }
   const e = espDis(); if (!e) return; DIS.busy = true;
@@ -9978,7 +9969,7 @@ async function escenaDis(){
         cj.g = {a:ro.a, box:new THREE.Box3().setFromCenterAndSize(nc, sz)}; cj.box = new THREE.Box3().setFromCenterAndSize(nc, new THREE.Vector3(Math.abs(sz.x * C) + Math.abs(sz.z * N), sz.y, Math.abs(sz.x * N) + Math.abs(sz.z * C))); } }));
     cajasIsla(e); if (DIS.hoy) DIS.cajas = DIS.cajas.filter(c => esForro(c.m));   // cómo está hoy: sin los muebles nuevos
     DIS.cajas.filter(c => esVacio(c.m)).forEach(c => V3.scene.add(marco3D(c.box, 0xb9b2a6)));
-    bordesPared(V3.scene, e); dibujarObra(V3.scene, e); decorarDis(V3.scene, e); estiloPlano(V3.scene); if (DIS.par){ pintarPanOb(); pintarEdOb(); }
+    bordesPared(V3.scene, e); dibujarObra(V3.scene, e); decorarDis(V3.scene, e); if (DIS.par){ pintarPanOb(); pintarEdOb(); }
     marcarDis(); pintarMedidas(); if (DIS.dsel || DIS.sel === 'isla' || !$('#disEd').hidden) pintarEdDis(); if (!DIS.otra) mostrarApertura();
   } catch(err){ console.warn(err); msg.style.display = 'flex'; msg.textContent = window.THREE ? 'No se pudo dibujar la cocina. Recarga la página.' : 'Sin internet no se puede mostrar el 3D la primera vez. Conéctate y recarga la página.'; }
   DIS.busy = false; if (DIS.otra){ DIS.otra = false; escenaDis(); }
