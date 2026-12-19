@@ -1062,6 +1062,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
           <div class="co-row"><label class="chk"><input data-co="gasolina" type="checkbox"> Gasolina</label><span class="muted" data-cod="gasolina"></span></div>
           <div class="co-row"><label class="chk" style="cursor:default">Ayudante: días</label><span class="muted" data-cod="ayudante"></span><input data-co="ayudante" type="number" min="0" step="0.5" placeholder="0"></div>
           <div class="co-row"><label class="chk"><input data-co="luzLed" type="checkbox"> Luz LED de los muebles de arriba</label><span class="muted" data-cod="luzLed"></span></div>
+          <div class="co-row"><label class="chk" style="cursor:default">Cable de la luz LED: metros</label><span class="muted" data-cod="cable"></span><input data-co="cable" type="number" min="0" step="0.5" placeholder="7"></div>
           <div class="co-row"><label class="chk" style="cursor:default">Riel de la luz LED</label><span class="muted" data-cod="rielLed"></span></div>
           <div class="co-row"><label class="chk"><input data-co="descLam" type="checkbox"> Descuento en láminas (promoción)</label><span class="muted">solo rebaja el valor de las láminas de melamina (cantidad × precio de la lámina) · %</span><input data-co="descPct" type="number" min="0" max="100"></div>
           <div class="co-row"><label class="chk"><input data-p="aplicarIva" type="checkbox"> Cobrar IVA</label></div>
@@ -1463,7 +1464,8 @@ const DEFAULT_CONFIG = {
     gasolina:   {n:'Gasolina', p:0, u:'por proyecto'},
     ayudante:   {n:'Ayudante', p:0, u:'por día'},
     luzLed:     {n:'Luz LED (rollo de 10 m)', p:0, u:'1 rollo por proyecto'},
-    ledCable:   {n:'Cable y apagador de la luz LED', p:0, u:'por proyecto con luz LED arriba o por dentro'},
+    apagador:   {n:'Apagador de la luz LED', p:0, u:'1 por proyecto con luz LED'},
+    ledCable:   {n:'Cable de la luz LED', p:0, u:'por metro'},
     rielLed:    {n:'Riel para luz LED (tramo de 3 m)', p:0, u:'toda luz lleva riel: cada medida sale entera de un tramo'},
   },
   margenCobros: 0,
@@ -1501,6 +1503,8 @@ function migrarCfg(c){
   if (!c.marcasV2){ ['Duratex', 'Tableros Hispanos'].forEach(k => { const m = (c.marcas || {})[k]; if (m && !+m.precio) m.precio = DEFAULT_CONFIG.marcas[k].precio; }); c.marcasV2 = true; }
   if (!c.vidrio1){ ['vidrioPuerta', 'vidrioAhumado'].forEach(k => { const h = (c.herrajes || {})[k]; if (h && !+h.p) h.p = DEFAULT_CONFIG.herrajes[k].p; }); c.vidrio1 = true; }
   if (c.cobros){ delete c.cobros.ledInf; delete c.cobros.rielInf; }
+  if (!c.vidrio2){ const h = c.herrajes || {}, k = (c.cobros || {}).ledCable; ['vidrioPuerta', 'vidrioAhumado'].forEach(v => { if (h[v] && +h[v].p === 0) h[v].p = DEFAULT_CONFIG.herrajes[v].p; });
+    if (k && +k.p === 0) Object.assign(k, DEFAULT_CONFIG.cobros.ledCable); c.vidrio2 = true; }
   if (!c.riel3){ const D = DEFAULT_CONFIG, h = (c.herrajes || {}).ledRiel, o = c.cobros || {};
     if (h){ h.n = D.herrajes.ledRiel.n; if (+h.p === 0) h.p = D.herrajes.ledRiel.p; } if (o.rielLed){ o.rielLed.n = D.cobros.rielLed.n; o.rielLed.u = D.cobros.rielLed.u; } c.riel3 = true; }
   if ((+c.preciosVersion || 0) >= PRECIOS_VERSION) return c;
@@ -2608,7 +2612,7 @@ let LUZ = [];   // largos (mm) de los rieles LED que pide el mueble que se está
 function generar(m){ LUZ = []; const out = generar0(m), luz = LUZ; aplicarMC(m, out); out.luz = out.hj.ledRiel ? luz : []; return out; }   // el perfil de Madecentro ya trae su luz: sin riel aparte
 /* Riel de la luz LED (pedido del usuario 19-12-2026): toda luz LED lleva riel y solo se vende en tramos de 3 m. Cada medida sale entera de un tramo:
    lo que sobra sirve para otra medida que quepa completa, pero no se unen pedazos, salvo en medidas de más de 3 m. */
-const TRAMO_RIEL = 3000;
+const TRAMO_RIEL = 3000, CABLE_M = 7;   // CABLE_M: metros de cable por proyecto si no se escribe otro
 function tramosRiel(largos){ let n = 0; const q = [], s = []; largos.filter(l => l > 1).forEach(l => { while (l > TRAMO_RIEL + .5){ n++; l -= TRAMO_RIEL; } if (l > 1) q.push(l); });
   q.sort((a, b) => b - a).forEach(l => { const c = s.filter(x => x + .5 >= l).sort((a, b) => a - b)[0]; if (c === undefined) s.push(TRAMO_RIEL - l); else s[s.indexOf(c)] = c - l; }); return n + s.length; }
 // Riel corrido debajo de los muebles que van seguidos en la pared (se parte en la campana, la nevera, una torre o un espacio libre)
@@ -3506,7 +3510,8 @@ function calcular0(p, kU){
     co.gasolina && {k:'gasolina', n:nc('gasolina'), det:'por proyecto', v:pc('gasolina')},
     dias > 0 && {k:'ayudante', n:nc('ayudante'), det:`${num(dias)} día${dias === 1 ? '' : 's'} × ${fmt(pc('ayudante'))}`, v:dias * pc('ayudante')},
     co.luzLed && !cotTV(p) && {k:'luzLed', n:nc('luzLed'), det:'1 rollo por proyecto', v:pc('luzLed')},
-    (co.luzLed || rielInt.length) && !cotTV(p) && {k:'ledCable', n:nc('ledCable'), det:'por proyecto', v:pc('ledCable')},   // en TV la luz va en cada repisa, nicho y panel
+    (co.luzLed || rielInt.length) && !cotTV(p) && {k:'apagador', n:nc('apagador'), det:'1 por proyecto', v:pc('apagador')},
+    (co.luzLed || rielInt.length) && !cotTV(p) && {k:'ledCable', n:nc('ledCable'), det:`${num(+co.cable || CABLE_M, 1)} m × ${fmt(pc('ledCable'))}`, v:(+co.cable || CABLE_M) * pc('ledCable')},   // en TV la luz va en cada repisa, nicho y panel
     tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'}: ${[rielSup.length && 'debajo ' + listaRiel(rielSup), rielInt.length && (cotTV(p) ? '' : 'por dentro ') + listaRiel(rielInt)].filter(Boolean).join('; ')}`, v:tramosLed * pc('rielLed')}
   ].filter(c => c && c.v > 0)
    // A los cobros también se les gana utilidad (pedido del usuario): v = lo que nos cuesta, precio = con su margen
@@ -6964,7 +6969,8 @@ function recalc(){
   const pc = k => +((cfg.cobros || {})[k] || {}).p || 0, rl = R.cobros.find(c => c.k === 'rielLed');
   const det = {instalacion:`(${fmt(pc('instalacion'))} por ml · ${num(R.mlInst, 2)} ml${R.instT ? ` + torres ${fmt(R.instT)}` : ''} = ${fmt(redondear(R.mlInst * pc('instalacion') + R.instT))})`,
     transporte:`(${fmt(pc('transporte'))} por proyecto)`, gasolina:`(${fmt(pc('gasolina'))} por proyecto)`, ayudante:`(${fmt(pc('ayudante'))} por día)`,
-    luzLed:cotTV(pr) ? '(en muebles de TV no va el rollo: la luz se cobra por metro, en cada repisa, nicho y panel que la lleva)' : `(1 rollo de 10 m ${fmt(pc('luzLed'))} + cable y apagador ${fmt(pc('ledCable'))})`,
+    luzLed:cotTV(pr) ? '(en muebles de TV no va el rollo: la luz se cobra por metro, en cada repisa, nicho y panel que la lleva)' : `(1 rollo de 10 m ${fmt(pc('luzLed'))} + apagador ${fmt(pc('apagador'))})`,
+    cable:`(${num(+(pr.cobros || {}).cable || CABLE_M, 1)} m × ${fmt(pc('ledCable'))} = ${fmt((+(pr.cobros || {}).cable || CABLE_M) * pc('ledCable'))}, solo si hay luz LED)`,
     rielLed:rl ? `(${rl.det} · ${fmt(rl.costo)})` : '(se suma solo cuando hay luz LED arriba o por dentro)'};
   $$('[data-cod]').forEach(el => el.textContent = det[el.dataset.cod] || '');
   $('#resTotal').textContent = hayCot(pr) ? 'Total ' + fmt(R.total) : '';   // se ve con el resumen oculto
