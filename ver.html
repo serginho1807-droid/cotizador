@@ -1463,6 +1463,7 @@ const DEFAULT_CONFIG = {
     gasolina:   {n:'Gasolina', p:0, u:'por proyecto'},
     ayudante:   {n:'Ayudante', p:0, u:'por día'},
     luzLed:     {n:'Luz LED (rollo de 10 m)', p:0, u:'1 rollo por proyecto'},
+    ledCable:   {n:'Cable y apagador de la luz LED', p:0, u:'por proyecto con luz LED arriba o por dentro'},
     rielLed:    {n:'Riel para luz LED (tramo de 3 m)', p:0, u:'toda luz lleva riel: cada medida sale entera de un tramo'},
   },
   margenCobros: 0,
@@ -3504,7 +3505,8 @@ function calcular0(p, kU){
     co.transporte && {k:'transporte', n:nc('transporte'), det:+p.transporte > 0 ? 'valor escrito a mano' : 'por proyecto', v:+p.transporte > 0 ? +p.transporte : pc('transporte')},
     co.gasolina && {k:'gasolina', n:nc('gasolina'), det:'por proyecto', v:pc('gasolina')},
     dias > 0 && {k:'ayudante', n:nc('ayudante'), det:`${num(dias)} día${dias === 1 ? '' : 's'} × ${fmt(pc('ayudante'))}`, v:dias * pc('ayudante')},
-    co.luzLed && !cotTV(p) && {k:'luzLed', n:nc('luzLed'), det:'1 rollo por proyecto', v:pc('luzLed')},   // en TV la luz va en cada repisa, nicho y panel
+    co.luzLed && !cotTV(p) && {k:'luzLed', n:nc('luzLed'), det:'1 rollo por proyecto', v:pc('luzLed')},
+    (co.luzLed || rielInt.length) && !cotTV(p) && {k:'ledCable', n:nc('ledCable'), det:'por proyecto', v:pc('ledCable')},   // en TV la luz va en cada repisa, nicho y panel
     tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'}: ${[rielSup.length && 'debajo ' + listaRiel(rielSup), rielInt.length && (cotTV(p) ? '' : 'por dentro ') + listaRiel(rielInt)].filter(Boolean).join('; ')}`, v:tramosLed * pc('rielLed')}
   ].filter(c => c && c.v > 0)
    // A los cobros también se les gana utilidad (pedido del usuario): v = lo que nos cuesta, precio = con su margen
@@ -6962,7 +6964,7 @@ function recalc(){
   const pc = k => +((cfg.cobros || {})[k] || {}).p || 0, rl = R.cobros.find(c => c.k === 'rielLed');
   const det = {instalacion:`(${fmt(pc('instalacion'))} por ml · ${num(R.mlInst, 2)} ml${R.instT ? ` + torres ${fmt(R.instT)}` : ''} = ${fmt(redondear(R.mlInst * pc('instalacion') + R.instT))})`,
     transporte:`(${fmt(pc('transporte'))} por proyecto)`, gasolina:`(${fmt(pc('gasolina'))} por proyecto)`, ayudante:`(${fmt(pc('ayudante'))} por día)`,
-    luzLed:cotTV(pr) ? '(en muebles de TV no va el rollo: la luz se cobra por metro, en cada repisa, nicho y panel que la lleva)' : `(1 rollo de 10 m · ${fmt(pc('luzLed'))})`,
+    luzLed:cotTV(pr) ? '(en muebles de TV no va el rollo: la luz se cobra por metro, en cada repisa, nicho y panel que la lleva)' : `(1 rollo de 10 m ${fmt(pc('luzLed'))} + cable y apagador ${fmt(pc('ledCable'))})`,
     rielLed:rl ? `(${rl.det} · ${fmt(rl.costo)})` : '(se suma solo cuando hay luz LED arriba o por dentro)'};
   $$('[data-cod]').forEach(el => el.textContent = det[el.dataset.cod] || '');
   $('#resTotal').textContent = hayCot(pr) ? 'Total ' + fmt(R.total) : '';   // se ve con el resumen oculto
