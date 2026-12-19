@@ -1255,7 +1255,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
     <input type="text" id="c3dUrl" readonly style="width:100%;margin-bottom:10px">
     <div class="bar"><button class="pri" id="c3dCopiar">Copiar enlace</button><button id="c3dWa">Enviar por WhatsApp</button><button id="c3dVer">Ver como cliente</button><button id="c3dCerrar">Cerrar</button></div>
   </div>
-  <div id="c3dBar"><div><b id="c3dEmp"></b><small id="c3dTit"></small></div><div class="bar"><button data-c3d="abrir">Abrir todo</button><button data-c3d="cerrar">Cerrar todo</button><button data-c3d="vista">Cambiar vista</button></div>
+  <div id="c3dBar"><div><b id="c3dEmp"></b><small id="c3dTit"></small></div><div class="bar"><button data-c3d="abrir">Abrir todo</button><button data-c3d="cerrar">Cerrar todo</button><button data-c3d="luces">Apagar luces</button><button data-c3d="vista">Cambiar vista</button></div>
     <small style="flex-basis:100%">Toca una puerta o una gaveta para abrirla. Arrastra para girar.</small></div>
   <div class="card v3d-lz" style="padding:0;overflow:hidden">
     <div id="v3dLienzo" style="width:100%;height:min(70vh,620px);background:#eceae5;position:relative">
@@ -9546,7 +9546,7 @@ function iniciarVisor(){
   V3.controls.enableDamping = false;   // al soltar el mouse se queda quieta (pedido del usuario 05-12-2026)
   V3.controls.rotateSpeed = 0.5; V3.controls.screenSpacePanning = true;   // el mueble sigue al mouse: con 1 giraba el doble de lo que se movía la mano
   ratonSketchUp(r.domElement, V3.camera, V3.controls, () => V3.scene);
-  const loop = () => { requestAnimationFrame(loop); if (V3.scene && (V3.dis || $('#t-v3d').classList.contains('on'))){ animarMovs(); V3.controls.update(); r.render(V3.scene, V3.camera); if (V3.dis) moverMedidas(); } };
+  const loop = () => { requestAnimationFrame(loop); if (V3.scene && (V3.dis || $('#t-v3d').classList.contains('on'))){ animarMovs(); V3.controls.update(); if (!V3.dis) verDetras(); r.render(V3.scene, V3.camera); if (V3.dis) moverMedidas(); } };   // V3.dis: Diseño quita sus paredes en bajarMuros
   loop();
   // Tocar una puerta o gaveta la abre o la cierra (un clic sin arrastrar; arrastrar sigue girando la vista)
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -9567,7 +9567,7 @@ function iniciarVisor(){
     if (mv) marcarAbiertos([k], mv.target < 1);
     else if (k && k.startsWith('luz:')){ const g = k.slice(4), lz = V3.luces[g]; if (!lz) return;
       const off = new Set(pr.lucesOff3D || []), prender = off.has(g); if (prender) off.delete(g); else off.add(g);
-      pr.lucesOff3D = [...off]; guardar(); prenderLuz(lz, prender); }
+      pr.lucesOff3D = [...off]; guardar(); prenderLuz(lz, prender); botonLuz(); }
   });
   r.domElement.addEventListener('pointermove', ev => { if (ev.buttons) return; r.domElement.style.cursor = tocado(ev) ? 'pointer' : ''; });
   new ResizeObserver(() => ajustarVisor()).observe(host);
@@ -9840,7 +9840,7 @@ async function construirEscena(sel){
   });
   if (bordes && contornos.length){
     sc.add(bordes3D(new THREE.BufferGeometry().setFromPoints(contornos.map(p => new THREE.Vector3(p[0] / 1000, p[2] / 1000, p[1] / 1000))))); }
-  Object.entries(V3.luces).forEach(([k, lz]) => prenderLuz(lz, !apagadas.has(k)));
+  Object.entries(V3.luces).forEach(([k, lz]) => prenderLuz(lz, !apagadas.has(k))); botonLuz();
   const abiertos = new Set(pr.abiertos3D || []);
   Object.keys(V3.movs).forEach(k => { const g = gavetaDeCub(k); if (!g) return; if (!abiertos.has(g)) abiertos.delete(k); V3.movs[k].tope = Math.min(V3.movs[k].tope || 0.38, V3.movs[g].tope || 0.38); });
   Object.values(V3.movs).forEach(mv => { prepararMov(mv); mv.t = mv.target = abiertos.has(mv.key) ? 1 : 0; aplicarMov(mv); });
@@ -9889,6 +9889,9 @@ async function construirEscena(sel){
 }
 // Hacia qué lado gira cada puerta: se prueba un giro pequeño y se elige el sentido en que la puerta sale hacia afuera
 // Encender o apagar la luz LED de un mueble en el 3D (siempre luz cálida)
+// Vista 3D y enlace: al mirar por detrás se quitan las paredes, como en Diseño (pedido del usuario 19-12-2026)
+function verDetras(){ const k = V3.camera.position, P = V3.paredes || {}; for (const p in P) P[p].visible = p === 'fondo' ? k.z > P[p].position.z : p === 'izq' ? k.x > P[p].position.x : k.x < P[p].position.x; }
+function botonLuz(){ const l = Object.values(V3.luces || {}), b = $('#c3dBar [data-c3d="luces"]'); b.hidden = !l.length; b.textContent = l.some(x => x.on) ? 'Apagar luces' : 'Encender luces'; }   // enlace 3D
 function prenderLuz(lz, on){
   lz.on = on; lz.mat.emissiveIntensity = on ? 2.2 : 0; lz.mat.color.set(on ? '#ffd27a' : '#bdb7ad').convertSRGBToLinear(); lz.mat.needsUpdate = true;
   lz.focos.forEach(f => { f.visible = on; });
@@ -11614,6 +11617,8 @@ async function iniciarCliente(){
 }
 $('#c3dBar').addEventListener('click', ev => { const b = ev.target.closest('[data-c3d]'); if (!b) return; const k = b.dataset.c3d;
   if (k === 'vista'){ const vs = ['frente', 'izq', 'arriba', 'der']; ponerVista(vs[(vs.indexOf(V3.vista) + 1) % vs.length]); }
+  else if (k === 'luces'){ const g = Object.keys(V3.luces || {});    // prende o apaga todas (pedido del usuario 19-12-2026)
+    const on = !g.some(x => V3.luces[x].on); pr.lucesOff3D = on ? [] : g; g.forEach(x => prenderLuz(V3.luces[x], on)); botonLuz(); }
   else marcarAbiertos(Object.keys(V3.movs || {}), k === 'abrir'); });
 const dataABytes = d => Uint8Array.from(atob(d.split(',')[1]), c => c.charCodeAt(0));
 $('#v3dPng').onclick = () => {
