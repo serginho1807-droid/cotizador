@@ -9815,7 +9815,7 @@ async function subirRef(f){ if (!f) return; const e = espDis(); if (!e) return; 
   b.addEventListener('pointermove', ev => { if (!a) return; if (!ev.buttons) return fin(ev); const dx = ev.clientX - a.x, dy = ev.clientY - a.y; if (!a.p && Math.hypot(dx, dy) < 4) return;
     const pr = im.naturalWidth ? im.naturalHeight / im.naturalWidth : .75; a.p = ubicarRef(a.z ? {...a.g, w:a.g.w + (dx + dy * pr) / (1 + pr * pr)} : {...a.g, x:a.g.x + dx, y:a.g.y + dy}); });   // la esquina sigue al mouse por la diagonal de la foto
   const fin = ev => { if (!a) return; const q = a; a = null; if (q.p) return guarda(q.p);
-    if (ev.type !== 'pointerup') return; if (ev.timeStamp - toque < 400){ toque = 0; const g = q.g, chica = g.w < 228; aAncho(chica ? Math.max(228, g.big || 320) : g.chica || 110, ev, chica ? {chica:g.w} : {big:g.w}); } else toque = ev.timeStamp; };   // doble clic: pequeña o grande
+    if (ev.type !== 'pointerup') return; if (ev.timeStamp - toque < 400){ toque = 0; const g = q.g, chica = g.w < 228; if (chica) aAncho(Math.max(228, g.big || 320), ev, {chica:g.w}); else guarda(ubicarRef({...g, big:g.w, w:g.chica || 110, x:10, y:innerWidth < 641 ? 10 : $('#t-dis .ds-t').offsetHeight + 22})); } else toque = ev.timeStamp; };   // pequeña: vuelve a su sitio de inicio (pedido del usuario 19-12-2026)   // doble clic: pequeña o grande
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, fin));
 })($('#disRef'));
 const decoGuardada = () => ((pr.decoDis || {})[DIS.eidDeco] || {});
