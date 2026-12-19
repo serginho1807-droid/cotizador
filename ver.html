@@ -7886,7 +7886,8 @@ $('#btnXlsResumen').onclick = () => excelResumen().catch(err => avisoDeshacer('N
    No cambia la cotización. appResumen va completa dentro del archivo: no puede usar nada de afuera de ella. */
 function appResumen(){
   const J = document.getElementById('datos'), LL = 'resumen-' + JSON.parse(J.textContent).id; let D = JSON.parse(J.textContent), hist = [];
-  try { const g = JSON.parse(localStorage.getItem(LL) || 'null'); if (g && g.t > D.t) D = g; } catch (x) {}
+  try { const g = JSON.parse(localStorage.getItem(LL) || 'null'); if (g && g.t > D.t){   // cambios guardados con una versión anterior del resumen: se les pone el dato de lo normal, sin tocar lo que escribió el usuario
+      g.bloques.forEach((b, n) => { const o = ((D.bloques[n] || {}).items || []).slice(); b.items.forEach(i => { if (i.nuevo) return; const x = o.find(y => y.n === i.n && y.antes === i.antes) || o.find(y => y.antes === i.antes); if (!x) return; o.splice(o.indexOf(x), 1); if (!i.u0) ['q0', 'u0', 'quien'].forEach(k => { if (x[k] !== undefined) i[k] = x[k]; }); }); }); D = g; } } catch (x) {}
   const E = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])), $ = s => document.querySelector(s);
   const pesos = v => (v < 0 ? '-' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('es-CO'), pct = v => (Math.round(v * 10) / 10).toLocaleString('es-CO') + ' %';
   const nPesos = t => Math.round(+String(t).replace(/[^\d-]/g, '') || 0), nCant = t => { t = String(t).trim(); return +(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t) || 0; }, txtCant = v => String(Math.round(v * 100) / 100).replace('.', ',');
