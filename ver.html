@@ -8842,7 +8842,7 @@ const AMBIENTES = {
 const PISOS_DIS = {madera:['Madera', '#b98f66', 'madera'], clara:['Madera clara', '#d6bd9a', 'madera'], oscura:['Madera oscura', '#7b5e44', 'madera'], porcelanato:['Porcelanato', '#d8d4cc', 'porcelanato'], concreto:['Concreto', '#aaa8a3', 'concreto']};
 const ambienteDis = () => { const p = PISOS_DIS[pr.pisoDis] || PISOS_DIS.madera; return {...AMBIENTES.diseno, piso:p[1], tipoPiso:p[2]}; };
 let LINEA_DIS = null;
-const linea3D = () => V3.dis ? LINEA_DIS || (LINEA_DIS = new THREE.LineBasicMaterial({color:0x4a4038, transparent:true, opacity:0.38}))   // en Diseño, más suaves
+const linea3D = () => V3.dis ? LINEA_DIS || (LINEA_DIS = new THREE.LineBasicMaterial({color:0x2e2620, transparent:true, opacity:0.75}))   // en Diseño (más marcadas desde el 19-12-2026: pedido del usuario, que se note dónde termina cada mueble)
   : LINEA_3D || (LINEA_3D = new THREE.LineBasicMaterial({color:0x1c1c1c}));
 let LINEA_3D = null;   // material de los bordes negros (se crea cuando ya cargó la librería 3D)
 // Textura de piso (2 × 2 m por repetición): tablones de madera o concreto
