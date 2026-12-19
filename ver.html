@@ -972,7 +972,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
               <label class="tf-r tf-coc"><b>Arriba, pared 3:</b><span class="tf-lista"><textarea data-tf="arriba3" rows="2"></textarea><select class="tf-add" data-tfadd="arriba3" title="Elige un módulo para agregarlo a la lista"></select></span></label>
               <div class="tf-sub tf-coc">Mesón y techo</div>
               <label class="tf-r tf-coc"><b>Mesón:</b><select data-tf="meson" title="Todos los materiales de mesón del catálogo"></select></label>
-              <label class="tf-r tf-coc"><b>Salpicadero:</b><select data-tf="salp"><option value="normal">Normal de 7 cm</option><option value="alto">Alto de 60 cm</option></select></label>
+              <label class="tf-r tf-coc"><b>Salpicadero:</b><select data-tf="salp"><option value="normal">Normal de 7 cm</option><option value="alto">Alto de 60 cm</option><option value="mel">Tablero de melamina de 60 cm</option></select></label>
               <label class="tf-r tf-coc"><b>Altura del techo (cm):</b><input data-tf="techo" type="number" min="0" step="0.1" placeholder="Opcional"></label>
             </div>
             <div class="bar" style="margin-top:10px">
@@ -1656,7 +1656,28 @@ function mesonInfo(id){
   const propio = +(cfg.preciosMeson || {})[id] || 0;
   return {...c, precio: propio > 0 ? propio : +((cfg.mesones || {})[c.tipo]?.precio || 0)};
 }
-const FRENTES = new Set(['Tapa superior', 'Panel', 'Puerta', 'Frente de cajón', 'Frente', 'Frente ciego', 'Frente ciego unión', 'Retorno ciego','Panel trasero isla', 'Costado visto isla', 'Forro frente', 'Dilatación',
+// Mesón y salpicadero en melamina (pedido del usuario 18-12-2026): e.meson = MEL (color e.mesonMat) y e.salpicadero = 'mel' (color e.salpMat).
+// No van por metro lineal: son piezas de 15 mm que entran al despiece y se cobran con los muebles (lámina, corte y canto, sin mano de obra).
+const MEL = 'MEL', mesonMel = e => !!e && e.meson === MEL;
+const tableroMel = e => !!e && (e.salpicadero === 'mel' || (mesonMel(e) && e.salpicadero === 'alto'));
+const colorMel = (p, e, k) => e[k] || (k === 'salpMat' && mesonMel(e) && e.mesonMat) || materialesDe(p, {espacio:e.id, fila:'abajo', lado:1}).est;
+const matMeson3D = (p, e, id) => id === MEL ? colorMel(p, e, 'mesonMat') : id && mesonInfo(id) ? 'MS:' + id : 'MESON';
+const nomMeson = id => id === MEL ? 'Melamina' : (mesonInfo(id) || {}).nombre || '';
+const salpTxt = x => tableroMel(x.e) ? 'con tablero frontal en melamina' : x.mlSalp ? 'con salpicadero alto de 60 cm' : 'con salpicadero de 7 cm';
+// Las piezas salen del mismo dibujo del mesón: así el despiece siempre es lo que se ve. Lo que pasa del largo del tablero va en pedazos iguales.
+function piezasMel(p, e){
+  const cs = unirMeson(cajas3D(p, e, true).meson.filter(c => c.mel)), out = [];
+  const losa = cs.filter(c => c.mel === 'meson' && c.lado === 1);
+  cs.forEach(c => { let {x, y, dx, dy} = c;
+    if (c.mel === 'meson' && (c.lado === 2 || c.lado === 3)) losa.forEach(b => {   // en la esquina, la segunda pared llega hasta la primera
+      if (Math.min(x + dx, b.x + b.dx) - Math.max(x, b.x) > 3 && b.y <= y + 3 && b.y + b.dy > y + 3){ const f = b.y + b.dy; dy -= f - y; y = f; } });
+    const L = Math.max(dx, c.mel === 'meson' ? dy : c.dy), A = c.mel === 'meson' ? Math.min(dx, dy) : c.dz; if (L < 10 || A < 10) return;
+    const n = Math.max(1, Math.ceil(L / ((+matInfo(c.mat).largo || 2440) - 2 * (+cfg.refilado || 0)) - 1e-6));
+    out.push({n:c.mel === 'meson' ? 'Mesón en melamina' : 'Tablero frontal', l:L / n, a:A, c:n, mat:c.mat}); });
+  return out;
+}
+const esExtra = m => m.tipo === 'panelesIsla' || m.tipo === 'mesonMel';   // no son muebles: se suman solos a la cotización
+const FRENTES = new Set(['Mesón en melamina', 'Tablero frontal', 'Tapa superior', 'Panel', 'Puerta', 'Frente de cajón', 'Frente', 'Frente ciego', 'Frente ciego unión', 'Retorno ciego','Panel trasero isla', 'Costado visto isla', 'Forro frente', 'Dilatación',
   'Tapa gaveta', 'Tapa fija horno', 'Puerta de arriba', 'Puerta provisional horno', 'Puerta provisional microondas',
   'Puerta hoja arriba', 'Puerta hoja abajo', 'Tapa cubiertero']);   // van en el material de las puertas
 // De dónde sale el material de un mueble, del más específico al más general:
@@ -1782,6 +1803,8 @@ const MIS_MODULOS = {
   dilatacionSup: {label:'Dilatación arriba', d:{tipo:'dilatacionSup', nombre:'Dilatación superior', categoria:'cocina_sup', fila:'arriba', ancho:20, alto:720, prof:20, zocalo:0, ajusta:false, min:5, max:300}},
   columna:     {label:'Columna', d:{tipo:'columna', nombre:'Columna', categoria:'columna', fila:'completo', ancho:400, alto:2220, prof:300, zocalo:0, ajusta:false, min:50, max:3000}},
   antepecho:   {label:'Antepecho (muro bajo)', d:{tipo:'antepecho', nombre:'Antepecho', categoria:'columna', fila:'abajo', ancho:300, alto:1000, prof:300, zocalo:0, ajusta:false, min:50, max:5000}},
+  // Poyo de piso (pedido del usuario 18-12-2026): pedazo de base de cemento en la obra. Solo se dibuja: no ocupa lugar en la fila ni se cobra. Largo = ancho, Ancho = prof.
+  poyoPiso:    {label:'Poyo de piso', d:{tipo:'poyoPiso', nombre:'Poyo de piso', categoria:'columna', fila:'abajo', ancho:1000, alto:70, prof:500, zocalo:0, ajusta:false, min:50, max:9000}},
   torreHornos: {label:'Torre de hornos', d:{tipo:'torreHornos', nombre:'Torre de hornos', categoria:'torre', ancho:600, alto:2220, prof:650, zocalo:100, hornoGas:false, microondas:false, ajusta:false, min:500, max:1000}}
 };
 const esCubierta = m => m.tipo === 'cubiertaGola' || m.tipo === 'cubiertaCub' || m.tipo === 'cubiertaHorno';                       // muebles de la cubierta (mín. 60 cm)
@@ -1864,7 +1887,8 @@ const puertasBajo = m => Math.floor(+m.puertas || 0) > 0 ? Math.floor(+m.puertas
 const esAltoMP = m => m.tipo === 'condAlto' || m.tipo === 'platillero' || m.tipo === 'utilElev' || m.tipo === 'campana';
 const esAlacena = m => m.tipo === 'alacena' || m.tipo === 'alacenaRiel';                              // alacenas de piso a techo (MBA001)
 const puertasAlacena = m => m.tipo === 'alacena' && (+m.ancho || 0) > 700 ? 2 : 1;                    // 1 puerta; 2 si pasa de 70 cm (con riel siempre 1)
-const esForro = m => m.tipo === 'columna' || m.tipo === 'antepecho';
+const esPoyoPiso = m => m.tipo === 'poyoPiso';
+const esForro = m => m.tipo === 'columna' || m.tipo === 'antepecho' || esPoyoPiso(m);
 // Columna o antepecho fijo en la pared: "desde" = distancia (mm) desde el borde izquierdo de la pared (como se ve en el dibujo)
 const anclado = m => esForro(m) && m.desde !== '' && m.desde != null && isFinite(+m.desde);
 // Columna poco profunda (sale 20 cm o menos, regla del taller): no ocupa lugar en las filas; los muebles de abajo y de arriba
@@ -1880,7 +1904,7 @@ function cubiertaPegada(p){
       if (sep < SEP_POCETA - 5) out.push({e, m:c.m, msg:`"${c.m.nombre}" queda ${sep > 5 ? 'a ' + cm(sep) + ' cm de' : 'pegado a'} la poceta: entre la cubierta y la poceta deben quedar mínimo ${cm(SEP_POCETA)} cm de mesón (pon un mueble entre las dos).`}); })); }));
   return out;
 }
-const detras = m => m.tipo === 'columna' && +m.prof > 0 && +m.prof <= COL_DELGADA;
+const detras = m => esPoyoPiso(m) || (m.tipo === 'columna' && +m.prof > 0 && +m.prof <= COL_DELGADA);
 const detrasDe = (p, e, lado) => e.id ? p.modulos.filter(m => m.espacio === e.id && ladoDe(e, m) === lado && detras(m)) : [];
 const altoForroVisto = m => { const e = (pr.espacios || []).find(x => x.id === m.espacio); return Math.max(0, (e ? +e.alturaAltos || 1500 : 1500) - 900); };
 // Fila de abajo con columnas fijas: tramos entre ellas (como los tramos de arriba entre torres).
@@ -2078,7 +2102,7 @@ function ladoDe(e, m){
 // Cotización de mueble de TV (todos sus espacios son de TV): el rollo de luz LED de la cocina no se cobra
 const cotTV = p => (p.espacios || []).length > 0 && p.espacios.every(e => e.tipoEsp === 'tv');
 // Muebles de arriba con luz cálida indirecta debajo: todos menos el de la campana (pedido del usuario 04-12-2026)
-const llevaLuzInf = (p, m) => filaDe(m) === 'abajo' && m.tipo !== 'panelesIsla' && !esForro(m) && !esHueco(m) && tipoEsp((p.espacios || []).find(e => e.id === m.espacio)) === 'cocina';
+const llevaLuzInf = (p, m) => filaDe(m) === 'abajo' && !esExtra(m) && !esForro(m) && !esHueco(m) && tipoEsp((p.espacios || []).find(e => e.id === m.espacio)) === 'cocina';
 const llevaLuzSup = m => !esForro(m) && !esHueco(m) && filaDe(m) === 'arriba' && m.tipo !== 'campana';
 const TIPOS_ESP = {cocina:'Cocina', escritorio:'Escritorio', closet:'Closet', tv:'Mueble de TV', mob:'Sofás, sillas y mesas'};
 // Propuesta: lo que cambia según el tipo de espacio (la cocina usa los textos de Precios → Propuesta)
@@ -2209,7 +2233,7 @@ function revisarEsquinas(p){
             if (+m.ciego && +m.ciego < bloqueo) out.push({e, m, msg:`"${m.nombre}": el frente ciego (${cm(m.ciego)} cm) es menor que lo que tapa el otro lado (${cm(bloqueo)} cm); la puerta pegaría.`});
             return;
           }
-          if (m.tipo === 'escritorio' || m.tipo === 'panelesIsla') return;
+          if (m.tipo === 'escritorio' || esExtra(m)) return;
           if (+m.puertas > 0 || +m.cajones > 0 || m.tipo === 'condimentero' || esGola(m))
             out.push({e, m, msg:`"${m.nombre}" (${fila}) está en la esquina: los muebles del ${nombreLado(e, lado).toLowerCase()} le tapan ${cm(bloqueo)} cm del frente y sus puertas o cajones no abren. ${fila === 'arriba' ? 'Cámbialo por el "Esquinero superior".' : 'Cámbialo por el "Esquinero inferior".'}`});
         });
@@ -2536,6 +2560,7 @@ function piezasTV(m, W, Ht, D, pz, hj, avisos, add){
 function generarPiezas(m){
   const pz = [], hj = {}, avisos = [];
   const add = (k, q) => { if (q > 0) hj[k] = (hj[k] || 0) + q; };
+  if (m.tipo === 'mesonMel'){ m._mel.forEach(x => pz.push({...P(x.n, 'M15', x.l, x.a, x.c, 2, 2), matOtro:x.mat})); return {pz, hj, avisos}; }
   if (m.tipo === 'panelesIsla'){   // panel trasero (barra) y costados vistos de la isla, en el material de las puertas
     const ig = m._isla;
     if (ig.trasero) pz.push(PV('Panel trasero isla', 'M15', ig.trasero.h, ig.trasero.w, 1, 2, 2));
@@ -2549,6 +2574,7 @@ function generarPiezas(m){
     if (W > 0 && altoDilat(m) > 0) pz.push(PV('Dilatación', 'M15', altoDilat(m), W, 1, 2, 2));
     return {pz, hj, avisos};
   }
+  if (esPoyoPiso(m)) return {pz, hj, avisos};   // es de cemento: no lleva piezas
   if (esForro(m)){   // columna / antepecho: solo el forro del frente en melamina (material de las puertas)
     const hF = detras(m) ? altoForroVisto(m) : Ht;   // columna poco profunda: solo lo que se ve entre el mesón y los superiores
     if (W > 0 && hF > 0) pz.push(PV('Forro frente', 'M15', hF, W, 1, 2, 2));
@@ -3163,9 +3189,9 @@ const redondear = v => { const r = +cfg.redondeo || 1; return Math.ceil(v / r) *
    En los muebles, "zocalo" pasa a ser lo que sube el poyo y "alto" = total − mesón, así la caja crece o se achica sola.
    m.poyo = medidas ya aplicadas (solo se vuelve a aplicar si cambian, para respetar lo editado en un mueble); m._sinPoyo = lo que tenía antes. */
 const poyoDe = e => { if (!e || !e.poyo || tipoEsp(e) !== 'cocina') return null;
-  const h = +e.poyoAlto > 0 ? +e.poyoAlto : 70, total = +e.altoTotal >= 600 ? +e.altoTotal : 920, mes = e.gruesoMeson == null ? 20 : Math.max(0, +e.gruesoMeson || 0);
+  const h = +e.poyoAlto > 0 ? +e.poyoAlto : 70, total = +e.altoTotal >= 600 ? +e.altoTotal : 920, mes = e.gruesoMeson == null ? (mesonMel(e) ? T : 20) : Math.max(0, +e.gruesoMeson || 0);
   return {h, total, mes, caja:total - mes - h}; };
-const gruesoMeson3D = e => { const q = poyoDe(e); return q ? q.mes || 30 : 30; };
+const gruesoMeson3D = e => { if (mesonMel(e)) return T; const q = poyoDe(e); return q ? q.mes || 30 : 30; };
 function sincPoyo(p){
   (p.modulos || []).forEach(m => {
     const q = m.espacio ? poyoDe((p.espacios || []).find(x => x.id === m.espacio)) : null;
@@ -3202,7 +3228,9 @@ function calcular0(p, kU){
       ancho:ig.largo, alto:ig.H, prof:ig.yFin - ig.yA,
       _isla:{trasero:e.isla.tipo === 'doble' ? null : {w:ig.largo, h:ig.H}, costado:{prof:ig.yFin - ig.yA, h:ig.H}}};
   });
-  const mods = [...p.modulos, ...panelesIsla].map(m => {
+  const melamina = (p.espacios || []).filter(e => tipoEsp(e) === 'cocina' && (mesonMel(e) || tableroMel(e) || (tieneIsla(e) && e.isla.meson === MEL))).map(e => { const l = piezasMel(p, e), hay = t => l.some(x => x.n === t);
+    return l.length ? {id:'mesonmel-' + e.id, nombre:hay('Mesón en melamina') ? hay('Tablero frontal') ? 'Mesón y tablero frontal en melamina' : 'Mesón en melamina' : 'Tablero frontal en melamina', tipo:'mesonMel', espacio:e.id, fila:'abajo', lado:1, categoria:'otro', cant:1, ancho:0, alto:0, prof:0, _mel:l} : null; }).filter(Boolean);
+  const mods = [...p.modulos, ...panelesIsla, ...melamina].map(m => {
     const g = generar(m), q = qty(m), mm = materialesDe(p, m);
     const pz = g.pz.filter(x => x.largo > 0 && x.ancho > 0).map(x => ({...x, cant:x.cant*q, modulo:m.nombre, mid:m.id,
       matId: x.mat === 'FON' ? 'FON' : x.matOtro || (FRENTES.has(x.nombre) ? mm.fre : mm.est),   // matOtro: pieza en otro material (tapa del rack)
@@ -3221,7 +3249,7 @@ function calcular0(p, kU){
     const herr = sum(Object.keys(hj).filter(k => !HERRAJES_ESP.includes(k)), k => hj[k] * precioHj(k));
     const herrEsp = sum(Object.keys(hj).filter(k => HERRAJES_ESP.includes(k)), k => hj[k] * precioHj(k));
     const ml = flotaTV(m) && m.tipo !== 'nichoTV' ? 0 : (+m.ancho || 0) / 1000 * q;   // panel, repisas y TV no cuentan metros de mueble
-    const tc = torreCob(m), mo = tc ? (+tc.p || 0) * q : m.tipo === 'panelesIsla' ? 0 : ml * (cfg.manoObra[m.categoria] ? +cfg.manoObra[m.categoria].p : 0);
+    const tc = torreCob(m), mo = tc ? (+tc.p || 0) * q : esExtra(m) ? 0 : ml * (cfg.manoObra[m.categoria] ? +cfg.manoObra[m.categoria].p : 0);
     return {m, q, mm, pz, hj, areas, a15, aF, cantoM, cantoR, cantoF, herr, herrEsp, ml, mo, avisos:g.avisos};
   });
   const todas = [].concat(...mods.map(x => x.pz));
@@ -3278,7 +3306,7 @@ function calcular0(p, kU){
   const gatoUso = hjTot.gatoEspecial || 0; if (gatoUso) hjTot.gatoEspecial = Math.ceil(gatoUso - 1e-9);   // el gato especial solo se compra por pares completos
   // Cobros del proyecto (van tal cual, sin margen). Instalación y transporte: si se escribió "otro valor", manda ese.
   const mob = calcMob(p), co = mob ? {} : p.cobros || {}, pc = k => +((cfg.cobros || {})[k] || {}).p || 0, nc = k => ((cfg.cobros || {})[k] || {}).n || k;
-  const mlMods = sum(mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m) && !esHueco(x.m) && !flotaTV(x.m)), x => x.ml);
+  const mlMods = sum(mods.filter(x => !esExtra(x.m) && !esForro(x.m) && !esHueco(x.m) && !flotaTV(x.m)), x => x.ml);
   const modsT = mods.filter(x => torreCob(x.m)), mlInst = mlMods - sum(modsT, x => x.ml), instT = sum(modsT, x => (+torreCob(x.m).ins || 0) * x.q);   // las torres se instalan por mueble
   const mlSup = sum(mods.filter(x => llevaLuzSup(x.m)), x => x.ml);   // los que llevan luz (la campana no)
   const mlInf = sum(mods.filter(x => llevaLuzInf(p, x.m)), x => x.ml), tramosInf = Math.ceil(mlInf / 2 - 1e-9);   // luz del mueble inferior (solo cocinas)
@@ -3324,6 +3352,10 @@ function calcular0(p, kU){
       ...mods.filter(x => x.m.tipo === 'alacenaRiel' && altoCaja(x.m) - 2*T < ALTO_TORRE[0]).map(x => ({
       e:(p.espacios || []).find(es => es.id === x.m.espacio), m:x.m,
       msg:`"${x.m.nombre}": por dentro queda de ${cm(altoCaja(x.m) - 2*T)} cm y la torre de canastas necesita mínimo 165 cm.`})),
+      // Poyo de piso más alto que el zócalo de los muebles que van encima
+      ...p.modulos.filter(esPoyoPiso).map(m => { const e = (p.espacios || []).find(x => x.id === m.espacio); if (!e) return null; const a = +m.desde || 0, b = a + (+m.ancho || 0);
+        const t = disposicion(p, e, ladoDe(e, m)).find(o => o.f !== 'arriba' && !esForro(o.m) && !esHueco(o.m) && !esDilat(o.m) && !flotaTV(o.m) && o.x < b - 1 && o.x + (+o.m.ancho || 0) > a + 1 && (+o.m.zocalo || 0) < (+m.alto || 0) - 1);
+        return t ? {e, m, msg:`El poyo mide ${cm(m.alto)} cm de alto y el zócalo de "${t.m.nombre}" es de ${cm(+t.m.zocalo || 0)}: el mueble choca con el poyo.`} : null; }).filter(Boolean),
       // Muebles que pasan el techo de la cocina
       ...(p.espacios || []).filter(e => techoEsp(e) && topeMuebles(p, e) > techoEsp(e)).map(e => ({e, m:null,
         msg:`${e.nombre}: los muebles llegan a ${cm(topeMuebles(p, e))} cm y el techo está a ${cm(techoEsp(e))} cm: se pasan ${cm(topeMuebles(p, e) - techoEsp(e))} cm.`})),
@@ -3370,7 +3402,7 @@ const ST = 'stroke="#3a4a45" vector-effect="non-scaling-stroke" stroke-width="1"
 const linea = (x1, y1, x2, y2, color = '#3a4a45', w = 2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${w}" vector-effect="non-scaling-stroke"/>`;
 // Devuelve el dibujo frontal de un módulo en mm: {g, W, TH}
 function dibujo(m){
-  if (m.tipo === 'panelesIsla') return null;
+  if (esExtra(m)) return null;
   const W = +m.ancho || 0, TH = m.tipo === 'repisaTV' ? altoRepisa(m) : +m.alto || 0;
   if (esTV(m)) return W > 0 && TH > 0 ? dibujoTV(m, W, TH) : null;
   if (esHueco(m)){   // espacio libre: rayado suave
@@ -3398,6 +3430,7 @@ function dibujo(m){
     g += `<rect x="${xp}" y="2" width="${puertaEsq(m)}" height="${hF}" fill="#fff" ${ST}/>`;
     return {g, W, TH};
   }
+  if (esPoyoPiso(m)) return {g:g + `<rect x="0" y="0" width="${W}" height="${TH}" fill="#b9b6b0" ${ST}/>`, W, TH};
   if (esForro(m)){   // columna / antepecho: frente forrado, con su nombre
     g += `<rect x="0" y="0" width="${W}" height="${TH}" fill="#ece6da" ${ST}/>`;
     const fs = Math.min(90, W / 4.5);
@@ -3833,7 +3866,9 @@ function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo)
     ocupEsqArriba(p, e, 1).forEach(([a, b]) => zonaEsq(a, b - a, Math.min(Hmax, +e.alturaAltos || 1500)));   // esquina de arriba del otro lado
   }
   const tras = detrasDe(p, e, lado).map(m => ({m, x:+m.desde || 0, W:+m.ancho || 0}));
-  tras.forEach(c => { const H = Math.min(Hmax, +c.m.alto || Hmax), x = mir ? anchoTot - c.x - c.W : c.x, y = Hmax - H, hA = +e.alturaAltos || 1500;
+  tras.filter(c => esPoyoPiso(c.m)).forEach(c => { const H = Math.min(Hmax, +c.m.alto || 70), x = mir ? anchoTot - c.x - c.W : c.x, y = Hmax - H;
+    g += `<g class="emod" data-mid="${c.m.id}" data-x="${x}" data-y="${y}" transform="translate(${x},${y})"><rect x="0" y="0" width="${c.W}" height="${H}" fill="#b9b6b0" stroke="#8a8175" vector-effect="non-scaling-stroke"/></g>`; });
+  tras.filter(c => !esPoyoPiso(c.m)).forEach(c => { const H = Math.min(Hmax, +c.m.alto || Hmax), x = mir ? anchoTot - c.x - c.W : c.x, y = Hmax - H, hA = +e.alturaAltos || 1500;
     g += `<g class="emod" data-mid="${c.m.id}" data-x="${x}" data-y="${y}" transform="translate(${x},${y})"><rect x="0" y="0" width="${c.W}" height="${H}" fill="#d9d3c8" stroke="#8a8175" stroke-dasharray="8 5" vector-effect="non-scaling-stroke"/>`
       + `<text x="${c.W / 2}" y="${H - (900 + hA) / 2}" font-size="${Math.min(fs * 0.7, c.W / 3)}" text-anchor="middle" fill="#5f5a52" font-weight="600" transform="rotate(-90 ${c.W / 2} ${H - (900 + hA) / 2})">columna</text></g>`; });
   const dilN = {}, cajas = [];   // cajas de los textos ya puestos (nombres, medidas, cotas) para no montar uno encima de otro
@@ -3970,7 +4005,7 @@ const bisTxt = m => (m._mcSel || {}).bisagra === 'bisagra-de-cazoleta-para-muebl
 function descripcion(m, mm){ return descripcion0(m, mm) + notaColumna(m); }
 function notaColumna(m){   // mueble que pasa por delante de una columna poco profunda: lleva el corte atrás
   const e = (pr.espacios || []).find(x => x.id === m.espacio); if (!e || esForro(m)) return '';
-  const lado = ladoDe(e, m), cs = detrasDe(pr, e, lado); if (!cs.length) return '';
+  const lado = ladoDe(e, m), cs = detrasDe(pr, e, lado).filter(c => !esPoyoPiso(c)); if (!cs.length) return '';
   const it = disposicion(pr, e, lado).find(o => o.m === m); if (!it) return '';
   const W = (+m.ancho || 0) * qty(m), c = cs.find(c => it.x < +c.desde + (+c.ancho || 0) && it.x + W > +c.desde);
   return c ? ` Lleva corte atrás para la columna (${cm(c.ancho)} × ${cm(c.prof)} cm).` : '';
@@ -4002,11 +4037,13 @@ function descTV(m){
 }
 function descripcion0(m, mm){
   if (m.tipo === 'cubiertaHorno') return `Mueble para la cubierta con horno empotrado debajo (${cm(m.ancho)} cm): hueco de 60 cm para el horno, cajón bajo con corredera oculta, apertura con gola${m.hornoGas ? '; incluye el horno' : '; el horno lo pone el cliente'}.`;
+  if (m.tipo === 'mesonMel') return `${[...new Set(m._mel.map(x => x.n))].join(' y ')}: ${m._mel.map(x => `${x.c > 1 ? x.c + ' de ' : ''}${cm(Math.round(x.l))} × ${cm(Math.round(x.a))}`).join(', ')} cm, en ${[...new Set(m._mel.map(x => descMat(x.mat)))].join(' y ')}.`;
   if (m.tipo === 'panelesIsla') return `${m._isla.trasero ? 'Panel trasero y costados vistos' : 'Costados vistos'} de la isla (${cm(m.ancho)} × ${cm(m.alto)} cm)${mm ? `, en ${descMat(mm.fre)}` : ''}.`;
   const d = [];
   const pl = (n, s, p) => `${n} ${n == 1 ? s : p}`;
   if (esHueco(m)) return `Espacio libre de ${cm(m.ancho)} cm (no se cotiza).`;
   if (esDilat(m)) return `Dilatación en melamina de ${cm(m.ancho)} cm de ancho × ${cm(altoDilat(m))} cm de alto, en el material de las puertas.`;
+  if (esPoyoPiso(m)) return `Poyo de piso en cemento de ${cm(m.ancho)} × ${cm(m.prof)} × ${cm(m.alto)} cm de alto (es de la obra, no se cotiza).`;
   if (esForro(m)){
     if (detras(m)) return `Columna de ${cm(m.prof)} cm de fondo: los muebles pasan por delante con el corte; forro en melamina de lo que se ve entre el mesón y los superiores (${cm(m.ancho)} × ${cm(altoForroVisto(m))} cm).`;
     return `Forro en melamina del frente ${m.tipo === 'columna' ? 'de la columna' : 'del antepecho'} (${cm(m.ancho)} × ${cm(m.alto)} cm).`;
@@ -4231,7 +4268,7 @@ function camposTV(m){
 // Material de cada mueble o pieza, a la vista en su editor (pedido del usuario). Panel, repisas y nicho: un solo material.
 const UN_MAT = ['panelTV', 'repisaTV', 'nichoTV'];
 function matModHTML(m){
-  if (m.tipo === 'televisor' || esHueco(m) || m.tipo === 'panelesIsla') return '';
+  if (m.tipo === 'televisor' || esHueco(m) || esExtra(m)) return '';
   const un = UN_MAT.includes(m.tipo), mm = materialesDe(pr, m), nom = id => esc(matLabel(matInfo(id)));
   const ahora = un ? nom(m.tipo === 'panelTV' ? mm.fre : mm.est) : nom(mm.est) + (mm.fre !== mm.est ? ' · puertas: ' + nom(mm.fre) : '');
   const btn = `<button type="button" class="matbtn" data-owner="m:${m.id}" data-campo="matEstructura">${m.matEstructura ? `<span>${nom(m.matEstructura)}</span>` : '<span class="muted">Escoger material…</span><span>▾</span>'}</button>`;
@@ -4250,6 +4287,8 @@ function editorHTML(m){
   if (m.tipo === 'escritorio') campos = campo(m, 'entrepanos', 'Entrepaños');
   else if (esTV(m)) campos = camposTV(m);
   else if (esDilat(m)) campos = `<span class="hint" style="grid-column:1/-1">Tabla de melamina (material de las puertas) para llenar el espacio, sobre todo en las esquinas. Cambia el ancho (normal 2 cm) y el alto aquí.</span>`;
+  else if (esPoyoPiso(m)) campos = `<span class="hint" style="grid-column:1/-1">Base de cemento de la obra. Solo se dibuja: no se cobra ni corre los muebles.</span>
+    <label class="f" style="grid-column:1/-1"><span>Distancia desde la izquierda de la pared (cm)</span><input type="number" min="0" step="0.1" data-desde="1" value="${anclado(m) ? cmVal(m.desde) : ''}" placeholder="0"></label>`;
   else if (esForro(m)) campos = `<span class="muted" style="grid-column:span 3;padding-bottom:6px">${m.tipo === 'columna'
       ? (detras(m) ? 'Columna poco profunda (sale 20 cm o menos): los muebles pasan por delante y solo se les saca el pedazo; se forra lo que se ve entre el mesón y los superiores.'
         : 'Columna profunda (sale más de 20 cm): es como un muro, los muebles van a sus lados y lleva tapa (forro).') : 'Antepecho (muro bajo): ocupa su lugar en la fila de abajo.'}
@@ -4416,7 +4455,7 @@ function addbarHTML(eid, e){
     ${GRUPOS_ADD.map((t, g) => { const bs = lista.filter(([, v]) => grupoAdd(v) === g); return bs.length ? `<div class="add-gr"><span class="add-tit">${t}</span>${bs.map(boton).join('')}</div>` : ''; }).join('')}
   </div>`;
 }
-const mesonOpsHTML = id => '<option value="">Sin mesón</option>' + TIPOS_MESON.map(t => `<optgroup label="${t}">${MESONES.filter(x => x.tipo === t)
+const mesonOpsHTML = id => `<option value="">Sin mesón</option><option value="${MEL}" ${id === MEL ? 'selected' : ''}>Melamina</option>` + TIPOS_MESON.map(t => `<optgroup label="${t}">${MESONES.filter(x => x.tipo === t)
     .map(x => `<option value="${x.id}" ${id === x.id ? 'selected' : ''}>${esc(x.nombre)}${x.marca !== t && x.marca !== 'Granito natural' && x.marca !== 'Cuarzo' ? ' · ' + esc(x.marca) : ''}</option>`).join('')}</optgroup>`).join('');
 function grupoHTML(e){
   if (e.id && tipoEsp(e) === 'mob') return grupoMob(e);
@@ -5425,7 +5464,7 @@ function crearDesdeTexto(texto, destino){
     if (/^esquina/.test(clave)){ esquina = /izq/.test(normTxt(val || l)) ? 'izq' : 'der'; return; }
     if (/^(techo|alto techo|altura techo|altura del techo|alto pared)$/.test(clave)){ techo = num(val); return; }
     if (/^(meson)$/.test(clave)){ meson = val; if (/salpicadero\s*alto|alto de 60|60\s*cm/.test(normTxt(val))) salp = 'alto'; return; }
-    if (/^salpicadero/.test(clave)){ salp = /alto|60/.test(normTxt(val || l)) ? 'alto' : 'normal'; return; }
+    if (/^salpicadero/.test(clave)){ salp = /melamina|^mel$/.test(normTxt(val || l)) ? 'mel' : /alto|60/.test(normTxt(val || l)) ? 'alto' : 'normal'; return; }
     if ((m = clave.match(/^(abajo|inferiores|inferior|bajos|bajo|arriba|superiores|superior|altos|aereos|torres?|piso a techo|de piso a techo)(?:\s*(?:pared|lado)\s*(\d))?$/)) && dos >= 0){
       const f = /^(abajo|inferior|bajo)/.test(m[1]) ? 'abajo' : /^(arriba|superior|alto|aereo)/.test(m[1]) ? 'arriba' : 'torre';
       // Separar por comas (no las de los decimales como 23,5), punto y coma o " + "
@@ -5452,7 +5491,8 @@ function crearDesdeTexto(texto, destino){
     if (techo > 0) e.altoPared = Math.round(techo * 10);
     if (meson != null){
       const v = normTxt(meson), vt = new Set(tokTxt(meson)), exacto = MESONES.find(x => x.id === meson.trim());
-      if (exacto){ e.meson = exacto.id; if (salp) e.salpicadero = salp; }   // la referencia elegida en la lista del formulario
+      if (/^mel$|melamina/.test(v)){ e.meson = MEL; if (salp) e.salpicadero = salp; }
+      else if (exacto){ e.meson = exacto.id; if (salp) e.salpicadero = salp; }   // la referencia elegida en la lista del formulario
       else if (!/^(no|sin|ninguno)\b/.test(v)){
         const tipoM = /granito/.test(v) ? 'Granito' : /cuarzo|silestone|caesarstone/.test(v) ? 'Cuarzo' : /sinteriz|dekton|neolith/.test(v) ? 'Piedra sinterizada' : '';
         let mej = null;
@@ -5725,6 +5765,8 @@ function instrCocina(p, e, t, notas){
   const c = C[0], pared = /pared\s*(?:2|dos)|segunda pared/.test(t) ? 2 : /pared\s*(?:3|tres)|tercera pared/.test(t) ? 3 : /pared\s*(?:1|uno)|primera pared/.test(t) ? 1 : 0;
   if (pared && !ladosDe(e).includes(pared)) noIn(`esta cocina no tiene pared ${pared}`);
   // --- Cosas de toda la cocina ---
+  if (/(salpicadero|tablero|frontal)/.test(t) && /melamina/.test(t)){ e.salpicadero = quitar ? 'normal' : 'mel'; return quitar ? 'Sin tablero frontal de melamina' : 'Tablero frontal en melamina, 60 cm'; }
+  if (/meson|encimera/.test(t) && /melamina/.test(t)){ e.meson = quitar ? '' : MEL; return quitar ? 'Sin mesón' : 'Mesón en melamina'; }
   if (/salpicadero/.test(t)){ if (!e.meson) noIn('primero escoge el mesón'); e.salpicadero = !quitar && /alto|60/.test(t) ? 'alto' : 'normal'; return `Salpicadero ${e.salpicadero === 'alto' ? 'alto, 60 cm' : 'normal, 7 cm'}`; }
   if (/meson|encimera|granito|cuarzo|sinteriz/.test(t)){
     if (quitar){ e.meson = ''; return 'Sin mesón'; }
@@ -5968,7 +6010,7 @@ function textoDelFormulario(){
     if (n < 3 && tfValor('torre' + n)) L.push(`Torre${suf}: ${tfValor('torre' + n)}`);
   });
   if (coc && tfValor('meson')) L.push('Mesón: ' + tfValor('meson'));
-  if (coc && tfValor('meson') && tfValor('salp') === 'alto') L.push('Salpicadero: alto');
+  if (coc && tfValor('meson') && tfValor('salp') !== 'normal') L.push('Salpicadero: ' + (tfValor('salp') === 'mel' ? 'tablero de melamina' : 'alto'));
   if (coc && tfValor('techo')) L.push('Techo: ' + tfValor('techo'));
   return L.join('\n');
 }
@@ -5981,10 +6023,9 @@ const tfLeer = () => Object.fromEntries(TF_CAMPOS.map(k => [k, tfCampo(k).value]
 // Las casillas de muebles crecen con lo escrito (para ver la lista completa)
 const tfCrecer = () => $$('#textoForm textarea').forEach(t => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; });
 // Lista del mesón: todos los materiales del catálogo, por tipo (el valor es la referencia exacta)
-tfCampo('meson').innerHTML = '<option value="">Sin mesón</option>' + TIPOS_MESON.map(t => `<optgroup label="${t}">${MESONES.filter(x => x.tipo === t)
-  .map(x => `<option value="${x.id}">${esc(x.nombre)}${x.marca !== t && x.marca !== 'Granito natural' && x.marca !== 'Cuarzo' ? ' · ' + esc(x.marca) : ''}</option>`).join('')}</optgroup>`).join('');
+tfCampo('meson').innerHTML = mesonOpsHTML('');
 // Un mesón guardado como texto (versión anterior del formulario): se busca la referencia que coincide
-const mesonDeTexto = s => { if (!s) return ''; if (MESONES.some(x => x.id === s)) return s;
+const mesonDeTexto = s => { if (!s) return ''; if (s === MEL || MESONES.some(x => x.id === s)) return s;
   const vt = new Set(tokTxt(s)); let mej = null; MESONES.forEach(x => { const t = tokTxt(x.nombre); if (t.length && t.every(w => vt.has(w)) && (!mej || t.length > mej.n)) mej = {x, n:t.length}; });
   return mej ? mej.x.id : ''; };
 const tfPoner = v => { TF_CAMPOS.forEach(k => { const c = tfCampo(k); c.value = (k === 'meson' ? mesonDeTexto(v[k]) : v[k]) ?? (c.tagName === 'SELECT' ? c.options[0].value : ''); }); tfTipo(); llenarListasTf(); requestAnimationFrame(tfCrecer); };
@@ -6007,7 +6048,7 @@ function formDeEspacio(e){
   if (e.formTexto) return Object.assign({}, e.formTexto, {cliente:pr.cliente || e.formTexto.cliente || ''});
   const mi = e.meson && mesonInfo(e.meson), v = {cliente:pr.cliente || '', tipo:tipoEsp(e), nombre:e.nombre, pared1:(+e.ancho || 0) / 10,
     pared2:varios(e) ? (+e.ancho2 || 0) / 10 : '', esquina:e.esquina === 'izq' ? 'izq' : 'der', pared3:esU(e) ? (+e.ancho3 || 0) / 10 : '',
-    meson:mi ? e.meson : '', salp:e.salpicadero === 'alto' ? 'alto' : 'normal', techo:+e.altoPared ? e.altoPared / 10 : ''};
+    meson:mi || mesonMel(e) ? e.meson : '', salp:tableroMel(e) ? 'mel' : e.salpicadero === 'alto' ? 'alto' : 'normal', techo:+e.altoPared ? e.altoPared / 10 : ''};
   [1, 2, 3].forEach(l => {
     const ms = pr.modulos.filter(m => m.espacio === e.id && (+m.lado || 1) === l);
     // las torres van en "abajo" en su lugar, para que no cambie el orden
@@ -6142,7 +6183,7 @@ function ponerCampoEsp(es, k, v){
     const auto = /^(Cocina|Escritorio|Closet|Mueble de TV)( en [LU])?( \d+)?$/.test(es.nombre || '');
     if (auto) es.nombre = TIPOS_ESP[tipoEsp(es)] + (tipoEsp(es) === 'cocina' && es.forma === 'L' ? ' en L' : tipoEsp(es) === 'cocina' && es.forma === 'U' ? ' en U' : '');
   }
-  if (['forma', 'esquina', 'meson', 'tipoEsp', 'alinear', 'enfrente', 'poyo', 'barra', 'arribaBarra'].includes(k)){ refrescar(); return; }
+  if (['forma', 'esquina', 'meson', 'salpicadero', 'tipoEsp', 'alinear', 'enfrente', 'poyo', 'barra', 'arribaBarra'].includes(k)){ refrescar(); return; }
   recalc();
 }
 // Entrada de datos dentro de los grupos
@@ -6529,9 +6570,9 @@ function itemsAntes(){
     add('arriba', 'Color de arriba', otro ? (ok ? nomMat(con.map(e => e.filaMat.arriba.matEstructura)) : 'sin elegir') : 'igual al de abajo', ok, [['igual', 'Igual al de abajo', !otro && c.arriba], ['otro', 'Otro color', otro]]);
   }
   const cm1 = todos(e => e.meson), sin = es.every(e => !e.meson);
-  add('meson', 'Mesón', sin ? (c.meson ? 'no lleva' : 'sin elegir') : [...new Set(es.filter(e => e.meson).map(e => mesonInfo(e.meson).nombre))].join(' · '), cm1 || c.meson, [['ir', cm1 ? 'Cambiar mesón' : 'Elegir mesón', false], ['no', 'Sin mesón', sin && c.meson]]);
-  if (!sin){ const alto = es.some(e => e.meson && e.salpicadero === 'alto');
-    add('salp', 'Salpicadero', alto ? 'alto, 60 cm' : 'normal, 7 cm', alto || c.salp, [['normal', 'Normal 7 cm', !alto && c.salp], ['alto', 'Alto 60 cm', alto]]); }
+  add('meson', 'Mesón', sin ? (c.meson ? 'no lleva' : 'sin elegir') : [...new Set(es.filter(e => e.meson).map(e => nomMeson(e.meson)))].join(' · '), cm1 || c.meson, [['ir', cm1 ? 'Cambiar mesón' : 'Elegir mesón', false], ['no', 'Sin mesón', sin && c.meson]]);
+  if (!sin || es.some(tableroMel)){ const tab = es.some(tableroMel), alto = !tab && es.some(e => e.meson && e.salpicadero === 'alto'), piedra = es.some(e => e.meson && !mesonMel(e));
+    add('salp', 'Salpicadero', tab ? 'tablero de melamina, 60 cm' : alto ? 'alto, 60 cm' : 'normal, 7 cm', tab || alto || c.salp, [['normal', 'Normal 7 cm', !tab && !alto && c.salp], ...(piedra ? [['alto', 'Alto 60 cm', alto]] : []), ['mel', 'Tablero melamina', tab]]); }
   const tel = todos(e => e.riel === 'tel');
   add('riel', 'Rieles de los cajones', tel ? 'telescópicos' : 'según la calidad', tel || c.riel, [['tel', 'Telescópicos', tel], ['', 'Ocultos, según la calidad', !tel && c.riel]]);
   const pl = hay(m => esAltoMP(m) && puertaSup(m) === 'plegable'), n = sum(pl, m => qty(m)), uno = pl.length && pl.every(m => +m.gatoUnid === 1);
@@ -6572,7 +6613,7 @@ $('#antesLista').addEventListener('click', ev => {
   if (!pr.cobros) migrar(pr);
   if (k === 'arriba') es.forEach(e => { e.filaMat = e.filaMat || filaMatVacia(); e.filaMat.arriba.activo = false; });
   if (k === 'meson') es.forEach(e => { e.meson = ''; });
-  if (k === 'salp') es.forEach(e => { if (e.meson) e.salpicadero = v; });
+  if (k === 'salp') es.forEach(e => { if (e.meson || v !== 'alto') e.salpicadero = v; });
   if (k === 'riel') es.forEach(e => { e.riel = v; });
   if (k === 'gato') ms.forEach(m => { if (esAltoMP(m) && puertaSup(m) === 'plegable') m.gatoUnid = +v; });
   if (k === 'caneca') ms.forEach(m => { if (m.tipo === 'basurero') m.canecas = v === '1'; });
@@ -7184,7 +7225,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
   const tipos = [...new Set(grupos.filter(g => g.id).map(tipoEsp))];
   const tipoTxt = tipos.length === 1 ? TIPOS_ESP[tipos[0]].toUpperCase() : 'INTERIORES';
   const esCocina = tipos.length === 1 && tipos[0] === 'cocina';
-  const mods = R.mods.filter(x => x.m.tipo !== 'panelesIsla' && !esForro(x.m));
+  const mods = R.mods.filter(x => !esExtra(x.m) && !esForro(x.m));
   // Imagen grande: la foto subida del primer espacio que la tenga; si no hay, la vista 3D de frente
   const conFoto = grupos.find(g => fotos[g.id]);
   const vistasTodas = grupos.flatMap(g => (v3[g.id] || []).slice(0, 3).map((src, i) => ({src, txt:(esL(g) ? ['Vista frontal', 'Vista de la esquina', 'Vista de la otra pared'] : ['Vista frontal', 'Vista desde la izquierda', 'Vista desde la derecha'])[i] + (grupos.length > 1 ? ' · ' + g.nombre : '')})));
@@ -7211,7 +7252,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     : `${mods.length} mueble${mods.length === 1 ? '' : 's'} a la medida`;
   const tt = esCocina ? '' : tipos.length === 1 && TEXTOS_TIPO[tipos[0]] ? tipos[0] : 'varios';   // textos del tipo (vacío = cocina)
   const inv = [{k:'muebles', i:'mueble', t:esCocina ? 'Muebles de cocina' : TEXTOS_TIPO[tt].inv, s:subMuebles, v:R.pMuebles},
-    ...R.mesones.map((x, j) => ({k:'meson' + j, i:'meson', t:`Mesón en ${x.info.tipo.toLowerCase()}`, s:`${x.info.nombre}${x.barra ? ` · barra de ${cm(x.largo)} × ${cm(x.fondo)} cm` : x.isla ? ' · isla' : x.mlSalp ? ' · con salpicadero alto de 60 cm' : ' · con salpicadero de 7 cm'}${R.mesones.length > 1 && !x.isla ? ' · ' + x.e.nombre : ''}`, v:x.precio})),
+    ...R.mesones.map((x, j) => ({k:'meson' + j, i:'meson', t:`Mesón en ${x.info.tipo.toLowerCase()}`, s:`${x.info.nombre}${x.barra ? ` · barra de ${cm(x.largo)} × ${cm(x.fondo)} cm` : x.isla ? ' · isla' : ' · ' + salpTxt(x)}${R.mesones.length > 1 && !x.isla ? ' · ' + x.e.nombre : ''}`, v:x.precio})),
     ...R.especiales.map(x => ({k:'esp-' + x.k, i:baseH(x.k) === 'torreAlacena' ? 'canasta' : 'herraje', t:x.n.replace(/\s*\(.*\)\s*$/, ''), s:`${baseH(x.k) === 'gatoEspecial' ? x.q + (x.q > 1 ? ' pares · ' : ' par · ') : x.q > 1 ? x.q + ' unidades · ' : ''}herraje especial`, v:x.precio})),
     ...R.wallpanel.map(x => ({k:'wp-' + x.k, i:'mueble', t:x.n.replace(/\s*\(incluye[^)]*\)\s*$/, ''), s:`${x.q} ${x.q === 1 ? 'listón' : 'listones'}${x.incl ? ' · incluye el envío' : ''}`, v:x.precio}))];
   // Especificaciones del proyecto
@@ -7228,7 +7269,8 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     ...(esCocina ? [{k:'sup', i:'mueble', t:'Muebles superiores', d:matTxt(mods.filter(x => filaDe(x.m) === 'arriba'))},
                     {k:'inf', i:'mueble', t:'Muebles inferiores y complementarios', d:matTxt(mods.filter(x => filaDe(x.m) !== 'arriba'))}]
                  : [{k:'mue', i:'mueble', t:'Muebles', d:matTxt(mods)}]),
-    ...R.mesones.filter((x, i, a) => a.findIndex(y => y.info.id === x.info.id) === i).map((x, j) => ({k:'meson' + j, i:'meson', t:'Mesón', d:`${x.info.tipo} ${x.info.nombre}${x.info.marca !== x.info.tipo && x.info.marca !== 'Granito natural' ? ' (' + x.info.marca + ')' : ''}${x.isla ? '' : x.mlSalp ? ', con salpicadero alto de 60 cm' : ', con salpicadero de 7 cm'}.`})),
+    ...R.mesones.filter((x, i, a) => a.findIndex(y => y.info.id === x.info.id) === i).map((x, j) => ({k:'meson' + j, i:'meson', t:'Mesón', d:`${x.info.tipo} ${x.info.nombre}${x.info.marca !== x.info.tipo && x.info.marca !== 'Granito natural' ? ' (' + x.info.marca + ')' : ''}${x.isla ? '' : ', ' + salpTxt(x)}.`})),
+    ...R.mods.filter(x => x.m.tipo === 'mesonMel').map((x, j) => ({k:'mesonmel' + j, i:'meson', t:x.m.nombre, d:cap([...new Set(x.m._mel.map(q => q.mat))].map(lab).map(q => /^melamina/i.test(q) ? q : 'melamina RH ' + q).join(', ')) + '.'})),
     {k:'herr', i:'herraje', t:'Herrajes', d:hjTxt.length ? cap(hjTxt.join(', ')) + '.' + (gola ? ' Apertura con gola, sin tiradores.' : '') : (gola ? 'Apertura con gola, sin tiradores.' : '')},
     cotTV(pr) ? (pr.modulos.some(m => m.led) && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida integrada' + (() => { const q = [...new Set(pr.modulos.filter(m => m.led).map(m => ({repisaTV:'en las repisas', nichoTV:'en los nichos', panelTV:'detrás del panel'})[m.tipo]).filter(Boolean))]; return q.length ? ' ' + q.join(', ').replace(/, ([^,]*)$/, ' y $1') : ''; })() + '.'})
       : !co.luzLed && R.cobros.some(c => c.k === 'ledInf') ? {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida en el mueble inferior.'}
@@ -7717,7 +7759,7 @@ const decorOn = (p, k) => (p.decor3D || {})[k] !== false;
 function cajas3D(p, e, conMeson){
   const B = [], ME = [], DE = [], ig = tieneIsla(e) ? islaGeo(p, e) : null;
   const bar = conMeson ? barraDe(e) : null;   // barra: a ras del muro por la cocina y volada hacia la sala
-  if (bar) ME.push(aMundo(e, bar.lado, {mat:e.meson && mesonInfo(e.meson) ? 'MS:' + e.meson : 'MESON', x:0, y:-bar.fondo, z:bar.alto, dx:bar.largo, dy:bar.fondo, dz:gruesoMeson3D(e)}, ig));
+  if (bar) ME.push(aMundo(e, bar.lado, {mat:matMeson3D(p, e, e.meson), mel:mesonMel(e) && 'meson', lado:9, x:0, y:-bar.fondo, z:bar.alto, dx:bar.largo, dy:bar.fondo, dz:gruesoMeson3D(e)}, ig));
   ladosTodos(e).forEach(lado => {
     // veta: 'v' = vertical (frentes), 'w' = a lo largo de la pared (bases, techos, repisas); muro = eje 3D de esa pared
     const muro = (lado === 1 || lado >= 4 || !varios(e)) ? 0 : 2;
@@ -7757,6 +7799,7 @@ function cajas3D(p, e, conMeson){
       if (esForro(m)){   // columna / antepecho: el bloque de la obra (color pared) y el forro de melamina al frente
         if (W < 10 || Ht < 10) return;
         const gF = `${m.nombre} (${m.id.slice(0, 4)}-${Math.round(X)})`;
+        if (esPoyoPiso(m)) return add(gF, 'Poyo de cemento', 'MESON', X, 0, 0, W, D, Ht);
         if (detras(m)){ add(gF, 'Obra', 'MESON', X, 0, Z0, W, D, Ht); add(gF, 'Forro frente', fre, X, D, 900, W, T, altoForroVisto(m)); return; }
         if (D > T) add(gF, 'Obra', 'MESON', X, 0, Z0, W, D - T, Ht);
         add(gF, 'Forro frente', fre, X, Math.max(0, D - T), Z0, W, T, Ht);
@@ -7766,21 +7809,22 @@ function cajas3D(p, e, conMeson){
       const g = `${m.nombre} (${m.id.slice(0, 4)}-${Math.round(X)})`;
       const tir = (x, y, z, vertical, largo = 128) => vertical ? add(g, 'Tirador', 'TIR', x - 6, y, z, 12, 22, largo)
                                                                 : add(g, 'Tirador', 'TIR', x - largo / 2, y, z - 6, largo, 22, 12);
-      const matMeson = e.meson && mesonInfo(e.meson) ? 'MS:' + e.meson : 'MESON', topeMeson = Z0 + Ht + (conMeson ? gruesoMeson3D(e) : 0);
+      const matMeson = matMeson3D(p, e, e.meson), topeMeson = Z0 + Ht + (conMeson ? gruesoMeson3D(e) : 0);
       if (conMeson && lado < 4 && it.f === 'abajo' && m.categoria === 'cocina_inf' && m.tipo !== 'escritorio'){
         // Esquinero separado de la pared: el mesón y el salpicadero cubren también ese hueco hasta la pared
         let sp = {izq:0, der:0};
         if (m.tipo === 'esqGola' && lado === 1) sp = sepEsquinas(p, e);
         else if (m.tipo === 'esqGola' && lado < 4 && varios(e)){ const q = esquinaAbajo(p, e, lado); if (q.dueno === lado && q.m === m) sp = {izq:q.sep, der:0}; }   // x del lado arranca en la esquina
         const sI = X - sp.izq < 20 ? sp.izq : 0, sD = X + W > (+e.ancho || 0) - sp.der - 20 ? sp.der : 0;
-        ME.push(aMundo(e, lado, {mat:matMeson, x:X - sI, y:0, z:Z0 + Ht, dx:W + sI + sD, dy:D + T + 20, dz:gruesoMeson3D(e)}, ig));
+        ME.push(aMundo(e, lado, {mat:matMeson, mel:mesonMel(e) && 'meson', lado, x:X - sI, y:0, z:Z0 + Ht, dx:W + sI + sD, dy:D + T + 20, dz:gruesoMeson3D(e)}, ig));
         // Salpicadero: el del mesón (e.salpicadero: normal de 7 cm, o alto de 60 cm que se cobra) en el material del mesón;
         // arriba del normal, hasta donde empiezan los muebles de arriba, el azulejo ilustrativo de la Vista 3D (pr.salp3D)
-        const hA = Math.min(+e.alturaAltos || 1500, altoLado(e, lado) || 1e6), salp = p.salp3D || 'azulejo', alto = e.salpicadero === 'alto';
+        const hA = Math.min(+e.alturaAltos || 1500, altoLado(e, lado) || 1e6), salp = p.salp3D || 'azulejo', tab = tableroMel(e), alto = tab || e.salpicadero === 'alto', mS = tab ? colorMel(p, e, 'salpMat') : matMeson;
         const hS = alto ? Math.min(600, hA - topeMeson) : Math.min(70, hA - topeMeson);
         const rin = hastaRincon(p, e, lado, it), rI = Math.max(sI, rin.izq), rD = Math.max(sD, rin.der);
         const caja = (mat, z, dz) => ME.push({...aMundo(e, lado, {mat, x:X - rI, y:0, z, dx:W + rI + rD, dy:8, dz}, ig), veta:'v', muro});
-        if (hS > 0) caja(matMeson, topeMeson, alto || salp !== 'meson' ? hS : hA - topeMeson);
+        if (hS > 0 && (tab || mesonMel(e))) ME.push(aMundo(e, lado, {mat:mS, mel:'salp', lado, x:X - rI, y:0, z:topeMeson, dx:W + rI + rD, dy:T, dz:hS}, ig));   // en melamina: pieza de 15 mm
+        else if (hS > 0) caja(matMeson, topeMeson, alto || salp !== 'meson' ? hS : hA - topeMeson);
         if (salp === 'azulejo' && hA > topeMeson + hS + 50) caja('AZULEJO', topeMeson + hS, hA - topeMeson - hS);
       }
       // Luz cálida indirecta bajo los superiores: la tira va debajo de la base, a 10 cm de la pared (pedido del usuario), escondida detrás de la puerta que baja 2 cm
@@ -8190,7 +8234,7 @@ function cajas3D(p, e, conMeson){
     push('Costado visto isla', ig.xi + ig.largo, ig.yA, 0, T, ig.yFin - ig.yA, ig.H);
     if (conMeson){
       const id = e.isla.meson || e.meson;
-      ME.push({mat:id && mesonInfo(id) ? 'MS:' + id : 'MESON', x:ig.xi - T, y:ig.yA - 20, z:ig.H, dx:ig.largo + 2*T, dy:ig.fondoMeson, dz:30});
+      ME.push({mat:matMeson3D(p, e, id), mel:id === MEL && 'meson', lado:4, x:ig.xi - T, y:ig.yA - 20, z:ig.H, dx:ig.largo + 2*T, dy:ig.fondoMeson, dz:id === MEL ? T : 30});
     }
   }
   return {cajas:B, meson:ME, deco:DE};
@@ -9095,9 +9139,10 @@ function pintarBarrasDis(){
     + (esL(e) ? `<button type="button" data-dis="esquina">Esquina a la ${e.esquina === 'izq' ? 'izquierda' : 'derecha'}</button>` : '') + `<button type="button" data-dis="isla" class="${tieneIsla(e) ? 'pri' : ''}" title="${tieneIsla(e) ? 'Ver o cambiar la isla' : 'Poner una isla en el centro'}">Isla</button>` + `<button type="button" data-dis="paredes" class="${DIS.par ? 'pri' : ''}" title="Poner, correr o tumbar muros, puertas y ventanas">Paredes</button>`;
   const visto = o => !o ? '' : o.mismoFrente === false && o.matFrente || o.matEstructura || '';
   const col = (f, t) => { const a = f ? (e.filaMat || {})[f] : e, id = f && !(a && a.activo) ? '' : visto(a); return `<button type="button" data-dcol="${f}" title="${id ? esc(matLabel(matInfo(id))) : f ? 'Igual al de abajo' : 'Sin elegir'}">${muestraMat(id || (f ? visto(e) : ''))}${t}</button>`; };
+  const colM = (k, t) => { const id = colorMel(pr, e, k); return `<button type="button" data-dmel="${k}" title="${esc(matLabel(matInfo(id)))}">${muestraMat(id)}${t}</button>`; };
   if (!escribe($('#disCol'))) $('#disCol').innerHTML = col('', '<em>Color </em>abajo') + col('arriba', '<em>Color </em>arriba') + col('completo', '<em>Color </em>torres')
-    + `<select data-dse="meson" aria-label="Mesón"><option value="">Sin mesón</option>${TIPOS_MESON.map(t => `<optgroup label="${t}">${MESONES.filter(x => x.tipo === t).map(x => `<option value="${x.id}" ${x.id === e.meson ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</optgroup>`).join('')}</select>`
-    + (e.meson ? `<select data-dse="salpicadero" aria-label="Salpicadero" title="Salpicadero: el alto de 60 cm se cobra como mesón"><option value="normal">Salpicadero bajo 7</option><option value="alto" ${e.salpicadero === 'alto' ? 'selected' : ''}>Salpicadero alto 60</option></select>` : '')
+    + `<select data-dse="meson" aria-label="Mesón">${mesonOpsHTML(e.meson)}</select>` + (mesonMel(e) ? colM('mesonMat', 'Color mesón') : '')
+    + `<select data-dse="salpicadero" aria-label="Salpicadero" title="Salpicadero: el alto de 60 cm se cobra como mesón; el tablero de melamina, como mueble">${[['normal', e.meson ? 'Salpicadero bajo 7' : 'Sin tablero frontal'], ...(e.meson && !mesonMel(e) ? [['alto', 'Salpicadero alto 60']] : []), ['mel', 'Tablero melamina alto 60']].map(([v, t]) => `<option value="${v}" ${(tableroMel(e) ? 'mel' : e.meson ? e.salpicadero : 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` + (tableroMel(e) ? colM('salpMat', 'Color tablero') : '')
     + `<select data-dpiso aria-label="Piso" title="Piso: solo para ver, no se cotiza">${Object.entries(PISOS_DIS).map(([k, p]) => `<option value="${k}" ${k === (pr.pisoDis || 'madera') ? 'selected' : ''}>Piso: ${p[0].toLowerCase()}</option>`).join('')}</select>`;
   const s = (R.esp || {})[e.id], av = [];
   if (s) Object.entries(s.lados).forEach(([l, r]) => ['abajo', 'arriba'].forEach(f => { const d = r[f]; if (d && d.n && Math.abs(d.dif) >= 1) av.push({t:`${varios(e) ? nombreLado(e, +l) + ', ' : ''}${f}: ${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm`}); }));
@@ -9130,6 +9175,7 @@ function pintarEdDis(){
   box.innerHTML = `<h3><span title="Ancho × alto × fondo">${esc(m.nombre)}${obra ? '' : `<small>${esc(matInfo(mm.fre).nombre)}</small><small>${cm(+m.ancho || 0)} × ${cm(+m.alto || 0)} × ${cm(+m.prof || 0)} cm</small>`}</span>${ic('cerrar', 'Cerrar', 'ds-x')}</h3>
     <div class="ds-fi"><span class="ds-an">${ic('menos', 'Más angosto')}<input type="number" step="0.1" id="disAn" value="${cmVal(m.ancho)}" aria-label="Ancho en cm" title="Ancho en cm">${ic('mas', 'Más ancho')}</span>
       <span class="ds-sep"></span>${obra ? '' : ic('color', 'Color de este mueble', '', muestraMat(mm.fre))}${ic('op', 'Opciones', DIS.op ? 'on' : '')}<span class="ds-sep"></span>${ic('izq', 'Correr 5 cm a la izquierda (si toca a otro, cambian de puesto)')}${ic('der', 'Correr 5 cm a la derecha (si toca a otro, cambian de puesto)')}<span class="ds-sep"></span>${ic('dup', 'Duplicar')}${ic('quitar', 'Quitar', 'rojo')}</div>
+    ${!esForro(m) ? '' : `<div class="ds-eo">${[...(esPoyoPiso(m) ? [['ancho', 'Largo'], ['prof', 'Ancho']] : [['prof', 'Sale de la pared']]), ['alto', 'Alto'], ['desde', 'Desde la izquierda']].map(([k, t]) => F(t, `<input type="number" step="0.1" min="0" data-dmed="${k}" value="${cmVal(+m[k] || 0)}" aria-label="${t} en cm">`)).join('')}</div>`}
     ${pu}${DIS.op ? `<div class="ds-mas">${o}${m.xlLado === (m.lado || 1) ? '<button type="button" data-ded="juntar">Juntar los muebles de esta pared</button><br>' : ''}<button type="button" data-ded="mas-op">Ver todas las medidas y detalles</button></div>` : ''}`;
 }
 /* --- Escena --- */
@@ -9746,7 +9792,9 @@ function vistaDis(v){
 const rayoDis = ev => { const rc = V3.renderer.domElement.getBoundingClientRect(), r = new THREE.Raycaster();
   r.setFromCamera(new THREE.Vector2(((ev.clientX - rc.left) / rc.width) * 2 - 1, -((ev.clientY - rc.top) / rc.height) * 2 + 1), V3.camera); return r.ray; };
 function tocadoDis(ev){ const ray = rayoDis(ev), p = new THREE.Vector3(); let mj = null;
-  DIS.cajas.forEach(c => { if (!cajaVe(c) || !ray.intersectBox(c.box, p)) return; const d = p.distanceTo(ray.origin); if (!mj || d < mj.d) mj = {c, d}; }); return mj && mj.c; }
+  DIS.cajas.forEach(c => { if (!cajaVe(c) || !ray.intersectBox(c.box, p)) return; const d = p.distanceTo(ray.origin); if (!mj || d < mj.d) mj = {c, d, p:p.clone()}; });
+    const py = mj && DIS.cajas.find(c => esPoyoPiso(c.m) && mj.p.y <= c.box.max.y && mj.p.x > c.box.min.x - .12 && mj.p.x < c.box.max.x + .12 && mj.p.z > c.box.min.z - .12 && mj.p.z < c.box.max.z + .12);   // el poyo queda metido debajo del mueble: se coge tocando abajo
+    return mj && (py || mj.c); }
 // La pared l como plano: s = mm a lo largo desde su comienzo
 function enPared(ray, e, l, prof){
   const ig = tieneIsla(e) ? islaGeo(pr, e) : null, P = (x, y) => { const c = aMundo(e, l, {x, y, z:0, dx:0, dy:0}, ig); return new THREE.Vector3((c.x + (V3.corr || 0)) / 1000, 0, c.y / 1000); };
@@ -9808,6 +9856,7 @@ function agregarDis(k, l, x, ray){
 }
 function pasoDis(m, sent){   // un puesto a la izquierda (−1) o a la derecha (+1), como se ve de frente
   const e = espDis(), l = ladoDe(e, m); if (alIzqIn(e, l)) sent = -sent;
+  if (detras(m)){ m.desde = Math.max(0, Math.min((+m.desde || 0) + sent * 50, largoLado(e, l) - (+m.ancho || 0))); return renderGrupos(); }   // poyo o columna delgada: no están en la fila
   const its = disposicion(pr, e, l), yo = its.find(o => o.m === m); if (!yo) return; const ctr = o => o.x + (+o.m.ancho || 0) / 2;
   const v = its.filter(o => o.m !== m && (o.f === 'arriba') === (yo.f === 'arriba') && (ctr(o) - ctr(yo)) * sent > 0).sort((a, b) => (ctr(a) - ctr(b)) * sent)[0], W = o => +o.m.ancho || 0;
   if (esEsqTaller(m)) return v ? moverModulo(m.id, e.id, l, ctr(v) - ctr(yo) + sent) : avisoDeshacer('Ya está en la punta.');
@@ -9837,6 +9886,8 @@ $('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.obi){ const
 $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modulos.find(x => x.id === DIS.sel);
   if (t.dataset.dislav){ const k = t.dataset.dislav, v = k === 'meson' ? t.value : Math.round(+t.value * 10) || 0; t.blur(); cambiarIsla({[k]:v}); }
   else if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); /^ancho/.test(k) ? paredDis(k, v) : campoEsp(k, v); }
+  else if (t.dataset.dmed && m){ const k = t.dataset.dmed, v = Math.round(+t.value * 100) / 10; t.blur(); if (!(k === 'desde' ? v >= 0 : v >= 10)) return pintarEdDis();
+    if (k === 'ancho') anchoIn(m, v); else m[k] = v; if (k === 'alto' && m.tipo === 'columna') m.altoAuto = false; if (k === 'desde') m.desde = Math.max(0, Math.min(v, largoLado(espDis(), ladoDe(espDis(), m)) - (+m.ancho || 0))); renderGrupos(); pintarEdDis(); }
   else if (t.id === 'disAn' && m && +t.value > 0){ anchoIn(m, +t.value * 10); renderGrupos(); } });
 $('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.dproy !== undefined){ const p = proyectos.find(x => x.id === ev.target.value); ev.target.blur(); if (p){ DIS.par = false; DIS.sel = DIS.dsel = null; DIS.lado = 1; DIS.firma = null; abrir(p); mostrarTab('dis'); } return; } if (ev.target.dataset.despacio !== undefined){ DIS.eid = ev.target.value; DIS.sel = DIS.dsel = null; DIS.lado = 1; ev.target.blur(); return abrirDis(); } if (ev.target.dataset.dpiso === undefined) return; pr.pisoDis = ev.target.value; guardar(); escenaDis(); });
 // Suprimir o Borrar del teclado quitan lo que está marcado, mueble o adorno (pedido del usuario 16-12-2026); escribiendo en un campo, no
@@ -9857,6 +9908,7 @@ $('#t-dis').addEventListener('click', ev => {
   if (d.dcol !== undefined && e){ const f = d.dcol; if (f) e.filaMat = e.filaMat || filaMatVacia(); const o = f ? e.filaMat[f] : e;
     return abrirSelector(f === 'arriba' ? 'Color de los muebles de arriba' : f ? 'Color de las torres' : 'Color de los muebles de abajo', f && !o.activo ? '' : o.matEstructura,
       id => { if (f) o.activo = !!id; Object.assign(o, {matEstructura:id, matFrente:'', mismoFrente:true}); refrescar(); }, f ? 'Igual al de abajo' : null); }
+  if (d.dmel && e) return abrirSelector(d.dmel === 'mesonMat' ? 'Color del mesón en melamina' : 'Color del tablero frontal', e[d.dmel] || '', id => { e[d.dmel] = id; refrescar(); }, d.dmel === 'salpMat' && mesonMel(e) ? 'Igual al mesón' : 'Igual a los muebles de abajo');
   if (d.dis) return accionDis(d.dis, e);
   if (d.dde) return edicionDeco(d.dde);
   if (d.disla) return edicionIsla(d.disla, d.v);
