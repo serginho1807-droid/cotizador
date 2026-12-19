@@ -1906,7 +1906,8 @@ function reservaEsquinas(p, e){
 }
 // Bajo con cajón y puerta: frente del cajón (18 cm, editable), alto de la puerta (lo que queda entre las 2 golas) y de la caja del
 // cajón (cabe entre la gola intermedia y el amarre de la gola de arriba)
-const altoCajonCP = m => Math.max(0, +m.altoCajon || 180), puertaCP = m => altoCaja(m) - 60 - altoCajonCP(m);
+const altoCajonCP = m => m.cajonMitad ? Math.max(0, Math.round((altoCaja(m) - 60) / 2)) : Math.max(0, +m.altoCajon || 180),   // mitad y mitad: gaveta y puerta del mismo alto (pedido del usuario 19-12-2026)
+  puertaCP = m => altoCaja(m) - 60 - altoCajonCP(m);
 const cajaCajonCP = m => Math.min(m.cajonAbajo ? 180 : 150, Math.max(60, Math.floor((altoCajonCP(m) - 62) / 10) * 10));
 const gavetasDe = m => Math.max(1, Math.min(8, Math.floor(+m.gavetas || 3)));                         // gavetero: número de gavetas
 const tapaGav = m => Math.floor((altoCaja(m) - 30 * gavetasDe(m)) / gavetasDe(m));                  // alto de cada tapa (mm enteros)
@@ -9445,7 +9446,7 @@ function pintarEdDis(){
   let o = '';
   const it = e && [...disposicion(pr, e, ladoDe(e, m)), ...libresDe(pr, e, ladoDe(e, m))].find(x => x.m === m), esq = esEsqTaller(m), vid = (esAltoMP(m) && m.tipo !== 'campana') || m.tipo === 'bajoPuertas';
   const med = esForro(m) ? [] : esVacio(m) || esDilat(m) ? [['alto', 'Alto']] : [['alto', 'Alto'], ['prof', 'Fondo'], ...(+m.zocalo > 0 ? [['zocalo', nomBase(m)]] : []), ...(it && !esTV(m) && !detras(m) ? [['piso', 'Del piso', it.z0]] : []), ...(esLibre(m) && it ? [['desde', 'De la izquierda', it.x]] : []), ...(e && giraMod(e, m) && (esLibre(m) || rotDe(m)) ? [['salePared', 'De la pared', +m.salePared || 0]] : []),
-    ...(m.tipo === 'cajonPuerta' ? [['altoCajon', 'Alto gaveta']] : []), ...(m.tipo === 'nevera' || m.tipo === 'campana' ? [['hueco', 'Alto del hueco']] : []), ...(esq ? [['ciegoFijo', 'Frente ciego', ciegoDe(m)]] : []),
+    ...(m.tipo === 'cajonPuerta' ? [['altoCajon', 'Alto gaveta', altoCajonCP(m)]] : []), ...(m.tipo === 'nevera' || m.tipo === 'campana' ? [['hueco', 'Alto del hueco']] : []), ...(esq ? [['ciegoFijo', 'Frente ciego', ciegoDe(m)]] : []),
     ...(m.bajaPuerta !== undefined && m.bajaPuerta !== '' && filaDe(m) !== 'abajo' ? [['bajaPuerta', 'Puerta baja']] : []), ...(vidrioDe(m) ? [['marco', 'Marco', vidrioDe(m)]] : [])];
   const cant = [...(e && giraMod(e, m) ? [['giro', 'Giro (grados)', +m.giro || 0, 0, 359]] : []), ...(conPatas(m) ? [['patas', 'Patas', patasDe(m), 1, 20]] : []), ...(esGavetero(m) ? [['gavetas', 'Gavetas', gavetasDe(m), 1, 8]] : []), ...(m.tipo === 'estructura' ? [['repisas', 'Tableros', Math.max(1, +m.repisas || 1), 1, 6]] : []),
     ...((esAltoMP(m) || m.tipo === 'alacena' || m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta' || (esq && !magicaEsq(m))) ? [['entrepanos', 'Entrepaños', +m.entrepanos || 0, 0, 10]] : [])];
@@ -9454,6 +9455,7 @@ function pintarEdDis(){
   if (e && !esEsqTaller(m)){ const im = imanesDe(e, ladoDe(e, m), m), bo = [...(esLibre(m) && it && topesEn(pr, e, ladoDe(e, m), it.x, +m.ancho || 0, m).length ? [['encima', 'Encima del mueble']] : []), ...bordesDis(e, m).flatMap(([q, i]) => [['pizq' + q.id, `${q.nombre}${i}, izquierda`], ['pder' + q.id, `${q.nombre}${i}, derecha`], ...(esViga(q) && filaDe(m) === 'arriba' ? [['pbaj' + q.id, `Debajo de la ${q.nombre.toLowerCase()}${i}`]] : [])]), ...(im.some(q => q.t === 'guia') ? [['guia', 'Guía']] : []), ...(filaDe(m) === 'arriba' && guiasAlto(e).length ? [['alto', 'Altura de la guía']] : [])]; if (bo.length) o += `<div class="ds-pu">${F('Pegar a', ops('pegar', '-', bo))}</div>`; }
   if (llevaZoc(m)) o += `<div class="ds-pu">${F('Base', ops('zocOp', baseDe(m), OPS_BASE(m)))}</div>`;
   if (vid) o += F('Luz interior', ops('luzInt', m.luzInt ? 1 : '', [['', 'No'], [1, 'Sí']]));
+  if (m.tipo === 'cajonPuerta') o += F('Alto de la gaveta', ops('cajonMitad', m.cajonMitad ? 1 : '', [['', 'Medida'], [1, 'Mitad y mitad']]));
   if (m.tipo === 'esqGola') o += F('Adentro', ops('interior', magicaEsq(m) ? 'magica' : 'entrepano', [['entrepano', 'Entrepaño'], ['magica', 'Canasta']]));
   if (m.tipo === 'basurero') o += F('Canecas', ops('canecas', m.canecas ? 1 : 0, [[1, 'Con'], [0, 'Sin']]));
   if (m.tipo === 'torreHornos') o += F('Incluir', `<div class="ds-op"><button type="button" data-ded="hornoGas" class="${m.hornoGas ? 'on' : ''}">Horno</button><button type="button" data-ded="microondas" class="${m.microondas ? 'on' : ''}">Microondas</button></div>`);
@@ -10526,7 +10528,7 @@ $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modul
   if (t.dataset.dislav){ const k = t.dataset.dislav, v = k === 'meson' ? t.value : Math.round(+t.value * 10) || 0; t.blur(); cambiarIsla({[k]:v}); }
   else if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); /^ancho/.test(k) ? paredDis(k, v) : campoEsp(k, v); }
   else if (t.dataset.dmed && m){ const k = t.dataset.dmed, v = Math.round(+t.value * 100) / 10; t.blur(); if (!(['desde', 'zocalo', 'bajaPuerta', 'hueco', 'ciegoFijo', 'salePared', 'piso'].includes(k) ? v >= 0 : v >= 10)) return pintarEdDis(); if (k === 'alto' && usaAltoAuto(m)) m.altoAuto = false;
-    if (k === 'ancho') anchoIn(m, v); else m[k] = v; if (k === 'alto' || k === 'prof' || k === 'piso') m.medMan = true; if (k === 'alto' && m.tipo === 'columna') m.altoAuto = false; if (k === 'desde') m.desde = Math.max(0, Math.min(v, largoLado(espDis(), ladoDe(espDis(), m)) - (+m.ancho || 0))); renderGrupos(); pintarEdDis(); }
+    if (k === 'ancho') anchoIn(m, v); else m[k] = v; if (k === 'altoCajon') m.cajonMitad = false; if (k === 'alto' || k === 'prof' || k === 'piso') m.medMan = true; if (k === 'alto' && m.tipo === 'columna') m.altoAuto = false; if (k === 'desde') m.desde = Math.max(0, Math.min(v, largoLado(espDis(), ladoDe(espDis(), m)) - (+m.ancho || 0))); renderGrupos(); pintarEdDis(); }
   else if (t.dataset.ddm){ const v = +t.value / 100; t.blur(); medidaDeco(t.dataset.ddm, v); }
   else if (t.dataset.dcant && m){ const v = Math.max(+t.min, Math.min(+t.max, Math.round(+t.value) || 0)); t.blur(); m[t.dataset.dcant] = v; renderGrupos(); pintarEdDis(); }
   else if (t.id === 'disAn' && m && +t.value > 0){ anchoIn(m, +t.value * 10); renderGrupos(); } });
@@ -10660,6 +10662,7 @@ function edicionDis(a, v, m){
   else if (a === 'tapaToda') m.tapaToda = !!v;
   else if (a === 'humo') m.humo = !!v;
   else if (a === 'luzInt') m.luzInt = !!v;
+  else if (a === 'cajonMitad') m.cajonMitad = !!v;
   else if (a === 'canecas'){ m.canecas = v === '1'; chkDe(pr).caneca = 1; }
   else m[a] = ['gavetas', 'puertas', 'entrepanos', 'lado'].includes(a) ? +v : v;
   if (a === 'lado') DIS.lado = +v;
@@ -10677,7 +10680,7 @@ const C3D_K = ('t n s m b f e x k d id v tipo cant zocalo techo entrepanos divis
   + 'secciones frente acabado desde pulgadas base repisas sep led conRack hastaTab puertasT matPuertaT altoPuerta gavetas altoCajon bajaPuerta interior hueco hornoGas microondas anchoPedido poyo tipoPuerta '
   + 'canecas puertasProv tpArriba tpHorno tpMicro ladoCiego puertasAbajo abre matPropio matEstructura mismoFrente matFrente altoAuto doble tapaSup matTapa tipoEsp alinear forma ancho2 ancho3 esquina calHerr '
   + 'alturaAltos altoPared meson salpicadero poyoAlto altoTotal gruesoMeson barra barraFondo barraLargo arribaBarra altoPared1 altoPared2 altoPared3 filaMat isla arriba completo activo activa largo pasillo corrimiento '
-  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared').split(' ');
+  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt cajonMitad piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared').split(' ');
 const C3D_V = ('poceta esqGola cubiertaCub nevera gavetero utilElev campana esqSup condAlto platillero cubiertaGola bajoPuertas gavCub alacena torreHornos condGola basurero cubiertaHorno cajonPuerta alacenaRiel '
   + 'base cajonera cubierta condimentero torre closet tv escritorio esqBajo esqAlto caja rackTV panelWP televisor panelTV repisaTV nichoTV torreTV hueco huecoSup dilatacion dilatacionSup columna antepecho '
   + 'L U recta izq der centro cocina mob normal alto barra inox eco completo travesanos entrepano abajo arriba cocina_inf cocina_sup otro wallpanel taller abatible abatible1 plegable gaveta azulejo meson ninguno '
