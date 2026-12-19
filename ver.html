@@ -9030,7 +9030,7 @@ const NIV_DIS = [['eco', 'Económica'], ['equi', 'Intermedia'], ['comp', 'Comple
 function pintarCrear(){
   const h = $('#disCrear'), e = espDis(), hay = pr.modulos.some(m => m.espacio === e.id); if (h.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; const tips = e.dz && DIS.tips && DIS.tips.id === e.id ? DIS.tips.l : [];
   h.innerHTML = `${hay && e.dz ? `<div class="cs-seg">${NIV_DIS.map(([k, t]) => `<button type="button" data-crea="nivel" data-v="${k}" class="${e.dz === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : `<div class="ds-cr"><button type="button" data-crea="disenar">Diseñar por mí</button><button type="button" data-crea="texto">Escribirla</button></div>`}
-    <input type="text" id="disPide" placeholder="${hay ? 'Escribe un cambio: estufa de 80' : 'O dime cómo: nevera a la derecha'}" aria-label="Escribe qué quieres en la cocina" value="${esc(INSTR.txt[e.id] || '')}">
+    <input type="text" id="disPide" placeholder="${manoDis(e) ? 'Escribe: gavetero de 60' : hay ? 'Escribe un cambio: estufa de 80' : 'Escribe un mueble o cómo la quieres'}" aria-label="Escribe qué quieres en la cocina" title="${manoDis(e) ? 'Pone solo el mueble que escribas: gavetero de 60 con 4 cajones, 2 superiores de 80, nevera a la derecha' : ''}" value="${esc(INSTR.txt[e.id] || '')}">
     <div class="dz-pide">${hay ? pillsIn(INSTR.res[e.id], true) : ''}</div>${tips.length ? `<details class="cs-pl"><summary><span>Qué tuve en cuenta</span></summary><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}`;
 }
 function datosDzDe(e){   // lo mismo que pregunta el formulario, sacado de lo que ya está dibujado
@@ -9050,8 +9050,35 @@ function disenarDis(nivel){
   const k = (e.instr || []).length && instrEn(e.id, e.instr.join(', ')), p = k ? pr.espacios.findIndex(x => x.id === e.id) : -1; if (k && k.ok.length && p >= 0){ pr.espacios[p] = k.e; pr.modulos = k.p.modulos; pr.cobros = k.p.cobros; renderGrupos(); }   // lo que pidió por escrito se conserva al cambiar de nivel
   const z = espDis(); z.dzF = firmaDz(z); guardar(); return true;
 }
+const manoDis = e => pr.modulos.some(m => m.espacio === e.id && !esForro(m)) ? !e.dz : DIS.arma === e.id;   // la está armando el usuario, no "Diseñar por mí"
+const NUM_TX = {un:1, una:1, uno:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8};
+// "2 gaveteros de 60 con cuatro cajones a la derecha" → {k, n, w, gavetas…} · null si la frase no es un mueble para poner
+function muebleEscrito(t, e){
+  t = normTxt(t).replace(/\b(un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho)\b/g, w => NUM_TX[w]).replace(/^(?:agreg\w*|anad\w*|pon\w*|met\w*|incluy\w*|quier[eo]|falta)\s+/, '').trim();
+  if (!t || /^con\b|\bmeson\b|salpicadero|\bcolor\b|\bisla\b|\ben vez\b|en lugar|\bcambi|reemplaz|\bmas (?:anch|angost|grand|peque)|\btod[oa]s\b/.test(t) || RE_QUITAR.test(t) || RE_MOVER.test(t) || RE_CUAL.test(t)) return null;
+  const cant = t.match(/^(\d)\s+(?=[a-z])(?!cm\b)/); if (cant) t = t.slice(cant[0].length);
+  const arriba = /arriba|superior|aereo/.test(t), k = /^(?:gaveter|gavetas?\b|cajon(?:er[oa]s?|es)?\b)/.test(t) && !/cubiertero|puerta/.test(t) ? 'gavetero' : /poyo/.test(t) ? 'poyoPiso' : moduloDeTexto(t, arriba ? 'arriba' : 'abajo', e) || (/^(?:muebles? )?(?:de )?(?:superior|aereo|arriba)/.test(t) ? 'utilElev' : ''); if (!k) return null;
+  const unico = ['cubiertaGola', 'cubiertaCub', 'cubiertaHorno', 'poceta', 'nevera', 'campana', 'platillero'], igual = x => x === k || (unico.indexOf(k) < 3 && unico.indexOf(k) >= 0 && unico.indexOf(x) >= 0 && unico.indexOf(x) < 3);
+  if (unico.includes(k) && pr.modulos.some(m => m.espacio === e.id && igual(m.tipo))) return null;   // ya hay estufa, poceta…: "estufa de 80" es un cambio
+  const de = re => { const m = t.match(re); return m ? +m[1] : 0; }, pared = de(/pared\s*(\d)/);
+  return {k, n:cant ? Math.max(1, +cant[1]) : 1, w:medidaIn(t.replace(/\b\d+\s*(?:cajon|hojas?)\b/g, ' ')), gavetas:de(/(\d+)\s*(?:gavetas?|cajon(?:es)?)\b/), puertas:de(/(\d+)\s*(?:puertas?|hojas?)\b/), entrepanos:de(/(\d+)\s*(?:entrepanos?|repisas?)\b/),
+    l:ladosDe(e).includes(pared) ? pared : 0, lugar:/izquierd/.test(t) ? 'izq' : /derech/.test(t) ? 'der' : ''};
+}
+function ponerEscritos(qs){
+  const e = espDis(), antes = [...pr.modulos], dz = e.dz; delete INSTR.txt[e.id]; delete INSTR.res[e.id]; DIS.arma = e.id; const nom = [];
+  qs.forEach(q => { for (let i = 0; i < q.n; i++){ const l = q.l || undefined, L = l || +(pr.modulos.find(y => y.id === DIS.sel) || {}).lado || DIS.lado || 1, w = q.w ? q.w * 10 : +PLANTILLAS[q.k].d.ancho;
+    const alFin = q.lugar && (q.lugar === 'der') !== !!alIzqIn(e, L), x = q.lugar ? (alFin ? largoLado(e, L) - w / 2 : w / 2) : undefined;
+    agregarDis(q.k, q.lugar ? L : l, x, null, m => { if (q.w) anchoIn(m, w); if (q.gavetas && esGavetero(m)) m.gavetas = Math.min(8, q.gavetas); if (q.puertas && m.puertas !== undefined) m.puertas = Math.min(4, q.puertas); if (q.entrepanos && m.entrepanos !== undefined) m.entrepanos = Math.min(8, q.entrepanos);
+      nom.push(`${m.nombre} de ${cm(m.ancho)}${q.gavetas && esGavetero(m) ? ` con ${m.gavetas} gavetas` : ''}`); }); } });
+  pintarCrear(); avisoDeshacer(`Pusiste ${nom.join(', ')}.`, () => { pr.modulos = antes; e.dz = dz; DIS.sel = null; renderGrupos(); });
+}
 function escribirDis(t){
-  const e = espDis(); if (!t.trim()) return; if (pr.modulos.some(m => m.espacio === e.id && !esForro(m))){ DIS.sel = null; return aplicarInstr(e.id, t); }
+  const e = espDis(); if (!t.trim()) return; const hay = pr.modulos.some(m => m.espacio === e.id && !esForro(m)), mano = manoDis(e), fr = frasesInstr(t).map(x => ({fr:x.fr, q:muebleEscrito(x.t, e)})), suyos = fr.filter(x => x.q);
+  // Armándola a mano, o si solo escribió muebles: se ponen esos y nada más (aviso del usuario 19-12-2026: escribía un gavetero y salía una cocina entera)
+  if (!(hay && e.dz) && suyos.length && (mano || (suyos.length === fr.length && !/cocina|disen/.test(normTxt(t))))){ const resto = fr.filter(x => !x.q).map(x => x.fr).join(', ');
+    ponerEscritos(suyos.map(x => x.q)); if (resto) aplicarInstr(e.id, resto); return; }
+  if (hay){ DIS.sel = null; return aplicarInstr(e.id, t); }
+  if (mano) return avisoDeshacer('No entendí ese mueble. Prueba: gavetero de 60 con 4 cajones, poceta de 80, nevera.');
   const q = leerPedido(t); if (!q.ok.length) return avisoDeshacer('No entendí. Prueba: nevera a la derecha, con gavetas, mesón en cuarzo.'); e.dzPide = t; delete INSTR.txt[e.id]; disenarDis('equi'); if (q.no.length) avisoDeshacer('No entendí: ' + q.no.join(', ') + '.');
 }
 let anclaTx = null;
@@ -9845,9 +9872,10 @@ let arrDis = null;
     ladosDe(e).forEach(l => { const p = enPared(ray, e, l, 300); if (p && p.frente && p.s > -300 && p.s < largoLado(e, l) + 300 && (!mj || p.d < mj.p.d)) mj = {l, p}; });
     agregarDis(k, mj && mj.l, mj && mj.p.s, ray); });
 })($('#disC'));
-function agregarDis(k, l, x, ray){
+function agregarDis(k, l, x, ray, ajuste){
   if (DE_DECO(k)) return agregarDeco(DE_DECO(k), ray);
   const e = espDis(); if (!e) return; const m = nuevoModulo(k), s = pr.modulos.find(y => y.id === DIS.sel); m.espacio = e.id; m.lado = l || (s ? +s.lado || 1 : DIS.lado); if (m.lado >= 4 && filaDe(m) === 'arriba') m.lado = 1;   // en la isla no van muebles de arriba
+  if (ajuste) ajuste(m); if (!pr.modulos.some(y => y.espacio === e.id)) delete e.dz;   // cocina vacía: la empieza el usuario
   if (esForro(m)) m.desde = x == null ? 0 : Math.max(0, Math.min(Math.round(x - m.ancho / 2), largoLado(e, m.lado) - m.ancho));
   const i = s && x == null && (filaDe(s) === 'arriba') === (filaDe(m) === 'arriba') ? pr.modulos.indexOf(s) + 1 : pr.modulos.length;   // al lado del que está marcado
   pr.modulos.splice(i, 0, m); DIS.sel = m.id;
@@ -9937,7 +9965,7 @@ function accionDis(a, e){
     return pintarMedidas(); }
   if (a === 'panel'){ const x = document.querySelector('.ds').classList.toggle('sin'); document.querySelector('.ds-fl').textContent = x ? '›' : '‹'; return; }
   if (a === 'deco'){ Object.values((pr.decoDis || {})[e && e.id] || {}).forEach(x => { delete x.no; }); guardar(); store.set('cotizador.decoDis', store.get('cotizador.decoDis', true) === false); return escenaDis(); }
-  if (a === 'armar'){ DIS.arma = e.id; $('#disHola').hidden = true; document.querySelector('.ds').classList.remove('sin'); DIS.gr = 0; DIS.q = $('#disQ').value = ''; pintarCatDis(); if (innerWidth < 641) $('#disGr').scrollIntoView({behavior:'smooth', block:'center'}); return avisoDeshacer(innerWidth < 641 ? 'Toca un mueble de la lista para ponerlo en la pared.' : 'Toca un mueble de la izquierda, o arrástralo hasta la pared.'); }
+  if (a === 'armar'){ DIS.arma = e.id; $('#disHola').hidden = true; document.querySelector('.ds').classList.remove('sin'); DIS.gr = 0; DIS.q = $('#disQ').value = ''; pintarCrear(); pintarCatDis(); if (innerWidth < 641) $('#disGr').scrollIntoView({behavior:'smooth', block:'center'}); return avisoDeshacer(innerWidth < 641 ? 'Toca un mueble de la lista para ponerlo en la pared.' : 'Toca un mueble de la izquierda, o arrástralo hasta la pared.'); }
   if (a === 'isla') return islaDis();
   if (a === 'esquina') return paredDis('esquina', e.esquina === 'izq' ? 'der' : 'izq');
   if (a === 'cotizar'){ mostrarTab('cot'); const b = $('#antesBox'); if (!b.hidden){ b.open = true; b.scrollIntoView({block:'center'}); } return; }
