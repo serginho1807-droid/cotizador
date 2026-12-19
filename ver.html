@@ -2557,6 +2557,11 @@ const largoRiel = D => Math.min(550, Math.max(250, Math.floor((D - 30) / 50) * 5
 // Riel (y caja) del cubiertero: va detrás de su tapa, dentro de la caja de prof − 2,6 → con fondo 58,5 queda de 50 (el de 55 se salía por atrás)
 const largoCub = D => largoRiel(D - 26 - T);
 
+// Anclaje francés (pedido del usuario 19-12-2026): todos los superiores se cuelgan así. Dos listones de melamina de 8 cm × 15 mm con un borde a 45°:
+// uno en la pared (bisel hacia arriba) y otro en la espalda del mueble (bisel hacia abajo) que encaja encima; los dos de (ancho − 3 cm). Sirve también para el plano del taller.
+const ANCLAJE_FR = 80;
+function anclajeFr(m, W, pz){ if (m.categoria !== 'cocina_sup' || /^(dilatacionSup|huecoSup)$/.test(m.tipo) || esVacio(m)) return; const L = Math.max(0, W - 30); if (!L) return;
+  pz.push(P('Anclaje francés pared (corte a 45°)', 'M15', L, ANCLAJE_FR, 1, 1, 0)); pz.push(P('Anclaje francés espalda (corte a 45°)', 'M15', L, ANCLAJE_FR, 1, 1, 0)); }
 function generar(m){ const out = generar0(m); aplicarMC(m, out); return out; }
 function generar0(m){   // con los herrajes del taller, antes de pasarlos a los de Madecentro
   const out = generarPiezas(m); if (conPatas(m)) out.hj.pata = (out.hj.pata || 0) + patasDe(m);
@@ -2712,7 +2717,7 @@ function generarPiezas(m){
     add('bisagra', hjE * (hF <= 900 ? 2 : 3));
     if (m.fondo !== false) pz.push(P('Fondo', 'FON', H - 16, W - 16, 1, 0, 0));
     if (wp < 250) avisos.push(`La puerta del esquinero queda de ${cm(wp)} cm: muy angosta.`);
-    add('colgador', 2); add('kit', 1);
+    add('colgador', 2); add('kit', 1); anclajeFr(m, W, pz);
     return {pz, hj, avisos};
   }
 
@@ -2728,7 +2733,6 @@ function generarPiezas(m){
       pz.push(P('Techo', 'M15', Wi, D - 26 - AIRE_NEVERA, 1, 1, 0));
       pz.push(P('Base cajón', 'M15', Wi, D - 26 - AIRE_NEVERA - 20, 1, 1, 0));
       pz.push(P('Amarre', 'M15', Wi, 100, 3, 1, 0));
-      pz.push(P('Amarre a la pared', 'M15', Wi, 100, 1, 1, 0));   // atrás, para instalarlo a la pared
     } else {
     pz.push(P('Costado', 'M15', H, D - 20, 2, 1, 0));                // PInt1: alto × (fondo − 2)
     pz.push(P('Techo', 'M15', Wi, D, 1, 1, 0));                      // (ancho − 3) × fondo
@@ -2758,7 +2762,7 @@ function generarPiezas(m){
     if (m.fondo !== false) pz.push(P('Fondo', 'FON', H - hu - 16, W - 16, 1, 0, 0));
     if (wp > 600 && tp === 'abatible') avisos.push('Puertas de más de 60 cm de ancho: considera poner más puertas.');
     if (tp !== 'abatible' && W - GAP > 1200) avisos.push('Puerta hacia arriba de más de 120 cm de ancho: revisa que el gato la aguante.');
-    add('colgador', 2); add('kit', 1);
+    add('colgador', 2); add('kit', 1); anclajeFr(m, W, pz);
     if (m.tipo === 'platillero') add('platillero', 1);
     return {pz, hj, avisos};
   }
@@ -3077,6 +3081,7 @@ function generarPiezas(m){
   }
   if (m.tubo) add('tubo', (nd + 1) * cw / 1000);
   if (m.categoria === 'cocina_sup') add('colgador', 2);
+  anclajeFr(m, W, pz);
   add('kit', 1);
   return {pz, hj, avisos};
 }
@@ -8206,7 +8211,7 @@ function cajas3D(p, e, conMeson){
         const hu = huecoCampana(m), Zb = Z0 + hu, Hb = Ht - hu;   // campana: la base sube lo del hueco
         if (sobreNev(m)){ const Lt = Math.max(T, D - 26 - AIRE_NEVERA), Lb = Math.max(T, Lt - 20);   // costados hasta la pared; techo y base cortos atrás; amarre a la pared
           add(g, 'Costado', est, X, 0, Z0, T, Dc, Ht); add(g, 'Costado', est, X + W - T, 0, Z0, T, Dc, Ht);
-          add(g, 'Techo', est, X + T, Dc - Lt, Z0 + Ht - T, Wi, Lt, T); add(g, 'Base cajón', est, X + T, Dc - Lb, Zb, Wi, Lb, T); add(g, 'Amarre a la pared', est, X + T, 0, Z0 + Ht - T - 100, Wi, T, 100); }
+          add(g, 'Techo', est, X + T, Dc - Lt, Z0 + Ht - T, Wi, Lt, T); add(g, 'Base cajón', est, X + T, Dc - Lb, Zb, Wi, Lb, T); add(g, 'Anclaje francés', est, X + T, 0, Z0 + Ht - T - ANCLAJE_FR, Wi, T, ANCLAJE_FR); }   // lo instala a la pared
         else {
         add(g, 'Costado', est, X, 0, Z0, T, Dc, Ht);
         add(g, 'Costado', est, X + W - T, 0, Z0, T, Dc, Ht);
