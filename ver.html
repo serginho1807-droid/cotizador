@@ -10421,9 +10421,27 @@ function agregarDis(k, l, x, ray, ajuste){
   if (esForro(m)) m.desde = x == null ? 0 : Math.max(0, Math.min(Math.round(x - m.ancho / 2), largoLado(e, m.lado) - m.ancho));
   const i = s && x == null && (filaDe(s) === 'arriba') === (filaDe(m) === 'arriba') ? pr.modulos.indexOf(s) + 1 : pr.modulos.length;   // al lado del que está marcado
   if (esLibre(m)){ const L = largoLado(e, m.lado), W = +m.ancho || 0, fi = disposicion(pr, e, m.lado).filter(o => o.f !== 'arriba'); m.desde = Math.max(0, Math.min(Math.round(x != null ? x - W / 2 : Math.max(0, ...fi.map(o => o.x + (+o.m.ancho || 0)))), L - W)); m.piso = Math.max(0, ...topesEn(pr, e, m.lado, m.desde, W, m).filter(z => z <= 1300)); }   // nace apoyado en lo que tenga debajo
+  const hu = x != null && !esForro(m) && !esLibre(m) && !detras(m) && !esViga(m) ? huecoDis(e, m, x) : null;   // soltado en un hueco: toma su ancho (pedido del usuario 19-12-2026)
+  if (hu){ anchoIn(m, hu.w); x = hu.c; }
   pr.modulos.splice(i, 0, m); DIS.sel = m.id;
   if (x != null && !esForro(m)){ recalc(); const it = disposicion(pr, e, m.lado).find(o => o.m === m); if (it) moverModulo(m.id, e.id, m.lado, x - it.x - m.ancho / 2); else renderGrupos(); } else renderGrupos();
-  avisoDeshacer(`Agregaste "${m.nombre}".`, () => { pr.modulos = pr.modulos.filter(y => y !== m); renderGrupos(); });
+  avisoDeshacer(`Agregaste "${m.nombre}"${hu ? ` de ${cm(hu.w)} cm, al ancho del hueco` + (hu.sobra >= 10 ? ` (es lo máximo de este módulo: sobran ${cm(hu.sobra)} cm)` : '') : ''}.`, () => { pr.modulos = pr.modulos.filter(y => y !== m); renderGrupos(); });
+}
+// Hueco donde se soltó el módulo: entre dos muebles de su fila (o un mueble y la pared). Devuelve ancho y centro, o null.
+// Más chico que su mínimo: no se encoge (entra con su medida y sale "faltan X"). Más grande que su máximo: llega a su máximo.
+function huecoDis(e, m, x){
+  const l = m.lado, arr = filaDe(m) === 'arriba', W = o => (+o.m.ancho || 0);
+  const its = disposicion(pr, e, l).filter(o => o.m !== m && (arr ? o.f !== 'abajo' : o.f !== 'arriba'));
+  if (its.some(o => x > o.x + 0.5 && x < o.x + W(o) - 0.5)) return null;   // cayó encima de un mueble
+  const izq = its.filter(o => o.x + W(o) <= x + 0.5), der = its.filter(o => o.x >= x - 0.5);
+  if (!izq.length && !der.length) return null;   // pared vacía: entra con su medida
+  const a = izq.length ? Math.max(...izq.map(o => o.x + W(o))) : Math.max(0, inicioLado(pr, e, l, arr ? 'arriba' : 'abajo') || 0);
+  const b = der.length ? Math.min(...der.map(o => o.x)) : arr ? largoLado(e, l) : finAbajo(pr, e, l);
+  const g = Math.round(b - a), mn = +m.min || 0, mx = +m.max > 0 ? +m.max : Infinity;
+  if (g < 100 || g < mn) return null;
+  if ((!izq.length || !der.length) && g > mx) return null;   // junto a la pared y muy grande: entra con su medida
+  const w = Math.min(g, mx), c = Math.max(a + w / 2, Math.min(x, b - w / 2));
+  return {w, c, sobra:g - w};
 }
 function pasoDis(m, sent){   // un puesto a la izquierda (−1) o a la derecha (+1), como se ve de frente
   const e = espDis(), l = ladoDe(e, m); if (alIzqIn(e, l)) sent = -sent;
