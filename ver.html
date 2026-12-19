@@ -472,6 +472,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 .ds-ed:has(.ds-mas){width:232px}.ds-ed h3 small{display:block;margin:1px 0 0!important}.ds-ed .ds-sep{display:none}.ds-ed .ds-an{width:100%;justify-content:space-between;margin-bottom:4px}.ds-ed>.ds-fi{justify-content:space-between;gap:2px}.ds-ed h3 .ds-fi{flex-wrap:nowrap}
 @media (min-width:641px){.ds-ed>.ds-fi>.ds-ic{width:30px;height:34px}}
 @media (max-width:1700px){.ds-ed{top:142px;max-height:calc(100% - 270px)}}
+.ds-tm{flex-basis:100%;display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-size:12.5px;padding:2px 4px}.ds-tm b{font-weight:600;min-width:52px}.ds-tm label{display:flex;align-items:center;gap:6px;color:#68635b}.ds-tm input{width:78px!important;min-height:0!important;height:32px;padding:5px 8px;text-align:right}.ds-tm small{color:#a3402b}
 .ds-fi{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
 .ds-ic{width:36px;height:36px;padding:0!important;border:0!important;border-radius:12px;background:transparent;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .ds-ic:hover,.ds-ic.on{background:#f1ece3}.ds-ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ds-ic.ds-x{width:26px;height:26px}.ds-ic.ds-x svg{width:14px;height:14px}.ds-ic.rojo{color:#a33b2f}
@@ -6778,7 +6779,7 @@ function itemsAntes(){
   const cm1 = todos(e => e.meson), sin = es.every(e => !e.meson);
   add('meson', 'Mesón', sin ? (c.meson ? 'no lleva' : 'sin elegir') : [...new Set(es.filter(e => e.meson).map(e => nomMeson(e.meson)))].join(' · '), cm1 || c.meson, [['ir', cm1 ? 'Cambiar mesón' : 'Elegir mesón', false], ['no', 'Sin mesón', sin && c.meson]]);
   if (!sin || es.some(tableroMel)){ const tab = es.some(tableroMel), alto = !tab && es.some(e => e.meson && e.salpicadero === 'alto'), piedra = es.some(e => e.meson && !mesonMel(e));
-    add('salp', 'Salpicadero', tab ? 'tablero de melamina, 60 cm' : alto ? 'alto, 60 cm' : 'normal, 7 cm', tab || alto || c.salp, [['normal', 'Normal 7 cm', !tab && !alto && c.salp], ...(piedra ? [['alto', 'Alto 60 cm', alto]] : []), ['mel', 'Tablero melamina', tab]]); }
+    add('salp', 'Salpicadero', tab ? 'tablero de melamina' : alto ? 'alto, 60 cm' : 'normal, 7 cm', tab || alto || c.salp, [['normal', 'Normal 7 cm', !tab && !alto && c.salp], ...(piedra ? [['alto', 'Alto 60 cm', alto]] : []), ['mel', 'Tablero melamina', tab]]); }
   const tel = todos(e => e.riel === 'tel');
   add('riel', 'Rieles de los cajones', tel ? 'telescópicos' : 'según la calidad', tel || c.riel, [['tel', 'Telescópicos', tel], ['', 'Ocultos, según la calidad', !tel && c.riel]]);
   const pl = hay(m => esAltoMP(m) && puertaSup(m) === 'plegable'), n = sum(pl, m => qty(m)), uno = pl.length && pl.every(m => +m.gatoUnid === 1);
@@ -8346,6 +8347,17 @@ const copiaRot = q => ({...q, c:[...q.c], d:[...q.d]});
 // El grupo donde van las piezas de un mueble girado: adentro conservan sus medidas de siempre y el grupo las gira sobre el centro del mueble
 function hostRot(sc, q){ if (!q) return sc; const R = sc.userData.rots || (sc.userData.rots = {}); if (R[q.k]) return R[q.k];
   const G = new THREE.Group(), g = new THREE.Group(); G.position.set((q.c[0] + q.d[0]) / 1000, 0, (q.c[1] + q.d[1]) / 1000); G.rotation.y = q.a; g.position.set(-q.c[0] / 1000, 0, -q.c[1] / 1000); G.add(g); sc.add(G); return R[q.k] = g; }
+// Alto y largo del tablero frontal de melamina (pedido del usuario 19-12-2026): e.salpMed[lado] = {al, la, de} en mm. Sin medida = automático (60 de alto, a lo largo del mesón).
+// No se mete en los muebles de arriba ni se sale de la pared
+function topeTablero(p, e, l, x0, x1){ const zs = disposicion(p, e, l).filter(o => o.f === 'arriba' && !esVacio(o.m) && !esDilat(o.m) && Math.min(x1, o.x + (+o.m.ancho || 0)) - Math.max(x0, o.x) > 5).map(o => o.z0); return Math.min(altoLado(e, l) || techoEsp(e) || 2500, ...zs); }
+function medidasTablero(p, e, ME, ig){
+  if (!tableroMel(e)) return; Object.entries(e.salpMed || {}).forEach(([k, q]) => { const l = +k, P = ME.filter(c => c.tl === l); if (!q || !P.length || !(q.al || q.la || q.de != null)) return;
+    const c0 = P[0], z = c0.tz, L = largoLado(e, l), sg = []; P.map(c => [c.tx0, c.tx1]).sort((a, b) => a[0] - b[0]).forEach(g => { const u = sg[sg.length - 1]; if (u && g[0] < u[1] + 3) u[1] = Math.max(u[1], g[1]); else sg.push([...g]); });
+    const a = Math.max(0, Math.min(L - 50, q.de != null ? q.de : sg[0][0])), b = Math.min(L, q.la ? a + q.la : Math.max(a + 50, sg[sg.length - 1][1])); let t = sg.map(g => [Math.max(g[0], a), Math.min(g[1], b)]).filter(g => g[1] - g[0] > 5); if (!t.length) t = [[a, b]]; t[0][0] = a; if (q.la) t[t.length - 1][1] = b;
+    const dz = Math.max(20, Math.min(q.al || Math.max(...P.map(c => c.dz)), topeTablero(p, e, l, a, b) - z)); P.forEach(c => ME.splice(ME.indexOf(c), 1));
+    t.forEach(([x0, x1]) => ME.push(aMundo(e, l, {mat:c0.mat, mel:'salp', lado:l, tl:l, tx0:x0, tx1:x1, tz:z, x:x0, y:0, z, dx:x1 - x0, dy:T, dz}, ig))); });
+}
+function tablerosDe(p, e){ const o = {}; cajas3D(p, e, true).meson.filter(c => c.tl).forEach(c => { const q = o[c.tl] = o[c.tl] || {l:c.tl, x0:1e9, x1:-1e9, h:0, z:c.tz}; q.x0 = Math.min(q.x0, c.tx0); q.x1 = Math.max(q.x1, c.tx1); q.h = Math.max(q.h, c.dz); }); return Object.values(o).map(q => ({...q, max:topeTablero(p, e, q.l, q.x0, q.x1) - q.z, pared:largoLado(e, q.l)})); }
 function cajas3D(p, e, conMeson){
   const B = [], ME = [], DE = [], ig = tieneIsla(e) ? islaGeo(p, e) : null;
   const bar = conMeson ? barraDe(e) : null;   // barra: a ras del muro por la cocina y volada hacia la sala
@@ -8451,7 +8463,7 @@ function cajas3D(p, e, conMeson){
         const hS = alto ? Math.min(600, hA - topeMeson) : Math.min(70, hA - topeMeson);
         const rin = hastaRincon(p, e, lado, it), rI = Math.max(sI, rin.izq), rD = Math.max(sD, rin.der);
         const caja = (mat, z, dz) => ME.push({...aMundo(e, lado, {mat, x:X - rI, y:0, z, dx:W + rI + rD, dy:8, dz}, ig), veta:'v', muro});
-        if (hS > 0 && (tab || mesonMel(e))) ME.push(aMundo(e, lado, {mat:mS, mel:'salp', lado, x:X - rI, y:0, z:topeMeson, dx:W + rI + rD, dy:T, dz:hS}, ig));   // en melamina: pieza de 15 mm
+        if (hS > 0 && (tab || mesonMel(e))) ME.push(aMundo(e, lado, {mat:mS, mel:'salp', lado, tl:lado, tx0:X - rI, tx1:X + W + rD, tz:topeMeson, x:X - rI, y:0, z:topeMeson, dx:W + rI + rD, dy:T, dz:hS}, ig));   // en melamina: pieza de 15 mm
         else if (hS > 0) caja(matMeson, topeMeson, alto || salp !== 'meson' ? hS : hA - topeMeson);
         if (salp === 'azulejo' && hA > topeMeson + hS + 50) caja('AZULEJO', topeMeson + hS, hA - topeMeson - hS);
       }
@@ -8873,6 +8885,7 @@ function cajas3D(p, e, conMeson){
       ME.push({mat:matMeson3D(p, e, id), mel:id === MEL && 'meson', lado:4, x:ig.xi - T, y:ig.yA - 20, z:ig.H, dx:ig.largo + 2*T, dy:ig.fondoMeson, dz:id === MEL ? T : 30});
     }
   }
+  medidasTablero(p, e, ME, ig);
   return {cajas:B, meson:ME, deco:DE};
 }
 // Espacios a mostrar/exportar; con "todo el proyecto" se ponen uno al lado del otro
@@ -9842,8 +9855,8 @@ function pintarBarrasDis(){
   const colM = (k, t) => { const id = colorMel(pr, e, k); return `<button type="button" data-dmel="${k}" title="${esc(matLabel(matInfo(id)))}">${muestraMat(id)}${t}</button>`; };
   if (!escribe($('#disCol'))) $('#disCol').innerHTML = col('', '<em>Color </em>abajo') + col('arriba', '<em>Color </em>arriba') + col('completo', '<em>Color </em>torres')
     + `<select data-dse="meson" aria-label="Mesón">${mesonOpsHTML(e.meson)}</select>` + (mesonMel(e) ? colM('mesonMat', 'Color mesón') : '')
-    + `<select data-dse="salpicadero" aria-label="Salpicadero" title="Salpicadero: el alto de 60 cm se cobra como mesón; el tablero de melamina, como mueble">${[['normal', e.meson ? 'Salpicadero bajo 7' : 'Sin tablero frontal'], ...(e.meson && !mesonMel(e) ? [['alto', 'Salpicadero alto 60']] : []), ['mel', 'Tablero melamina alto 60']].map(([v, t]) => `<option value="${v}" ${(tableroMel(e) ? 'mel' : e.meson ? e.salpicadero : 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` + (tableroMel(e) ? colM('salpMat', 'Color tablero') : '')
-    + `<select data-dpiso aria-label="Piso" title="Piso: solo para ver, no se cotiza">${Object.entries(PISOS_DIS).map(([k, p]) => `<option value="${k}" ${k === (pr.pisoDis || 'madera') ? 'selected' : ''}>Piso: ${p[0].toLowerCase()}</option>`).join('')}</select>`;
+    + `<select data-dse="salpicadero" aria-label="Salpicadero" title="Salpicadero: el alto de 60 cm se cobra como mesón; el tablero de melamina, como mueble">${[['normal', e.meson ? 'Salpicadero bajo 7' : 'Sin tablero frontal'], ...(e.meson && !mesonMel(e) ? [['alto', 'Salpicadero alto 60']] : []), ['mel', 'Tablero en melamina']].map(([v, t]) => `<option value="${v}" ${(tableroMel(e) ? 'mel' : e.meson ? e.salpicadero : 'normal') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>` + (tableroMel(e) ? colM('salpMat', 'Color tablero') + `<button type="button" data-tabmed class="${DIS.tabMed ? 'pri' : ''}">Medidas tablero</button>` : '')
+    + `<select data-dpiso aria-label="Piso" title="Piso: solo para ver, no se cotiza">${Object.entries(PISOS_DIS).map(([k, p]) => `<option value="${k}" ${k === (pr.pisoDis || 'madera') ? 'selected' : ''}>Piso: ${p[0].toLowerCase()}</option>`).join('')}</select>` + (DIS.tabMed && tableroMel(e) ? medTabHTML(e) : '');
   const s = (R.esp || {})[e.id], av = [];
   if (s) Object.entries(s.lados).forEach(([l, r]) => ['abajo', 'arriba'].forEach(f => { const d = r[f]; if (d && d.n && Math.abs(d.dif) >= 1) av.push({t:`${varios(e) ? nombreLado(e, +l) + ', ' : ''}${f}: ${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm`}); }));
   ladosDe(e).forEach(l => disposicion(pr, e, l).forEach(o => { const d = o.x + (+o.m.ancho || 0) - largoLado(e, l); if (o.f !== 'completo' && !esHueco(o.m) && !esDilat(o.m) && !esForro(o.m) && d >= 10) av.unshift({t:`"${o.m.nombre}" se sale ${cm(Math.round(d))} cm de la pared${varios(e) ? ' ' + l : ''}: no cabe donde va. Hazlo más angosto o quítalo.`, m:o.m}); }));
@@ -10937,6 +10950,11 @@ function paredDis(k, v){
   const mal = Object.entries(((R.esp || {})[id] || {lados:{}}).lados).map(([l, q]) => [l, Math.min(0, ...['abajo', 'arriba'].map(f => q[f] && q[f].n ? q[f].dif : 0))]).filter(q => q[1] <= -1);
   if (mal.length) avisoDeshacer(`Los muebles no caben: se pasan ${cm(-mal[0][1])} cm de la pared${varios(x) ? ' ' + mal[0][0] : ''}. Quita los que sobran o ${x.dz ? 'toca Económica, Intermedia o Completa para volver a armarla' : 'toca "Diseñar por mí"'}.`, volver);
 }
+// Medidas del tablero frontal, una fila por pared. Vacío = vuelve a lo automático
+function medTabHTML(e){ const ts = tablerosDe(pr, e); if (!ts.length) return '<div class="ds-tm"><small>El tablero sale cuando haya muebles de abajo con mesón.</small></div>';
+  return ts.map(q => { const c = (e.salpMed || {})[q.l] || {}, I = (f, t, v) => `<label>${t}<input type="number" step="0.5" min="0" inputmode="decimal" data-dtab="${q.l}|${f}" value="${Math.round(v) / 10}"></label>`, av = c.al && c.al > q.h + 1 ? `Cabe hasta ${cm(Math.round(q.max))} cm de alto` : c.la && c.la > q.x1 - q.x0 + 1 ? `La pared da hasta ${cm(Math.round(q.x1 - q.x0))} cm desde ahí` : '';
+    return `<div class="ds-tm"><b>${ts.length > 1 || varios(e) ? 'Pared ' + q.l : 'Tablero'}</b>${I('al', 'Alto', q.h)}${I('la', 'Largo', q.x1 - q.x0)}${I('de', q.l === 1 ? 'Empieza a (desde la izquierda)' : 'Empieza a (desde el rincón)', q.x0)}${Object.keys(c).length ? `<button type="button" data-tabauto="${q.l}">Como el mesón</button>` : ''}${av ? `<small>${av}</small>` : ''}</div>`; }).join(''); }
+function ponerTab(k, v){ const e = espDis(), [l, f] = k.split('|'); if (!e) return; const M = e.salpMed = {...(e.salpMed || {})}, c = M[l] = {...(M[l] || {})}; if (v === '' || (f !== 'de' && !(+v > 0))) delete c[f]; else c[f] = Math.max(0, Math.round(+v * 10)); if (!Object.keys(c).length) delete M[l]; refrescar(); }
 function campoEsp(k, v){ const e = espDis(); if (e) ponerCampoEsp(e, k, /^ancho|^altoPared/.test(k) ? Math.round((+v || 0) * 100) / 10 : v); }   // directo a los datos: no depende de que el campo esté en Cotización
 $('#t-dis').addEventListener('dragstart', ev => { const b = ev.target.closest('[data-dadd]'); if (!b) return; DIS.arr = b.dataset.dadd; ev.dataTransfer.setData('text/plain', b.dataset.dadd); ev.dataTransfer.effectAllowed = 'copy'; });
 $('#t-dis').addEventListener('dragend', () => { DIS.arr = null; });
@@ -10944,6 +10962,7 @@ $('#disQ').addEventListener('input', ev => { DIS.q = ev.target.value; pintarCatD
 $('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.obi){ const t = ev.target, v = +t.value; t.blur(); campoOb(t.dataset.obi, v); } });
 $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modulos.find(x => x.id === DIS.sel);
   if (t.dataset.dislav){ const k = t.dataset.dislav, v = k === 'meson' ? t.value : Math.round(+t.value * 10) || 0; t.blur(); cambiarIsla({[k]:v}); }
+  else if (t.dataset.dtab){ const k = t.dataset.dtab, v = t.value; t.blur(); ponerTab(k, v); }
   else if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); /^ancho/.test(k) ? paredDis(k, v) : campoEsp(k, v); }
   else if (t.dataset.dmed && m){ const k = t.dataset.dmed, v = Math.round(+t.value * 100) / 10; t.blur(); if (!(['desde', 'zocalo', 'bajaPuerta', 'hueco', 'ciegoFijo', 'salePared', 'piso'].includes(k) ? v >= 0 : v >= 10)) return pintarEdDis(); if (k === 'alto' && usaAltoAuto(m)) m.altoAuto = false;
     if (k === 'ancho') anchoIn(m, v); else m[k] = v; if (k === 'altoCajon') m.cajonMitad = false; if (k === 'alto' || k === 'prof' || k === 'piso') m.medMan = true; if (k === 'alto' && m.tipo === 'columna') m.altoAuto = false; if (k === 'desde') m.desde = Math.max(0, Math.min(v, largoLado(espDis(), ladoDe(espDis(), m)) - (+m.ancho || 0))); renderGrupos(); pintarEdDis(); }
@@ -10970,6 +10989,8 @@ $('#t-dis').addEventListener('click', ev => {
   if (d.dcol !== undefined && e){ const f = d.dcol; if (f) e.filaMat = e.filaMat || filaMatVacia(); const o = f ? e.filaMat[f] : e;
     return abrirSelector(f === 'arriba' ? 'Color de los muebles de arriba' : f ? 'Color de las torres' : 'Color de los muebles de abajo', f && !o.activo ? '' : o.matEstructura,
       id => { if (f) o.activo = !!id; Object.assign(o, {matEstructura:id, matFrente:'', mismoFrente:true}); refrescar(); }, f ? 'Igual al de abajo' : null); }
+  if ('tabmed' in d){ DIS.tabMed = !DIS.tabMed; return abrirDis(); }
+  if (d.tabauto && e){ const M = {...(e.salpMed || {})}; delete M[d.tabauto]; e.salpMed = M; return refrescar(); }
   if (d.dmel && e) return abrirSelector(d.dmel === 'mesonMat' ? 'Color del mesón en melamina' : 'Color del tablero frontal', e[d.dmel] || '', id => { e[d.dmel] = id; refrescar(); }, d.dmel === 'salpMat' && mesonMel(e) ? 'Igual al mesón' : 'Igual a los muebles de abajo');
   if (d.dis) return accionDis(d.dis, e);
   if (d.dde) return edicionDeco(d.dde);
