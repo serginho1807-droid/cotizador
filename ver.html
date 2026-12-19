@@ -2744,7 +2744,7 @@ function generarPiezas(m){
       piezasPuerta(m, pz, add, avisos, hp, wp, np);                 // (alto − 0,2 + lo que baja) × ancho de cada puerta
       add('bisagra', np * (hp <= 900 ? 2 : hp <= 1600 ? 3 : 4));
     }
-    if (m.luzInt) add('ledRiel', Math.round(2 * (H - hu - 2*T) / 100) / 10);   // una tira a cada lado, por dentro
+    if (m.luzInt) add('ledRiel', Math.round(2 * (H - hu - 2*T) / 100) / 10);   // un riel en cada costado, por dentro
     if (m.fondo !== false) pz.push(P('Fondo', 'FON', H - hu - 16, W - 16, 1, 0, 0));
     if (wp > 600 && tp === 'abatible') avisos.push('Puertas de más de 60 cm de ancho: considera poner más puertas.');
     if (tp !== 'abatible' && W - GAP > 1200) avisos.push('Puerta hacia arriba de más de 120 cm de ancho: revisa que el gato la aguante.');
@@ -8200,7 +8200,7 @@ function cajas3D(p, e, conMeson){
         add(g, 'Techo', est, X + T, 0, Z0 + Ht - T, Wi, Dc, T);
         for (let i = 1; i <= ne; i++) add(g, 'Repisa', est, X + T, F, Zb + T + i * (Hb - 2*T) / (ne + 1) - T/2, Wi, D - 39, T);
         if (m.fondo !== false) add(g, 'Fondo', 'FON', X + T, 0, Zb + T, Wi, F, Hb - 2*T);
-        if (m.luzInt) [X + T, X + W - T - 8].forEach(x => add(g, 'Luz LED interior', 'LED', x, Dc - 30, Zb + T + 5, 8, 12, Hb - 2*T - 10));
+        if (m.luzInt) [X + T, X + W - T - 8].forEach(x => add(g, 'Luz LED interior', 'LED', x, Dc / 2 - 6, Zb + T + 5, 8, 12, Hb - 2*T - 10));   // un riel en cada costado, a mitad del fondo: se ve por el vidrio (pedido del usuario 19-12-2026)
         const tp = puertaSup(m);
         if (tp === 'plegable'){   // 2 hojas una encima de la otra (la de abajo baja un poco más)
           // Como el gato especial real: la hoja de arriba sube girando en el techo y la de abajo, unida en la mitad,
@@ -8343,7 +8343,7 @@ function cajas3D(p, e, conMeson){
         } else if (m.tipo === 'bajoPuertas'){   // puertas abatibles bajo la gola + entrepaños
           const np = puertasBajo(m), ne = Math.max(0, Math.floor(+m.entrepanos || 0));
           for (let i = 1; i <= ne; i++) add(g, 'Entrepaño', est, X + T, 0, zc + T + i * (H - 57 - T) / (ne + 1) - T/2, Wi, D - 39, T);
-          if (m.luzInt) [X + T, X + W - T - 8].forEach(x => add(g, 'Luz LED interior', 'LED', x, Dc - 30, zc + T + 5, 8, 12, H - 57 - T - 10));
+          if (m.luzInt) [X + T, X + W - T - 8].forEach(x => add(g, 'Luz LED interior', 'LED', x, Dc / 2 - 6, zc + T + 5, 8, 12, H - 57 - T - 10));
           puertas('p', 'Puerta', fre, X, Dc, zc, W, H - 30, np, 'abatible');
         } else if (m.tipo === 'cajonPuerta'){   // puerta(s) abajo con entrepaño, gola intermedia y cajón arriba
           const hf = altoCajonCP(m), hp = puertaCP(m), Lc = largoRiel(D) - 10, hc = cajaCajonCP(m), bw = Wi - 10, xb = X + T + 5, yb = Dc - Lc;
