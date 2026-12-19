@@ -11517,11 +11517,11 @@ const C3D_K = ('t n s m b f e x k d id v tipo cant zocalo techo entrepanos divis
   + 'secciones frente acabado desde pulgadas base repisas sep led conRack hastaTab puertasT matPuertaT altoPuerta gavetas altoCajon bajaPuerta interior hueco hornoGas microondas anchoPedido poyo tipoPuerta '
   + 'canecas puertasProv tpArriba tpHorno tpMicro ladoCiego puertasAbajo abre matPropio matEstructura mismoFrente matFrente altoAuto doble tapaSup matTapa tipoEsp alinear forma ancho2 ancho3 esquina calHerr '
   + 'alturaAltos altoPared meson salpicadero poyoAlto altoTotal gruesoMeson barra barraFondo barraLargo arribaBarra altoPared1 altoPared2 altoPared3 filaMat isla arriba completo activo activa largo pasillo corrimiento '
-  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt cajonMitad piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared pone').split(' ');
+  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt cajonMitad piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared pone riel a it par obra xl xlLado medMan h w l fondo izq der esqSuelto').split(' ');
 const C3D_V = ('poceta esqGola cubiertaCub nevera gavetero utilElev campana esqSup condAlto platillero cubiertaGola bajoPuertas gavCub alacena torreHornos condGola basurero cubiertaHorno cajonPuerta alacenaRiel '
   + 'base cajonera cubierta condimentero torre closet tv escritorio esqBajo esqAlto caja rackTV panelWP televisor panelTV repisaTV nichoTV torreTV hueco huecoSup dilatacion dilatacionSup columna antepecho '
   + 'L U recta izq der centro cocina mob normal alto barra inox eco completo travesanos entrepano abajo arriba cocina_inf cocina_sup otro wallpanel taller abatible abatible1 plegable gaveta azulejo meson ninguno '
-  + 'sketchup generico nada puertas cajones canasta magica comedor').split(' ');
+  + 'sketchup generico nada puertas cajones canasta magica comedor elHorno elNevecon poyoPiso puertaCajon estrMetal viga supNevera esqGola2 esqSup2 MEL mel alu tel U muro ab ladrillo bloque drywall puerta corrediza vano ventana h n q').split(' ');
 const C3D_C = [undefined, null, true, false, ''];
 const hash3D = s => { let h = 5381; for (const c of s) h = (h * 33 + c.codePointAt(0)) & 0xffff; return h; };
 const catalogo3D = () => [...CATALOGO.map(c => c.id), ...MESONES.map(c => c.id), ...WALLPANELES.map(w => w.k)];   // colores y mesones: van por un número que no depende del orden del catálogo
@@ -11560,11 +11560,12 @@ async function cortar3D(d){
   const cambia = o => { o = clone(o); Object.keys(o).forEach(k => { if (typeof o[k] === 'string' && ids[o[k]]) o[k] = ids[o[k]]; }); return o; };
   const b0 = baseEsp3D(), varias = d.p.espacios.length > 1, x = {}, antes = [];
   const e = d.p.espacios.map((s, i) => { s = cambia(s); s.abierto = true; if (!varias) s.nombre = b0.nombre;
+    if (s.obra){ const k = {}; s.obra.it = s.obra.it.filter(x => x.e !== 'q' && (x.t !== 'ab' || !s.obra.it.some(w => w.id === x.en && w.e === 'q'))); s.obra.it.forEach((x, j) => { k[x.id] = String(j); }); s.obra.it.forEach(x => { x.id = k[x.id]; if (k[x.en]) x.en = k[x.en]; }); if (!Object.keys(s.obra.par).length) delete s.obra.par; if (!s.obra.it.length && !s.obra.par) delete s.obra; }
     if (!s.forma || s.forma === 'recta') s.ancho2 = b0.ancho2; if (s.forma !== 'U') s.ancho3 = b0.ancho3;
     if (!s.isla || !s.isla.activa) s.isla = b0.isla; if (!s.filaMat || !Object.values(s.filaMat).some(f => f && f.activo)) s.filaMat = b0.filaMat;
     Object.keys(b0).forEach(k => { if (s[k] === undefined) s[k] = ['meson', 'matEstructura', 'matFrente'].includes(k) ? '' : b0[k]; });
     return difs3D(s, {...b0, id:'e' + i}); });
-  const k = d.p.modulos.map((m0, i) => { const m = cambia(m0); if (m.anchoPedido === m.ancho) delete m.anchoPedido;
+  const k = d.p.modulos.map((m0, i) => { const m = cambia(m0); if (m.anchoPedido === m.ancho) delete m.anchoPedido; if (isFinite(m.xl)) m.xl = Math.round(m.xl); else delete m.xlLado; if (m.xlLado === m.lado) delete m.xlLado;   // xlLado vuelve en alargar3D
     const op = Object.keys(PLANTILLAS).filter(q => (PLANTILLAS[q].d.tipo || BASE.tipo) === m.tipo).map(q => { const b = baseMod3D(q, i, antes), mm = {...m, nombre:b.nombre}; if (!m.ajusta){ mm.min = b.min; mm.max = b.max; }
       Object.keys(b).forEach(z => { if (mm[z] === undefined && b[z] === '') mm[z] = ''; }); return {q, mm, df:difs3D(mm, b)}; }).sort((a, b) => Object.keys(a.df).length - Object.keys(b.df).length)[0];
     if (!op) throw new Error('sin plantilla: ' + m.tipo); antes.push(op.mm); return [op.q, op.df]; });
@@ -11580,7 +11581,7 @@ async function alargar3D(t){
   let b = deB64u(t); const c = b[0]; b = b.slice(1); if (c === 2) b = await pasarPor(b, new DecompressionStream('deflate-raw'));
   const o = deBytes3D(b), antes = [], x = o.x || {};
   const espacios = o.e.map((q, i) => suma3D({...baseEsp3D(), id:'e' + i}, q));
-  o.k.forEach(([q, df], i) => { const m = suma3D(baseMod3D(q, i, antes), df); antes.push(m); });
+  o.k.forEach(([q, df], i) => { const m = suma3D(baseMod3D(q, i, antes), df); if (m.xl !== undefined && m.xlLado === undefined) m.xlLado = m.lado; antes.push(m); });
   const modulos = antes.map(m => ({...m, anchoPedido:m.anchoPedido === undefined ? m.ancho : m.anchoPedido}));
   const lucesOff3D = (x.lucesOff3D || []).filter(([i]) => modulos[i]).map(([i, p]) => `${modulos[i].nombre} (${modulos[i].id.slice(0, 4)}-${p})`);
   return {n:o.n || 'Armoniza', t:o.t || '', s:o.s === 99 ? '__todo' : 'e' + (o.s || 0), m:o.m !== 0, b:o.b !== 0, f:o.f || 'sketchup', p:{...x, espacios, modulos, lucesOff3D}};
