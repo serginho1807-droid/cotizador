@@ -8240,8 +8240,8 @@ function cajas3D(p, e, conMeson){
         add(g, 'Costado', est, X, 0, zc, T, Dc, H);
         add(g, 'Costado', est, X + W - T, 0, zc, T, Dc, H);
         add(g, 'Base', est, X + T, 0, zc, Wi, Dc, T);
-        add(g, 'Amarre', est, X + T, 0, zc + H - T, Wi, 100, T);
-        add(g, 'Amarre', est, X + T, Dc - 100, zc + H - T, Wi, 100, T);
+        add(g, 'Amarre', est, X + T, 0, zc + H - 100, Wi, T, 100);          // de canto (pedido del usuario 19-12-2026): el de atrás se atornilla a la pared con chazo de 3/4"
+        add(g, 'Amarre', est, X + T, Dc - 100, zc + H - 100, Wi, T, 100);   // el de adelante, también de canto
         add(g, 'Amarre gola', est, X + T, Dc - T, zc + H - 57, Wi, T, 57);
         // Condimentero y basurero: todo lo de adentro sale con el frente (es una sola "gaveta")
         if (m.tipo === 'condGola' || m.tipo === 'basurero') movAct = {key:llave('g0'), tipo:'gaveta'};
