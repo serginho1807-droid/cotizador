@@ -7953,13 +7953,13 @@ function pendientesResumen(bs){
   if (R.subtotal && utilReal() < (+cfg.utilMin || 0) - .15) o.push(`La utilidad está por debajo del ${num(cfg.utilMin)} %.`);
   return [...new Set(o)].map(t => ({t, ok:false}));
 }
-// Foto del proyecto con sus medidas (pedido del usuario 19-12-2026): en ángulo con ancho, alto y fondo, y cada pared de frente con las medidas de los muebles. Sale de Diseño (cocinas) o de la vista 3D
+// Foto del proyecto con sus medidas (pedido del usuario 19-12-2026): UNA sola foto en ángulo con ancho, alto y fondo y el ancho de cada mueble; sin las hojas del plano taller (no las quiso aquí). Sale de Diseño (cocinas) o de la vista 3D
 async function fotosResumen(){
   const tab = ($('#nav button.on') || {dataset:{}}).dataset.t || 'cot', W8 = ms => new Promise(ok => setTimeout(ok, ms)), y = scrollY, e = espDis(); let h = '';
   try {
     if (e && DIS.hoy !== true){ mostrarTab('dis'); for (let i = 0; i < 80 && (DIS.busy || !V3.scene || V3.sel !== e.id || i < 3); i++) await W8(150); await W8(300);
       if ((DIS.cajas || []).length){ const mv = Object.values(V3.movs || {}), t0 = mv.map(q => q.t); mv.forEach(q => { q.t = 0; aplicarMov(q); });
-        try { h = fotoCotas(e) + ladosTodos(e).filter(l => largoLado(e, l) > 0 && disposicion(pr, e, l).some(o => !esVacio(o.m))).map(l => { const d = document.createElement('div'); d.innerHTML = planoPared(e, l, 1, 1); const g = d.querySelector('svg'); return g ? `<figure>${g.outerHTML}<figcaption>De frente: ${l > 3 ? 'isla' : 'pared ' + l}</figcaption></figure>` : ''; }).join(''); }
+        try { h = fotoCotas(e); }
         finally { mv.forEach((q, i) => { q.t = t0[i]; aplicarMov(q); }); } } }
     else if (pr.modulos.length) h = await foto3DResumen();
   } catch (err){ console.warn('foto del resumen', err); }
@@ -7987,11 +7987,11 @@ function metrosResumen(){
     c:{ml:s(ms.filter(x => x.mo && !t(x)), x => x.ml), u:s(ms.filter(x => x.mo && t(x)), x => x.q), v:R.mo}, i:ins ? {ml:R.mlInst, u:s(ms.filter(t), x => x.q), v:ins.costo} : null};
 }
 function fotoCotas(e){
-  const W = 1800, H = 1150, vs = varios(e) || tieneIsla(e), f = fotoProyecto(-1, W, H), {P, B} = f, a = B.min, b = B.max, fs = 40, k = .16, m = v => cm(Math.round(v * 1000)) + ' cm', gu = (p, q) => `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" class="pl-ex"/>`;
+  const W = 1800, H = 1150, f = fotoProyecto(-1, W, H), {P, B} = f, a = B.min, b = B.max, fs = 40, k = .16, m = v => cm(Math.round(v * 1000)) + ' cm', gu = (p, q) => `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" class="pl-ex"/>`;
   const a1 = P(a.x, 0, b.z + k), a2 = P(b.x, 0, b.z + k), h1 = P(b.x + k, 0, b.z), h2 = P(b.x + k, b.y, b.z), f1 = P(a.x - k, 0, a.z), f2 = P(a.x - k, 0, b.z);
   const s = gu(P(a.x, 0, b.z), a1) + gu(P(b.x, 0, b.z), a2) + gu(P(b.x, 0, b.z), h1) + gu(P(b.x, b.y, b.z), h2) + gu(P(a.x, 0, a.z), f1) + gu(P(a.x, 0, b.z), f2) + cotaAng(a1, a2, m(b.x - a.x), fs) + cotaAng(h1, h2, m(b.y), fs) + cotaAng(f1, f2, m(b.z - a.z), fs) + cotasMuebles(e, f, -1, 34);
   const X = [0, W, a1[0], a2[0], h1[0], h2[0], f1[0], f2[0]], Y = [0, H, a1[1], a2[1], h1[1], h2[1], f1[1], f2[1]], x0 = Math.min(...X) - fs * 1.5, x1 = Math.max(...X) + fs * 1.5, y0 = Math.min(...Y), y1 = Math.max(...Y) + fs * 1.5;
-  return `<figure class="gr"><svg class="pl-svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" style="--fs:${fs}px" xmlns="http://www.w3.org/2000/svg"><image href="${f.url}" width="${W}" height="${H}"/>${s}</svg><figcaption>El proyecto completo${vs ? ', desde la izquierda' : ''}. Sobre cada mueble va su ancho en cm</figcaption></figure>` + (vs ? (g => `<figure class="gr"><svg class="pl-svg" viewBox="0 0 ${W} ${H}" style="--fs:${fs}px" xmlns="http://www.w3.org/2000/svg"><image href="${g.url}" width="${W}" height="${H}"/>${cotasMuebles(e, g, 1, 34)}</svg><figcaption>Desde la derecha</figcaption></figure>`)(fotoProyecto(1, W, H)) : '');
+  return `<figure class="gr"><svg class="pl-svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" style="--fs:${fs}px" xmlns="http://www.w3.org/2000/svg"><image href="${f.url}" width="${W}" height="${H}"/>${s}</svg><figcaption>El proyecto completo. Sobre cada mueble va su ancho en cm</figcaption></figure>`;
 }
 async function htmlResumen(){
   if (!hayCot(pr)){ avisoDeshacer('Agrega al menos un mueble para sacar el resumen.'); return; }
