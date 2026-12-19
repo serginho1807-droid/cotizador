@@ -253,8 +253,8 @@ table.tb td.n,table.tb th.n{text-align:right}
 .pl-caj{display:grid;grid-template-columns:1.25fr 1fr 1fr .7fr;gap:1px;background:#111;border:1.5px solid #111;margin-top:8px}.pl-caj>div{padding:4px 7px;background:#fff}.pl-caj .pl-pla{grid-column:span 2}.pl-caj small{display:block;font-size:9px;color:#6d675d;text-transform:uppercase;letter-spacing:.06em}
 .pl-caj .pl-logo{font-weight:700;letter-spacing:.18em;font-size:14px;grid-row:span 2;display:flex;flex-direction:column;justify-content:center}
 @media (max-width:640px){#plHojas{overflow-x:auto}.pl-hoja{min-width:760px}}
-@page plano{size:A4 landscape;margin:8mm}
-@media print{#print .pl-hoja{page:plano;break-after:page;border:0;border-radius:0;padding:0;margin:0}#print .pl-svg{max-height:118mm}}
+@page plano{size:330mm 216mm;margin:8mm}
+@media print{#print .pl-hoja{page:plano;break-after:page;break-inside:avoid;border:0;border-radius:0;padding:0;margin:0}#print .pl-hoja:last-child{break-after:auto}#print .pl-svg{max-height:162mm}}
 #print .p-head{display:flex;justify-content:space-between;border-bottom:2px solid #b08a5a;padding-bottom:10px;margin-bottom:12px}
 #print h2{margin:0 0 4px;font-size:20px}
 #print .p-num{text-align:right}
@@ -8181,11 +8181,26 @@ function fotoAngulo(e, l, arr, W){
   rr.autoClear = false; V3.scene.background = null; planos.forEach(([o]) => { if (o.isMesh) o.material.colorWrite = false; }); [[.8, 0], [-.8, 0], [0, .8], [0, -.8]].forEach(([a, c]) => { pon(a, c); rr.render(V3.scene, cam); });
   const url = rr.domElement.toDataURL('image/jpeg', .92), P = p => { const q = p.clone().applyMatrix4(inv); return [(q.x - R[0]) * 1000, (R[3] - q.y) * 1000]; };
   // punto de donde sale el nombre: abajo al frente en los inferiores, arriba en los superiores
-  const pts = cs.map(c => { c.box.getCenter(ctr); const q = new THREE.Vector3(ctr.x, arr ? c.box.max.y : c.box.min.y, ctr.z); if (!arr) q.addScaledVector(out, Math.abs((c.box.max.x - c.box.min.x) * out.x + (c.box.max.z - c.box.min.z) * out.z) / 2); return {c, p:P(q)}; }).sort((a, c) => a.p[0] - c.p[0]);
+  const pts = cs.map(c => { c.box.getCenter(ctr); const q = new THREE.Vector3(ctr.x, arr ? c.box.max.y : c.box.min.y, ctr.z); q.addScaledVector(out, (arr ? -.96 : 1) * Math.abs((c.box.max.x - c.box.min.x) * out.x + (c.box.max.z - c.box.min.z) * out.z) / 2); return {c, p:P(q)}; }).sort((a, c) => a.p[0] - c.p[0]);
+  // Cotas sobre los muebles (pedido del usuario 19-12-2026): alto y fondo en el costado que se ve; el ancho en la tapa (superiores) o detrás del borde de arriba (inferiores).
+  // Si el vecino tapa el costado y mide igual, basta con la cota del último; si mide distinto, alto en el filo del frente y fondo arriba
+  const pz = cajas3D(pr, e, false).cajas, pt = (a, d, y) => P(der.clone().multiplyScalar(a).addScaledVector(out, d).setY(y)), dims = [], cota = (p, q, t, en = .5) => dims.push({p:pt(...p), q:pt(...q), t, en});
+  const G = cs.filter(c => !esDilat(c.m)).map(c => { const A = [c.box.min, c.box.max].map(v => v.dot(der) ), D = [c.box.min, c.box.max].map(v => v.clone().setY(0).dot(out)), d0 = Math.min(...D), fr = c.l < 4 ? Math.round(fondoReal(e, c, pz).c) : Math.round(+c.m.prof || 0); return {c, a0:Math.min(...A), a1:Math.max(...A), d0, d1:d0 + fr / 1000, y0:c.box.min.y, y1:c.box.max.y, f:fr}; });
+  G.forEach(q => { const W0 = cm(+q.c.m.ancho || 0) + ' cm', H0 = cm(Math.round((q.y1 - q.y0) * 1000)) + ' cm', F0 = cm(q.f) + ' cm', hy = q.y1 - q.y0, df = q.d1 - q.d0;
+    if (arr) cota([q.a0, q.d0 + df * .4, q.y1], [q.a1, q.d0 + df * .4, q.y1], W0); else cota([q.a0, q.d0 - .07, q.y1], [q.a1, q.d0 - .07, q.y1], W0);
+    const v = G.find(o => o !== q && Math.abs(o.a0 - q.a1) < .03 && Math.min(o.y1, q.y1) - Math.max(o.y0, q.y0) > .05), tapa = v && v.y1 > q.y1 - .01 && v.y0 < q.y0 + .01 && v.d1 > q.d1 - .01;
+    if (!tapa){ cota([q.a1, q.d0 + df * .2, q.y0], [q.a1, q.d0 + df * .2, q.y1], H0, .64); cota([q.a1, q.d1, q.y0 + hy * .14], [q.a1, q.d0, q.y0 + hy * .14], F0, hy < .6 ? .4 : .5); }
+    else { if (Math.abs((v.y1 - v.y0) - hy) > .005) cota([q.a0, q.d1, q.y0], [q.a0, q.d1, q.y1], H0); if (Math.abs(v.f - q.f) > 5) cota([q.a1, q.d1, q.y1], [q.a1, q.d0, q.y1], F0); } });
   rr.autoClear = ac; V3.scene.background = fondo; rr.shadowMap.enabled = sombra; rr.setSize(prev.x || 1, prev.y || 1, false); V3.scene.remove(luz, sol); lu.forEach(o => o.visible = true); ocultos.forEach(o => o.visible = true); planos.forEach(([o, m]) => { o.material.dispose(); o.material = m; }); mvs.forEach(([, q], i) => { q.t = antes[i]; aplicarMov(q); }); ajustarVisor();
-  return {url, w:w * 1000, h:h * 1000, pts, l};
+  return {url, w:w * 1000, h:h * 1000, pts, l, dims};
 }
 function hayAngulo(e, arr){ return ladosTodos(e).filter(l => cajasAng(e, l, arr).some(c => !esDilat(c.m))); }
+// Cota inclinada: sigue la línea del mueble, con flechas en las puntas y el número encima
+function cotaAng(p, q, t, fs, en = .5){
+  let g = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI; if (g > 90) g -= 180; if (g <= -90) g += 180; if (g > 89) g = -90;
+  const n = v => +v.toFixed(1), L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L, a = fs * .42, b = fs * .13, pu = (o, k) => `<path class="pl-ar" d="M${n(o[0])} ${n(o[1])}L${n(o[0] + k * ux * a - uy * b)} ${n(o[1] + k * uy * a + ux * b)}L${n(o[0] + k * ux * a + uy * b)} ${n(o[1] + k * uy * a - ux * b)}Z"/>`;
+  return `<line x1="${n(p[0])}" y1="${n(p[1])}" x2="${n(q[0])}" y2="${n(q[1])}" class="pl-dm"/>` + pu(p, 1) + pu(q, -1) + `<text transform="translate(${n(p[0] + (q[0] - p[0]) * en)} ${n(p[1] + (q[1] - p[1]) * en)}) rotate(${n(g)})" y="${n(-fs * .3)}" class="pl-halo" style="font-weight:600;font-size:${n(Math.min(fs * .9, L / (t.length * .6)))}px">${t}</text>`;
+}
 function planoAngulo(e, arr, hoja, nh){
   const fs0 = ladosTodos(e).length && hayAngulo(e, arr).map(l => fotoAngulo(e, l, arr, 2200)); if (!fs0 || !fs0.length) return '';
   // los dibujos van uno al lado del otro a la misma escala; si no caben, en otra fila
@@ -8193,12 +8208,14 @@ function planoAngulo(e, arr, hoja, nh){
   const anc = Math.max(...filas.map(u => sum(u, f => f.w))), fs = Math.max(52, anc / 50), r = v => +v.toFixed(1), gap = fs * 7, VW = Math.max(...filas.map(u => sum(u, f => f.w) + gap * (u.length + .2)), 2600);
   const tx = (x, y, t, c, ex = '') => `<text x="${r(x)}" y="${r(y)}" class="${c}" ${ex}>${t}</text>`; let s = '', y0 = 0;
   filas.forEach(u => { const hm = Math.max(...u.map(f => f.h)); let x = (VW - sum(u, f => f.w) - gap * (u.length - 1)) / 2, alto = 0; const lin = [];
-    u.forEach(f => { const nm = f.pts.filter(p => !esDilat(p.c.m)).map(p => ({x:x + p.p[0], py:p.p[1], t:esc(String(p.c.m.nombre || '').replace(/\s*\(.*?\)\s*/g, ' ').trim().toUpperCase()), a:cm(+p.c.m.ancho || 0) + ' cm de ancho'})); lin.push({f, x, nm}); x += f.w + gap; });
-    const fin = []; lin.flatMap(q => q.nm).sort((a, b) => a.x - b.x).forEach(n => { const w = Math.max(n.t.length * fs * .62, n.a.length * fs * .46) / 2 + fs * .5; let k = 0; while (fin[k] != null && n.x - w < fin[k]) k++; fin[k] = n.x + w; n.k = k; }); const nf = Math.max(1, fin.length), top = y0 + fs * 3.4 + (arr ? nf * fs * 2.7 + fs : 0), bajo = top + hm;
+    u.forEach(f => { const nm = f.pts.filter(p => !esDilat(p.c.m)).map(p => ({x:x + p.p[0], py:p.p[1], t:esc(String(p.c.m.nombre || '').replace(/\s*\(.*?\)\s*/g, ' ').trim().toUpperCase())})); lin.push({f, x, nm}); x += f.w + gap; });
+    const fin = []; lin.flatMap(q => q.nm).sort((a, b) => a.x - b.x).forEach(n => { const w = n.t.length * fs * .62 / 2 + fs * .5; let k = 0; while (fin[k] != null && n.x - w < fin[k]) k++; fin[k] = n.x + w; n.k = k; }); const nf = Math.max(1, fin.length), top = y0 + fs * 3.4 + (arr ? nf * fs * 1.7 + fs : fs * 1.5), bajo = top + hm;
     lin.forEach(({f, x, nm}) => { const yi = arr ? top : top + hm - f.h; s += `<image href="${f.url}" x="${r(x)}" y="${r(yi)}" width="${r(f.w)}" height="${r(f.h)}" preserveAspectRatio="none"/>` + `<circle cx="${r(x)}" cy="${r(y0 + fs * 1.3)}" r="${r(fs * .85)}" class="pl-se"/>` + tx(x, y0 + fs * 1.65, f.l, 'pl-sn') + tx(x + fs * 1.3, y0 + fs * 1.6, nomPared(e, f.l), 'pl-nmf', `style="text-anchor:start" font-size="${r(fs * .72)}"`);
-      nm.forEach(n => { const ya = yi + n.py, yb = arr ? top - fs * (1 + n.k * 2.7) : bajo + fs * (1 + n.k * 2.7); s += `<line x1="${r(n.x)}" y1="${r(ya)}" x2="${r(n.x)}" y2="${r(yb)}" class="pl-nl"/><circle cx="${r(n.x)}" cy="${r(ya)}" r="${r(fs * .14)}" fill="#111"/>`; const yt = arr ? yb - fs * 1.35 : yb + fs * .9; s += tx(n.x, yt, n.t, 'pl-nmf pl-halo', `font-size="${r(fs * .78)}"`) + tx(n.x, yt + fs * 1, n.a, 'pl-ns pl-halo'); }); });
-    y0 = bajo + fs * (arr ? 2 : 1.5 + nf * 2.7) + fs; });
+      nm.forEach(n => { const ya = yi + n.py, yb = arr ? top - fs * (1 + n.k * 1.7) : bajo + fs * (1 + n.k * 1.7); s += `<line x1="${r(n.x)}" y1="${r(ya)}" x2="${r(n.x)}" y2="${r(yb)}" class="pl-nl"/><circle cx="${r(n.x)}" cy="${r(ya)}" r="${r(fs * .14)}" fill="#111"/>`; const yt = arr ? yb - fs * .35 : yb + fs * .9; s += tx(n.x, yt, n.t, 'pl-nmf pl-halo', `font-size="${r(fs * .78)}"`); });
+      (f.dims || []).forEach(d => { s += cotaAng([x + d.p[0], yi + d.p[1]], [x + d.q[0], yi + d.q[1]], d.t, fs, d.en); }); });
+    y0 = bajo + fs * (arr ? 2 : 1.5 + nf * 1.7) + fs; });
   return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VW)} ${r(y0)}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
+    <div style="font-size:11.5px;color:#5d574d;margin-top:8px">Ancho, alto y fondo del cajón del mueble, en cm. El fondo va sin la puerta${arr ? '' : ' y el alto, sin el mesón'}.</div>
     <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Cocina · ${arr ? 'superiores' : 'inferiores'}</div><div><b>Para</b>Ver por dentro${arr ? '' : ' (sin mesón)'}</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>En ángulo</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
@@ -8238,7 +8255,10 @@ function renderPlano(){
   let nl = 0; try { nl = perfilesPlano(e).length ? 1 : 0; } catch (x) { console.warn('lado', x); }
   const ag = [true, false].filter(a => { try { return hayAngulo(e, a).length; } catch (x) { return false; } });
   const hojas = [n => planoProyecto(e, n, N), n => planoPlanta(e, n, N), ...ls.map(l => n => planoPared(e, l, n, N)), nl && (n => planoLado(e, n, N)), ...ag.map(a => n => planoAngulo(e, a, n, N))].filter(Boolean), N = hojas.length;
-  box.innerHTML = hojas.map((f, i) => { try { return f(i + 1); } catch (x) { console.warn('hoja', i + 1, x); return ''; } }).join('') || '<div class="card"><p class="muted">Esta cocina todavía no tiene muebles.</p></div>';
+  if (LINEA_G) LINEA_G.linewidth = GRUESO_PLANO;
+  const mvP = Object.values(V3.movs || {}), tP = mvP.map(q => q.t); mvP.forEach(q => { q.t = 0; aplicarMov(q); });   // el plano sale con todo cerrado aunque en Diseño estén abiertas
+  const htmlH = hojas.map((f, i) => { try { return f(i + 1); } catch (x) { console.warn('hoja', i + 1, x); return ''; } }).join(''); if (LINEA_G) LINEA_G.linewidth = GRUESO_DIS; mvP.forEach((q, i) => { q.t = tP[i]; aplicarMov(q); });
+  box.innerHTML = htmlH || '<div class="card"><p class="muted">Esta cocina todavía no tiene muebles.</p></div>';
 }
 function imprimirPlano(){ renderPlano(); const p = $('#print'), old = p.innerHTML; p.innerHTML = $('#plHojas').innerHTML; const fin = () => { p.innerHTML = old; removeEventListener('afterprint', fin); }; addEventListener('afterprint', fin); print(); }
 function mostrarTab(t){
@@ -9277,9 +9297,9 @@ const PISOS_DIS = {madera:['Madera', '#b98f66', 'madera'], clara:['Madera clara'
 const ambienteDis = () => { const p = PISOS_DIS[pr.pisoDis] || PISOS_DIS.madera; return {...AMBIENTES.diseno, piso:p[1], tipoPiso:p[2]}; };
 let LINEA_DIS = null;
 // Bordes de Diseño gruesos y negros como en SketchUp (pedido del usuario 19-12-2026): LineSegments2 de three; sin ellas, líneas de 1 píxel
-let LINEA_G = null;
+let LINEA_G = null; const GRUESO_DIS = 1.1, GRUESO_PLANO = 1.7;   // en pantalla, finas; en las fotos del plano (más grandes), más gruesas
 function bordes3D(geo){ let ln;
-  if (V3.dis && THREE.LineSegments2 && THREE.LineMaterial){ LINEA_G = LINEA_G || new THREE.LineMaterial({color:0x14110e, linewidth:1.7, resolution:new THREE.Vector2(1000, 700)});
+  if (V3.dis && THREE.LineSegments2 && THREE.LineMaterial){ LINEA_G = LINEA_G || new THREE.LineMaterial({color:0x1d1b18, linewidth:GRUESO_DIS, resolution:new THREE.Vector2(1000, 700)});
     ln = new THREE.LineSegments2(new THREE.LineSegmentsGeometry().setPositions(geo.attributes.position.array), LINEA_G); ln.esBorde = true; geo.dispose(); }
   else ln = new THREE.LineSegments(geo, linea3D());
   ln.raycast = () => {}; return ln; }
@@ -9920,6 +9940,14 @@ function ubicarEd(x, y){
   ['pointerup', 'pointercancel'].forEach(t => b.addEventListener(t, () => { if (a && a.p) store.set('cotizador.edDis', a.p); a = null; b.classList.remove('va'); }));
 })($('#disEd'));
 /* --- Escena --- */
+// Diseño se ve como el Plano taller (pedido del usuario 19-12-2026): color plano, luz pareja, sin sombras ni brillos, y líneas finas
+const MAT_PLANO = new WeakMap();
+function matPlano(m){ let p = MAT_PLANO.get(m); if (!p){ p = new THREE.MeshLambertMaterial({color:m.color ? m.color.clone() : 0xffffff, map:m.map || null, transparent:m.transparent, opacity:m.opacity, side:m.side, vertexColors:m.vertexColors, alphaTest:m.alphaTest, depthWrite:m.depthWrite, polygonOffset:m.polygonOffset, polygonOffsetFactor:m.polygonOffsetFactor, polygonOffsetUnits:m.polygonOffsetUnits}); MAT_PLANO.set(m, p); }
+  else if (m.color) p.color.copy(m.color); return p; }
+function estiloPlano(sc){
+  const lu = []; sc.traverse(o => { if (o.isLight) lu.push(o); else if (o.isMesh && !o.esBorde && o.material && !Array.isArray(o.material) && o.material.isMeshStandardMaterial && !(o.material.emissive && o.material.emissive.getHex())) o.material = matPlano(o.material); });
+  lu.forEach(l => l.parent.remove(l)); const sol = new THREE.DirectionalLight(0xffffff, .3); sol.position.set(-2, 7, 5); sc.add(new THREE.AmbientLight(0xffffff, .8), sol);
+}
 async function escenaDis(){
   if (DIS.busy){ DIS.otra = true; return; }
   const e = espDis(); if (!e) return; DIS.busy = true;
@@ -9942,7 +9970,7 @@ async function escenaDis(){
         cj.g = {a:ro.a, box:new THREE.Box3().setFromCenterAndSize(nc, sz)}; cj.box = new THREE.Box3().setFromCenterAndSize(nc, new THREE.Vector3(Math.abs(sz.x * C) + Math.abs(sz.z * N), sz.y, Math.abs(sz.x * N) + Math.abs(sz.z * C))); } }));
     cajasIsla(e); if (DIS.hoy) DIS.cajas = DIS.cajas.filter(c => esForro(c.m));   // cómo está hoy: sin los muebles nuevos
     DIS.cajas.filter(c => esVacio(c.m)).forEach(c => V3.scene.add(marco3D(c.box, 0xb9b2a6)));
-bordesPared(V3.scene, e); dibujarObra(V3.scene, e); decorarDis(V3.scene, e); if (DIS.par){ pintarPanOb(); pintarEdOb(); }
+    bordesPared(V3.scene, e); dibujarObra(V3.scene, e); decorarDis(V3.scene, e); estiloPlano(V3.scene); if (DIS.par){ pintarPanOb(); pintarEdOb(); }
     marcarDis(); pintarMedidas(); if (DIS.dsel || DIS.sel === 'isla' || !$('#disEd').hidden) pintarEdDis(); if (!DIS.otra) mostrarApertura();
   } catch(err){ console.warn(err); msg.style.display = 'flex'; msg.textContent = window.THREE ? 'No se pudo dibujar la cocina. Recarga la página.' : 'Sin internet no se puede mostrar el 3D la primera vez. Conéctate y recarga la página.'; }
   DIS.busy = false; if (DIS.otra){ DIS.otra = false; escenaDis(); }
