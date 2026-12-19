@@ -3127,12 +3127,20 @@ function generarPiezas(m){
 
 /* ---------- Optimizador de corte (guillotina) ---------- */
 // rotar = false para materiales con veta: la veta va siempre a lo largo de la pieza y del tablero
-function optimizar(piezas, hoja, rotar){
+// Piezas escondidas donde no importa la veta (pedido del usuario 19-12-2026): el anclaje francés y los amarres de los bajos (con los que se anclan a la pared). Se pueden girar
+const vetaLibre = (n, m) => /^Anclaje francés/.test(n) || (n === 'Amarre' && m.categoria === 'cocina_inf');
+// Órdenes en que se prueba acomodar: de mayor a menor área, por ancho de la pieza y por largo
+const ORDEN_CORTE = [(a, b) => (b.w*b.h - a.w*a.h) || (b.w - a.w), (a, b) => (b.h - a.h) || (b.w - a.w), (a, b) => (b.w - a.w) || (b.h - a.h)];
+// Melamina: prueba varios acomodos y se queda con el que compra menos láminas (la media cuenta 0,5)
+function optimizarMel(piezas, info){ let m = null; const gira = !info.veta || piezas.some(p => p.libre);
+  for (const rot of gira ? [true, false] : [false]) for (const orden of ORDEN_CORTE){ const o = optimizar(piezas, info, !info.veta && rot, orden, rot), media = ponerMedia(o, info), n = o.hojas.length - (media ? .5 : 0) + o.noCaben.length * 100; if (!m || n < m.n) m = {o, media, n}; }
+  return m; }
+function optimizar(piezas, hoja, rotar, orden = ORDEN_CORTE[0], libres = true){
   const k = +cfg.kerf || 0, r = +cfg.refilado || 0;
   const SW = hoja.largo - 2*r, SH = hoja.ancho - 2*r;
   const items = [];
   piezas.forEach(p => { for (let i = 0; i < p.cant; i++) items.push({w:p.largo, h:p.ancho, p}); });
-  items.sort((a, b) => (b.w*b.h - a.w*a.h) || (b.w - a.w));
+  items.sort(orden);
   const hojas = [], noCaben = [];
   for (const it of items){
     let best = null;
@@ -3142,7 +3150,7 @@ function optimizar(piezas, hoja, rotar){
         if (!best || s < best.s) best = {hi, fi, w, h, s};
       }
     };
-    const probar = hi => hojas[hi].free.forEach((fr, fi) => { tryFit(hi, fr, fi, it.w, it.h); if (rotar) tryFit(hi, fr, fi, it.h, it.w); });
+    const probar = hi => hojas[hi].free.forEach((fr, fi) => { tryFit(hi, fr, fi, it.w, it.h); if (rotar || (libres && it.p.libre)) tryFit(hi, fr, fi, it.h, it.w); });
     hojas.forEach((_, hi) => probar(hi));
     if (!best){
       hojas.push({free:[{x:0, y:0, w:SW, h:SH}], placed:[]});
@@ -3172,8 +3180,8 @@ function ponerMedia(o, info){
   const area = h => sum(h.placed, p => p.w * p.h), h = [...o.hojas].sort((a, b) => area(a) - area(b))[0];
   if (!h || area(h) > info.largo * info.ancho / 2) return false;
   for (const m of [{largo:info.largo / 2, ancho:info.ancho}, {largo:info.largo, ancho:info.ancho / 2}]){
-    const q = optimizar(h.placed.map(x => ({...x.p, cant:1})), m, !info.veta);
-    if (q.hojas.length === 1 && !q.noCaben.length){ o.hojas = [...o.hojas.filter(x => x !== h), {...q.hojas[0], media:m}]; return true; }
+    for (const orden of ORDEN_CORTE){ const q = optimizar(h.placed.map(x => ({...x.p, cant:1})), m, !info.veta, orden);
+    if (q.hojas.length === 1 && !q.noCaben.length){ o.hojas = [...o.hojas.filter(x => x !== h), {...q.hojas[0], media:m}]; return true; } }
   }
   return false;
 }
@@ -3400,7 +3408,7 @@ function calcular0(p, kU){
     return [ms.length ? {...y, id:'mesonmel-' + e.id, nombre:'Mesón en melamina', tipo:'mesonMel', _mel:ms} : null, tb.length ? {...y, id:'tableromel-' + e.id, nombre:'Tablero frontal en melamina', tipo:'mesonMel', tablero:true, _mel:tb} : null]; }).filter(Boolean);
   const mods = [...p.modulos, ...panelesIsla, ...melamina].map(m => {
     const g = generar(m), q = qty(m), mm = materialesDe(p, m);
-    const pz = g.pz.filter(x => x.largo > 0 && x.ancho > 0).map(x => ({...x, cant:x.cant*q, modulo:m.nombre, mid:m.id,
+    const pz = g.pz.filter(x => x.largo > 0 && x.ancho > 0).map(x => ({...x, cant:x.cant*q, modulo:m.nombre, mid:m.id, ...(vetaLibre(x.nombre, m) ? {libre:true} : {}),
       matId: x.mat === 'FON' ? 'FON' : x.matOtro || (FRENTES.has(x.nombre) ? mm.fre : mm.est),   // matOtro: pieza en otro material (tapa del rack)
       colorF: x.mat === 'FON' ? mm.est : ''}));   // el fondo de 3 mm va en el color de la estructura del mueble
     if (pz.length < g.pz.length) g.avisos.push('Algunas piezas dan medidas negativas: revisa el módulo.');
@@ -3423,8 +3431,8 @@ function calcular0(p, kU){
   const todas = [].concat(...mods.map(x => x.pz));
   // Un optimizador por material: cada diseño tiene su propio tamaño de tablero, precio y veta
   const mats = [...new Set(todas.filter(x => x.mat === 'M15').map(x => x.matId))].map(id => {
-    const info = matInfo(id), o = optimizar(todas.filter(x => x.matId === id), info, !info.veta);
-    const media = ponerMedia(o, info), ent = o.hojas.length - (media ? 1 : 0);   // n = láminas que se compran (media = 0,5)
+    const info = matInfo(id), {o, media} = optimizarMel(todas.filter(x => x.matId === id), info);
+    const ent = o.hojas.length - (media ? 1 : 0);   // n = láminas que se compran (media = 0,5)
     return {id, info, o, media, ent, n:ent + (media ? 0.5 : 0), costo:ent * info.precio + (media ? precioMedia(info.precio) : 0), area:sum(mods, x => x.areas[id] || 0)};
   });
   // Fondos de 3 mm: un optimizador por color (no se pueden mezclar colores en una misma lámina)
@@ -7139,7 +7147,7 @@ async function descargarPlano(e){
 
 /* ---------- Despiece ---------- */
 const matNombre = p => p.mat === 'FON' ? `${cfg.fondo.nombre} · ${matLabel(matInfo(p.colorF))}` : `${matLabel(matInfo(p.matId))} RH 15 mm`;
-const vetaTxt = p => p.mat !== 'FON' && matInfo(p.matId).veta ? 'sí (a lo largo)' : 'no';
+const vetaTxt = p => p.mat !== 'FON' && matInfo(p.matId).veta ? p.libre ? 'no importa (se puede girar)' : 'sí (a lo largo)' : 'no';
 function svgHoja(h, hoja, r){
   const L = hoja.largo, A = hoja.ancho;
   let g = `<rect x="0" y="0" width="${L}" height="${A}" fill="#f1ede5" stroke="#999" vector-effect="non-scaling-stroke"/>`;
@@ -7167,7 +7175,7 @@ function renderDespiece(){
     <span class="pill">Aprovechamiento ${num(R.uso*100, 0)}%</span>`;
   const bloque = (o, hoja, titulo) => o.hojas.map((h, i) => `<div class="hoja"><div class="muted" style="margin-bottom:4px">${titulo} — ${h.media ? '<b>media lámina</b>' : 'tablero'} ${i + 1} de ${o.hojas.length} (${(h.media || hoja).largo}×${(h.media || hoja).ancho})</div>${svgHoja(h, h.media || hoja, o.r)}</div>`).join('');
   const nc = R.noCaben;
-  $('#hojas').innerHTML = `<p class="muted">Distribución aproximada para estimar cuántos tableros comprar (corte de ${cfg.kerf} mm, refilado ${cfg.refilado} mm). En los materiales con veta las piezas no se rotan: la veta va a lo largo de cada pieza. La empresa de corte hará su propia optimización.</p>
+  $('#hojas').innerHTML = `<p class="muted">Distribución aproximada para estimar cuántos tableros comprar (corte de ${cfg.kerf} mm, refilado ${cfg.refilado} mm). En los materiales con veta las piezas no se rotan: la veta va a lo largo de cada pieza; solo se giran el anclaje francés y los amarres de los muebles de abajo, que quedan escondidos. La empresa de corte hará su propia optimización.</p>
     ${nc.length ? `<p class="err">⚠ No caben en el tablero: ${nc.map(p => `${esc(p.nombre)} ${p.largo}×${p.ancho} (${esc(p.modulo)})`).join(', ')}</p>` : ''}
     <div class="hojas">${R.mats.map(mt => bloque(mt.o, mt.info, esc(matLabel(mt.info)) + (mt.info.veta ? ' · con veta' : ''))).join('')}${R.fondos.map(f => bloque(f.o, cfg.fondo, `${esc(cfg.fondo.nombre)} · ${esc(matLabel(f.info))}`)).join('')}</div>`;
   // Lista de compras del taller (a costo), en dos grupos: normales (van en el precio de los muebles) y especiales (se cotizan aparte)
@@ -7182,7 +7190,7 @@ function renderDespiece(){
     + `<p style="margin-top:10px"><b>Total de herrajes a comprar: ${fmt(R.herr + R.cEsp)}</b></p>`;
   $('#piezas').innerHTML = R.mods.map((x, i) => `<h3>${i + 1}. ${esc(x.m.nombre)} — ${cm(x.m.ancho)} × ${cm(x.m.alto)} × ${cm(x.m.prof)} cm${x.q > 1 ? ` (× ${x.q})` : ''}</h3>
     <table class="tb"><tr><th>Pieza</th><th>Material</th><th class="n">Cant.</th><th class="n">Largo</th><th class="n">Ancho</th><th class="n">Canto L</th><th class="n">Canto A</th></tr>
-    ${x.pz.map(p => `<tr><td>${esc(p.nombre)}</td><td>${p.mat === 'FON' ? `Fondo 3 mm · ${esc(matInfo(p.colorF).nombre)}` : esc(matInfo(p.matId).nombre) + (matInfo(p.matId).veta ? ' <span class="tag veta">veta</span>' : '')}</td><td class="n">${p.cant}</td><td class="n">${num(p.largo, 1)}</td><td class="n">${num(p.ancho, 1)}</td><td class="n">${p.cl}</td><td class="n">${p.ca}</td></tr>`).join('')}</table>`).join('');
+    ${x.pz.map(p => `<tr><td>${esc(p.nombre)}</td><td>${p.mat === 'FON' ? `Fondo 3 mm · ${esc(matInfo(p.colorF).nombre)}` : esc(matInfo(p.matId).nombre) + (matInfo(p.matId).veta && !p.libre ? ' <span class="tag veta">veta</span>' : '')}</td><td class="n">${p.cant}</td><td class="n">${num(p.largo, 1)}</td><td class="n">${num(p.ancho, 1)}</td><td class="n">${p.cl}</td><td class="n">${p.ca}</td></tr>`).join('')}</table>`).join('');
 }
 function descargar(nombre, contenido, tipo){
   const blob = new Blob([contenido], {type:tipo});
