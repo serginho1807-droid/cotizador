@@ -1817,6 +1817,7 @@ const MIS_MODULOS = {
   elNevecon:   {label:'Nevecón', d:{tipo:'electro', aparato:'nevera', nombre:'Nevecón', categoria:'columna', fila:'abajo', ancho:910, alto:1780, prof:750, zocalo:0, ajusta:false, min:300, max:1500}},
   elMinibar:   {label:'Minibar', d:{tipo:'electro', aparato:'nevera', nombre:'Minibar', categoria:'columna', fila:'abajo', ancho:500, alto:850, prof:500, zocalo:0, ajusta:false, min:300, max:1500}},
   elEstufa:    {label:'Estufa de piso', d:{tipo:'electro', aparato:'estufa', nombre:'Estufa de piso', categoria:'columna', fila:'abajo', ancho:600, alto:900, prof:600, zocalo:0, ajusta:false, min:300, max:1500}},
+  elHorno:     {label:'Horno', d:{tipo:'electro', aparato:'horno', nombre:'Horno', categoria:'columna', fila:'abajo', ancho:600, alto:600, prof:570, zocalo:0, ajusta:false, min:300, max:1500, piso:0}},   // pedido del usuario 18-12-2026; piso = a qué altura va
   elLavadora:  {label:'Lavadora', d:{tipo:'electro', aparato:'lavadora', nombre:'Lavadora', categoria:'columna', fila:'abajo', ancho:600, alto:850, prof:600, zocalo:0, ajusta:false, min:300, max:1500}},
   elLavavaj:   {label:'Lavavajillas', d:{tipo:'electro', aparato:'lavavajillas', nombre:'Lavavajillas', categoria:'columna', fila:'abajo', ancho:600, alto:850, prof:600, zocalo:0, ajusta:false, min:300, max:1500}},
   estrMetal:   {label:'Estructura metálica', d:{tipo:'estructura', nombre:'Estructura metálica', categoria:'columna', fila:'abajo', ancho:700, alto:900, prof:550, zocalo:0, repisas:1, ajusta:false, min:200, max:4000}},
@@ -2464,6 +2465,7 @@ function disposicion(p, e, lado = 1){
         .map(m => ({m, x:Math.max(0, Math.min(pos(m), L - (+m.ancho || 0))), z0:+m.elev || 0, f:'flota', lado})));
     }
   }
+  out.forEach(o => { if (o.m.aparato === 'horno' && +o.m.piso > 0) o.z0 = +o.m.piso; });
   // Nevera, lavadora, estufa y estructuras: si quedan sobre un poyo de piso, se montan encima (pedido del usuario 18-12-2026). Los muebles no: el poyo les queda metido en el zócalo.
   if (e.id){ const po = p.modulos.filter(m => esPoyoPiso(m) && m.espacio === e.id && ladoDe(e, m) === lado);
     if (po.length) out.forEach(o => { if (esElectro(o.m) && o.f !== 'arriba') po.forEach(q => { const a = +q.desde || 0; if (o.x < a + (+q.ancho || 0) - 20 && o.x + (+o.m.ancho || 0) > a + 20) o.z0 = Math.max(o.z0, +q.alto || 0); }); }); }
@@ -3509,6 +3511,7 @@ function dibujo(m){
     if (m.tipo === 'estructura'){ const n = Math.max(1, Math.floor(+m.repisas || 1)); g = [0, W - 25].map(x => q(x, 0, 25, TH, '#2d3436')).join('') + q(0, TH - 25, W, 25, '#2d3436'); for (let i = 0; i < n; i++){ const y = i * TH / n; g += q(0, y, W, T, '#f3efe7') + q(0, y + T, W, 25, '#2d3436'); } }
     else { g = q(0, 0, W, TH, '#e3e6e8'); if (a === 'nevera' && hojasNev(m) === 2) g += q(W / 2 - 4, 0, 8, TH, '#8a8f93') + [W / 2 - 50, W / 2 + 32].map(x => q(x, TH * 0.3, 18, TH * 0.4, '#8a8f93')).join(''); else if (a === 'nevera') g += q(0, TH * 0.32, W, 8, '#8a8f93') + q(W - 60, TH * 0.1, 18, TH * 0.16, '#8a8f93') + q(W - 60, TH * 0.4, 18, TH * 0.3, '#8a8f93');
       else if (a === 'lavadora') g += `<circle cx="${W/2}" cy="${TH * 0.56}" r="${Math.min(W, TH) * 0.3}" fill="#55585c" ${ST}/>` + q(W * 0.08, TH * 0.06, W * 0.84, TH * 0.1, '#fff');
+      else if (a === 'horno') g += q(0, TH * 0.16, W, TH * 0.84, '#55585c') + q(W * 0.1, TH * 0.22, W * 0.8, 14, '#c9ccce') + q(W * 0.4, TH * 0.05, W * 0.2, TH * 0.06, '#2d3436');
       else if (a === 'estufa') g += q(W * 0.08, TH * 0.3, W * 0.84, TH * 0.5, '#55585c') + q(0, 0, W, 25, '#2d3436'); else g += q(0, TH * 0.13, W, 6, '#8a8f93'); }
     return {g, W, TH}; }
   if (esHueco(m)){   // espacio libre: rayado suave
@@ -7953,6 +7956,8 @@ function cajas3D(p, e, conMeson){
           hoja('n1', W * .25, y + 3, Ht * .28, W * .5, 15, W * .5, bis1, () => q('Puerta lavadora', 'VIDRIO_N', W * .25, y + 3, Ht * .28, W * .5, 15, W * .5)); q('Mandos', 'VIDRIO_N', W * .08, y, Ht * .86, W * .84, 6, Ht * .08); }
         else if (m.aparato === 'estufa'){ casco(20, y - 20, 0, Ht, 30, 'ACERO'); [.18, .74].forEach(k => q('Cuerpo', 'ACERO', 35, 50, Ht * k, W - 70, y - 50, k < .5 ? 12 : Ht - 40 - Ht * k)); q('Cuerpo', 'ACERO', 35, y - 12, 40, W - 70, 12, Ht * .18 - 40); q('Parrilla', 'CROMO', 40, 60, Ht * .42, W - 80, y - 80, 6);
           const ab = m.apElec === 'lado' ? bis1 : 'abajo'; hoja('n1', 5, y, Ht * .19, W - 10, 22, Ht * .55, ab, () => { q('Horno', 'VIDRIO_N', 5, y, Ht * .19, W - 10, 22, Ht * .55); if (ab === 'abajo') q('Manija', 'CROMO', W * .12, y + 22, Ht * .68, W * .76, 20, 14); else q('Manija', 'CROMO', ab === 'fin' ? 40 : W - 54, y + 22, Ht * .28, 14, 20, Ht * .36); }); deco('estufa', X + 10, 30, Z0 + Ht, W - 20, D - 60, 60); }
+        else if (m.aparato === 'horno'){ casco(20, y - 20, 0, Ht, 30, 'ACERO'); [.3, .55].forEach(k => q('Parrilla', 'CROMO', 40, 60, Ht * k, W - 80, y - 80, 6)); q('Frente', 'ACERO_OSC', 0, y, Ht * .84, W, 20, Ht * .16); [.14, .26, .74, .86].forEach(k => q('Perilla', 'CROMO', W * k - 14, y + 20, Ht * .92 - 14, 28, 14, 28)); q('Reloj', 'VIDRIO_N', W * .4, y + 20, Ht * .89, W * .2, 2, Ht * .06);
+          const ab = m.apElec === 'lado' ? bis1 : 'abajo', hp = Ht * .84 - 6; hoja('n1', 0, y, 2, W, 20, hp, ab, () => { q('Puerta horno', 'VIDRIO_N', 0, y, 2, W, 20, hp); if (ab === 'abajo') q('Manija', 'CROMO', W * .1, y + 20, hp - 50, W * .8, 22, 16); else q('Manija', 'CROMO', ab === 'fin' ? 35 : W - 51, y + 20, hp * .2, 16, 22, hp * .6); }); }
         else { casco(20, y - 20, 0, Ht, 30, 'ACERO'); [.3, .6].forEach(k => q('Canasta', 'CROMO', 45, 60, Ht * k, W - 90, y - 90, 8)); q('Frente', 'ACERO_OSC', 5, y, Ht * .88, W - 10, 20, Ht * .12);
           const ab = m.apElec === 'lado' ? bis1 : 'abajo'; hoja('n1', 5, y, 60, W - 10, 20, Ht * .88 - 63, ab, () => { q('Puerta lavavajillas', 'ACERO', 5, y, 60, W - 10, 20, Ht * .88 - 63); if (ab === 'abajo') q('Manija', 'CROMO', W * .1, y + 20, Ht * .8, W * .8, 20, 14); else q('Manija', 'CROMO', ab === 'fin' ? 40 : W - 54, y + 20, Ht * .35, 14, 20, Ht * .4); }); } return; }
       if (esHueco(m)) return;   // espacio libre: no se dibuja en 3D
@@ -9407,7 +9412,7 @@ function pintarEdDis(){
   const ic = (a, t, cls = '', dentro) => `<button type="button" class="ds-ic ${cls}" data-ded="${a}" title="${t}${a === 'quitar' ? ' (tecla Supr)' : ''}" aria-label="${t}">${dentro || `<svg viewBox="0 0 24 24">${IC_DIS[a]}</svg>`}</button>`;
   let o = '';
   const it = e && disposicion(pr, e, ladoDe(e, m)).find(x => x.m === m), esq = esEsqTaller(m), vid = (esAltoMP(m) && m.tipo !== 'campana') || m.tipo === 'bajoPuertas';
-  const med = esForro(m) ? [] : esVacio(m) || esDilat(m) ? [['alto', 'Alto']] : [['alto', 'Alto'], ['prof', 'Fondo'], ...(+m.zocalo > 0 ? [['zocalo', nomBase(m)]] : []), ...(filaDe(m) === 'arriba' && it ? [['piso', 'Del piso', it.z0]] : []),
+  const med = esForro(m) ? [] : esVacio(m) || esDilat(m) ? [['alto', 'Alto']] : [['alto', 'Alto'], ['prof', 'Fondo'], ...(+m.zocalo > 0 ? [['zocalo', nomBase(m)]] : []), ...((filaDe(m) === 'arriba' || m.aparato === 'horno') && it ? [['piso', 'Del piso', it.z0]] : []),
     ...(m.tipo === 'cajonPuerta' ? [['altoCajon', 'Alto gaveta']] : []), ...(m.tipo === 'nevera' || m.tipo === 'campana' ? [['hueco', 'Alto del hueco']] : []), ...(esq ? [['ciegoFijo', 'Frente ciego', ciegoDe(m)]] : []),
     ...(m.bajaPuerta !== undefined && m.bajaPuerta !== '' && filaDe(m) !== 'abajo' ? [['bajaPuerta', 'Puerta baja']] : []), ...(vidrioDe(m) ? [['marco', 'Marco', vidrioDe(m)]] : [])];
   const cant = [...(conPatas(m) ? [['patas', 'Patas', patasDe(m), 1, 20]] : []), ...(esGavetero(m) ? [['gavetas', 'Gavetas', gavetasDe(m), 1, 8]] : []), ...(m.tipo === 'estructura' ? [['repisas', 'Tableros', Math.max(1, +m.repisas || 1), 1, 6]] : []),
@@ -10392,7 +10397,7 @@ $('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.obi){ const
 $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modulos.find(x => x.id === DIS.sel);
   if (t.dataset.dislav){ const k = t.dataset.dislav, v = k === 'meson' ? t.value : Math.round(+t.value * 10) || 0; t.blur(); cambiarIsla({[k]:v}); }
   else if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); /^ancho/.test(k) ? paredDis(k, v) : campoEsp(k, v); }
-  else if (t.dataset.dmed && m){ const k = t.dataset.dmed, v = Math.round(+t.value * 100) / 10; t.blur(); if (!(['desde', 'zocalo', 'bajaPuerta', 'hueco', 'ciegoFijo'].includes(k) ? v >= 0 : v >= 10)) return pintarEdDis(); if (k === 'alto' && usaAltoAuto(m)) m.altoAuto = false;
+  else if (t.dataset.dmed && m){ const k = t.dataset.dmed, v = Math.round(+t.value * 100) / 10; t.blur(); if (!(['desde', 'zocalo', 'bajaPuerta', 'hueco', 'ciegoFijo', ...(m.aparato === 'horno' ? ['piso'] : [])].includes(k) ? v >= 0 : v >= 10)) return pintarEdDis(); if (k === 'alto' && usaAltoAuto(m)) m.altoAuto = false;
     if (k === 'ancho') anchoIn(m, v); else m[k] = v; if (k === 'alto' && m.tipo === 'columna') m.altoAuto = false; if (k === 'desde') m.desde = Math.max(0, Math.min(v, largoLado(espDis(), ladoDe(espDis(), m)) - (+m.ancho || 0))); renderGrupos(); pintarEdDis(); }
   else if (t.dataset.ddm){ const v = +t.value / 100; t.blur(); medidaDeco(t.dataset.ddm, v); }
   else if (t.dataset.dcant && m){ const v = Math.max(+t.min, Math.min(+t.max, Math.round(+t.value) || 0)); t.blur(); m[t.dataset.dcant] = v; renderGrupos(); pintarEdDis(); }
