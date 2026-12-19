@@ -10425,23 +10425,23 @@ function agregarDis(k, l, x, ray, ajuste){
   if (hu){ anchoIn(m, hu.w); fijarFila(e, m.lado, filaDe(m)); m.xl = Math.round((hu.c - hu.w / 2) * 10) / 10; m.xlLado = m.lado; }   // los de los lados quedan quietos
   pr.modulos.splice(i, 0, m); DIS.sel = m.id;
   if (hu) renderGrupos(); else if (x != null && !esForro(m)){ recalc(); const it = disposicion(pr, e, m.lado).find(o => o.m === m); if (it) moverModulo(m.id, e.id, m.lado, x - it.x - m.ancho / 2); else renderGrupos(); } else renderGrupos();
-  avisoDeshacer(`Agregaste "${m.nombre}"${hu ? ` de ${cm(hu.w)} cm, al ancho del hueco` + (hu.sobra >= 10 ? ` (es lo máximo de este módulo: sobran ${cm(hu.sobra)} cm)` : '') : ''}.`, () => { pr.modulos = pr.modulos.filter(y => y !== m); renderGrupos(); });
+  avisoDeshacer(`Agregaste "${m.nombre}"${hu ? ` de ${cm(hu.w)} cm, al ancho del hueco` + (hu.sobra >= 10 ? ` (es lo máximo de este módulo: sobran ${cm(hu.sobra)} cm)` : hu.corto ? ` (ojo: es menos que su mínimo de ${cm(hu.corto)} cm)` : '') : ''}.`, () => { pr.modulos = pr.modulos.filter(y => y !== m); renderGrupos(); });
 }
 // Hueco donde se soltó el módulo: entre dos muebles de su fila (o un mueble y la pared). Devuelve ancho y centro, o null.
-// Más chico que su mínimo: no se encoge (entra con su medida y sale "faltan X"). Más grande que su máximo: llega a su máximo.
+// Los de los lados no se mueven: más chico que su mínimo, igual toma el hueco y avisa. Más grande que su máximo: llega a su máximo.
 function huecoDis(e, m, x){
   const l = m.lado, arr = filaDe(m) === 'arriba', W = o => (+o.m.ancho || 0);
-  const its = disposicion(pr, e, l).filter(o => o.m !== m && (arr ? o.f !== 'abajo' : o.f !== 'arriba'));
-  if (its.some(o => x > o.x + 0.5 && x < o.x + W(o) - 0.5)) return null;   // cayó encima de un mueble
-  const izq = its.filter(o => o.x + W(o) <= x + 0.5), der = its.filter(o => o.x >= x - 0.5);
-  if (!izq.length && !der.length) return null;   // pared vacía: entra con su medida
-  const a = izq.length ? Math.max(...izq.map(o => o.x + W(o))) : Math.max(0, inicioLado(pr, e, l, arr ? 'arriba' : 'abajo') || 0);
-  const b = der.length ? Math.min(...der.map(o => o.x)) : arr ? largoLado(e, l) : finAbajo(pr, e, l);
-  const g = Math.round(b - a), mn = +m.min || 0, mx = +m.max > 0 ? +m.max : Infinity;
-  if (g < 100 || g < mn) return null;
-  if ((!izq.length || !der.length) && g > mx) return null;   // junto a la pared y muy grande: entra con su medida
-  const w = Math.min(g, mx), c = Math.max(a + w / 2, Math.min(x, b - w / 2));
-  return {w, c, sobra:g - w};
+  const its = disposicion(pr, e, l).filter(o => o.m !== m && (arr ? o.f !== 'abajo' : o.f !== 'arriba')).sort((p, q) => p.x - q.x);
+  if (!its.length) return null;   // pared vacía: entra con su medida
+  const ini = Math.max(0, inicioLado(pr, e, l, arr ? 'arriba' : 'abajo') || 0), fin = arr ? largoLado(e, l) : finAbajo(pr, e, l), hs = [];
+  let a = ini, ia = false; its.forEach(o => { if (o.x - a >= 100) hs.push({a, b:o.x, ia, ib:true}); if (o.x + W(o) > a){ a = o.x + W(o); ia = true; } });
+  if (fin - a >= 100) hs.push({a, b:fin, ia, ib:false});
+  const dist = h => x < h.a ? h.a - x : x > h.b ? x - h.b : 0, h = hs.filter(h => dist(h) <= 150).sort((p, q) => dist(p) - dist(q))[0];   // soltado un poco encima del de al lado: igual cuenta
+  if (!h) return null;
+  const g = Math.round(h.b - h.a), mn = +m.min || 0, mx = +m.max > 0 ? +m.max : Infinity;
+  if ((!h.ia || !h.ib) && g > mx) return null;   // junto a la pared y muy grande: entra con su medida
+  const w = Math.min(g, mx), c = Math.max(h.a + w / 2, Math.min(x, h.b - w / 2));
+  return {w, c, sobra:g - w, corto:g < mn ? mn : 0};
 }
 function pasoDis(m, sent){   // un puesto a la izquierda (−1) o a la derecha (+1), como se ve de frente
   const e = espDis(), l = ladoDe(e, m); if (alIzqIn(e, l)) sent = -sent;
