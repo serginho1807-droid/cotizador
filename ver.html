@@ -1063,7 +1063,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
           <div class="co-row"><label class="chk" style="cursor:default">Ayudante: días</label><span class="muted" data-cod="ayudante"></span><input data-co="ayudante" type="number" min="0" step="0.5" placeholder="0"></div>
           <div class="co-row"><label class="chk"><input data-co="ledInf" type="checkbox"> Luz LED del mueble inferior</label><span class="muted" data-cod="ledInf"></span></div>
           <div class="co-row"><label class="chk"><input data-co="luzLed" type="checkbox"> Luz LED de los muebles de arriba</label><span class="muted" data-cod="luzLed"></span></div>
-          <div class="co-row"><label class="chk"><input data-co="rielLed" type="checkbox"> Riel para la luz de arriba</label><span class="muted" data-cod="rielLed"></span></div>
+          <div class="co-row"><label class="chk" style="cursor:default">Riel de la luz LED</label><span class="muted" data-cod="rielLed"></span></div>
           <div class="co-row"><label class="chk"><input data-co="descLam" type="checkbox"> Descuento en láminas (promoción)</label><span class="muted">solo rebaja el valor de las láminas de melamina (cantidad × precio de la lámina) · %</span><input data-co="descPct" type="number" min="0" max="100"></div>
           <div class="co-row"><label class="chk"><input data-p="aplicarIva" type="checkbox"> Cobrar IVA</label></div>
         </div>
@@ -1422,7 +1422,7 @@ const DEFAULT_CONFIG = {
     reengruese:{n:'Reengruese (metro lineal, listón de 15 mm × 7 cm, a vuelta redonda)', p:0},
     tuboHierro:{n:'Base en tubo de hierro de 1" (por metro de rack)', p:0},
     baseTV:   {n:'Base / soporte para TV', p:0},
-    ledRiel:  {n:'Luz LED cálida con su riel (por metro)', p:0},
+    ledRiel:  {n:'Luz LED cálida (cinta por metro, el riel va aparte)', p:0},
     wallpanel:{n:'Listón de wallpanel de poliestireno (12 × 284,5 cm)', p:0},
     envioWallpanel:{n:'Envío del wallpanel desde Barranquilla (por pedido)', p:0},
     unionRepisa:{n:'Unión de repisa flotante (2 piezas de 15 mm → 30 mm, mano de obra)', p:0},
@@ -1464,9 +1464,9 @@ const DEFAULT_CONFIG = {
     gasolina:   {n:'Gasolina', p:0, u:'por proyecto'},
     ayudante:   {n:'Ayudante', p:0, u:'por día'},
     luzLed:     {n:'Luz LED (rollo de 10 m)', p:0, u:'1 rollo por proyecto'},
-    rielLed:    {n:'Riel para luz LED (tramo de 3 m)', p:0, u:'tramos según los metros de muebles de arriba'},
+    rielLed:    {n:'Riel para luz LED (tramo de 3 m)', p:0, u:'toda luz lleva riel: cada medida sale entera de un tramo'},
     ledInf:     {n:'Luz LED del mueble inferior: cinta, cable y apagador', p:0, u:'por cocina'},
-    rielInf:    {n:'Riel de la luz del mueble inferior (tramo de 2 m)', p:0, u:'tramos según los metros de muebles de abajo'}
+    rielInf:    {n:'Riel de la luz del mueble inferior (tramo de 3 m)', p:0, u:'cada medida sale entera de un tramo'}
   },
   margenCobros: 0,
   margenEsp: 0,
@@ -1502,6 +1502,8 @@ function migrarCfg(c){
   if (!c.metaV2){ if (+c.utilMeta === 40) c.utilMeta = DEFAULT_CONFIG.utilMeta; c.metaV2 = true; }
   if (!c.marcasV2){ ['Duratex', 'Tableros Hispanos'].forEach(k => { const m = (c.marcas || {})[k]; if (m && !+m.precio) m.precio = DEFAULT_CONFIG.marcas[k].precio; }); c.marcasV2 = true; }
   if (!c.vidrio1){ ['vidrioPuerta', 'vidrioAhumado'].forEach(k => { const h = (c.herrajes || {})[k]; if (h && !+h.p) h.p = DEFAULT_CONFIG.herrajes[k].p; }); c.vidrio1 = true; }
+  if (!c.riel3){ const D = DEFAULT_CONFIG, h = (c.herrajes || {}).ledRiel, o = c.cobros || {};
+    if (h){ h.n = D.herrajes.ledRiel.n; if (+h.p === 0) h.p = D.herrajes.ledRiel.p; } ['rielLed', 'rielInf'].forEach(k => { if (o[k]){ o[k].n = D.cobros[k].n; o[k].u = D.cobros[k].u; } }); c.riel3 = true; }
   if ((+c.preciosVersion || 0) >= PRECIOS_VERSION) return c;
   const D = clone(DEFAULT_CONFIG);
   ['tablero', 'marcas', 'mesones', 'fondo', 'herrajes', 'manoObra', 'cobros'].forEach(k => c[k] = mergeDeep(clone(c[k] || {}), D[k]));
@@ -2605,7 +2607,17 @@ const largoCub = D => largoRiel(D - 26 - T);
 const ANCLAJE_FR = 80;
 function anclajeFr(m, W, pz){ if (m.categoria !== 'cocina_sup' || /^(dilatacionSup|huecoSup)$/.test(m.tipo) || esVacio(m)) return; const L = Math.max(0, W - 30); if (!L) return;
   pz.push(P('Anclaje francés pared (corte a 45°)', 'M15', L, ANCLAJE_FR, 1, 1, 0)); pz.push(P('Anclaje francés espalda (corte a 45°)', 'M15', L, ANCLAJE_FR, 1, 1, 0)); }
-function generar(m){ const out = generar0(m); aplicarMC(m, out); return out; }
+let LUZ = [];   // largos (mm) de los rieles LED que pide el mueble que se está generando
+function generar(m){ LUZ = []; const out = generar0(m), luz = LUZ; aplicarMC(m, out); out.luz = out.hj.ledRiel ? luz : []; return out; }   // el perfil de Madecentro ya trae su luz: sin riel aparte
+/* Riel de la luz LED (pedido del usuario 19-12-2026): toda luz LED lleva riel y solo se vende en tramos de 3 m. Cada medida sale entera de un tramo:
+   lo que sobra sirve para otra medida que quepa completa, pero no se unen pedazos, salvo en medidas de más de 3 m. */
+const TRAMO_RIEL = 3000;
+function tramosRiel(largos){ let n = 0; const q = [], s = []; largos.filter(l => l > 1).forEach(l => { while (l > TRAMO_RIEL + .5){ n++; l -= TRAMO_RIEL; } if (l > 1) q.push(l); });
+  q.sort((a, b) => b - a).forEach(l => { const c = s.filter(x => x + .5 >= l).sort((a, b) => a - b)[0]; if (c === undefined) s.push(TRAMO_RIEL - l); else s[s.indexOf(c)] = c - l; }); return n + s.length; }
+// Riel corrido debajo de los muebles que van seguidos en la pared (se parte en la campana, la nevera, una torre o un espacio libre)
+function rielesCorridos(p, va){ return (p.espacios || []).flatMap(e => [1, 2, 3, 4, 5].flatMap(l => { if (!modsDe(p, e, l).some(va)) return []; const t = []; disposicion(p, e, l).filter(o => va(o.m)).sort((a, b) => a.x - b.x).forEach(o => { const W = +o.m.ancho || 0, u = t[t.length - 1];
+  if (u && Math.abs(o.x - u.f) < 5 && Math.abs(o.z0 - u.z) < 5){ u.f = o.x + W; u.L += W; } else t.push({f:o.x + W, z:o.z0, L:W}); }); return t.map(u => u.L); })); }
+const listaRiel = ls => { const c = {}; ls.forEach(l => { const k = cm(Math.round(l)); c[k] = (c[k] || 0) + 1; }); return Object.entries(c).map(([k, n]) => `${n > 1 ? n + ' de ' : ''}${k} cm`).join(' + '); };
 function generar0(m){   // con los herrajes del taller, antes de pasarlos a los de Madecentro
   const out = generarPiezas(m); if (conPatas(m)) out.hj.pata = (out.hj.pata || 0) + patasDe(m);
   // Bases, techos, repisas y amarres: la veta va a lo ancho del mueble → "largo" = el lado que va de costado a costado
@@ -2651,7 +2663,7 @@ function piezasTV(m, W, Ht, D, pz, hj, avisos, add){
     if (Ht < 200) avisos.push('El rack queda muy bajito (menos de 20 cm).');
   } else if (esWallpanel(m)){   // wallpanel de poliestireno: se compran listones (mínimo 3), sin melamina
     add(refWP(m) ? refWP(m).k : 'wallpanel', listonesWP(m)); if (m._envioWP) add('envioWallpanel', 1);
-    if (m.led) add('ledRiel', Math.round((W + 2 * Ht) / 100) / 10);
+    if (m.led){ LUZ.push(W, Ht, Ht); add('ledRiel', Math.round((W + 2 * Ht) / 100) / 10); }
     const wr = refWP(m);
     if (Ht > (wr ? wr.largo : WP_LARGO)) avisos.push(`El panel pasa de ${cm(wr ? wr.largo : WP_LARGO)} cm: los listones de wallpanel van empatados.`);
     if (wr && !wr.disp) avisos.push(`El wallpanel ${wr.ref} aparece agotado: confirma con el proveedor.`);
@@ -2665,18 +2677,18 @@ function piezasTV(m, W, Ht, D, pz, hj, avisos, add){
     reeng(2 * (W + Ht));   // el tablero del TV lleva reengruese a vuelta redonda (listón de 7 cm × 15 mm)
     }
     add('kit', 1);
-    if (m.led) add('ledRiel', Math.round((W + 2 * Ht) / 100) / 10);   // luz indirecta detrás: arriba y a los dos lados
+    if (m.led){ LUZ.push(W, Ht, Ht); add('ledRiel', Math.round((W + 2 * Ht) / 100) / 10); }   // luz indirecta detrás: arriba y a los dos lados
     if (Ht > 2440) avisos.push('El panel pasa de 244 cm de alto: no sale de un solo tablero.');
   } else if (m.tipo === 'repisaTV'){
     const n = Math.max(1, Math.floor(+m.repisas || 1));
     pz.push(P('Repisa flotante', 'M15', W, D, 2 * n, 2, 2)); add('unionRepisa', n); add('kit', 1);
-    if (m.led) add('ledRiel', Math.round(n * W / 100) / 10);   // luz bajo cada repisa   // cada repisa = 2 piezas de 15 unidas (30 mm)
+    if (m.led){ for (let i = 0; i < n; i++) LUZ.push(W); add('ledRiel', Math.round(n * W / 100) / 10); }   // luz bajo cada repisa   // cada repisa = 2 piezas de 15 unidas (30 mm)
   } else if (m.tipo === 'nichoTV'){   // nicho para decoración: costados, techo, piso y fondo
     pz.push(P('Costado', 'M15', Ht, D, 2, 2, 2), P('Techo', 'M15', W - 2*T, D, 1, 2, 2), P('Piso', 'M15', W - 2*T, D, 1, 2, 2));
     if (m.cerrado) pz.push(P('Frente y trasera', 'M15', Ht - 2*T, W - 2*T, 2, 2, 2));   // cubo exhibidor: cerrado por los 4 lados, se ve desde todas partes
     else pz.push(P('Fondo', 'FON', Ht - 16, W - 16, 1, 0, 0));
     add('kit', 1);
-    if (m.led) add('ledRiel', Math.round((W - 2*T) / 100) / 10);   // luz bajo el techo
+    if (m.led){ LUZ.push(W - 2*T); add('ledRiel', Math.round((W - 2*T) / 100) / 10); }   // luz bajo el techo
   } else if (m.tipo === 'torreTV'){
     const ne = Math.max(0, Math.floor(+m.entrepanos || 0)), pa = !!puertasTorre(m), Dc = pa ? D - T : D, Wi = W - 2*T;
     pz.push(P('Costado', 'M15', Ht, Dc, 2, 2, 2), P('Techo', 'M15', Wi, Dc, 1, 2, 2), P('Base', 'M15', Wi, Dc, 1, 2, 2));
@@ -2801,7 +2813,7 @@ function generarPiezas(m){
       piezasPuerta(m, pz, add, avisos, hp, wp, np);                 // (alto − 0,2 + lo que baja) × ancho de cada puerta
       add('bisagra', np * (hp <= 900 ? 2 : hp <= 1600 ? 3 : 4));
     }
-    if (m.luzInt) add('ledRiel', Math.round(2 * (H - hu - 2*T) / 100) / 10);   // un riel en cada costado, por dentro
+    if (m.luzInt){ LUZ.push(H - hu - 2*T, H - hu - 2*T); add('ledRiel', Math.round(2 * (H - hu - 2*T) / 100) / 10); }   // un riel en cada costado, por dentro
     if (m.fondo !== false) pz.push(P('Fondo', 'FON', H - hu - 16, W - 16, 1, 0, 0));
     if (wp > 600 && tp === 'abatible') avisos.push('Puertas de más de 60 cm de ancho: considera poner más puertas.');
     if (tp !== 'abatible' && W - GAP > 1200) avisos.push('Puerta hacia arriba de más de 120 cm de ancho: revisa que el gato la aguante.');
@@ -2949,7 +2961,7 @@ function generarPiezas(m){
     } else if (m.tipo === 'bajoPuertas'){
       // Por analogía con el mueble cubierta: misma caja, puertas abatibles bajo la gola (alto − 3) y entrepaños.
       const np = puertasBajo(m), wp = (W - GAP * np) / np, ne = Math.max(0, Math.floor(+m.entrepanos || 0));
-      piezasPuerta(m, pz, add, avisos, H - 30, wp, np); if (m.luzInt) add('ledRiel', Math.round(2 * (H - 57 - T) / 100) / 10);
+      piezasPuerta(m, pz, add, avisos, H - 30, wp, np); if (m.luzInt){ LUZ.push(H - 57 - T, H - 57 - T); add('ledRiel', Math.round(2 * (H - 57 - T) / 100) / 10); }
       pz.push(P('Listón', 'M15', H - 57, 26, 2, 1, 0));
       if (ne > 0){ pz.push(P('Entrepaño', 'M15', Wi, D - 39, ne, 1, 0)); add('soporte', 4*ne); }
       add('bisagra', 2 * np);
@@ -3429,7 +3441,7 @@ function calcular0(p, kU){
     const herrEsp = sum(Object.keys(hj).filter(k => HERRAJES_ESP.includes(k)), k => hj[k] * precioHj(k));
     const ml = flotaTV(m) && m.tipo !== 'nichoTV' ? 0 : (+m.ancho || 0) / 1000 * q;   // panel, repisas y TV no cuentan metros de mueble
     const tc = torreCob(m), mo = tc ? (+tc.p || 0) * q : esExtra(m) ? 0 : ml * (cfg.manoObra[m.categoria] ? +cfg.manoObra[m.categoria].p : 0);
-    return {m, q, mm, pz, hj, areas, a15, aF, cantoM, cantoR, cantoF, herr, herrEsp, ml, mo, avisos:g.avisos};
+    return {m, q, mm, pz, hj, areas, a15, aF, cantoM, cantoR, cantoF, herr, herrEsp, ml, mo, avisos:g.avisos, luz:Array.from({length:q}, () => g.luz || []).flat()};
   });
   const todas = [].concat(...mods.map(x => x.pz));
   // Un optimizador por material: cada diseño tiene su propio tamaño de tablero, precio y veta
@@ -3488,17 +3500,18 @@ function calcular0(p, kU){
   const mlMods = sum(mods.filter(x => !esExtra(x.m) && !esForro(x.m) && !esHueco(x.m) && !flotaTV(x.m)), x => x.ml);
   const modsT = mods.filter(x => torreCob(x.m)), mlInst = mlMods - sum(modsT, x => x.ml), instT = sum(modsT, x => (+torreCob(x.m).ins || 0) * x.q);   // las torres se instalan por mueble
   const mlSup = sum(mods.filter(x => llevaLuzSup(x.m)), x => x.ml);   // los que llevan luz (la campana no)
-  const mlInf = sum(mods.filter(x => llevaLuzInf(p, x.m)), x => x.ml), tramosInf = Math.ceil(mlInf / 2 - 1e-9);   // luz del mueble inferior (solo cocinas)
-  const tramosLed = Math.ceil(mlSup / 3 - 1e-9), dias = Math.max(0, +co.ayudante || 0);
+  const mlInf = sum(mods.filter(x => llevaLuzInf(p, x.m)), x => x.ml), tramosInf = tramosRiel(rielesCorridos(p, m => llevaLuzInf(p, m)));   // luz del mueble inferior (solo cocinas)
+  const rielSup = co.luzLed && !cotTV(p) ? rielesCorridos(p, llevaLuzSup) : [], rielInt = mob ? [] : mods.flatMap(x => x.luz), tramosLed = tramosRiel([...rielSup, ...rielInt]);
+  const dias = Math.max(0, +co.ayudante || 0);
   const cobros = [
     co.instalacion && {k:'instalacion', n:nc('instalacion'), det:+p.instalacion > 0 ? 'valor escrito a mano' : `${num(mlInst, 2)} ml × ${fmt(pc('instalacion'))}${instT ? ` + torres ${fmt(instT)}` : ''}`,
       v:+p.instalacion > 0 ? +p.instalacion : redondear(mlInst * pc('instalacion') + instT)},
     co.transporte && {k:'transporte', n:nc('transporte'), det:+p.transporte > 0 ? 'valor escrito a mano' : 'por proyecto', v:+p.transporte > 0 ? +p.transporte : pc('transporte')},
     co.gasolina && {k:'gasolina', n:nc('gasolina'), det:'por proyecto', v:pc('gasolina')},
     dias > 0 && {k:'ayudante', n:nc('ayudante'), det:`${num(dias)} día${dias === 1 ? '' : 's'} × ${fmt(pc('ayudante'))}`, v:dias * pc('ayudante')},
-    co.ledInf && mlInf > 0 && {k:'ledInf', n:'Luz LED del mueble inferior', det:`cinta, cable y apagador + ${tramosInf} tramo${tramosInf === 1 ? '' : 's'} de riel para ${num(mlInf, 2)} ml`, v:pc('ledInf') + tramosInf * pc('rielInf')},
+    co.ledInf && mlInf > 0 && {k:'ledInf', n:'Luz LED del mueble inferior', det:`cinta, cable y apagador + ${tramosInf} tramo${tramosInf === 1 ? '' : 's'} de riel de 3 m para ${num(mlInf, 2)} ml`, v:pc('ledInf') + tramosInf * pc('rielInf')},
     co.luzLed && !cotTV(p) && {k:'luzLed', n:nc('luzLed'), det:'1 rollo por proyecto', v:pc('luzLed')},   // en TV la luz va en cada repisa, nicho y panel
-    co.rielLed && tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'} para ${num(mlSup, 2)} ml de muebles de arriba (sin el de la campana)`, v:tramosLed * pc('rielLed')}
+    tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'}: ${[rielSup.length && 'debajo ' + listaRiel(rielSup), rielInt.length && (cotTV(p) ? '' : 'por dentro ') + listaRiel(rielInt)].filter(Boolean).join('; ')}`, v:tramosLed * pc('rielLed')}
   ].filter(c => c && c.v > 0)
    // A los cobros también se les gana utilidad (pedido del usuario): v = lo que nos cuesta, precio = con su margen
    .map(c => ({...c, costo:c.v, precio:redondear(c.v * (1 + kU * (+(cfg.margenCobros ?? cfg.margen) || 0) / 100))}));
@@ -3554,7 +3567,7 @@ function calcular0(p, kU){
     canto: sum(mods, x => x.cantoM), cCanto: sum(mods, x => x.cCanto),
     herr: sum(mods, x => x.herr), mo: sum(mods, x => x.mo), ml: sum(mods, x => x.ml),
     cantoR: sum(mods, x => x.cantoR), cantoF: sum(mods, x => x.cantoF),
-    cobros, especiales, desc, descPct, mlMods, mlInst, instT, mlInf, tramosInf, mlSup
+    cobros, especiales, desc, descPct, mlMods, mlInst, instT, mlInf, tramosInf, mlSup, tramosLed
   };
   r.cMeson = sum(mesones, x => x.costo);
   r.cEsp = sum(especiales, x => x.costo);
@@ -4849,7 +4862,7 @@ const FOTOS_HERR = [   // t = título en la propuesta (td: según lo que lleve e
   {k:'riel', t:'Riel de montaje bajo, cierre lento', usa:hj => hj.correderaOculta || hj.rielExtraible},
   {k:'pesado', t:'Riel de extensión', usa:hj => hj.rielPesado},
   {k:'telescopico', t:'Riel telescópico', usa:hj => hj.corredera || hj.rielTel},
-  {k:'led', t:'Luz LED cálida con su riel', td:(hj, co) => hj.ledRiel || co.rielLed ? 'Luz LED cálida con su riel' : 'Luz LED cálida', usa:(hj, co) => hj.ledRiel || co.luzLed || co.rielLed || (R && (R.cobros || []).some(c => c.k === 'ledInf'))},
+  {k:'led', t:'Luz LED cálida con su riel', td:(hj, co) => hj.ledRiel || co.luzLed ? 'Luz LED cálida con su riel' : 'Luz LED cálida', usa:(hj, co) => hj.ledRiel || co.luzLed || (R && (R.cobros || []).some(c => c.k === 'ledInf'))},
   {k:'bisagra', t:'Bisagras de parche', td:hj => hj.bisagraInox && !hj.bisagra ? 'Bisagras inoxidables' : 'Bisagras de parche', usa:hj => hj.bisagra || hj.bisagraInox},
   {k:'platillero', t:'Platero escurridor', usa:hj => hj.platillero},
   {k:'piston', t:'Puerta que abre hacia arriba', usa:hj => hj.piston},
@@ -6762,7 +6775,7 @@ $$('[data-p]').forEach(el => el.addEventListener('input', () => {
 }));
 $$('[data-co]').forEach(el => el.addEventListener('input', () => {
   if (!pr.cobros) migrar(pr);
-  pr.cobros[el.dataset.co] = el.type === 'checkbox' ? el.checked : +el.value || 0;
+  pr.cobros[el.dataset.co] = el.type === 'checkbox' ? el.checked : +el.value || 0; if (el.dataset.co === 'luzLed') pr.cobros.rielLed = el.checked;
   recalc();
 }));
 
@@ -6954,12 +6967,12 @@ function recalc(){
   : '<p class="muted">Agrega espacios y muebles para ver el precio.</p>';
   $('#resumen').querySelectorAll('[data-abrirmod]').forEach(bt => bt.onclick = () => { if (bt.dataset.abrirmod){ mostrarTab('cot'); abrirModulo(bt.dataset.abrirmod); } });
   // Detalle de cada cobro al lado de su casilla
-  const pc = k => +((cfg.cobros || {})[k] || {}).p || 0, tramos = Math.ceil(R.mlSup / 3 - 1e-9);
+  const pc = k => +((cfg.cobros || {})[k] || {}).p || 0, rl = R.cobros.find(c => c.k === 'rielLed');
   const det = {instalacion:`(${fmt(pc('instalacion'))} por ml · ${num(R.mlInst, 2)} ml${R.instT ? ` + torres ${fmt(R.instT)}` : ''} = ${fmt(redondear(R.mlInst * pc('instalacion') + R.instT))})`,
     transporte:`(${fmt(pc('transporte'))} por proyecto)`, gasolina:`(${fmt(pc('gasolina'))} por proyecto)`, ayudante:`(${fmt(pc('ayudante'))} por día)`,
-    ledInf:R.mlInf ? `(cinta, cable y apagador ${fmt(pc('ledInf'))} + ${R.tramosInf} tramo${R.tramosInf === 1 ? '' : 's'} de riel ${fmt(R.tramosInf * pc('rielInf'))} para ${num(R.mlInf, 2)} ml)` : '(solo en cocinas con muebles de abajo)',
-    luzLed:cotTV(pr) ? '(en muebles de TV no va el rollo: la luz se cobra por metro, con su riel, en cada repisa, nicho y panel que la lleva)' : `(1 rollo de 10 m · ${fmt(pc('luzLed'))})`,
-    rielLed:cotTV(pr) ? '(en muebles de TV no va aparte: el riel ya está incluido en la luz de cada repisa, nicho y panel)' : `(${tramos} tramo${tramos === 1 ? '' : 's'} de 3 m para ${num(R.mlSup, 2)} ml de arriba, sin el de la campana · ${fmt(tramos * pc('rielLed'))})`};
+    ledInf:R.mlInf ? `(cinta, cable y apagador ${fmt(pc('ledInf'))} + ${R.tramosInf} tramo${R.tramosInf === 1 ? '' : 's'} de riel de 3 m ${fmt(R.tramosInf * pc('rielInf'))} para ${num(R.mlInf, 2)} ml)` : '(solo en cocinas con muebles de abajo)',
+    luzLed:cotTV(pr) ? '(en muebles de TV no va el rollo: la luz se cobra por metro, en cada repisa, nicho y panel que la lleva)' : `(1 rollo de 10 m · ${fmt(pc('luzLed'))})`,
+    rielLed:rl ? `(${rl.det} · ${fmt(rl.costo)})` : '(se suma solo cuando hay luz LED arriba o por dentro)'};
   $$('[data-cod]').forEach(el => el.textContent = det[el.dataset.cod] || '');
   $('#resTotal').textContent = hayCot(pr) ? 'Total ' + fmt(R.total) : '';   // se ve con el resumen oculto
   renderHero();
@@ -7882,13 +7895,18 @@ function appResumen(){
   const guardar = () => { D.t = Date.now(); try { localStorage.setItem(LL, JSON.stringify(D)); } catch (x) {} };
   const cambio = f => { hist.push(JSON.stringify(D)); if (hist.length > 40) hist.shift(); f(); guardar(); pintar(); };
   const inp = (k, v, c = '', ph = '') => `<input data-k="${k}" value="${E(v)}" class="${c}" placeholder="${E(ph)}">`;
+  const FO = document.getElementById('fotos'), pctB = (v, c) => txtCant(v ? Math.round((v - c) / v * 1000) / 10 : 0) + ' %', nPct = t => Math.max(0, Math.min(90, nCant(String(t).replace(/[^\d.,]/g, '')))), conUtil = (c, p) => Math.round(c / (1 - p / 100) / 1000) * 1000;
+  function ponUtil(p){ const c = suma(D.bloques, costoB), v = suma(D.bloques, b => b.venta), n = conUtil(c, p); let q = n; D.bloques.forEach((b, i) => { b.venta = i === D.bloques.length - 1 ? q : Math.round((v ? b.venta / v : costoB(b) / (c || 1)) * n / 1000) * 1000; q -= b.venta; }); }   // todo el proyecto: cada parte sube o baja en la misma proporción
   function pintar(){
+    if (FO) document.getElementById('guarda').append(FO);
     const C = suma(D.bloques, costoB), V = suma(D.bloques, b => b.venta), C0 = suma(D.bloques, antesB), V0 = suma(D.bloques, b => b.venta0), U = V - C, p = V ? U / V * 100 : 0, se = p >= D.meta - .15 ? ['ve', 'Buena'] : p >= D.min - .15 ? ['am', 'Ajustada'] : ['ro', 'Por debajo del ' + D.min + ' %'];
     const total = D.bloques.reduce((t, b) => t + b.items.length, 0), rev = suma(D.bloques, b => b.items.filter(i => i.ok).length), falt = D.pend.filter(x => !x.ok).length, piso = Math.ceil(C / (1 - D.min / 100) / 1000) * 1000;
     $('#app').innerHTML = `<header><div><h1>Resumen de costos</h1><p>${E(D.titulo)}</p><p class="g">Interno: no enviar al cliente. Los cambios de este archivo no cambian la cotización.</p></div>
       <div class="bt"><button data-a="deshacer" ${hist.length ? '' : 'disabled'}>Deshacer</button><button data-a="imprimir">Imprimir</button><button class="pri" data-a="guardar">Guardar una copia</button></div></header>
       <section class="tot"><div><small>Costo</small><b>${pesos(C)}</b><i>${C === C0 ? 'igual al cotizador' : 'antes ' + pesos(C0)}</i></div><div><small>Valor para el cliente${D.iva ? ' (sin IVA)' : ''}</small><b>${pesos(V)}</b><i>${D.iva ? 'con IVA ' + pesos(V * (1 + D.iva / 100)) : V === V0 ? 'igual al cotizador' : 'antes ' + pesos(V0)}</i></div>
-        <div><small>Utilidad</small><b>${pesos(U)}</b><i>antes ${pesos(V0 - C0)}</i></div><div><small>Utilidad sobre la venta</small><b>${pct(p)}</b><span class="sem ${se[0]}">${se[1]}</span></div></section>
+        <div><small>Utilidad</small><b>${pesos(U)}</b><i>antes ${pesos(V0 - C0)}</i></div><div><small>Utilidad sobre la venta (cámbiala)</small>${inp('util', pctB(V, C), 'ut')}<span class="sem ${se[0]}">${se[1]}</span> <i>antes ${pctB(V0, C0)}</i></div></section>
+      ${V !== V0 ? `<p class="g nota">Con estos cambios el cliente pagaría <b>${pesos(Math.abs(V - V0))} ${V > V0 ? 'más' : 'menos'}</b> y la utilidad ${U === V0 - C0 ? 'queda igual' : `${U > V0 - C0 ? 'sube' : 'baja'} <b>${pesos(Math.abs(U - V0 + C0))}</b>`}. <button data-a="original">Volver al precio del cotizador</button></p>` : ''}
+      ${FO && FO.innerHTML ? '<section class="card"><h2>El proyecto</h2><div id="lugar"></div></section>' : ''}
       <p class="g nota">Para ganar mínimo el ${D.min} % con estos costos, no cobres menos de <b>${pesos(piso)}</b>${D.iva ? ' más IVA' : ''}.</p>
       <section class="card"><h2>Qué falta poner o revisar <span class="pl">${falt ? falt + ' por revisar' : 'todo revisado'}</span></h2>
         ${D.pend.map((x, i) => `<div class="pe ${x.ok ? 'ok' : ''}" data-p="${i}"><input type="checkbox" data-k="pok" ${x.ok ? 'checked' : ''} aria-label="Revisado"><textarea data-k="pt" rows="1">${E(x.t)}</textarea><button class="x" data-a="quitarP" title="Quitar">×</button></div>`).join('')}
@@ -7896,25 +7914,27 @@ function appResumen(){
       ${D.bloques.map((b, n) => { const c = costoB(b), u = b.venta - c; return `<section class="card" data-b="${n}"><h2>${E(b.n)}</h2><div class="tw"><table><thead><tr><th title="Revisado">✓</th><th>Concepto</th><th class="n">Cantidad</th><th>Unidad</th><th class="n">Valor c/u</th><th class="n">Costo</th><th class="n">En el cotizador</th><th class="n">Diferencia</th><th>Nota</th><th></th></tr></thead><tbody>
         ${b.items.map((it, i) => { const k = costo(it), d = k - it.antes; return `<tr data-i="${i}" class="${it.ok ? 'ok' : ''}${k ? '' : ' cero'}"><td><input type="checkbox" data-k="ok" ${it.ok ? 'checked' : ''} aria-label="Revisado"></td><td class="co"><span class="pr">${E(it.n)}</span>${inp('n', it.n, 'cn', 'Concepto')}</td><td class="n">${inp('q', txtCant(it.q), 'n q')}</td><td>${inp('und', it.und, 'un')}</td><td class="n">${inp('u', pesos(it.u), 'n')}</td><td class="n">${inp('c', pesos(k), 'n f')}</td><td class="n g">${it.nuevo ? 'nuevo' : pesos(it.antes)}</td><td class="n ${d > 0 ? 'mal' : d < 0 ? 'bien' : 'g'}">${d ? (d > 0 ? '+' : '') + pesos(d) : '—'}</td><td class="no">${inp('nota', it.nota)}</td><td><button class="x" data-a="quitar" title="Quitar">×</button></td></tr>`; }).join('')}
         </tbody></table></div><button class="mas" data-a="mas">+ Agregar costo</button>
-        <div class="pie"><span>Costo <b>${pesos(c)}</b></span><label>Valor para el cliente ${inp('venta', pesos(b.venta), 'n f')}</label><span>Utilidad <b>${pesos(u)}</b> (${pct(b.venta ? u / b.venta * 100 : 0)} de la venta)</span></div></section>`; }).join('')}
+        <div class="pie"><span>Costo <b>${pesos(c)}</b></span><label>Valor para el cliente ${inp('venta', pesos(b.venta), 'n f')}</label><label>Utilidad ${inp('utilB', pctB(b.venta, c), 'n q f')}</label><span><b>${pesos(u)}</b></span></div></section>`; }).join('')}
       <section class="card"><h2>Notas</h2><textarea data-k="notas" rows="4" placeholder="Escribe aquí lo que quieras recordar">${E(D.notas)}</textarea></section>`;
+    const lu = $('#lugar'); if (lu) lu.append(FO);
     document.querySelectorAll('.pe textarea').forEach(t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; });
   }
-  document.addEventListener('focusin', ev => { if (ev.target.matches('input.n')) setTimeout(() => ev.target.select(), 0); });
+  document.addEventListener('focusin', ev => { if (ev.target.matches('input.n,input.ut')) setTimeout(() => ev.target.select(), 0); });
   document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('input:not([type=checkbox])')) ev.target.blur(); });
   document.addEventListener('change', ev => { const t = ev.target, k = t.dataset.k; if (!k) return; const bl = t.closest('[data-b]'), tr = t.closest('[data-i]'), pe = t.closest('[data-p]'), b = bl && D.bloques[+bl.dataset.b], it = tr && b.items[+tr.dataset.i], v = t.value;
     setTimeout(() => { const foco = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k ? [...document.querySelectorAll('[data-k]')].indexOf(document.activeElement) : -1;   // al pasar con Tab no se pierde el sitio
-      cambio(() => { if (pe){ const x = D.pend[+pe.dataset.p]; if (k === 'pok') x.ok = t.checked; else x.t = v; } else if (k === 'notas') D.notas = v; else if (k === 'venta') b.venta = nPesos(v);
+      cambio(() => { if (pe){ const x = D.pend[+pe.dataset.p]; if (k === 'pok') x.ok = t.checked; else x.t = v; } else if (k === 'notas') D.notas = v; else if (k === 'venta') b.venta = nPesos(v); else if (k === 'util') ponUtil(nPct(v)); else if (k === 'utilB') b.venta = conUtil(costoB(b), nPct(v));
         else if (k === 'ok') it.ok = t.checked; else if (k === 'q') it.q = nCant(v); else if (k === 'u') it.u = nPesos(v); else if (k === 'c'){ if (!it.q) it.q = 1; it.u = nPesos(v) / it.q; } else it[k] = v; });
       const f = foco >= 0 && document.querySelectorAll('[data-k]')[foco]; if (f) f.focus(); }, 0); });
   document.addEventListener('click', ev => { const t = ev.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a, bl = t.closest('[data-b]'), b = bl && D.bloques[+bl.dataset.b];
     if (a === 'deshacer'){ if (hist.length){ D = JSON.parse(hist.pop()); guardar(); pintar(); } }
     else if (a === 'imprimir') print();
+    else if (a === 'original') cambio(() => D.bloques.forEach(b => b.venta = b.venta0));
     else if (a === 'quitar') cambio(() => b.items.splice(+t.closest('[data-i]').dataset.i, 1));
     else if (a === 'quitarP') cambio(() => D.pend.splice(+t.closest('[data-p]').dataset.p, 1));
     else if (a === 'mas'){ const n = +bl.dataset.b; cambio(() => b.items.push({n:'', q:1, und:'und', u:0, antes:0, nota:'', nuevo:true})); const r = document.querySelectorAll(`[data-b="${n}"] .co input`); r[r.length - 1].focus(); }
     else if (a === 'masP'){ cambio(() => D.pend.push({t:'', ok:false})); const r = document.querySelectorAll('.pe textarea'); r[r.length - 1].focus(); }
-    else if (a === 'guardar'){ D.t = Date.now(); const h = document.documentElement.cloneNode(true); h.querySelector('#app').innerHTML = ''; h.querySelector('#datos').textContent = JSON.stringify(D).replace(/</g, '\\u003c');
+    else if (a === 'guardar'){ D.t = Date.now(); const h = document.documentElement.cloneNode(true); const fo = h.querySelector('#fotos'), gu = h.querySelector('#guarda'); if (fo && gu) gu.append(fo); h.querySelector('#app').innerHTML = ''; h.querySelector('#datos').textContent = JSON.stringify(D).replace(/</g, '\\u003c');
       const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + h.outerHTML], {type:'text/html'})); l.download = D.archivo; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 1000); } });
   pintar();
 }
@@ -7926,9 +7946,10 @@ button{font:inherit;border:1px solid #e0dacd;background:#fff;border-radius:999px
 .card{background:#fff;border-radius:20px;padding:18px;margin-bottom:14px}.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:980px}th{text-align:left;font-size:12px;font-weight:600;color:#7a7468;padding:6px}td{border-top:1px solid #eee9df;padding:3px 6px}.n{text-align:right;white-space:nowrap}
 input:not([type=checkbox]),textarea{width:100%;font:inherit;color:inherit;border:1px solid transparent;border-radius:9px;background:transparent;padding:6px 8px}input:not([type=checkbox]):hover,textarea:hover{background:#f7f4ee}input:focus,textarea:focus{outline:2px solid #b08a5a;background:#fff}textarea{resize:vertical;display:block}
 input[type=checkbox]{width:17px;height:17px;accent-color:#1d1b18}input.n{text-align:right;background:#f7f4ee!important;width:108px!important}input.q{width:76px!important}input.un{width:82px!important}input.f{font-weight:600}.co{min-width:350px}.no{min-width:150px}.no input{color:#7a7468}tr.ok{background:#f6faf7}tr.cero{background:#fdf3f0}.mal{color:#a3402b}.bien{color:#1d6b4f}
+#fotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}#fotos figure{margin:0;min-width:0}#fotos .gr{grid-column:1/-1}#fotos svg{width:100%;height:auto;max-height:560px}#fotos figcaption{text-align:center;color:#7a7468;font-size:12.5px;margin-top:4px}#fotos img{width:100%;border-radius:12px}input.ut{font-size:20px!important;font-weight:700;width:120px!important;background:#f7f4ee!important;padding:2px 8px!important}.nota button{padding:3px 12px;margin-left:6px}
 .pe{display:flex;align-items:flex-start;gap:8px;border-top:1px solid #eee9df;padding:4px 0}.pe input{margin-top:9px}.pe textarea{resize:none;overflow:hidden}.pe.ok textarea{color:#a39c8f;text-decoration:line-through}
 .pie{display:flex;gap:10px 28px;align-items:center;justify-content:flex-end;flex-wrap:wrap;border-top:2px solid #1d1b18;margin-top:12px;padding-top:12px}.pie label{display:flex;align-items:center;gap:8px}section>textarea{background:#f7f4ee}
-@media(max-width:720px){.tot{position:static;grid-template-columns:1fr 1fr}.tot b{font-size:17px}}
+@media(max-width:720px){#fotos{grid-template-columns:1fr}.tot{position:static;grid-template-columns:1fr 1fr}.tot b{font-size:17px}}
 @page{size:330mm 216mm;margin:9mm}@media print{body{background:#fff;font-size:11px}#app{max-width:none;padding:0}.bt,.mas,.x{display:none!important}.tot{position:static}.card,.tot>div{border:1px solid #e0dacd;padding:10px;border-radius:10px}tr,.pe{break-inside:avoid}input,textarea{padding:2px 4px!important;background:none!important}table{min-width:0}.co,.no{min-width:0}.cn{display:none}.pr{display:inline!important}}.pr{display:none}`;
 // Lo que el cotizador ya sabe que falta o conviene mirar
 function pendientesResumen(bs){
@@ -7940,15 +7961,42 @@ function pendientesResumen(bs){
   if (R.subtotal && utilReal() < (+cfg.utilMin || 0) - .15) o.push(`La utilidad está por debajo del ${num(cfg.utilMin)} %.`);
   return [...new Set(o)].map(t => ({t, ok:false}));
 }
-function htmlResumen(){
+// Foto del proyecto con sus medidas (pedido del usuario 19-12-2026): en ángulo con ancho, alto y fondo, y cada pared de frente con las medidas de los muebles. Sale de Diseño (cocinas) o de la vista 3D
+async function fotosResumen(){
+  const tab = ($('#nav button.on') || {dataset:{}}).dataset.t || 'cot', W8 = ms => new Promise(ok => setTimeout(ok, ms)), y = scrollY, e = espDis(); let h = '';
+  try {
+    if (e && DIS.hoy !== true){ mostrarTab('dis'); for (let i = 0; i < 80 && (DIS.busy || !V3.scene || V3.sel !== e.id || i < 3); i++) await W8(150); await W8(300);
+      if ((DIS.cajas || []).length){ const mv = Object.values(V3.movs || {}), t0 = mv.map(q => q.t); mv.forEach(q => { q.t = 0; aplicarMov(q); });
+        try { h = fotoCotas() + ladosTodos(e).filter(l => largoLado(e, l) > 0 && disposicion(pr, e, l).some(o => !esVacio(o.m))).map(l => { const d = document.createElement('div'); d.innerHTML = planoPared(e, l, 1, 1); const g = d.querySelector('svg'); return g ? `<figure>${g.outerHTML}<figcaption>De frente: ${l > 3 ? 'isla' : 'pared ' + l}</figcaption></figure>` : ''; }).join(''); }
+        finally { mv.forEach((q, i) => { q.t = t0[i]; aplicarMov(q); }); } } }
+    else if (pr.modulos.length) h = await foto3DResumen();
+  } catch (err){ console.warn('foto del resumen', err); }
+  mostrarTab(tab); scrollTo(0, y); return h;
+}
+async function foto3DResumen(){   // closet, TV y escritorio no tienen Diseño: la misma foto, desde la vista 3D
+  const cs = DIS.cajas, de = DIS.deco, mk = DIS.marca, dis = V3.dis, ve = V3.vista, out = []; V3.dis = false; DIS.deco = []; DIS.marca = null;
+  try { for (const e of pr.espacios.filter(e => pr.modulos.some(m => m.espacio === e.id))){ if (!(await construirEscena(e.id))) continue; const c = V3.corr || 0;
+    DIS.cajas = cajas3D(pr, e, true).cajas.filter(q => q.mat !== 'HUELLA').map(q => ({m:{}, box:new THREE.Box3(new THREE.Vector3((q.x + c) / 1000, q.z / 1000, q.y / 1000), new THREE.Vector3((q.x + q.dx + c) / 1000, (q.z + q.dz) / 1000, (q.y + q.dy) / 1000))}));
+    if (DIS.cajas.length) out.push(fotoCotas()); } }
+  finally { DIS.cajas = cs; DIS.deco = de; DIS.marca = mk; V3.dis = dis; V3.vista = ve; }
+  return out.join('');
+}
+function fotoCotas(){
+  const W = 1800, H = 1150, f = fotoProyecto(-1, W, H), {P, B} = f, a = B.min, b = B.max, fs = 40, k = .16, m = v => cm(Math.round(v * 1000)) + ' cm', gu = (p, q) => `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" class="pl-ex"/>`;
+  const a1 = P(a.x, 0, b.z + k), a2 = P(b.x, 0, b.z + k), h1 = P(b.x + k, 0, b.z), h2 = P(b.x + k, b.y, b.z), f1 = P(a.x - k, 0, a.z), f2 = P(a.x - k, 0, b.z);
+  const s = gu(P(a.x, 0, b.z), a1) + gu(P(b.x, 0, b.z), a2) + gu(P(b.x, 0, b.z), h1) + gu(P(b.x, b.y, b.z), h2) + gu(P(a.x, 0, a.z), f1) + gu(P(a.x, 0, b.z), f2) + cotaAng(a1, a2, m(b.x - a.x), fs) + cotaAng(h1, h2, m(b.y), fs) + cotaAng(f1, f2, m(b.z - a.z), fs);
+  const X = [0, W, a1[0], a2[0], h1[0], h2[0], f1[0], f2[0]], Y = [0, H, a1[1], a2[1], h1[1], h2[1], f1[1], f2[1]], x0 = Math.min(...X) - fs * 1.5, x1 = Math.max(...X) + fs * 1.5, y0 = Math.min(...Y), y1 = Math.max(...Y) + fs * 1.5;
+  return `<figure class="gr"><svg class="pl-svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" style="--fs:${fs}px" xmlns="http://www.w3.org/2000/svg"><image href="${f.url}" width="${W}" height="${H}"/>${s}</svg><figcaption>El proyecto completo: ancho, alto y fondo</figcaption></figure>`;
+}
+async function htmlResumen(){
   if (!hayCot(pr)){ avisoDeshacer('Agrega al menos un mueble para sacar el resumen.'); return; }
-  R = calcular(pr); const bs = datosResumen(), t = Date.now(), D = {id:uid(), t, archivo:nombreArchivo('resumen_costos') + '.html', titulo:[pr.numero, pr.cliente, pr.proyecto].filter(Boolean).join(' · ') + ' · ' + new Date().toLocaleDateString('es-CO'), iva:pr.aplicarIva ? +cfg.iva || 0 : 0, min:+cfg.utilMin || 0, meta:+cfg.utilMeta || 0, notas:'', pend:pendientesResumen(bs),
+  R = calcular(pr); const bs = datosResumen(), t = Date.now(), D = {id:uid(), t, archivo:nombreArchivo('resumen_costos') + '.html', titulo:[pr.numero, pr.cliente, pr.proyecto].filter(Boolean).join(' · ') + ' · ' + new Date().toLocaleDateString('es-CO'), iva:pr.aplicarIva ? +cfg.iva || 0 : 0, min:+cfg.utilMin || 0, meta:+cfg.utilMeta || 0, notas:'', fotos:1, pend:pendientesResumen(bs),
     bloques:bs.map(b => ({n:b.parte + (b.nota ? ` (${b.nota})` : ''), venta:Math.round(b.venta), venta0:Math.round(b.venta), items:b.items.map(([n, q, und, c, nota]) => { const k = +q || 1; c = Math.round(c || 0); return {n, q:k, und:und || 'und', u:c / k, antes:c, nota:nota || ''}; })}))};
-  const fin = '<' + '/script>';
-  descargar(D.archivo, `<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Resumen de costos ${esc(D.titulo)}</title><style>${CSS_RESUMEN}</style></head><body><main id="app"></main><script type="application/json" id="datos">${JSON.stringify(D).replace(/</g, '\\u003c')}${fin}<script>(${appResumen.toString()})()${fin}</body></html>`, 'text/html');
+  const fin = '<' + '/script>', fotos = await fotosResumen(), cssPl = fotos ? [...document.styleSheets].flatMap(h => { try { return [...h.cssRules]; } catch (x) { return []; } }).filter(c => c.selectorText && /^\.pl-/.test(c.selectorText)).map(c => c.cssText).join('') : '';
+  descargar(D.archivo, `<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Resumen de costos ${esc(D.titulo)}</title><style>${cssPl}${CSS_RESUMEN}</style></head><body><main id="app"></main><div id="guarda" hidden><div id="fotos">${fotos}</div></div><script type="application/json" id="datos">${JSON.stringify(D).replace(/</g, '\\u003c')}${fin}<script>(${appResumen.toString()})()${fin}</body></html>`, 'text/html');
   avisoDeshacer('Listo: el resumen en HTML quedó en tu carpeta de Descargas.');
 }
-$('#btnHtmlResumen').onclick = () => { try { htmlResumen(); } catch (err){ console.warn(err); avisoDeshacer('No se pudo crear el HTML (' + (err && err.message || err) + ').'); } };
+$('#btnHtmlResumen').onclick = () => htmlResumen().catch(err => { console.warn(err); avisoDeshacer('No se pudo crear el HTML (' + (err && err.message || err) + ').'); });
 
 // El PDF del cliente es SOLO la hoja de la propuesta (pedido del usuario: una hoja, práctica; el cliente no debe ver
 // el detalle mueble por mueble ni los cobros internos como gasolina, ayudante o instalación por aparte).
@@ -8333,8 +8381,8 @@ function fotoProyecto(lado, W, H){
   let d = 2; while (d < 30){ const R = mide(d); if (R[2] - R[0] < 1.86 && R[3] - R[1] < 1.86) break; d += .1; } const R = mide(d); cam.setViewOffset(W, H, (R[0] + R[2]) / 4 * W, -(R[1] + R[3]) / 4 * H, W, H);
   const r = V3.renderer, prev = new THREE.Vector2(); r.getSize(prev); const sombra = r.shadowMap.enabled, fondo = V3.scene.background; r.shadowMap.enabled = false; V3.scene.background = new THREE.Color(0xffffff); r.setSize(W, H, false);
   const cp = r.clippingPlanes, m = .06; r.clippingPlanes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), m - B.min.x), new THREE.Plane(new THREE.Vector3(-1, 0, 0), B.max.x + m), new THREE.Plane(new THREE.Vector3(0, 0, -1), B.max.z + m)];   // las paredes llegan hasta donde llega la cocina
-  r.render(V3.scene, cam); const url = r.domElement.toDataURL('image/jpeg', .92); r.clippingPlanes = cp;
-  V3.scene.background = fondo; r.shadowMap.enabled = sombra; r.setSize(prev.x || 1, prev.y || 1, false); V3.scene.remove(luz, sol); lu.forEach(o => o.visible = true); ocultos.forEach(o => o.visible = true); planos.forEach(([o, m]) => { o.material.dispose(); o.material = m; }); mvs.forEach((q, i) => { q.t = antes[i]; aplicarMov(q); }); ajustarVisor(); return {url, w:Math.round(W * Math.min(1, (R[2] - R[0]) / 2 + .07))};   // w = ancho que ocupa la cocina en la foto (centrada)
+  r.render(V3.scene, cam); const url = r.domElement.toDataURL('image/jpeg', .92), P = (x, y, z) => { const q = new THREE.Vector3(x, y, z).project(cam); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H]; }; r.clippingPlanes = cp;
+  V3.scene.background = fondo; r.shadowMap.enabled = sombra; r.setSize(prev.x || 1, prev.y || 1, false); V3.scene.remove(luz, sol); lu.forEach(o => o.visible = true); ocultos.forEach(o => o.visible = true); planos.forEach(([o, m]) => { o.material.dispose(); o.material = m; }); mvs.forEach((q, i) => { q.t = antes[i]; aplicarMov(q); }); ajustarVisor(); return {url, P, B, w:Math.round(W * Math.min(1, (R[2] - R[0]) / 2 + .07))};   // w = ancho que ocupa la cocina en la foto (centrada)
 }
 function planoProyecto(e, hoja, nh){
   const W = 1800, H = 1150, u = [-1, 1].map(l => fotoProyecto(l, W, H)), fs = 46, gap = 70, VW = u[0].w + u[1].w + gap, x0 = [0, u[0].w + gap], tx = (x, y, t, c, ex = '') => `<text x="${x}" y="${y}" class="${c}" ${ex}>${t}</text>`, ms = [...new Set((pr.modulos || []).filter(m => m.espacioId === e.id || !m.espacioId).filter(m => !esForro(m) && !esElectro(m) && !esVacio(m)).flatMap(m => { const q = materialesDe(pr, m) || {}; return [q.est, q.fre]; }).filter(Boolean).map(id => { const c = CATALOGO.find(x => x.id === id); return c ? `${c.marca} ${c.nombre}` : ''; }).filter(Boolean))];
