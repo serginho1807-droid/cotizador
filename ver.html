@@ -474,7 +474,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 #csGiro{position:absolute;z-index:2;width:38px;height:38px;margin:-19px 0 0 -19px;padding:0;border:0;border-radius:50%;background:#c98a2b;color:#fff;box-shadow:0 3px 12px #0000003a;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}#csGiro[hidden]{display:none}#csGiro svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .pnv{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex:none}.pnv select{flex:1;min-width:0;width:auto;font-weight:600;font-size:13px;padding:9px 30px 9px 12px;text-overflow:ellipsis}.pnv input{flex:1;min-width:0;width:auto;font-size:13px;font-weight:600;padding:9px 12px}.pnv button{flex:none;font-size:13px;padding:9px 14px}.pnv{gap:4px;flex-wrap:wrap}.pnv :is(select,input){flex:1 1 115px!important;min-width:115px!important}.pnv .ds-ic{width:30px}.pnv .ds-ic svg{width:16px;height:16px;fill:none;stroke:currentColor}.pnv.mov{display:none}.pnv:empty{display:none!important}.cs-pan .pnv{padding-top:12px;margin-bottom:0}
 @media (max-width:640px){.pnv{display:none}.pnv.mov{display:flex}}
-#disCrear{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.ds-cr{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ds-cr button{font-size:12.5px;padding:9px 6px}#disCrear .cs-seg{display:flex;background:#f4f1ec;box-shadow:none}#disCrear .cs-seg button{flex:1;padding:7px 3px;font-size:12px}#disCrear .cs-pl{border:0;padding:0 2px;font-size:12px}#disCrear .cs-pl ul{margin:6px 0 0;padding-left:16px;color:#5f5a52;max-height:120px;overflow:auto}#disCrear .dz-pide:empty{display:none}
+#disCrear .seg{background:#a33a2a;color:#fff;border-color:#a33a2a}#disCrear{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.ds-cr{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ds-cr button{font-size:12.5px;padding:9px 6px}#disCrear .cs-seg{display:flex;background:#f4f1ec;box-shadow:none}#disCrear .cs-seg button{flex:1;padding:7px 3px;font-size:12px}#disCrear .cs-pl{border:0;padding:0 2px;font-size:12px}#disCrear .cs-pl ul{margin:6px 0 0;padding-left:16px;color:#5f5a52;max-height:120px;overflow:auto}#disCrear .dz-pide:empty{display:none}
 .ds-tx{position:fixed;inset:0;z-index:60;background:#1c181266;display:flex;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}.ds-tx[hidden]{display:none}.ds-tx>.card{width:min(980px,100%);margin:0}.ds-tx :is(#textoCrear,.tf-esp,label:has([data-tf="tipo"])){display:none!important}.ds-hola .ds-op{margin-top:2px}.ds-hola .ds-op button{font-size:13px;padding:8px 14px}
 #disObra{display:none;overflow:auto;min-height:0;flex:1;font-size:13px}.ds.par #disObra{display:block}.ds.par :is(#disCrear,#disQ,#disGr,#disCat,#disCol,#disHola,#disPie){display:none!important}
 #disObra .cs-seg{display:flex;background:#f4f1ec;box-shadow:none;margin-top:10px}#disObra .cs-seg button{flex:1;padding:7px 4px;font-size:12.5px}#disObra .cs-d{margin:8px 2px}#disObra .cs-t{display:block;margin:14px 2px 4px}.ds-vo{border:0;background:none;padding:2px;font-size:13px;text-decoration:underline;text-underline-offset:3px;color:#8a6a3c}
@@ -2074,17 +2074,24 @@ let pr = proyectos.find(p => p.id === store.get('cotizador.actualId', null)) || 
 
 /* ---------- Ctrl+Z / Ctrl+Y: deshacer y rehacer cambios de la cotización abierta ----------
    Se guarda una copia de la cotización cada vez que cambia (los cambios seguidos, como escribir en un campo, cuentan
-   como uno solo). Solo en memoria: al recargar la página empieza de cero. No incluye la pestaña Precios. */
+   como uno solo). Los últimos 25 pasos quedan en sessionStorage: al recargar la página se puede seguir deshaciendo. No incluye la pestaña Precios. */
 const HIST = {pila:[], rehacer:[], ultimo:null, pid:null, t:0, restaurando:false};
+const sinFecha = t => String(t).replace(/"actualizado":"[^"]*",?/, '');
+function histGuardado(){ try { const g = JSON.parse(sessionStorage.getItem('cotizador.hist') || 'null'); return g && g.pid === pr.id && Array.isArray(g.pila) ? {...g, n:g.pila.length} : null; } catch(e){ return null; } }
+// Al recargar la página no se pierde la flecha de deshacer (pedido del usuario 18-12-2026)
+addEventListener('pagehide', () => { if (SOLO3D || HIST.pid === null) return; for (const n of [25, 8, 3]) try { sessionStorage.setItem('cotizador.hist', JSON.stringify({pid:HIST.pid, pila:HIST.pila.slice(-n), rehacer:HIST.rehacer.slice(-n), ultimo:HIST.ultimo})); return; } catch(e){ sessionStorage.removeItem('cotizador.hist'); } });
 function anotarHistorial(){
   if (HIST.restaurando) return;
   const s = JSON.stringify(pr), ahora = Date.now();
-  if (HIST.pid !== pr.id){ Object.assign(HIST, {pila:[], rehacer:[], pid:pr.id, ultimo:s, t:0}); return; }
+  if (HIST.pid !== pr.id){ const g = HIST.pid === null ? histGuardado() : null, pila = g ? g.pila : [];
+    if (g && sinFecha(g.ultimo) !== sinFecha(s)) pila.push(g.ultimo);
+    Object.assign(HIST, {pila, rehacer:g && pila.length === g.n ? g.rehacer : [], pid:pr.id, ultimo:s, t:0}); return; }
   if (s === HIST.ultimo) return;
   if (ahora - HIST.t > 700){ HIST.pila.push(HIST.ultimo); if (HIST.pila.length > 80) HIST.pila.shift(); }
   HIST.rehacer = []; HIST.ultimo = s; HIST.t = ahora;
 }
 function deshacerCambio(rehacer){
+  if (HIST.pid === null) anotarHistorial();
   const de = rehacer ? HIST.rehacer : HIST.pila, a = rehacer ? HIST.pila : HIST.rehacer;
   if (HIST.pid !== pr.id || !de.length){ avisoDeshacer(rehacer ? 'No hay nada para rehacer.' : 'No hay más cambios para deshacer.'); return; }
   a.push(HIST.ultimo);
@@ -8316,7 +8323,7 @@ function cajas3D(p, e, conMeson){
 }
 // Espacios a mostrar/exportar; con "todo el proyecto" se ponen uno al lado del otro
 function espaciosDe(sel){
-  if (V3.dis && sel){ const e = pr.espacios.find(x => x.id === sel); if (e && !pr.modulos.some(m => m.espacio === e.id)) return [e]; }   // cocina vacía: se ven las paredes
+  if (V3.dis && sel){ const e = pr.espacios.find(x => x.id === sel); if (e) return [e]; }   // en Diseño siempre se ven piso y paredes, también vacía o solo con poyo o columna
   const todos = [...pr.espacios, SUELTOS(pr)].filter(es => ladosTodos(es).some(l => disposicion(pr, es, l).length));
   return sel === '__todo' ? todos : todos.filter(es => es.id === sel).slice(0, 1);
 }
@@ -9108,7 +9115,7 @@ function pintarCrear(){
   const h = $('#disCrear'), e = espDis(), hay = pr.modulos.some(m => m.espacio === e.id); if (h.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; const tips = e.dz && DIS.tips && DIS.tips.id === e.id ? DIS.tips.l : [];
   h.innerHTML = `${hay && e.dz ? `<div class="cs-seg">${NIV_DIS.map(([k, t]) => `<button type="button" data-crea="nivel" data-v="${k}" class="${e.dz === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : `<div class="ds-cr"><button type="button" data-crea="disenar">Diseñar por mí</button><button type="button" data-crea="texto">Escribirla</button></div>`}
     <input type="text" id="disPide" placeholder="${manoDis(e) ? 'Escribe: gavetero de 60' : hay ? 'Escribe un cambio: estufa de 80' : 'Escribe un mueble o cómo la quieres'}" aria-label="Escribe qué quieres en la cocina" title="${manoDis(e) ? 'Pone solo el mueble que escribas: gavetero de 60 con 4 cajones, 2 superiores de 80, nevera a la derecha' : ''}" value="${esc(INSTR.txt[e.id] || '')}">
-    ${pr.modulos.some(m => m.espacio === e.id && !esForro(m)) ? '<button type="button" data-dis="vaciar" title="Quita todos los muebles para empezar de nuevo. Las paredes, columnas y colores quedan">Vaciar cocina</button>' : ''}
+    ${pr.modulos.some(m => m.espacio === e.id && !esForro(m)) ? '<button type="button" data-dis="vaciar" title="Quita todos los muebles para empezar de nuevo. Las paredes, columnas y colores quedan">Vaciar cocina</button>' : ''}${puedeTraer(e) ? '<button type="button" data-dis="traer" title="Vuelve a poner los muebles que tenía antes de vaciarla">Recuperar lo que vacié</button>' : ''}
     <div class="dz-pide">${hay ? pillsIn(INSTR.res[e.id], true) : ''}</div>${tips.length ? `<details class="cs-pl"><summary><span>Qué tuve en cuenta</span></summary><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}`;
 }
 function datosDzDe(e){   // lo mismo que pregunta el formulario, sacado de lo que ya está dibujado
@@ -10169,7 +10176,20 @@ function edicionDeco(a){
   anotarDeco(d, {no:true}); escenaDis(); avisoDeshacer(`Quitaste "${d.nombre}".`, () => { anotarDeco(d, {no:false}); escenaDis(); });
 }
 // Quitar todos los muebles de una vez (pedido del usuario 19-12-2026): quedan las paredes, columnas, poyos, isla y colores, lista para armarla a mano
+// Lo vaciado queda guardado aparte (las últimas 10 cocinas) y se puede traer aunque se recargue o se cierre la página (pedido del usuario 18-12-2026)
+const VACIADAS = 'cotizador.vaciadas', vaciadaDe = e => (store.get(VACIADAS, []) || []).find(x => x.id === e.id);
+const puedeTraer = e => pr.modulos.filter(m => m.espacio === e.id && !esForro(m)).length < 4 && !!vaciadaDe(e);
+function traerVaciada(e){
+  const v = vaciadaDe(e), id = e.id; if (!v) return; const antes = [...pr.modulos], g = clone(e), i = pr.espacios.indexOf(e); pr.modulos = [...pr.modulos.filter(m => m.espacio !== id), ...clone(v.m)]; if (i >= 0) pr.espacios[i] = clone(v.e);
+  DIS.sel = DIS.dsel = null; renderGrupos(); pintarEdDis(); pintarCrear(); avisoDeshacer('Volvieron los muebles que habías vaciado.', () => { pr.modulos = antes; if (i >= 0) pr.espacios[i] = g; renderGrupos(); });
+}
+let vaciaT = 0;
+function pedirVaciar(e){   // dos toques: uno solo por error no borra nada
+  const b = document.querySelector('[data-dis="vaciar"]'); if (b && Date.now() - vaciaT > 5000){ vaciaT = Date.now(); b.textContent = 'Toca otra vez para vaciar'; b.classList.add('seg'); setTimeout(() => { if (b.isConnected){ b.textContent = 'Vaciar cocina'; b.classList.remove('seg'); } }, 5000); return; }
+  vaciaT = 0; vaciarDis(e);
+}
 function vaciarDis(e){
+  const suyos = pr.modulos.filter(m => m.espacio === e.id); if (suyos.some(m => !esForro(m))) store.set(VACIADAS, [{id:e.id, m:suyos, e}, ...(store.get(VACIADAS, []) || []).filter(x => x.id !== e.id)].slice(0, 10));
   const id = e.id, antes = [...pr.modulos], g = clone(e), arma = DIS.arma; pr.modulos = pr.modulos.filter(m => m.espacio !== id || esForro(m));
   ['dz', 'dzF', 'dzPide', 'instr', 'auto'].forEach(k => delete e[k]); delete INSTR.txt[id]; delete INSTR.res[id]; DIS.tips = null; DIS.sel = DIS.dsel = null; DIS.arma = id; renderGrupos(); pintarEdDis(); pintarCrear();
   avisoDeshacer('Cocina vacía: ya puedes armarla.', () => { pr.modulos = antes; const i = pr.espacios.findIndex(x => x.id === id); if (i >= 0) pr.espacios[i] = g; DIS.arma = arma; renderGrupos(); });
@@ -10191,7 +10211,8 @@ function accionDis(a, e){
   if (a === 'panel'){ const x = document.querySelector('.ds').classList.toggle('sin'); document.querySelector('.ds-fl').textContent = x ? '›' : '‹'; return; }
   if (a === 'deco'){ Object.values((pr.decoDis || {})[e && e.id] || {}).forEach(x => { delete x.no; }); guardar(); store.set('cotizador.decoDis', store.get('cotizador.decoDis', true) === false); return escenaDis(); }
   if (a === 'armar'){ DIS.arma = e.id; $('#disHola').hidden = true; document.querySelector('.ds').classList.remove('sin'); DIS.gr = 0; DIS.q = $('#disQ').value = ''; pintarCrear(); pintarCatDis(); if (innerWidth < 641) $('#disGr').scrollIntoView({behavior:'smooth', block:'center'}); return avisoDeshacer(innerWidth < 641 ? 'Toca un mueble de la lista para ponerlo en la pared.' : 'Toca un mueble de la izquierda, o arrástralo hasta la pared.'); }
-  if (a === 'vaciar') return vaciarDis(e);
+  if (a === 'vaciar') return pedirVaciar(e);
+  if (a === 'traer') return traerVaciada(e);
   if (a === 'isla') return islaDis();
   if (a === 'esquina') return paredDis('esquina', e.esquina === 'izq' ? 'der' : 'izq');
   if (a === 'cotizar'){ mostrarTab('cot'); const b = $('#antesBox'); if (!b.hidden){ b.open = true; b.scrollIntoView({block:'center'}); } return; }
@@ -10324,7 +10345,7 @@ async function alargar3D(t){
 async function enlaceCliente(){
   // Solo lo que se dibuja: ni cliente, ni precios, ni notas, ni fotos
   const limpio = (o, fuera) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !k.startsWith('_') && !fuera.includes(k) && v !== undefined && v !== null && v !== ''));
-  const p = {espacios:pr.espacios.map(e => limpio(e, ['foto', 'instr', 'abierto', 'notas', 'obra', 'auto', 'dz', 'dzF', 'dzPide', 'formTexto'])), modulos:pr.modulos.map(m => limpio(m, ['notas']))};
+  const p = {espacios:pr.espacios.map(e => limpio(e, ['foto', 'instr', 'abierto', 'notas', 'obra', 'auto', 'dz', 'dzF', 'dzPide', 'formTexto', 'guias', 'ref', 'refNo'])), modulos:pr.modulos.map(m => limpio(m, ['notas']))};
   ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'lucesOff3D'].forEach(k => { if (pr[k] !== undefined) p[k] = pr[k]; });
   if (pr.cobros && pr.cobros.luzLed) p.cobros = {luzLed:true};   // solo si lleva luz, sin valores
   const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', t:pr.proyecto || '', s:$('#v3dEsp').value, m:$('#v3dMeson').checked, b:$('#v3dBordes').checked, f:$('#v3dFondo').value, p};
