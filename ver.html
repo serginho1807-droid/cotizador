@@ -2643,7 +2643,7 @@ function piezasTV(m, W, Ht, D, pz, hj, avisos, add){
 function generarPiezas(m){
   const pz = [], hj = {}, avisos = [];
   const add = (k, q) => { if (q > 0) hj[k] = (hj[k] || 0) + q; };
-  if (m.tipo === 'mesonMel'){ m._mel.forEach(x => pz.push({...P(x.n, 'M15', x.l, x.a, x.c, 2, 2), matOtro:x.mat})); return {pz, hj, avisos}; }
+  if (m.tipo === 'mesonMel'){ m._mel.forEach(x => { pz.push({...P(x.n, 'M15', x.l, x.a, x.c, 2, 2), matOtro:x.mat}); if (x.n === 'Tablero frontal') add('reengruese', Math.round(2 * (x.l + x.a) * x.c / 100) / 10); }); return {pz, hj, avisos}; }   // el tablero lleva reengruese a vuelta redonda, como el de TV
   if (m.tipo === 'panelesIsla'){   // panel trasero (barra) y costados vistos de la isla, en el material de las puertas
     const ig = m._isla;
     if (ig.trasero) pz.push(PV('Panel trasero isla', 'M15', ig.trasero.h, ig.trasero.w, 1, 2, 2));
@@ -3341,8 +3341,9 @@ function calcular0(p, kU){
       ancho:ig.largo, alto:ig.H, prof:ig.yFin - ig.yA,
       _isla:{trasero:e.isla.tipo === 'doble' ? null : {w:ig.largo, h:ig.H}, costado:{prof:ig.yFin - ig.yA, h:ig.H}}};
   });
-  const melamina = (p.espacios || []).filter(e => tipoEsp(e) === 'cocina' && (mesonMel(e) || tableroMel(e) || (tieneIsla(e) && e.isla.meson === MEL))).map(e => { const l = piezasMel(p, e), hay = t => l.some(x => x.n === t);
-    return l.length ? {id:'mesonmel-' + e.id, nombre:hay('Mesón en melamina') ? hay('Tablero frontal') ? 'Mesón y tablero frontal en melamina' : 'Mesón en melamina' : 'Tablero frontal en melamina', tipo:'mesonMel', espacio:e.id, fila:'abajo', lado:1, categoria:'otro', cant:1, ancho:0, alto:0, prof:0, _mel:l} : null; }).filter(Boolean);
+  // El tablero frontal va aparte del mesón (pedido del usuario 19-12-2026): es un tablero como los de TV, con reengruese, y no un mesón
+  const melamina = (p.espacios || []).filter(e => tipoEsp(e) === 'cocina' && (mesonMel(e) || tableroMel(e) || (tieneIsla(e) && e.isla.meson === MEL))).flatMap(e => { const l = piezasMel(p, e), ms = l.filter(x => x.n !== 'Tablero frontal'), tb = l.filter(x => x.n === 'Tablero frontal'), y = {espacio:e.id, fila:'abajo', lado:1, categoria:'otro', cant:1, ancho:0, alto:0, prof:0};
+    return [ms.length ? {...y, id:'mesonmel-' + e.id, nombre:'Mesón en melamina', tipo:'mesonMel', _mel:ms} : null, tb.length ? {...y, id:'tableromel-' + e.id, nombre:'Tablero frontal en melamina', tipo:'mesonMel', tablero:true, _mel:tb} : null]; }).filter(Boolean);
   const mods = [...p.modulos, ...panelesIsla, ...melamina].map(m => {
     const g = generar(m), q = qty(m), mm = materialesDe(p, m);
     const pz = g.pz.filter(x => x.largo > 0 && x.ancho > 0).map(x => ({...x, cant:x.cant*q, modulo:m.nombre, mid:m.id,
@@ -9549,9 +9550,9 @@ const marcoDeco = (k, x, y, w, h, fondo, dibujo) => { k.caja(MAD, x, y, 0.012, w
 const librosDeco = (k, x, y, z, n, sem) => { const r = semillaRnd(sem), cs = ['#b9483a', '#3f6f7a', '#d9a441', '#6d8f5f', '#e7d9bf', '#5b4a6b']; let p = x; for (let i = 0; i < n; i++){ const w = 0.022 + r() * 0.018; k.caja(cs[(i + Math.floor(r() * 3)) % 6], p + w / 2, y, z, w, 0.17 + r() * 0.07, 0.15); p += w + 0.002; } return p; };
 const colganteDeco = (c, r1, r2, h, baja = 0.85) => armaDeco(k => { const T = 2.55; k.cil(NEG, 0, T - 0.025, 0, 0.06, 0.06, 0.025); k.cil(NEG, 0, T - baja, 0, 0.005, 0.005, baja - 0.02); const p = k.cil(c, 0, T - baja - h, 0, r1, r2, h, {side:2}); p.castShadow = true; k.bola('#ffe2ad', 0, T - baja - h + 0.02, 0, 0.055, {emissive:new THREE.Color('#ffb85c'), emissiveIntensity:0.9}); });
 // Placa de pared con tomas y/o interruptores, uno encima del otro (pedido del usuario 19-12-2026)
-const placaDeco = (tomas, ints) => armaDeco(k => { const n = Math.max(1, tomas), h = 0.12 + (n - 1) * 0.06; k.caja('#f7f6f2', 0, 0, 0.022, 0.075, h, 0.044, {roughness:0.35});
-  for (let i = 0; i < tomas; i++){ const y = h / 2 + (i - (n - 1) / 2) * 0.06; k.caja('#e4e1d9', 0, y - 0.022, 0.045, 0.045, 0.044, 0.003); [-0.009, 0.009].forEach(x => k.caja('#2d3436', x, y, 0.047, 0.004, 0.012, 0.002)); k.caja('#2d3436', 0, y - 0.014, 0.047, 0.006, 0.006, 0.002); }
-  for (let i = 0; i < ints; i++){ const w = 0.048 / ints; k.caja('#ffffff', (i - (ints - 1) / 2) * w, h / 2 - 0.033, 0.047, w - 0.003, 0.066, 0.007, {roughness:0.25}); } });
+const placaDeco = (tomas, ints) => armaDeco(k => { const n = Math.max(1, tomas), h = 0.12 + (n - 1) * 0.06; k.caja('#f7f6f2', 0, 0, 0.011, 0.075, h, 0.022, {roughness:0.35});   // 2,2 cm desde la pared: en el tablero frontal (15 mm) queda empotrada y solo asoma el frente (pedido del usuario 19-12-2026)
+  for (let i = 0; i < tomas; i++){ const y = h / 2 + (i - (n - 1) / 2) * 0.06; k.caja('#e4e1d9', 0, y - 0.022, 0.023, 0.045, 0.044, 0.003); [-0.009, 0.009].forEach(x => k.caja('#2d3436', x, y, 0.025, 0.004, 0.012, 0.002)); k.caja('#2d3436', 0, y - 0.014, 0.025, 0.006, 0.006, 0.002); }
+  for (let i = 0; i < ints; i++){ const w = 0.048 / ints; k.caja('#ffffff', (i - (ints - 1) / 2) * w, h / 2 - 0.033, 0.025, w - 0.003, 0.066, 0.007, {roughness:0.25}); } });
 const DECO_CAT = {
   ...Object.fromEntries(Object.entries({cafetera:'Cafetera', frutas:'Frutas', matera:'Matera', tabla:'Tabla y aceite', hervidor:'Hervidor', tarros:'Tarros'}).map(([q, n]) => [q, [n, 'meson', () => armaDeco(DECO_MESON[q][1])]])),
   licuadora:['Licuadora', 'meson', () => armaDeco(k => { k.cil('#2b2b2b', 0, 0, 0, 0.07, 0.09, 0.13); k.cil('#c9ccce', 0.0, 0.05, 0.082, 0.018, 0.018, 0.02, METAL); k.cil('#cfe0e0', 0, 0.13, 0, 0.075, 0.055, 0.2, {transparent:true, opacity:0.55, roughness:0.1}); k.cil('#d9745a', 0, 0.135, 0, 0.062, 0.05, 0.1); k.cil('#2b2b2b', 0, 0.33, 0, 0.06, 0.077, 0.03); k.caja('#2b2b2b', 0.095, 0.17, 0, 0.02, 0.13, 0.025); })],
