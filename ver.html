@@ -2715,7 +2715,8 @@ function generarPiezas(m){
     return {pz, hj, avisos};
   }
   const W = +m.ancho || 0, Ht = +m.alto || 0, D = +m.prof || 0;
-  if (m.tipo === 'estructura'){ add('tuboMetal', tuboDe(m)); pz.push(P('Tablero sobre estructura', 'M15', W, D, Math.max(1, Math.floor(+m.repisas || 1)), 2, 2)); if (!+(cfg.herrajes.tuboMetal || {}).p) avisos.push('Falta el precio de la estructura metálica: ponlo en Precios (por metro de tubo).'); return {pz, hj, avisos}; }
+  if (m.tipo === 'estructura'){ if (m.pone === 'todo') return {pz, hj, avisos};   // la pone el cliente: se dibuja pero no se cobra (pedido del usuario 19-12-2026); 'tubo' = él pone el metal y nosotros el tablero
+    if (!m.pone) add('tuboMetal', tuboDe(m)); pz.push(P('Tablero sobre estructura', 'M15', W, D, Math.max(1, Math.floor(+m.repisas || 1)), 2, 2)); if (!m.pone && !+(cfg.herrajes.tuboMetal || {}).p) avisos.push('Falta el precio de la estructura metálica: ponlo en Precios (por metro de tubo).'); return {pz, hj, avisos}; }
   if (esHueco(m)) return {pz, hj, avisos};   // espacio libre o electrodoméstico: no lleva piezas
   if (esDilat(m)){   // dilatación: una tabla en el material de las puertas, veta vertical, canto en los 4 lados
     if (W > 0 && altoDilat(m) > 0) pz.push(PV('Dilatación', 'M15', altoDilat(m), W, 1, 2, 2));
@@ -4248,7 +4249,7 @@ function descripcion0(m, mm){
   const d = [];
   const pl = (n, s, p) => `${n} ${n == 1 ? s : p}`;
   if (m.tipo === 'electro') return `${m.nombre} de ${cm(m.ancho)} × ${cm(m.alto)} × ${cm(m.prof)} cm (ancho × alto × fondo). Se dibuja, no se cotiza.`;
-  if (m.tipo === 'estructura') return `Estructura metálica de ${cm(m.ancho)} × ${cm(m.alto)} × ${cm(m.prof)} cm, con ${pl(Math.max(1, +m.repisas || 1), 'tablero', 'tableros')} en melamina.`;
+  if (m.tipo === 'estructura') return `Estructura metálica de ${cm(m.ancho)} × ${cm(m.alto)} × ${cm(m.prof)} cm, con ${pl(Math.max(1, +m.repisas || 1), 'tablero', 'tableros')}${m.pone === 'todo' ? '' : ' en melamina'}${m.pone === 'todo' ? ' (la pone el cliente)' : m.pone ? ' (la estructura metálica la pone el cliente)' : ''}.`;
   if (esHueco(m)) return `Espacio libre de ${cm(m.ancho)} cm (no se cotiza).`;
   if (esDilat(m)) return `Dilatación en melamina de ${cm(m.ancho)} cm de ancho × ${cm(altoDilat(m))} cm de alto, en el material de las puertas.`;
   if (esViga(m)){ const t = tapasDe(m), d = `${cm(m.ancho)} cm de largo × ${cm(m.prof)} × ${cm(m.alto)} cm`; return t ? `Tapas en melamina de la viga (${LADOS_TAPA(m).filter(([a]) => t.includes(a)).map(x => x[1].toLowerCase()).join(', ')}): ${d}.` : `Viga de ${d} en cemento, sin tapas (es de la obra, no se cotiza).`; }
@@ -10078,6 +10079,7 @@ function pintarEdDis(){
   const pv = llevaPuertaV(m) ? `<div class="ds-pu">${F('Material de la puerta', `<div class="ds-op ds-pv">${[['', 'Melamina'], ['mel', 'Marco melamina y vidrio'], ['alu', 'Marco aluminio y vidrio']].map(([a, t]) => `<button type="button" data-ded="vidrio" data-v="${a}" class="${tipoVid(m) === a ? 'on' : ''}">${t}</button>`).join('')}</div>`)}${vidrioDe(m) ? F('Vidrio', ops('humo', m.humo ? 1 : '', [['', 'Claro'], [1, 'Ahumado']])) : ''}</div>` : '';
   if (e && !esEsqTaller(m)){ const im = imanesDe(e, ladoDe(e, m), m), bo = [...(esLibre(m) && it && topesEn(pr, e, ladoDe(e, m), it.x, +m.ancho || 0, m).length ? [['encima', 'Encima del mueble']] : []), ...bordesDis(e, m).flatMap(([q, i]) => [['pizq' + q.id, `${q.nombre}${i}, izquierda`], ['pder' + q.id, `${q.nombre}${i}, derecha`], ...(esViga(q) && filaDe(m) === 'arriba' ? [['pbaj' + q.id, `Debajo de la ${q.nombre.toLowerCase()}${i}`]] : [])]), ...(im.some(q => q.t === 'guia') ? [['guia', 'Guía']] : []), ...(filaDe(m) === 'arriba' && guiasAlto(e).length ? [['alto', 'Altura de la guía']] : [])]; if (bo.length) o += `<div class="ds-pu">${F('Pegar a', ops('pegar', '-', bo))}</div>`; }
   if (llevaZoc(m)) o += `<div class="ds-pu">${F('Base', ops('zocOp', baseDe(m), OPS_BASE(m)))}</div>`;
+  if (m.tipo === 'estructura') o += `<div class="ds-pu">${F('Quién la pone', ops('pone', m.pone || '', [['', 'Nosotros'], ['tubo', 'Cliente'], ['todo', 'Todo él']]))}<p class="muted" style="margin:4px">Cliente: él pone el metal y nosotros el tablero. Todo él: no se cobra nada.</p></div>`;
   if (vid) o += F('Luz interior', ops('luzInt', m.luzInt ? 1 : '', [['', 'No'], [1, 'Sí']]));
   if (m.tipo === 'cajonPuerta') o += F('Alto de la gaveta', ops('cajonMitad', m.cajonMitad ? 1 : '', [['', 'Medida'], [1, 'Mitad y mitad']]));
   if (m.tipo === 'esqGola') o += F('Adentro', ops('interior', magicaEsq(m) ? 'magica' : 'entrepano', [['entrepano', 'Entrepaño'], ['magica', 'Canasta']]));
@@ -11299,6 +11301,7 @@ function edicionDis(a, v, m){
   else if (a === 'tapaToda') m.tapaToda = !!v;
   else if (a === 'humo') m.humo = !!v;
   else if (a === 'luzInt') m.luzInt = !!v;
+  else if (a === 'pone'){ if (v) m.pone = v; else delete m.pone; }
   else if (a === 'cajonMitad') m.cajonMitad = !!v;
   else if (a === 'canecas'){ m.canecas = v === '1'; chkDe(pr).caneca = 1; }
   else m[a] = ['gavetas', 'puertas', 'entrepanos', 'lado'].includes(a) ? +v : v;
@@ -11317,7 +11320,7 @@ const C3D_K = ('t n s m b f e x k d id v tipo cant zocalo techo entrepanos divis
   + 'secciones frente acabado desde pulgadas base repisas sep led conRack hastaTab puertasT matPuertaT altoPuerta gavetas altoCajon bajaPuerta interior hueco hornoGas microondas anchoPedido poyo tipoPuerta '
   + 'canecas puertasProv tpArriba tpHorno tpMicro ladoCiego puertasAbajo abre matPropio matEstructura mismoFrente matFrente altoAuto doble tapaSup matTapa tipoEsp alinear forma ancho2 ancho3 esquina calHerr '
   + 'alturaAltos altoPared meson salpicadero poyoAlto altoTotal gruesoMeson barra barraFondo barraLargo arribaBarra altoPared1 altoPared2 altoPared3 filaMat isla arriba completo activo activa largo pasillo corrimiento '
-  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt cajonMitad piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared').split(' ');
+  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt cajonMitad piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared pone').split(' ');
 const C3D_V = ('poceta esqGola cubiertaCub nevera gavetero utilElev campana esqSup condAlto platillero cubiertaGola bajoPuertas gavCub alacena torreHornos condGola basurero cubiertaHorno cajonPuerta alacenaRiel '
   + 'base cajonera cubierta condimentero torre closet tv escritorio esqBajo esqAlto caja rackTV panelWP televisor panelTV repisaTV nichoTV torreTV hueco huecoSup dilatacion dilatacionSup columna antepecho '
   + 'L U recta izq der centro cocina mob normal alto barra inox eco completo travesanos entrepano abajo arriba cocina_inf cocina_sup otro wallpanel taller abatible abatible1 plegable gaveta azulejo meson ninguno '
