@@ -6507,6 +6507,17 @@ function imanTV(e, lado, mc, enX, enZ){
     mc.elev = Math.max(0, Math.min(Math.round(z + d), techo - H)); }
 }
 const IMAN_COC = 30;   // a menos de 3 cm se pega al mueble de al lado, a la pared, o al borde del de arriba o abajo
+// A qué se puede pegar un mueble además de los vecinos (pedido del usuario 18-12-2026): las dos puntas de cada poyo y las guías del metro. mm a lo largo de la pared.
+function imanesDe(e, lado, m){
+  const L = largoLado(e, lado), r = []; if (!e.id) return r;
+  pr.modulos.forEach(q => { if (q !== m && esPoyoPiso(q) && q.espacio === e.id && ladoDe(e, q) === lado) r.push({t:'poyo', x:+q.desde || 0}, {t:'poyo', x:(+q.desde || 0) + (+q.ancho || 0)}); });
+  if ((e.guias || []).length){ const ig = tieneIsla(e) ? islaGeo(pr, e) : null, P = x => aMundo(e, lado, {x, y:0, z:0, dx:0, dy:0}, ig), a = P(0), b = P(1000), ax = Math.abs(b.x - a.x) > 500 ? 0 : 2, k = ax ? 'y' : 'x', sg = Math.sign(b[k] - a[k]);
+    e.guias.forEach(g => { if (g.ax !== ax) return; const x = ((g.a[ax] + g.d) * 1000 - a[k]) * sg; if (x > -1 && x < L + 1) r.push({t:'guia', x}); }); }
+  if (detras(m)) disposicion(pr, e, lado).forEach(o => { if (o.f !== 'arriba') r.push({t:'mueble', x:o.x}, {t:'mueble', x:o.x + (+o.m.ancho || 0)}); });   // el poyo también se pega al mueble
+  return r;
+}
+// corrimiento hasta el imán más cercano de un mueble que va de x a x + w, o null si no hay ninguno a menos de max
+const aIman = (l, x, w, max) => l.reduce((mj, q) => [q.x - x, q.x - x - w].reduce((n, d) => Math.abs(d) <= max && (n === null || Math.abs(d) < Math.abs(n)) ? d : n, mj), null);
 const filaLibre = (o, f) => (o.f === 'arriba') === (f === 'arriba');
 function fijarFila(e, lado, f){   // guarda dónde está cada mueble de la fila, para que al mover uno los demás no se corran
   const its = disposicion(pr, e, lado).filter(o => filaLibre(o, f)), vistos = new Set();
@@ -6515,7 +6526,7 @@ function fijarFila(e, lado, f){   // guarda dónde está cada mueble de la fila,
 }
 function moverLibre(e, lado, it, dx){
   const m = it.m, f = it.f, w = (+m.ancho || 0) * qty(m), L = largoLado(e, lado); fijarFila(e, lado, f);
-  const its = disposicion(pr, e, lado).filter(o => o.m !== m), cerca = [0, L, ...its.flatMap(o => [o.x, o.x + (+o.m.ancho || 0)])]; let x = Math.max(0, Math.min(it.x + dx, L - w)), b = null;
+  const its = disposicion(pr, e, lado).filter(o => o.m !== m), cerca = [0, L, ...imanesDe(e, lado, m).map(q => q.x), ...its.flatMap(o => [o.x, o.x + (+o.m.ancho || 0)])]; let x = Math.max(0, Math.min(it.x + dx, L - w)), b = null;
   if (!DIS.enGuia) cerca.forEach(c => [c - x, c - x - w].forEach(d => { if (Math.abs(d) <= IMAN_COC && (b === null || Math.abs(d) < Math.abs(b))) b = d; })); x = Math.max(0, Math.min(x + (b || 0), L - w));
   if (f === 'arriba') ocupTorres(pr, e, lado).forEach(([a, z]) => { if (x < z && x + w > a) x = x + w / 2 < (a + z) / 2 && a - w >= 0 ? a - w : z; });
   // Si cae encima de otro y ya pasó de su mitad, cambian de puesto: el otro se corre hacia el espacio que quedó libre
@@ -7896,20 +7907,20 @@ function cajas3D(p, e, conMeson){
           for (let i = 1; i <= n; i++){ aro(i * Ht / n - T - t); q('Repisa', fre, 0, 0, i * Ht / n - T, W, D, T); } return; }
         // puerta que abre: de lado en su bisagra, o hacia abajo (horno, lavavajillas)
         const hoja = (tag, x, y, z, w, g, h, bis, fn) => { movAct = bis === 'abajo' ? {key:llave(tag), tipo:'abajo', px:X + x, py:y, pz:Z0 + z} : {key:llave(tag), tipo:'abatible', px:X + (bis === 'fin' ? x + w : x), py:y + g, pz:Z0 + z}; fn(); movAct = null; };
-        const casco = (y0, f, z0, h, t, mt) => { q('Cuerpo', 'ACERO', 5, y0, z0, W - 10, t, h); [5, W - 5 - t].forEach(x => q('Cuerpo', 'ACERO', x, y0 + t, z0, t, f - t, h)); [z0, z0 + h - t].forEach(z => q('Cuerpo', mt, 5 + t, y0 + t, z, W - 10 - 2*t, f - t, t)); };   // cajón hueco, para que al abrir se vea por dentro
+        const casco = (y0, f, z0, h, t, mt) => { q('Cuerpo', 'ACERO', 0, y0, z0, W, t, h); [0, W - t].forEach(x => q('Cuerpo', 'ACERO', x, y0 + t, z0, t, f - t, h)); [z0, z0 + h - t].forEach(z => q('Cuerpo', mt, t, y0 + t, z, W - 2*t, f - t, t)); };   // cajón hueco, para que al abrir se vea por dentro
         if (m.aparato === 'nevera'){ const g = 50, y = D - g, t = 40, dos = hojasNev(m) === 2, alta = !dos && Ht > 1100, zc = Ht * .7, fo = y - 22;
-          casco(20, fo, 10, Ht - 10, t, 'ACERO'); if (alta) q('Divisor', 'ACERO', 5 + t, 20 + t, zc - t / 2, W - 10 - 2*t, fo - t, t); if (dos) q('Divisor', 'ACERO', W / 2 - t / 2, 20 + t, 10 + t, t, fo - t, Ht - 10 - 2*t);
+          casco(20, fo, 0, Ht, t, 'ACERO'); if (alta) q('Divisor', 'ACERO', 5 + t, 20 + t, zc - t / 2, W - 10 - 2*t, fo - t, t); if (dos) q('Divisor', 'ACERO', W / 2 - t / 2, 20 + t, 10 + t, t, fo - t, Ht - 10 - 2*t);
           const hs = alta ? zc : Ht; for (let i = 1; i <= 3; i++) if (hs > 900 || i < 3) q('Entrepaño', 'VIDRIO', 5 + t, 20 + t, hs * i / (hs > 900 ? 4 : 3), W - 10 - 2*t, fo - t - 60, 6);
           const P1 = (tag, x, z, w, h, bis) => hoja(tag, x, y, z, w, g, h, bis, () => { q('Puerta nevera', 'ACERO', x, y, z, w, g, h); q('Manija', 'CROMO', bis === 'fin' ? x + 40 : x + w - 60, D + 18, z + h * (alta && z > 100 ? .12 : .3), 20, 20, h * (alta && z > 100 ? .5 : .4)); });
-          if (dos){ P1('n1', 5, 10, W / 2 - 7, Ht - 10, 'ini'); P1('n2', W / 2 + 2, 10, W / 2 - 7, Ht - 10, 'fin'); }
-          else if (alta){ P1('n1', 5, 10, W - 10, zc - 13, bis1); P1('n2', 5, zc + 3, W - 10, Ht - zc - 3, bis1); } else P1('n1', 5, 10, W - 10, Ht - 10, bis1);
+          if (dos){ P1('n1', 1, 2, W / 2 - 3, Ht - 2, 'ini'); P1('n2', W / 2 + 2, 2, W / 2 - 3, Ht - 2, 'fin'); }
+          else if (alta){ P1('n1', 1, 2, W - 2, zc - 5, bis1); P1('n2', 1, zc + 3, W - 2, Ht - zc - 3, bis1); } else P1('n1', 1, 2, W - 2, Ht - 2, bis1);
           return; }
         const y = D - 20;
-        if (m.aparato === 'lavadora'){ q('Cuerpo', 'ACERO', 5, 20, 10, W - 10, D - 40, Ht - 10); q('Tambor', 'NEGRO', W * .28, y, Ht * .28 + W * .03, W * .44, 2, W * .44);
+        if (m.aparato === 'lavadora'){ q('Cuerpo', 'ACERO', 0, 20, 0, W, D - 40, Ht); q('Tambor', 'NEGRO', W * .28, y, Ht * .28 + W * .03, W * .44, 2, W * .44);
           hoja('n1', W * .25, y + 3, Ht * .28, W * .5, 15, W * .5, bis1, () => q('Puerta lavadora', 'VIDRIO_N', W * .25, y + 3, Ht * .28, W * .5, 15, W * .5)); q('Mandos', 'VIDRIO_N', W * .08, y, Ht * .86, W * .84, 6, Ht * .08); }
-        else if (m.aparato === 'estufa'){ casco(20, y - 20, 10, Ht - 10, 30, 'ACERO'); [.18, .74].forEach(k => q('Cuerpo', 'ACERO', 35, 50, Ht * k, W - 70, y - 50, k < .5 ? 12 : Ht - 40 - Ht * k)); q('Cuerpo', 'ACERO', 35, y - 12, 40, W - 70, 12, Ht * .18 - 40); q('Parrilla', 'CROMO', 40, 60, Ht * .42, W - 80, y - 80, 6);
+        else if (m.aparato === 'estufa'){ casco(20, y - 20, 0, Ht, 30, 'ACERO'); [.18, .74].forEach(k => q('Cuerpo', 'ACERO', 35, 50, Ht * k, W - 70, y - 50, k < .5 ? 12 : Ht - 40 - Ht * k)); q('Cuerpo', 'ACERO', 35, y - 12, 40, W - 70, 12, Ht * .18 - 40); q('Parrilla', 'CROMO', 40, 60, Ht * .42, W - 80, y - 80, 6);
           const ab = m.apElec === 'lado' ? bis1 : 'abajo'; hoja('n1', 5, y, Ht * .19, W - 10, 22, Ht * .55, ab, () => { q('Horno', 'VIDRIO_N', 5, y, Ht * .19, W - 10, 22, Ht * .55); if (ab === 'abajo') q('Manija', 'CROMO', W * .12, y + 22, Ht * .68, W * .76, 20, 14); else q('Manija', 'CROMO', ab === 'fin' ? 40 : W - 54, y + 22, Ht * .28, 14, 20, Ht * .36); }); deco('estufa', X + 10, 30, Z0 + Ht, W - 20, D - 60, 60); }
-        else { casco(20, y - 20, 10, Ht - 10, 30, 'ACERO'); [.3, .6].forEach(k => q('Canasta', 'CROMO', 45, 60, Ht * k, W - 90, y - 90, 8)); q('Frente', 'ACERO_OSC', 5, y, Ht * .88, W - 10, 20, Ht * .12);
+        else { casco(20, y - 20, 0, Ht, 30, 'ACERO'); [.3, .6].forEach(k => q('Canasta', 'CROMO', 45, 60, Ht * k, W - 90, y - 90, 8)); q('Frente', 'ACERO_OSC', 5, y, Ht * .88, W - 10, 20, Ht * .12);
           const ab = m.apElec === 'lado' ? bis1 : 'abajo'; hoja('n1', 5, y, 60, W - 10, 20, Ht * .88 - 63, ab, () => { q('Puerta lavavajillas', 'ACERO', 5, y, 60, W - 10, 20, Ht * .88 - 63); if (ab === 'abajo') q('Manija', 'CROMO', W * .1, y + 20, Ht * .8, W * .8, 20, 14); else q('Manija', 'CROMO', ab === 'fin' ? 40 : W - 54, y + 20, Ht * .35, 14, 20, Ht * .4); }); } return; }
       if (esHueco(m)) return;   // espacio libre: no se dibuja en 3D
       if (esDilat(m)){   // dilatación: la tabla al frente, al ras de las puertas
@@ -9364,6 +9375,7 @@ function pintarEdDis(){
     ...((esAltoMP(m) || m.tipo === 'alacena' || m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta' || (esq && !magicaEsq(m))) ? [['entrepanos', 'Entrepaños', +m.entrepanos || 0, 0, 10]] : [])];
   const medH = med.length + cant.length ? `<div class="ds-eo ds-md">${med.map(([k, t, v]) => F(t, `<input type="number" step="0.1" min="0" data-dmed="${k}" value="${cmVal(v ?? (+m[k] || 0))}" aria-label="${t} en cm">`)).join('')}${cant.map(([k, t, v, a, b]) => F(t, `<input type="number" step="1" min="${a}" max="${b}" data-dcant="${k}" value="${v}" aria-label="${t}">`)).join('')}</div>` : '';
   const pv = llevaPuertaV(m) ? `<div class="ds-pu">${F('Material de la puerta', `<div class="ds-op ds-pv">${[['', 'Melamina'], ['mel', 'Marco melamina y vidrio'], ['alu', 'Marco aluminio y vidrio']].map(([a, t]) => `<button type="button" data-ded="vidrio" data-v="${a}" class="${tipoVid(m) === a ? 'on' : ''}">${t}</button>`).join('')}</div>`)}${vidrioDe(m) ? F('Vidrio', ops('humo', m.humo ? 1 : '', [['', 'Claro'], [1, 'Ahumado']])) : ''}</div>` : '';
+  if (e && !esEsqTaller(m)){ const im = imanesDe(e, ladoDe(e, m), m), bo = [...(im.some(q => q.t === 'poyo') ? [['pizq', 'Poyo, izquierda'], ['pder', 'Poyo, derecha']] : []), ...(im.some(q => q.t === 'guia') ? [['guia', 'Guía']] : []), ...(filaDe(m) === 'arriba' && guiasAlto(e).length ? [['alto', 'Altura de la guía']] : [])]; if (bo.length) o += `<div class="ds-pu">${F('Pegar a', ops('pegar', '-', bo))}</div>`; }
   if (llevaZoc(m)) o += F('Base', ops('zocOp', m.poyo ? 'no' : 'si', [['si', 'Con zócalo'], ['no', 'Ya hay poyo']]));
   if (vid) o += F('Luz interior', ops('luzInt', m.luzInt ? 1 : '', [['', 'No'], [1, 'Sí']]));
   if (m.tipo === 'esqGola') o += F('Adentro', ops('interior', magicaEsq(m) ? 'magica' : 'entrepano', [['entrepano', 'Entrepaño'], ['magica', 'Canasta']]));
@@ -9695,10 +9707,17 @@ function moverGuias(){   // se redibujan cuando se mueve la cámara
   const pto = (p, cl) => { const v = V(p); if (v.clone().applyMatrix4(inv).z > -.1) return ''; const q = en(v); return `<circle class="${cl}" cx="${n(q[0])}" cy="${n(q[1])}" r="5"/>`; };
   c.innerHTML = `<svg width="${W}" height="${H}"><path class="b" d="${gui + viva + lin}"/><path class="g" d="${gui}"/><path class="g v" d="${viva}"/><path class="m" d="${lin}"/>${txt}${M && M.a ? pto(M.a, 'i') : ''}${M && M.p ? pto(M.p.p, M.p.iman ? 'i' : 's') : ''}</svg>`;
 }
-// Al arrastrar un mueble, su costado se pega a una guía que tenga a menos de 4 cm
-function pegarGuia(c, dx, dir){ const ax = Math.abs(dir.x) > Math.abs(dir.z) ? 0 : 2, k = EJE[ax], sg = Math.sign(dir[k]); let mj = null;
-  ((espDis() || {}).guias || []).forEach(g => { if (g.ax !== ax) return; const v = g.a[ax] + g.d + (ax ? 0 : corD()); [c.box.min[k], c.box.max[k]].forEach(b => { const r = (v - b) * 1000 * sg - dx; if (Math.abs(r) < 40 && (mj === null || Math.abs(r) < Math.abs(mj))) mj = r; }); });
-  return mj === null ? dx : dx + mj; }
+// Al arrastrar un mueble, su costado se pega a una guía o a la punta de un poyo que tenga a menos de 6 cm (con Alt oprimido no se pega a nada)
+function pegarGuia(c, dx, alt){ const d = alt ? null : aIman(imanesDe(espDis(), c.l, c.m), c.it.x + dx, (+c.m.ancho || 0) * qty(c.m), 60); return d === null ? dx : dx + d; }
+// Botones "Pegar a": lo lleva de una vez a la guía más cercana o a una punta del poyo, sin arrastrar
+function pegarDis(m, v){
+  const e = espDis(), l = ladoDe(e, m), it = disposicion(pr, e, l).find(o => o.m === m), x = it ? it.x : +m.desde || 0, w = (+m.ancho || 0) * qty(m), ls = imanesDe(e, l, m); let d = null;
+  if (v === 'alto'){ const h = guiasAlto(e).sort((a, b) => Math.abs(a - it.z0) - Math.abs(b - it.z0))[0]; if (h > 0) m.piso = h; return renderGrupos(); }
+  if (v === 'guia') d = aIman(ls.filter(q => q.t === 'guia'), x, w, 1e6);
+  else { const po = pr.modulos.filter(q => q !== m && esPoyoPiso(q) && q.espacio === e.id && ladoDe(e, q) === l).sort((a, b) => Math.abs(+a.desde + a.ancho / 2 - x - w / 2) - Math.abs(+b.desde + b.ancho / 2 - x - w / 2))[0]; if (po) d = ((v === 'pizq') !== alIzqIn(e, l) ? +po.desde || 0 : (+po.desde || 0) + (+po.ancho || 0) - w) - x; }
+  if (d === null || Math.abs(d) < .5) return; DIS.enGuia = true; moverModulo(m.id, e.id, l, d); DIS.enGuia = false;
+}
+const guiasAlto = e => (e.guias || []).filter(g => g.ax === 1).map(g => Math.round((g.a[1] + g.d) * 1000));
 /* --- Foto de referencia en un recuadro que se mueve y se agranda (pedido del usuario 18-12-2026). Solo para mirarla mientras se diseña: e.ref = clave en fotosDB, e.refNo = escondida. --- */
 async function pintarRef(){
   const e = espDis(), b = $('#disRef'), k = e && e.ref, ve = !!k && !e.refNo; b.hidden = !ve; document.querySelector('[data-dis="foto"]').classList.toggle('pri', ve); if (!ve) return; ubicarRef();
@@ -10035,7 +10054,8 @@ function arrastrarDeco(a, ev){
   const d = a.deco.d, ray = rayoDis(ev), q = ray.intersectPlane(a.plano, new THREE.Vector3()); if (!q) return; const G = d.G, l = DIS.limDeco, v = q.sub(a.deco.p), x = a.ini.x + v.x, z = a.ini.z + v.z, de = G.position.clone();
   if (d.tipo === 'pared'){ const h = paredBajo(ray); if (!h) return; if (!a.agarre){ const g0 = d.p === 'fondo' ? a.deco.p.x - a.ini.x : a.deco.p.z - a.ini.z; a.agarre = [g0, a.deco.p.y - a.ini.y]; }
     const r0 = d.p; d.p = h.p; ponerEnPared(G, h.p, ...cabeEnPared(d, h.p, h.s - a.agarre[0], h.y - a.agarre[1])); if (r0 !== d.p){ G.updateMatrixWorld(true); return marcarDis(); } }
-  else for (const [X, Z] of [[x, z], [x, de.z], [de.x, z]]){ const y = lugarDeco(d, X, Z); if (y !== null){ G.position.set(X, y, Z); break; } }   // si choca, resbala por el borde
+  else { const b = cajaDeco(d), pega = (v, ax) => { let mj = null; if (!ev.altKey) (espDis().guias || []).forEach(g => { if (g.ax !== ax) return; const k = EJE[ax], q = g.a[ax] + g.d + (ax ? 0 : corD()); [b.min[k], b.max[k]].forEach(w => { const r = q - (w - de[k] + v); if (Math.abs(r) < .05 && (mj === null || Math.abs(r) < Math.abs(mj))) mj = r; }); }); return v + (mj || 0); }, x1 = pega(x, 0), z1 = pega(z, 2);   // los adornos también se pegan a las guías
+    for (const [X, Z] of [[x1, z1], [x1, de.z], [de.x, z1]]){ const y = lugarDeco(d, X, Z); if (y !== null){ G.position.set(X, y, Z); break; } } }   // si choca, resbala por el borde
   if (DIS.marca) DIS.marca.position.add(G.position.clone().sub(de));
 }
 function marco3D(box, color, relleno){
@@ -10154,7 +10174,8 @@ let arrDis = null;
     DIS.marca.position.copy(arrDis.base).add(new THREE.Vector3(arrDis.mv[0] / 1000, 0, arrDis.mv[1] / 1000)); });
   addEventListener('pointermove', ev => { if (!arrDis || arrDis.s0 === undefined || !DIS.marca) return;
     const p = enPared(rayoDis(ev), espDis(), arrDis.c.l, +arrDis.c.m.prof || 580); if (!p) return;
-    if (!arrDis.base) arrDis.base = DIS.marca.position.clone(); const dx0 = p.s - arrDis.s0; arrDis.dx = pegarGuia(arrDis.c, dx0, p.dir); arrDis.gu = arrDis.dx !== dx0; DIS.marca.position.copy(arrDis.base).addScaledVector(p.dir, arrDis.dx / 1000); });
+    if (!arrDis.base) arrDis.base = DIS.marca.position.clone(); const dx0 = p.s - arrDis.s0; arrDis.dx = pegarGuia(arrDis.c, dx0, ev.altKey); arrDis.gu = ev.altKey || arrDis.dx !== dx0; DIS.marca.traverse(o => { if (o.material) o.material.color.set(!ev.altKey && arrDis.dx !== dx0 ? 0x2e9e5b : 0xc98a2b); });   // verde: quedó pegado
+    DIS.marca.position.copy(arrDis.base).addScaledVector(p.dir, arrDis.dx / 1000); });
   const fin = ev => { if (DIS.tocM){ const q = DIS.tocM; DIS.tocM = null; if (DIS.met && disOn() && ev.type === 'pointerup' && Math.hypot(ev.clientX - q.x, ev.clientY - q.y) <= (ev.pointerType === 'touch' ? 12 : 5)) tocarMet(ev); return; } if (arrOb){ const en = arrOb.entra; arribaOb(ev); if (en) abrirDis(); return; } if (!arrDis) return; const a = arrDis; arrDis = null; if (V3.controls) V3.controls.enabled = true; if (!disOn()) return;
     const quieto = Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= (ev.pointerType === 'touch' ? 12 : 5);
     if (a.deco){ const d = a.deco.d, G = d.G; if (a.va && ev.type === 'pointercancel'){ DIS.dsel = d.key; return escenaDis(); } else if (a.va) anotarDeco(d, d.tipo === 'pared' ? {p:d.p, x:+(d.p === 'fondo' ? G.position.x - DIS.limDeco.cor : G.position.z).toFixed(3), y:+G.position.y.toFixed(3), k:d.k} : {x:+(G.position.x - DIS.limDeco.cor).toFixed(3), y:+G.position.y.toFixed(3), z:+G.position.z.toFixed(3), k:d.k});
@@ -10336,6 +10357,7 @@ function edicionDis(a, v, m){
   if (a === 'izq' || a === 'der') return pasoDis(m, a === 'izq' ? -1 : 1);
   if (a === 'dup'){ const c = clone(m); c.id = uid(); pr.modulos.splice(pr.modulos.indexOf(m) + 1, 0, c); DIS.sel = c.id; return renderGrupos(); }
   if (a === 'quitar'){ const i = pr.modulos.indexOf(m); pr.modulos.splice(i, 1); DIS.sel = null; renderGrupos(); return avisoDeshacer(`Se quitó "${m.nombre}".`, () => { pr.modulos.splice(i, 0, m); renderGrupos(); }); }
+  if (a === 'pegar') return pegarDis(m, v);
   if (a === 'juntar') return juntarMuebles(espDis(), ladoDe(espDis(), m));
   if (a === 'mas-op'){ mostrarTab('cot'); return abrirModulo(m.id); }
   if (a === 'hornoGas' || a === 'microondas') m[a] = !m[a];
