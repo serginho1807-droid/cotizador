@@ -182,6 +182,7 @@ button.danger{color:var(--danger)}
 .fh-img{height:90px;border-radius:8px;background:#efebe4 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#9a9284;font-size:11.5px}
 .fh-bt{display:flex;flex-wrap:wrap;gap:6px}.fh-bt button{font-size:12px;padding:4px 10px}
 .aviso-rs{background:#fbe9e7;border-radius:12px;padding:8px 12px;margin:0 0 10px;color:#9b2c1d;font-size:13px}
+.aviso-rs.am{background:#f7ecd4;color:#7d5a1c;margin-top:8px}
 .aviso-rs summary{cursor:pointer;font-weight:600}
 .aviso-rs summary small{font-weight:400;color:#b0574a}
 .pz-nc{display:block;width:100%;text-align:left;margin:4px 0;padding:6px 10px;border:1px solid #f1c9c2;border-radius:8px;background:#fff;color:#7a2417;font-size:12.5px;cursor:pointer}
@@ -3208,6 +3209,14 @@ function ponerMedia(o, info){
   }
   return false;
 }
+// Qué tan justas van las láminas (pedido del usuario 19-12-2026: prefiere que sobre a tener que comprar otra). Se prueba si cabrían dos costados más de 80 × 47 (en fondos, uno de 80 × 48)
+const txtLam = n => `${Math.floor(n) || ''}${n % 1 ? (n > 1 ? ' ½' : '½') : ''} ${n > 1 ? 'láminas' : 'lámina'}`;
+function holguraLam(r = R){
+  if (!r || !r.mats) return []; const pzs = [].concat(...r.mods.map(x => x.pz)), x = (a, n) => ({nombre:'prueba', mat:'M15', largo:800, ancho:a, cant:n, cl:0, ca:0});
+  return [...r.mats.map(mt => ({n:mt.n, n2:optimizarMel([...pzs.filter(p => p.matId === mt.id), x(470, 2)], mt.info).n, nom:matLabel(mt.info)})),
+    ...r.fondos.map(f => ({n:f.n, n2:optimizar([...pzs.filter(p => p.mat === 'FON' && p.colorF === f.id), x(480, 1)], cfg.fondo, true).hojas.length, nom:`Fondo de 3 mm ${f.info.nombre || ''}`.trim()}))]
+    .map(o => ({...o, justo:o.n2 > o.n, t:o.n2 > o.n ? `Láminas muy justas en ${o.nom}: con una o dos piezas más pasas de ${txtLam(o.n)} a ${txtLam(o.n2)}. Considera cobrarla.` : `${o.nom}: ${txtLam(o.n)}, con holgura`}));
+}
 const precioMedia = p => p / 2 * (1 + (+cfg.mediaExtra || 0) / 100);
 
 /* ---------- Sofás, sillas y mesas (pedido del usuario, 02-12-2026) ----------
@@ -3434,7 +3443,10 @@ function calcular0(p, kU){
     const pz = g.pz.filter(x => x.largo > 0 && x.ancho > 0).map(x => ({...x, cant:x.cant*q, modulo:m.nombre, mid:m.id, ...(vetaLibre(x.nombre, m) ? {libre:true} : {}),
       matId: x.mat === 'FON' ? 'FON' : x.matOtro || (FRENTES.has(x.nombre) ? mm.fre : mm.est),   // matOtro: pieza en otro material (tapa del rack)
       colorF: x.mat === 'FON' ? mm.est : ''}));   // el fondo de 3 mm va en el color de la estructura del mueble
-    if (pz.length < g.pz.length) g.avisos.push('Algunas piezas dan medidas negativas: revisa el módulo.');
+    // Listones del reengruese (7 cm): se cuentan en las láminas y se ven en el despiece, pero su canto ya va en el precio por metro (pedido del usuario 19-12-2026)
+    const mRe = (g.hj.reengruese || 0) * 1000, bRe = pz.filter(x => x.mat === 'M15').sort((a, b) => b.largo * b.ancho - a.largo * a.ancho)[0];
+    if (mRe > 0 && bRe){ const n = Math.ceil(mRe / Math.max(bRe.largo, bRe.ancho)); pz.push({nombre:'Listón de reengruese', mat:'M15', largo:Math.round(mRe / n), ancho:70, cant:n * q, cl:0, ca:0, modulo:m.nombre, mid:m.id, matId:bRe.matId, colorF:''}); }
+    if (pz.length - (mRe > 0 && bRe ? 1 : 0) < g.pz.length) g.avisos.push('Algunas piezas dan medidas negativas: revisa el módulo.');
     const hj = {}; for (const k in g.hj) hj[k] = g.hj[k] * q;
     const areas = {}; pz.forEach(x => { areas[x.matId] = (areas[x.matId] || 0) + x.largo*x.ancho*x.cant / 1e6; });
     const a15 = sum(pz.filter(x => x.mat === 'M15'), x => x.largo*x.ancho*x.cant) / 1e6;
@@ -6934,13 +6946,16 @@ function recalc(){
   const hjNorm = Object.entries(R.hjTot).filter(([k, q]) => q && !HERRAJES_ESP.includes(k) && (cfg.herrajes[k]?.p || 0));
   const cobroU = c => { const u = pc0(c.k); return u && !(c.k === 'instalacion' && R.instT) ? [c.k === 'instalacion' ? num(R.mlMods, 2) + ' ml' : num(c.costo / u, c.costo % u ? 1 : 0), fmt(u)] : ['1', fmt(c.costo)]; };
   // Avisos arriba, y los de piezas que no caben se abren para ver cuáles son (pedido del usuario)
+  const hol = R.mob || !pr.modulos.length ? [] : holguraLam();
   const avisos = [
     ...(noCaben ? [`<details class="aviso-rs"><summary>⚠ ${noCaben} pieza${noCaben === 1 ? '' : 's'} no cabe${noCaben === 1 ? '' : 'n'} en un tablero de ${cm(cfg.tablero.largo)} × ${cm(cfg.tablero.ancho)} cm <small>(toca para ver cuáles)</small></summary>
       <p class="muted" style="margin:6px 0">Ninguna pieza puede pasar de ${cm(cfg.tablero.largo)} cm de largo. Haz ese mueble en 2 partes o achícalo. Toca una pieza para abrir su mueble.</p>
       ${R.noCaben.map(q => `<button type="button" class="pz-nc" data-abrirmod="${esc(q.mid || '')}">${esc(q.nombre)} de ${cm(q.largo)} × ${cm(q.ancho)} cm · <b>${esc(q.modulo || '')}</b></button>`).join('')}</details>`] : []),
     ...(sinPrecio.length ? [`<p class="err">⚠ Sin precio: ${sinPrecio.map(mt => esc(matLabel(mt.info))).join(', ')}. Ponlo en la pestaña Precios.</p>`] : []),
     ...descuadres.map(d => `<p class="err">⚠ ${esc(d.nombre)} no cuadra (${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm).</p>`),
-    ...R.alertas.map(q => `<p class="err">⚠ ${esc(q.msg)}</p>`)];
+    ...R.alertas.map(q => `<p class="err">⚠ ${esc(q.msg)}</p>`),
+    ...(hol.some(h => h.justo) ? hol.filter(h => h.justo).map(h => `<div class="aviso-rs am">${esc(h.t)}</div>`) : []),
+    ...(hol.some(h => !h.justo) ? [`<p class="muted" style="margin:0 0 8px">${hol.filter(h => !h.justo).map(h => esc(h.t)).join(' · ')}</p>`] : [])];
   $('#resumen').innerHTML = R.mob ? resumenMob(f4, f2, util4, sec4) : pr.modulos.length || pr.otros.length ? `${avisos.join('')}<table class="rs">
     ${sec4('1. Muebles')}
     ${R.mats.map(mt => (mt.ent ? f4(mt.ent, `Lámina ${esc(matLabel(mt.info))}`, mt.info.precio ? fmt(mt.info.precio) : 'sin precio', fmt(mt.ent * mt.info.precio)) : '')
@@ -7953,7 +7968,7 @@ function appResumen(){
       <section class="card"><h2>Qué falta poner o revisar <span class="pl">${falt ? falt + ' por revisar' : 'todo revisado'}</span></h2>
         ${D.pend.map((x, i) => `<div class="pe ${x.ok ? 'ok' : ''}" data-p="${i}"><input type="checkbox" data-k="pok" ${x.ok ? 'checked' : ''} aria-label="Revisado"><textarea data-k="pt" rows="1">${E(x.t)}</textarea><button class="x" data-a="quitarP" title="Quitar">×</button></div>`).join('')}
         <button class="mas" data-a="masP">+ Agregar pendiente</button></section>
-      ${D.bloques.map((b, n) => { const c = costoB(b), u = b.venta - c; return `<section class="card" data-b="${n}"><h2>${E(b.n)}</h2><div class="tw"><table><thead><tr><th title="Revisado">✓</th><th>Concepto</th><th class="n">Cantidad</th><th>Unidad</th><th class="n">Valor c/u</th><th class="n">Costo</th><th class="n">En el cotizador</th><th class="n">Diferencia</th><th>Nota</th><th></th></tr></thead><tbody>
+      ${D.bloques.map((b, n) => { const c = costoB(b), u = b.venta - c; return `<section class="card" data-b="${n}"><h2>${E(b.n)}</h2>${n ? '' : (D.hol || []).map(h => `<p class="${h.j ? 'av' : 'g'}">${E(h.t)}</p>`).join('')}<div class="tw"><table><thead><tr><th title="Revisado">✓</th><th>Concepto</th><th class="n">Cantidad</th><th>Unidad</th><th class="n">Valor c/u</th><th class="n">Costo</th><th class="n">En el cotizador</th><th class="n">Diferencia</th><th>Nota</th><th></th></tr></thead><tbody>
         ${b.items.map((it, i) => { const k = costo(it), d = k - it.antes; return `<tr data-i="${i}" class="${it.ok ? 'ok' : ''}${k ? '' : ' cero'}"><td><input type="checkbox" data-k="ok" ${it.ok ? 'checked' : ''} aria-label="Revisado"></td><td class="co"><span class="pr">${E(it.n)}</span>${inp('n', it.n, 'cn', 'Concepto')}${notaCanto(it)}</td><td class="n">${inp('q', txtCant(it.q), 'n q')}</td><td>${inp('und', it.und, 'un')}</td><td class="n">${inp('u', pesos(it.u), 'n' + (bajoU(it) ? ' baj' : ''))}</td><td class="n">${inp('c', pesos(k), 'n f')}</td><td class="n g">${it.nuevo ? 'nuevo' : pesos(it.antes)}</td><td class="n ${d > 0 ? 'mal' : d < 0 ? 'bien' : 'g'}">${d ? (d > 0 ? '+' : '') + pesos(d) : '—'}</td><td class="no"><div>${avisoDis(it)}</div><div class="avl">${avisoFila(it)}</div>${inp('nota', it.nota)}</td><td><button class="x" data-a="quitar" title="Quitar">×</button></td></tr>`; }).join('')}
         </tbody></table></div><button class="mas" data-a="mas">+ Agregar costo</button>
         <div class="pie"><span>Costo <b>${pesos(c)}</b></span><label>Valor para el cliente ${inp('venta', pesos(b.venta), 'n f' + (bajoV(b) ? ' baj' : ''))}${bajoV(b) ? `<small class="bj">era ${pesos(b.venta0)}</small>` : ''}</label><label>Utilidad ${inp('utilB', pctB(b.venta, c), 'n q f')}</label>${inp('utilP', pesos(u), 'n f')}</div>${n ? '' : conMas()}</section>`; }).join('')}
@@ -8043,6 +8058,7 @@ function pendientesResumen(bs){
   R.mods.forEach(x => (x.avisos || []).forEach(a => o.push(`${x.m.nombre}: ${a}`)));
   if (!R.mob) ['instalacion', 'transporte', 'gasolina', 'ayudante'].forEach(k => { if (!R.cobros.some(c => c.k === k)) o.push(`${n(k)}: no está incluido. ¿Se cobra en este proyecto?`); });
   if (tipoCotizacion() === 'cocina' && !R.mesones.length && !(pr.espacios || []).some(mesonMel)) o.push('Mesón: no está incluido. ¿Lo pone el cliente?');
+  if (!R.mob) holguraLam().filter(h => h.justo).forEach(h => o.push(h.t));
   if (R.subtotal && utilReal() < (+cfg.utilMin || 0) - .15) o.push(`La utilidad está por debajo del ${num(cfg.utilMin)} %.`);
   return [...new Set(o)].map(t => ({t, ok:false}));
 }
@@ -8089,7 +8105,7 @@ function fotoCotas(e){
 // Los datos del resumen con el diseño y los precios de ahora
 function frescoResumen(){
   R = calcular(pr); const bs = datosResumen();
-  return {id:uid(), t:Date.now(), archivo:nombreArchivo('resumen_costos') + '.html', titulo:[pr.numero, pr.cliente, pr.proyecto].filter(Boolean).join(' · ') + ' · ' + new Date().toLocaleDateString('es-CO'), iva:pr.aplicarIva ? +cfg.iva || 0 : 0, min:+cfg.utilMin || 0, meta:+cfg.utilMeta || 0, notas:'', ml:metrosResumen(), pend:pendientesResumen(bs).map(x => ({...x, k:x.t})),
+  return {id:uid(), t:Date.now(), archivo:nombreArchivo('resumen_costos') + '.html', titulo:[pr.numero, pr.cliente, pr.proyecto].filter(Boolean).join(' · ') + ' · ' + new Date().toLocaleDateString('es-CO'), iva:pr.aplicarIva ? +cfg.iva || 0 : 0, min:+cfg.utilMin || 0, meta:+cfg.utilMeta || 0, notas:'', hol:R.mob ? [] : holguraLam().map(h => ({t:h.t, j:h.justo})), ml:metrosResumen(), pend:pendientesResumen(bs).map(x => ({...x, k:x.t})),
     bloques:bs.map(b => ({n:b.parte + (b.nota ? ` (${b.nota})` : ''), venta:Math.round(b.venta), venta0:Math.round(b.venta), items:b.items.map(([n, q, und, c, nota, quien]) => { const k = +q || 1; c = Math.round(c || 0); return {n, k:n, q:k, und:und || 'und', u:c / k, u0:c / k, q0:k, quien, antes:c, nota:nota || ''}; })}))};
 }
 /* Precios especiales de una cotización (pedido del usuario 19-12-2026): lo que se cambia en el resumen queda en pr.resCostos. Al volver a abrirlo se junta con el diseño
