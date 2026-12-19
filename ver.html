@@ -10853,7 +10853,7 @@ function marcarDis(){
   const dd = decoSel(); if (dd){ V3.scene.add(DIS.marca = marco3D(cajaDeco(dd), 0xc98a2b, true)); return; }
   if (DIS.sel === 'isla' && DIS.islaCaja){ V3.scene.add(DIS.marca = marco3D(DIS.islaCaja, 0xc98a2b, true)); return; }
   const va = selDis(); if (va.length > 1){ DIS.marca = new THREE.Group(); DIS.cajas.filter(x => va.includes(x.m.id)).forEach(x => { const g = marcoMod(x); g.userData = {l:x.l, p0:g.position.clone()}; DIS.marca.add(g); }); V3.scene.add(DIS.marca); return; }
-  const c = DIS.cajas.filter(x => x.m.id === DIS.sel); if (!c.length){ const t = DIS.tabMed && DIS.tabL && (DIS.tabs || []).find(q => q.l === DIS.tabL); if (t) V3.scene.add(DIS.marca = marco3D(t.box, 0xc98a2b, true)); return; }
+  const c = DIS.cajas.filter(x => x.m.id === DIS.sel); if (!c.length){ const t = tabSel(); if (t){ V3.scene.add(DIS.marca = marco3D(t.box, 0xc98a2b, true)); if (DIS.esc) ponerTiradores(cajaTab(t)); } return; }
   const b = c[0].box.clone(); c.forEach(x => b.union(x.box)); V3.scene.add(DIS.marca = c.length === 1 ? marcoMod(c[0]) : marco3D(b, 0xc98a2b, true)); if (DIS.esc && !DIS.hoy && !(c[0].g && c[0].g.a)) ponerTiradores(c[0]);
   DIS.gis = null; if (DIS.tool === 'mover' && !DIS.hoy && c.length === 1 && giraMod(espDis(), c[0].m)) ponerGiros(c[0]);
 }
@@ -10893,7 +10893,7 @@ function ponerSel(ids){ DIS.dsel = null; DIS.sel = ids[0] || null; DIS.mas = ids
 const cursorHr = () => ({mover:'move', orbita:'grab', mano:'move'})[DIS.tool] || '';
 function izqDis(){ if (V3.controls) V3.controls.mouseButtons.LEFT = DIS.tool === 'mano' ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE; }
 function herrDis(t){ if (DIS.met) metro(false); if (t === 'escala' && selDis().length > 1) ponerSel([DIS.sel]); DIS.tool = t; DIS.esc = t === 'escala'; izqDis(); if (V3.renderer) V3.renderer.domElement.style.cursor = cursorHr(); marcarDis(); pintarEdDis();
-  document.querySelectorAll('#disHr [data-hr]').forEach(b => b.classList.toggle('pri', t === b.dataset.hr)); if (DIS.esc && !selDis().length) avisoDeshacer('Toca un mueble y arrastra los cubos verdes.'); const gi = DIS.esc && DIS.cajas.find(c => c.m.id === DIS.sel); if (gi && gi.g && gi.g.a) avisoDeshacer('Este mueble está girado: cambia sus medidas en el cuadro.'); }
+  document.querySelectorAll('#disHr [data-hr]').forEach(b => b.classList.toggle('pri', t === b.dataset.hr)); if (DIS.esc && !selDis().length && !tabSel()) avisoDeshacer('Toca un mueble o el tablero y arrastra los cubos verdes.'); const gi = DIS.esc && DIS.cajas.find(c => c.m.id === DIS.sel); if (gi && gi.g && gi.g.a) avisoDeshacer('Este mueble está girado: cambia sus medidas en el cuadro.'); }
 function quitarVarios(){ const ids = selDis(), antes = pr.modulos.slice(); pr.modulos = pr.modulos.filter(m => !ids.includes(m.id)); DIS.sel = DIS.mas = null; renderGrupos(); pintarEdDis(); avisoDeshacer(`Se quitaron ${ids.length} muebles.`, () => { pr.modulos = antes; renderGrupos(); }); }
 $('#disHr').addEventListener('click', ev => { const b = ev.target.closest('[data-hr]'); if (b){ b.blur(); herrDis(b.dataset.hr); } });
 document.addEventListener('keydown', ev => {
@@ -10939,10 +10939,23 @@ function moverGrupo(G, dx){ const e = espDis(); if (Math.abs(dx) < 1) return mar
   renderGrupos(); pintarEdDis(); }
 /* --- Escala, como en SketchUp (pedido del usuario 18-12-2026): cubos verdes que se arrastran para cambiar ancho, alto y fondo.
    Solo cambia la medida del mueble: las piezas se calculan de nuevo, así que la melamina sigue siendo de 15 mm. --- */
+// El tablero frontal también se escala (pedido del usuario 19-12-2026): se trata como un mueble; largo y alto van a e.salpMed y el fondo es lo que se ve del borde
+const tabSel = () => DIS.tabMed && DIS.tabL && !DIS.sel && !decoSel() && (DIS.tabs || []).find(q => q.l === DIS.tabL) || null;
+const cajaTab = q => q && {tab:q, l:q.l, box:q.box, it:{x:q.x0, z0:q.z}, m:{ancho:q.x1 - q.x0, alto:q.h, prof:q.fo}};
+function medidaTab(a, ev){
+  const {c, t} = a, q = c.tab, e = espDis(), v0 = c.m[t.k], izq = t.lado === 'a', mo = DIS.cajas.filter(o => o.l === c.l && !esVacio(o.m)), v = v0 + avanceTir(a, ev) - (a.av0 || 0); let ref = [], mn = 100, mx = q.max, paso = 10;
+  if (t.k === 'ancho'){ ref = [0, q.pared, ...mo.flatMap(o => [o.it.x, o.it.x + (+o.m.ancho || 0)]), ...imanesDe(e, c.l, {}).map(z => z.x)].map(x => izq ? q.x1 - x : x - q.x0); mx = izq ? q.x1 : q.pared - q.x0; }
+  else if (t.k === 'prof'){ mn = RE_MIN; mx = RE_MAX; paso = 5; }
+  else { mn = 20; ref = [600, mx, ...mo.map(o => o.it.z0 - q.z), ...guiasAlto(e).map(z => z - q.z)]; }
+  const n = ev.altKey || t.k === 'prof' ? undefined : ref.filter(x => x >= mn && x <= mx && Math.abs(x - v) <= 15).sort((p, s) => Math.abs(p - v) - Math.abs(s - v))[0]; a.peg = n !== undefined;
+  return Math.max(mn, Math.min(mx, a.peg ? n : ev.altKey ? Math.round(v) : Math.round(v / paso) * paso)); }
+function escalarTab(c, t, v){ const e = espDis(), l = c.l, M = e.salpMed = {...(e.salpMed || {})}, k = M[l] = {...(M[l] || {})}; v = Math.round(v);
+  if (t.k === 'alto') k.al = v; else if (t.k === 'prof') k.fo = v; else { k.la = v; k.de = Math.round(t.lado === 'a' ? c.tab.x1 - v : c.tab.x0); } refrescar(); }
 function tiradoresDe(c){   // k = medida, s = hacia dónde crece, p = centro de esa cara, v = dirección
   const e = espDis(), ig = tieneIsla(e) ? islaGeo(pr, e) : null, P = (x, y) => { const q = aMundo(e, c.l, {x, y, z:0, dx:0, dy:0}, ig); return new THREE.Vector3(q.x, 0, q.y); };
   const o = P(0, 0), dir = P(1000, 0).sub(o).normalize(), out = P(0, 1000).sub(o).normalize(), up = new THREE.Vector3(0, 1, 0), z = c.box.getSize(new THREE.Vector3()), ct = c.box.getCenter(new THREE.Vector3());
   const H = (k, lado, v) => ({k, lado, v, p:ct.clone().addScaledVector(v, (Math.abs(v.x) * z.x + Math.abs(v.y) * z.y + Math.abs(v.z) * z.z) / 2)});
+  if (c.tab) return [H('ancho', 'a', dir.clone().negate()), H('ancho', 'b', dir), H('alto', 'b', up), ...(reTab((e.salpMed || {})[c.l]) ? [H('prof', 'b', out)] : [])];
   return [...(esEsqTaller(c.m) ? [] : [H('ancho', 'a', dir.clone().negate())]), H('ancho', 'b', dir), H('prof', 'b', out), esViga(c.m) ? H('alto', 'a', up.clone().negate()) : H('alto', 'b', up)];
 }
 function ponerTiradores(c){
@@ -10950,7 +10963,7 @@ function ponerTiradores(c){
   DIS.tir.forEach(t => { const q = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:0x0b8f3c, depthTest:false, transparent:true, toneMapped:false})); q.renderOrder = 99; q.position.copy(t.p).sub(DIS.marca.position);
     q.onBeforeRender = (R, S, cam) => { q.scale.setScalar(cam.position.distanceTo(t.p) * Math.tan(cam.fov * Math.PI / 360) * 14 / (R.domElement.clientHeight / 2)); q.updateMatrixWorld(); }; DIS.marca.add(q); });   // siempre del mismo tamaño en pantalla
 }
-function tiradorEn(ev){ if (!DIS.esc || DIS.cajas.some(c => c.m.id === DIS.sel && c.g && c.g.a) || DIS.hoy || DIS.met || DIS.par || !DIS.cajas.some(c => c.m.id === DIS.sel)) return null;
+function tiradorEn(ev){ if (!DIS.esc || DIS.cajas.some(c => c.m.id === DIS.sel && c.g && c.g.a) || DIS.hoy || DIS.met || DIS.par || !(DIS.cajas.some(c => c.m.id === DIS.sel) || tabSel())) return null;
   const rc = V3.renderer.domElement.getBoundingClientRect(), R = ev.pointerType === 'touch' ? 26 : 15; let b = null;
   (DIS.tir || []).forEach(t => { const p = t.p.clone().project(V3.camera), d = Math.hypot(rc.left + (p.x + 1) / 2 * rc.width - ev.clientX, rc.top + (1 - p.y) / 2 * rc.height - ev.clientY); if (p.z < 1 && d <= R && (!b || d < b.d)) b = {t, d}; });
   return b && b.t; }
@@ -10965,12 +10978,13 @@ function medidaTir(a, ev){   // redondea a 1 cm y se pega a los bordes de los de
   a.peg = false; if (ev.altKey) v = Math.round(v); else { const n = ref.filter(x => x >= mn && Math.abs(x - v) <= 15).sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0]; a.peg = n !== undefined; v = a.peg ? n : Math.round(v / 10) * 10; }
   return Math.max(mn, Math.min(mx, v)); }
 function moverTir(a, ev){
-  if (!a.va && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= 3) return; a.va = true; const {c, t} = a, v = a.val = medidaTir(a, ev), b = c.box.clone(), d = (v - (+c.m[t.k] || 0)) / 1000;
+  if (!a.va && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= 3) return; a.va = true; const {c, t} = a, v = a.val = c.tab ? medidaTab(a, ev) : medidaTir(a, ev), b = c.box.clone(), d = (v - (+c.m[t.k] || 0)) / 1000;
   ['x', 'y', 'z'].forEach(q => { if (t.v[q] > .5) b.max[q] += d; else if (t.v[q] < -.5) b.min[q] -= d; });
   if (DIS.marca && DIS.marca.parent) DIS.marca.parent.remove(DIS.marca); V3.scene.add(DIS.marca = marco3D(b, a.peg ? 0x2e9e5b : 0xc98a2b, true)); ponerTiradores({...c, box:b});
-  let r = $('#disEsc'); if (!r){ r = document.createElement('div'); r.id = 'disEsc'; document.body.appendChild(r); } r.hidden = false; r.textContent = `${{ancho:'Ancho', alto:'Alto', prof:'Fondo'}[t.k]} ${cm(v)} cm`; r.style.left = Math.min(innerWidth - 130, ev.clientX + 16) + 'px'; r.style.top = Math.max(4, ev.clientY - 40) + 'px'; }
+  let r = $('#disEsc'); if (!r){ r = document.createElement('div'); r.id = 'disEsc'; document.body.appendChild(r); } r.hidden = false; r.textContent = `${(c.tab ? {ancho:'Largo', alto:'Alto', prof:'Borde'} : {ancho:'Ancho', alto:'Alto', prof:'Fondo'})[t.k]} ${cm(v)} cm`; r.style.left = Math.min(innerWidth - 130, ev.clientX + 16) + 'px'; r.style.top = Math.max(4, ev.clientY - 40) + 'px'; }
 function soltarTir(a, ev){
   const r = $('#disEsc'); if (r) r.hidden = true; V3.renderer.domElement.style.cursor = ''; const {c, t} = a, m = c.m, e = espDis(), v = a.val, v0 = +m[t.k] || 0; if (ev.type === 'pointercancel' || !a.va || v === undefined || Math.abs(v - v0) < .5) return marcarDis();
+  if (c.tab) return escalarTab(c, t, v);
   if (t.k !== 'ancho'){ m[t.k] = v; m.medMan = true; if (t.k === 'alto' && (usaAltoAuto(m) || m.tipo === 'columna')) m.altoAuto = false; }
   else { const x = c.it.x - (t.lado === 'a' ? v - v0 : 0); if (anclado(m) || detras(m) || esLibre(m)) m.desde = Math.max(0, Math.round(x)); anchoIn(m, v); recalc();   // el lado que no se tocó se queda quieto
     const it = disposicion(pr, e, c.l).find(o => o.m === m); if (it && !anclado(m) && !esEsqTaller(m) && e.id && tipoEsp(e) === 'cocina' && Math.abs(it.x - x) > 1){ DIS.enGuia = true; moverLibre(e, c.l, it, x - it.x); DIS.enGuia = false; return pintarEdDis(); } }
@@ -11012,7 +11026,7 @@ let arrDis = null;
     const fo = document.activeElement; if (fo && /^(INPUT|SELECT)$/.test(fo.tagName)) fo.blur();   // así Suprimir borra el mueble y no el texto
     if (DIS.met){ if (ev.isPrimary && ev.button === 0) DIS.tocM = {x:ev.clientX, y:ev.clientY}; return; }
     if (DIS.par) return abajoOb(ev); if (DIS.tool === 'orbita' || DIS.tool === 'mano'){ arrDis = null; return; }
-    const ti = ev.isPrimary ? tiradorEn(ev) : null; if (ti){ arrDis = {x:ev.clientX, y:ev.clientY, t:ti, c:DIS.cajas.find(c => c.m.id === DIS.sel)}; arrDis.av0 = avanceTir(arrDis, ev); V3.controls.enabled = false; return; }
+    const ti = ev.isPrimary ? tiradorEn(ev) : null; if (ti){ arrDis = {x:ev.clientX, y:ev.clientY, t:ti, c:DIS.cajas.find(c => c.m.id === DIS.sel) || cajaTab(tabSel())}; arrDis.av0 = avanceTir(arrDis, ev); V3.controls.enabled = false; return; }
     const dc = ev.isPrimary && ev.button === 0 ? tocadaDeco(ev) : null;
     const gi = ev.isPrimary ? giroEn(ev) : null; if (gi){ const c = DIS.cajas.find(c => c.m.id === DIS.sel), ct = (c.g ? c.g.box : c.box).getCenter(new THREE.Vector3()); arrDis = {x:ev.clientX, y:ev.clientY, gi:true, c, ct, g0:+c.m.giro || 0, pg:new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), gi)}; arrDis.a0 = angGiro(arrDis, ev); V3.controls.enabled = false; return; }
     if (DIS.tool !== 'mover' && ev.isPrimary && ev.button === 0){ const os = dc ? null : obSuelto(ev);   // con la flecha, adornos y muros solo se escogen: se mueven con Mover o M (pedido del usuario 18-12-2026)
