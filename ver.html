@@ -6346,7 +6346,7 @@ $('#grupos').addEventListener('input', ev => {
     const v = parseFloat(String(t.value).replace(',', '.')); m.desde = t.value === '' || !(v >= 0) ? '' : Math.round(v * 10); recalc(); return; }
   const f = t.dataset.f, row = t.closest('.mrow'); if (!f || !row) return;
   const m = pr.modulos.find(x => x.id === row.dataset.id); if (!m) return;
-  m[f] = f === 'lado' ? +t.value : val();
+  m[f] = f === 'lado' ? +t.value : val(); if (f === 'alto' || f === 'prof' || f === 'piso') m.medMan = true;   // medida a mano: ya no se iguala al vecino
   if (f === 'espacio') m.lado = 1;
   if (f === 'matPropio' && m.matPropio && UN_MAT.includes(m.tipo)) m.mismoFrente = true;   // una sola pieza: un solo material
   if (f === 'pulgadas'){ const tv = tvMedidas(+m.pulgadas || 65); m.ancho = m.anchoPedido = tv.w; m.alto = tv.h; }   // el TV toma la medida de su pantalla
@@ -10321,7 +10321,7 @@ function moverTir(a, ev){
   let r = $('#disEsc'); if (!r){ r = document.createElement('div'); r.id = 'disEsc'; document.body.appendChild(r); } r.hidden = false; r.textContent = `${{ancho:'Ancho', alto:'Alto', prof:'Fondo'}[t.k]} ${cm(v)} cm`; r.style.left = Math.min(innerWidth - 130, ev.clientX + 16) + 'px'; r.style.top = Math.max(4, ev.clientY - 40) + 'px'; }
 function soltarTir(a, ev){
   const r = $('#disEsc'); if (r) r.hidden = true; V3.renderer.domElement.style.cursor = ''; const {c, t} = a, m = c.m, e = espDis(), v = a.val, v0 = +m[t.k] || 0; if (ev.type === 'pointercancel' || !a.va || v === undefined || Math.abs(v - v0) < .5) return marcarDis();
-  if (t.k !== 'ancho'){ m[t.k] = v; if (t.k === 'alto' && (usaAltoAuto(m) || m.tipo === 'columna')) m.altoAuto = false; }
+  if (t.k !== 'ancho'){ m[t.k] = v; m.medMan = true; if (t.k === 'alto' && (usaAltoAuto(m) || m.tipo === 'columna')) m.altoAuto = false; }
   else { const x = c.it.x - (t.lado === 'a' ? v - v0 : 0); if (anclado(m) || detras(m) || esLibre(m)) m.desde = Math.max(0, Math.round(x)); anchoIn(m, v); recalc();   // el lado que no se tocó se queda quieto
     const it = disposicion(pr, e, c.l).find(o => o.m === m); if (it && !anclado(m) && !esEsqTaller(m) && e.id && tipoEsp(e) === 'cocina' && Math.abs(it.x - x) > 1){ DIS.enGuia = true; moverLibre(e, c.l, it, x - it.x); DIS.enGuia = false; return pintarEdDis(); } }
   renderGrupos(); pintarEdDis(); }
@@ -10403,7 +10403,7 @@ let arrDis = null;
     if (ev.type === 'pointercancel'){ marcarDis(); return; }
     if (a.obs){ if (!quieto) return; DIS.par = true; DIS.hoy = false; DIS.obTool = DIS.sel = DIS.dsel = null; DIS.ob = a.obs; return abrirDis(); }
     if (a.gr && !quieto){ if (a.gr.fijos) avisoDeshacer('El mueble esquinero se queda en su esquina.'); return moverGrupo(a.gr, a.dx); }
-    if (!quieto && a.s0 !== undefined){ if (a.y0 !== undefined) letreroDis(); if (a.dz) a.c.m.piso = a.z0 + a.dz; DIS.enGuia = a.gu; moverModulo(a.c.m.id, DIS.eid, a.c.l, a.dx); DIS.enGuia = false; return; }
+    if (!quieto && a.s0 !== undefined){ if (a.y0 !== undefined) letreroDis(); if (a.dz){ a.c.m.piso = a.z0 + a.dz; a.c.m.medMan = true; } DIS.enGuia = a.gu; moverModulo(a.c.m.id, DIS.eid, a.c.l, a.dx); DIS.enGuia = false; if (igualarVecino(espDis(), a.c.m)) renderGrupos(); return; }
     if (a.is){ if (!quieto && a.mv){ const is = espDis().isla; return cambiarIsla({corrimiento:(+is.corrimiento || 0) + a.mv[0], pasillo:(+is.pasillo || 0) + a.mv[1]}); } if (quieto){ DIS.dsel = null; DIS.sel = 'isla'; DIS.lado = 4; marcarDis(); pintarEdDis(); } return; }
     if (quieto){ const c = a.vac ? null : a.c, ids = selDis(); if (a.mul){ if (c) ponerSel(ids.includes(c.m.id) ? ids.filter(i => i !== c.m.id) : [...ids, c.m.id]); return; } ponerSel(c ? [c.m.id] : []); } };
   addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
@@ -10427,6 +10427,7 @@ function agregarDis(k, l, x, ray, ajuste){
   if (hu){ anchoIn(m, hu.w); if (hu.prof) m.prof = hu.prof; fijarFila(e, m.lado, filaDe(m)); m.xl = Math.round((hu.c - hu.w / 2) * 10) / 10; m.xlLado = m.lado; }   // los de los lados quedan quietos
   pr.modulos.splice(hu && hu.mb ? pr.modulos.indexOf(hu.mb) : i, 0, m); DIS.sel = m.id;   // en la lista, justo antes del de su derecha (el esquinero no tiene sitio fijo)
   if (hu) renderGrupos(); else if (x != null && !esForro(m)){ recalc(); const it = disposicion(pr, e, m.lado).find(o => o.m === m); if (it) moverModulo(m.id, e.id, m.lado, x - it.x - m.ancho / 2); else renderGrupos(); } else renderGrupos();
+  if (igualarVecino(e, m)) renderGrupos();
   avisoDeshacer(`Agregaste "${m.nombre}"${hu ? ` de ${cm(hu.w)} cm, al ancho del hueco` + (hu.sobra >= 10 ? ` (es lo máximo de este módulo: sobran ${cm(hu.sobra)} cm)` : hu.corto ? ` (ojo: es menos que su mínimo de ${cm(hu.corto)} cm)` : '') : ''}.`, () => { pr.modulos = pr.modulos.filter(y => y !== m); renderGrupos(); });
 }
 // Hueco donde se soltó el módulo: entre dos muebles de su fila (o un mueble y la pared). Devuelve ancho y centro, o null.
@@ -10446,6 +10447,17 @@ function huecoDis(e, m, x){
   const mueble = q => q && !['electro', 'columna', 'estructura', 'poyoPiso', 'viga', 'antepecho'].includes(q.tipo) && +q.prof > 0, fo = h.ia && h.ib ? [h.ma, h.mb].find(mueble) : null;   // entre muebles: toma su fondo (el de la izquierda si los dos lo son)
   return {w, c, sobra:g - w, corto:g < mn ? mn : 0, mb:h.mb, prof:fo ? +fo.prof : 0};
 }
+// Pegado al lado de otro mueble de su fila: toma su alto y su fondo (y los de arriba, su altura del piso). Pedido del usuario 19-12-2026.
+// Si el usuario ya cambió alguna de esas medidas a mano (m.medMan), no se toca.
+function igualarVecino(e, m){
+  if (!e || !m || m.medMan || esLibre(m) || detras(m) || esViga(m) || esForro(m) || !esMuebleV(m)) return false;
+  const l = ladoDe(e, m), its = disposicion(pr, e, l), yo = its.find(o => o.m === m); if (!yo) return false;
+  const W = o => (+o.m.ancho || 0) * qty(o.m), v = its.filter(o => o.m !== m && o.f === yo.f && esMuebleV(o.m)), iz = v.find(o => Math.abs(o.x + W(o) - yo.x) < 5), de = v.find(o => Math.abs(yo.x + W(yo) - o.x) < 5), n = (iz || de || {}).m;
+  if (!n) return false; let c = false; const pon = (k, x) => { if (x > 0 && Math.abs((+m[k] || 0) - x) >= 1){ m[k] = x; c = true; } };
+  pon('alto', +n.alto || 0); pon('prof', +n.prof || 0); if (yo.f === 'arriba'){ const z = (its.find(o => o.m === n) || {}).z0; if (z > 0 && Math.abs(yo.z0 - z) >= 1){ m.piso = z; c = true; } }
+  if (c && usaAltoAuto(m)) m.altoAuto = false; return c;
+}
+const esMuebleV = q => !!q && !['electro', 'columna', 'estructura', 'poyoPiso', 'viga', 'antepecho', 'vacio', 'dilatacion'].includes(q.tipo) && !esVacio(q) && +q.prof > 0;
 function pasoDis(m, sent){   // un puesto a la izquierda (−1) o a la derecha (+1), como se ve de frente
   const e = espDis(), l = ladoDe(e, m); if (alIzqIn(e, l)) sent = -sent;
   if (detras(m) || esLibre(m)){ m.desde = Math.max(0, Math.min((esLibre(m) ? xLibre(pr, e, m) : +m.desde || 0) + sent * 50, largoLado(e, l) - (+m.ancho || 0))); return renderGrupos(); }   // poyo o columna delgada: no están en la fila
@@ -10479,7 +10491,7 @@ $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modul
   if (t.dataset.dislav){ const k = t.dataset.dislav, v = k === 'meson' ? t.value : Math.round(+t.value * 10) || 0; t.blur(); cambiarIsla({[k]:v}); }
   else if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); /^ancho/.test(k) ? paredDis(k, v) : campoEsp(k, v); }
   else if (t.dataset.dmed && m){ const k = t.dataset.dmed, v = Math.round(+t.value * 100) / 10; t.blur(); if (!(['desde', 'zocalo', 'bajaPuerta', 'hueco', 'ciegoFijo', 'salePared', ...(m.aparato === 'horno' ? ['piso'] : [])].includes(k) ? v >= 0 : v >= 10)) return pintarEdDis(); if (k === 'alto' && usaAltoAuto(m)) m.altoAuto = false;
-    if (k === 'ancho') anchoIn(m, v); else m[k] = v; if (k === 'alto' && m.tipo === 'columna') m.altoAuto = false; if (k === 'desde') m.desde = Math.max(0, Math.min(v, largoLado(espDis(), ladoDe(espDis(), m)) - (+m.ancho || 0))); renderGrupos(); pintarEdDis(); }
+    if (k === 'ancho') anchoIn(m, v); else m[k] = v; if (k === 'alto' || k === 'prof' || k === 'piso') m.medMan = true; if (k === 'alto' && m.tipo === 'columna') m.altoAuto = false; if (k === 'desde') m.desde = Math.max(0, Math.min(v, largoLado(espDis(), ladoDe(espDis(), m)) - (+m.ancho || 0))); renderGrupos(); pintarEdDis(); }
   else if (t.dataset.ddm){ const v = +t.value / 100; t.blur(); medidaDeco(t.dataset.ddm, v); }
   else if (t.dataset.dcant && m){ const v = Math.max(+t.min, Math.min(+t.max, Math.round(+t.value) || 0)); t.blur(); m[t.dataset.dcant] = v; renderGrupos(); pintarEdDis(); }
   else if (t.id === 'disAn' && m && +t.value > 0){ anchoIn(m, +t.value * 10); renderGrupos(); } });
