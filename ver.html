@@ -1061,7 +1061,6 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
           <div class="co-row"><label class="chk"><input data-co="transporte" type="checkbox"> Transporte</label><span class="muted" data-cod="transporte"></span><input data-p="transporte" type="number" min="0" placeholder="Otro valor (opcional)" title="Si escribes un valor, se cobra ese en vez del automático"></div>
           <div class="co-row"><label class="chk"><input data-co="gasolina" type="checkbox"> Gasolina</label><span class="muted" data-cod="gasolina"></span></div>
           <div class="co-row"><label class="chk" style="cursor:default">Ayudante: días</label><span class="muted" data-cod="ayudante"></span><input data-co="ayudante" type="number" min="0" step="0.5" placeholder="0"></div>
-          <div class="co-row"><label class="chk"><input data-co="ledInf" type="checkbox"> Luz LED del mueble inferior</label><span class="muted" data-cod="ledInf"></span></div>
           <div class="co-row"><label class="chk"><input data-co="luzLed" type="checkbox"> Luz LED de los muebles de arriba</label><span class="muted" data-cod="luzLed"></span></div>
           <div class="co-row"><label class="chk" style="cursor:default">Riel de la luz LED</label><span class="muted" data-cod="rielLed"></span></div>
           <div class="co-row"><label class="chk"><input data-co="descLam" type="checkbox"> Descuento en láminas (promoción)</label><span class="muted">solo rebaja el valor de las láminas de melamina (cantidad × precio de la lámina) · %</span><input data-co="descPct" type="number" min="0" max="100"></div>
@@ -1465,8 +1464,6 @@ const DEFAULT_CONFIG = {
     ayudante:   {n:'Ayudante', p:0, u:'por día'},
     luzLed:     {n:'Luz LED (rollo de 10 m)', p:0, u:'1 rollo por proyecto'},
     rielLed:    {n:'Riel para luz LED (tramo de 3 m)', p:0, u:'toda luz lleva riel: cada medida sale entera de un tramo'},
-    ledInf:     {n:'Luz LED del mueble inferior: cinta, cable y apagador', p:0, u:'por cocina'},
-    rielInf:    {n:'Riel de la luz del mueble inferior (tramo de 3 m)', p:0, u:'cada medida sale entera de un tramo'}
   },
   margenCobros: 0,
   margenEsp: 0,
@@ -1502,8 +1499,9 @@ function migrarCfg(c){
   if (!c.metaV2){ if (+c.utilMeta === 40) c.utilMeta = DEFAULT_CONFIG.utilMeta; c.metaV2 = true; }
   if (!c.marcasV2){ ['Duratex', 'Tableros Hispanos'].forEach(k => { const m = (c.marcas || {})[k]; if (m && !+m.precio) m.precio = DEFAULT_CONFIG.marcas[k].precio; }); c.marcasV2 = true; }
   if (!c.vidrio1){ ['vidrioPuerta', 'vidrioAhumado'].forEach(k => { const h = (c.herrajes || {})[k]; if (h && !+h.p) h.p = DEFAULT_CONFIG.herrajes[k].p; }); c.vidrio1 = true; }
+  if (c.cobros){ delete c.cobros.ledInf; delete c.cobros.rielInf; }
   if (!c.riel3){ const D = DEFAULT_CONFIG, h = (c.herrajes || {}).ledRiel, o = c.cobros || {};
-    if (h){ h.n = D.herrajes.ledRiel.n; if (+h.p === 0) h.p = D.herrajes.ledRiel.p; } ['rielLed', 'rielInf'].forEach(k => { if (o[k]){ o[k].n = D.cobros[k].n; o[k].u = D.cobros[k].u; } }); c.riel3 = true; }
+    if (h){ h.n = D.herrajes.ledRiel.n; if (+h.p === 0) h.p = D.herrajes.ledRiel.p; } if (o.rielLed){ o.rielLed.n = D.cobros.rielLed.n; o.rielLed.u = D.cobros.rielLed.u; } c.riel3 = true; }
   if ((+c.preciosVersion || 0) >= PRECIOS_VERSION) return c;
   const D = clone(DEFAULT_CONFIG);
   ['tablero', 'marcas', 'mesones', 'fondo', 'herrajes', 'manoObra', 'cobros'].forEach(k => c[k] = mergeDeep(clone(c[k] || {}), D[k]));
@@ -2111,7 +2109,6 @@ function migrar(p){
   p.otros = p.otros || [];
   // Cotizaciones de antes de los cobros automáticos: la instalación y el transporte que se escribieron a mano se conservan
   if (!p.cobros) p.cobros = {instalacion:(+p.instalacion || 0) > 0, transporte:(+p.transporte || 0) > 0, gasolina:false, ayudante:0, luzLed:false, rielLed:false, descLam:false};
-  if (p.cobros.ledInf === undefined) p.cobros.ledInf = true;   // todas las cocinas la llevan; se quita con su casilla
   if (p.matEstructura === undefined) Object.assign(p, {matEstructura:'', mismoFrente:true, matFrente:''});
   p.espacios.forEach(e => {
     if (e.matEstructura === undefined) Object.assign(e, {matEstructura:'', mismoFrente:true, matFrente:''});
@@ -2145,7 +2142,7 @@ function nuevoProyecto(){
   return {id:uid(), _n:sn.n, numero:sn.txt, cliente:'', proyecto:'', direccion:'', fecha:new Date().toISOString().slice(0,10),
           matEstructura:'', mismoFrente:true, matFrente:'', sueltosAbierto:true,
           espacios:[], modulos:[], otros:[], instalacion:0, transporte:0, aplicarIva:false, notas:'', utilObj:+cfg.utilMeta || undefined,   // arranca en la utilidad meta
-          cobros:{instalacion:true, transporte:true, gasolina:true, ayudante:0, ledInf:true, luzLed:false, rielLed:false, descLam:false}};
+          cobros:{instalacion:true, transporte:true, gasolina:true, ayudante:0, luzLed:false, rielLed:false, descLam:false}};
 }
 let pr = proyectos.find(p => p.id === store.get('cotizador.actualId', null)) || nuevoProyecto();
 
@@ -2229,7 +2226,6 @@ function ladoDe(e, m){
 // Cotización de mueble de TV (todos sus espacios son de TV): el rollo de luz LED de la cocina no se cobra
 const cotTV = p => (p.espacios || []).length > 0 && p.espacios.every(e => e.tipoEsp === 'tv');
 // Muebles de arriba con luz cálida indirecta debajo: todos menos el de la campana (pedido del usuario 04-12-2026)
-const llevaLuzInf = (p, m) => filaDe(m) === 'abajo' && !esExtra(m) && !esForro(m) && !esHueco(m) && tipoEsp((p.espacios || []).find(e => e.id === m.espacio)) === 'cocina';
 const llevaLuzSup = m => !esForro(m) && !esHueco(m) && filaDe(m) === 'arriba' && m.tipo !== 'campana' && !sobreNev(m);   // la campana y el de sobre la nevera no llevan luz
 const TIPOS_ESP = {cocina:'Cocina', escritorio:'Escritorio', closet:'Closet', tv:'Mueble de TV', mob:'Sofás, sillas y mesas'};
 // Propuesta: lo que cambia según el tipo de espacio (la cocina usa los textos de Precios → Propuesta)
@@ -3500,7 +3496,6 @@ function calcular0(p, kU){
   const mlMods = sum(mods.filter(x => !esExtra(x.m) && !esForro(x.m) && !esHueco(x.m) && !flotaTV(x.m)), x => x.ml);
   const modsT = mods.filter(x => torreCob(x.m)), mlInst = mlMods - sum(modsT, x => x.ml), instT = sum(modsT, x => (+torreCob(x.m).ins || 0) * x.q);   // las torres se instalan por mueble
   const mlSup = sum(mods.filter(x => llevaLuzSup(x.m)), x => x.ml);   // los que llevan luz (la campana no)
-  const mlInf = sum(mods.filter(x => llevaLuzInf(p, x.m)), x => x.ml), tramosInf = tramosRiel(rielesCorridos(p, m => llevaLuzInf(p, m)));   // luz del mueble inferior (solo cocinas)
   const rielSup = co.luzLed && !cotTV(p) ? rielesCorridos(p, llevaLuzSup) : [], rielInt = mob ? [] : mods.flatMap(x => x.luz), tramosLed = tramosRiel([...rielSup, ...rielInt]);
   const dias = Math.max(0, +co.ayudante || 0);
   const cobros = [
@@ -3509,7 +3504,6 @@ function calcular0(p, kU){
     co.transporte && {k:'transporte', n:nc('transporte'), det:+p.transporte > 0 ? 'valor escrito a mano' : 'por proyecto', v:+p.transporte > 0 ? +p.transporte : pc('transporte')},
     co.gasolina && {k:'gasolina', n:nc('gasolina'), det:'por proyecto', v:pc('gasolina')},
     dias > 0 && {k:'ayudante', n:nc('ayudante'), det:`${num(dias)} día${dias === 1 ? '' : 's'} × ${fmt(pc('ayudante'))}`, v:dias * pc('ayudante')},
-    co.ledInf && mlInf > 0 && {k:'ledInf', n:'Luz LED del mueble inferior', det:`cinta, cable y apagador + ${tramosInf} tramo${tramosInf === 1 ? '' : 's'} de riel de 3 m para ${num(mlInf, 2)} ml`, v:pc('ledInf') + tramosInf * pc('rielInf')},
     co.luzLed && !cotTV(p) && {k:'luzLed', n:nc('luzLed'), det:'1 rollo por proyecto', v:pc('luzLed')},   // en TV la luz va en cada repisa, nicho y panel
     tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'}: ${[rielSup.length && 'debajo ' + listaRiel(rielSup), rielInt.length && (cotTV(p) ? '' : 'por dentro ') + listaRiel(rielInt)].filter(Boolean).join('; ')}`, v:tramosLed * pc('rielLed')}
   ].filter(c => c && c.v > 0)
@@ -3567,7 +3561,7 @@ function calcular0(p, kU){
     canto: sum(mods, x => x.cantoM), cCanto: sum(mods, x => x.cCanto),
     herr: sum(mods, x => x.herr), mo: sum(mods, x => x.mo), ml: sum(mods, x => x.ml),
     cantoR: sum(mods, x => x.cantoR), cantoF: sum(mods, x => x.cantoF),
-    cobros, especiales, desc, descPct, mlMods, mlInst, instT, mlInf, tramosInf, mlSup, tramosLed
+    cobros, especiales, desc, descPct, mlMods, mlInst, instT, mlSup, tramosLed
   };
   r.cMeson = sum(mesones, x => x.costo);
   r.cEsp = sum(especiales, x => x.costo);
@@ -4862,7 +4856,7 @@ const FOTOS_HERR = [   // t = título en la propuesta (td: según lo que lleve e
   {k:'riel', t:'Riel de montaje bajo, cierre lento', usa:hj => hj.correderaOculta || hj.rielExtraible},
   {k:'pesado', t:'Riel de extensión', usa:hj => hj.rielPesado},
   {k:'telescopico', t:'Riel telescópico', usa:hj => hj.corredera || hj.rielTel},
-  {k:'led', t:'Luz LED cálida con su riel', td:(hj, co) => hj.ledRiel || co.luzLed ? 'Luz LED cálida con su riel' : 'Luz LED cálida', usa:(hj, co) => hj.ledRiel || co.luzLed || (R && (R.cobros || []).some(c => c.k === 'ledInf'))},
+  {k:'led', t:'Luz LED cálida con su riel', td:(hj, co) => hj.ledRiel || co.luzLed ? 'Luz LED cálida con su riel' : 'Luz LED cálida', usa:(hj, co) => hj.ledRiel || co.luzLed},
   {k:'bisagra', t:'Bisagras de parche', td:hj => hj.bisagraInox && !hj.bisagra ? 'Bisagras inoxidables' : 'Bisagras de parche', usa:hj => hj.bisagra || hj.bisagraInox},
   {k:'platillero', t:'Platero escurridor', usa:hj => hj.platillero},
   {k:'piston', t:'Puerta que abre hacia arriba', usa:hj => hj.piston},
@@ -5993,7 +5987,7 @@ function instrCocina(p, e, t, notas){
     if (!x) noIn(v.length ? `¿cuál? Hay ${v.slice(0, 6).map(q => q.nombre).join(', ')}${v.length > 6 ? '…' : ''}` : 'escribe granito, cuarzo o piedra sinterizada, o el nombre del mesón');
     e.meson = x.id; return `Mesón en ${x.tipo.toLowerCase()} ${x.nombre}`; }
   if (/\bherrajes?\b|bisagras?|\brieles?\b/.test(t)) return herrajesIn(e, t);
-  if (/\bled\b|\bluz\b|\bluces\b/.test(t)){ p.cobros.ledInf = p.cobros.luzLed = p.cobros.rielLed = !quitar; return quitar ? 'Sin luz LED' : 'Con luz LED'; }
+  if (/\bled\b|\bluz\b|\bluces\b/.test(t)){ p.cobros.luzLed = p.cobros.rielLed = !quitar; return quitar ? 'Sin luz LED' : 'Con luz LED'; }
   if (/\btecho\b|alt\w+ de (?:la )?pared/.test(t) && num){ if (num < 200 || num > 500) noIn('la altura de la pared va en cm (por ejemplo 240)'); e.altoPared = Math.round(num * 10); return `Techo a ${cm(e.altoPared)} cm`; }
   if (/(?:superiores|arriba).*(?:empi|del piso)/.test(t) && num >= 120 && num <= 200){ e.alturaAltos = Math.round(num * 10); return `Muebles de arriba desde ${cm(e.alturaAltos)} cm`; }
   if (/canasta magica|esquina magica/.test(t)){ const q = mis().filter(m => m.tipo === 'esqGola'); if (!q.length) noIn('no hay esquinero'); const s = quitar || /\bno\b/.test(t); q.forEach(m => { m.interior = s ? 'entrepano' : 'magica'; }); return s ? 'Esquinero con entrepaño' : 'Canasta mágica en el esquinero'; }
@@ -6815,7 +6809,6 @@ function itemsAntes(){
   else add('sinBas', 'Basurero', 'no hay', c.sinBas, [['ok', 'No lleva', c.sinBas], ['mod', 'Sí lleva']]);
   [['plat', 'Platillero', ['platillero']], ['cond', 'Condimentero', ['condGola', 'condAlto']]].forEach(([k, t, tipos]) => { const q = hay(m => tipos.includes(m.tipo)).length;
     add(k, t, q ? (q === 1 ? 'lleva 1' : `lleva ${q}`) : 'no hay', q || c[k], q ? [] : [['ok', 'No lleva', c[k]], ['mod', 'Sí lleva']]); });
-  add('ledInf', 'Luz LED del mueble inferior', co.ledInf ? 'incluida' : 'no lleva', true, [['1', 'Sí', co.ledInf], ['', 'No', !co.ledInf]]);
   if (hay(llevaLuzSup).length) add('luzSup', 'Luz LED de los muebles de arriba', co.luzLed ? 'incluida' : 'no lleva', co.luzLed || c.luzSup, [['1', 'Sí', co.luzLed], ['', 'No', !co.luzLed && c.luzSup]]);
   return L;
 }
@@ -6848,7 +6841,6 @@ $('#antesLista').addEventListener('click', ev => {
   if (k === 'riel') es.forEach(e => { e.riel = v; });
   if (k === 'gato') ms.forEach(m => { if (esAltoMP(m) && puertaSup(m) === 'plegable') m.gatoUnid = +v; });
   if (k === 'caneca') ms.forEach(m => { if (m.tipo === 'basurero') m.canecas = v === '1'; });
-  if (k === 'ledInf') pr.cobros.ledInf = !!v;
   if (k === 'luzSup') pr.cobros.luzLed = pr.cobros.rielLed = !!v;
   renderDatos(); renderGrupos();
 });
@@ -6925,7 +6917,7 @@ function recalc(){
   const sec4 = t => `<tr class="sec"><td colspan="4">${t}</td></tr><tr class="h"><td class="u">Unid.</td><td>Descripción</td><td class="n vu">Valor unit.</td><td class="n">Valor total</td></tr>`;
   const pc0 = k => +((cfg.cobros || {})[k] || {}).p || 0;
   const hjNorm = Object.entries(R.hjTot).filter(([k, q]) => q && !HERRAJES_ESP.includes(k) && (cfg.herrajes[k]?.p || 0));
-  const cobroU = c => { const u = pc0(c.k); return u && c.k !== 'ledInf' && !(c.k === 'instalacion' && R.instT) ? [c.k === 'instalacion' ? num(R.mlMods, 2) + ' ml' : num(c.costo / u, c.costo % u ? 1 : 0), fmt(u)] : ['1', fmt(c.costo)]; };
+  const cobroU = c => { const u = pc0(c.k); return u && !(c.k === 'instalacion' && R.instT) ? [c.k === 'instalacion' ? num(R.mlMods, 2) + ' ml' : num(c.costo / u, c.costo % u ? 1 : 0), fmt(u)] : ['1', fmt(c.costo)]; };
   // Avisos arriba, y los de piezas que no caben se abren para ver cuáles son (pedido del usuario)
   const avisos = [
     ...(noCaben ? [`<details class="aviso-rs"><summary>⚠ ${noCaben} pieza${noCaben === 1 ? '' : 's'} no cabe${noCaben === 1 ? '' : 'n'} en un tablero de ${cm(cfg.tablero.largo)} × ${cm(cfg.tablero.ancho)} cm <small>(toca para ver cuáles)</small></summary>
@@ -6970,7 +6962,6 @@ function recalc(){
   const pc = k => +((cfg.cobros || {})[k] || {}).p || 0, rl = R.cobros.find(c => c.k === 'rielLed');
   const det = {instalacion:`(${fmt(pc('instalacion'))} por ml · ${num(R.mlInst, 2)} ml${R.instT ? ` + torres ${fmt(R.instT)}` : ''} = ${fmt(redondear(R.mlInst * pc('instalacion') + R.instT))})`,
     transporte:`(${fmt(pc('transporte'))} por proyecto)`, gasolina:`(${fmt(pc('gasolina'))} por proyecto)`, ayudante:`(${fmt(pc('ayudante'))} por día)`,
-    ledInf:R.mlInf ? `(cinta, cable y apagador ${fmt(pc('ledInf'))} + ${R.tramosInf} tramo${R.tramosInf === 1 ? '' : 's'} de riel de 3 m ${fmt(R.tramosInf * pc('rielInf'))} para ${num(R.mlInf, 2)} ml)` : '(solo en cocinas con muebles de abajo)',
     luzLed:cotTV(pr) ? '(en muebles de TV no va el rollo: la luz se cobra por metro, en cada repisa, nicho y panel que la lleva)' : `(1 rollo de 10 m · ${fmt(pc('luzLed'))})`,
     rielLed:rl ? `(${rl.det} · ${fmt(rl.costo)})` : '(se suma solo cuando hay luz LED arriba o por dentro)'};
   $$('[data-cod]').forEach(el => el.textContent = det[el.dataset.cod] || '');
@@ -7504,8 +7495,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     ...R.mods.filter(x => x.m.tipo === 'mesonMel').map((x, j) => ({k:'mesonmel' + j, i:'meson', t:x.m.nombre, d:cap([...new Set(x.m._mel.map(q => q.mat))].map(lab).map(q => /^melamina/i.test(q) ? q : 'melamina RH ' + q).join(', ')) + '.'})),
     {k:'herr', i:'herraje', t:'Herrajes', d:hjTxt.length ? cap(hjTxt.join(', ')) + '.' + (gola ? ' Apertura con gola, sin tiradores.' : '') : (gola ? 'Apertura con gola, sin tiradores.' : '')},
     cotTV(pr) ? (pr.modulos.some(m => m.led) && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida integrada' + (() => { const q = [...new Set(pr.modulos.filter(m => m.led).map(m => ({repisaTV:'en las repisas', nichoTV:'en los nichos', panelTV:'detrás del panel'})[m.tipo]).filter(Boolean))]; return q.length ? ' ' + q.join(', ').replace(/, ([^,]*)$/, ' y $1') : ''; })() + '.'})
-      : !co.luzLed && R.cobros.some(c => c.k === 'ledInf') ? {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida en el mueble inferior.'}
-      : co.luzLed && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida ' + (R.cobros.some(c => c.k === 'ledInf') ? 'en el mueble inferior e ' : '') + 'indirecta bajo los muebles superiores' + (pr.modulos.some(m => m.tipo === 'campana') ? ', excepto el de la campana.' : '.')},
+      : co.luzLed && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida indirecta bajo los muebles superiores' + (pr.modulos.some(m => m.tipo === 'campana') ? ', excepto el de la campana.' : '.')},
     R.especiales.length && {k:'esp', i:R.especiales.some(x => baseH(x.k) === 'torreAlacena') ? 'canasta' : 'herraje', t:'Herrajes especiales',
       d:R.especiales.map(x => `${TIT_ESP[baseH(x.k)] ? TIT_ESP[baseH(x.k)] + ': ' : ''}${x.n.replace(/\s*\(.*\)\s*$/, '').toLowerCase()}`).join(' · ') + '.'},
     R.wallpanel.length && {k:'wp', i:'mueble', t:'Wallpanel', d:R.wallpanel.map(x => x.n.replace(/\s*\(incluye[^)]*\)\s*$/, '')).join(' · ') + '.'},
