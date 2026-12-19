@@ -1810,7 +1810,7 @@ const MIS_MODULOS = {
   // Espacio libre: no es mueble, no se cotiza. "Se ajusta" y toma lo que sobra de la pared; se arrastra para ver dónde queda el hueco.
   // Pedido del usuario 19-12-2026: puerta con marco de melamina y vidrio, superior suelto para encima de la nevera, esquinero de 2 puertas,
   // electrodomésticos y estructura metálica que ocupan su lugar en la pared. Todas las medidas se cambian.
-  supNevera:   {label:'Superior para encima de la nevera', d:{tipo:'utilElev', nombre:'Superior sobre nevera', categoria:'cocina_sup', ancho:760, alto:370, prof:600, zocalo:0, puertas:1, tipoPuerta:'arriba', piso:1850, entrepanos:0, bajaPuerta:20, ajusta:false, min:300, max:1300}},
+  supNevera:   {label:'Superior para encima de la nevera', d:{tipo:'utilElev', nombre:'Superior sobre nevera', sobreNev:true, categoria:'cocina_sup', ancho:760, alto:370, prof:600, zocalo:0, puertas:1, tipoPuerta:'arriba', piso:1850, entrepanos:0, bajaPuerta:20, ajusta:false, min:300, max:1300}},
   esqGola2:    {label:'Esquinero inferior de 2 puertas', d:{tipo:'esqGola', nombre:'Esquinero inferior 2 puertas', categoria:'cocina_inf', ancho:1200, alto:900, prof:585, zocalo:100, entrepanos:1, interior:'entrepano', dosHojas:true, ajusta:false, min:900, max:1600}},
   esqSup2:     {label:'Esquinero superior de 2 puertas', d:{tipo:'esqSup', nombre:'Esquinero superior 2 puertas', categoria:'cocina_sup', ancho:1100, alto:720, prof:350, zocalo:0, entrepanos:1, bajaPuerta:20, dosHojas:true, ajusta:false, min:800, max:1600}},
   elNevera:    {label:'Nevera', d:{tipo:'electro', aparato:'nevera', nombre:'Nevera', categoria:'columna', fila:'abajo', ancho:700, alto:1800, prof:700, zocalo:0, ajusta:false, min:300, max:1500}},
@@ -1931,6 +1931,7 @@ const esElectro = m => m.tipo === 'electro' || m.tipo === 'estructura';   // ocu
 const esVacio = m => esHueco(m) && !esElectro(m);
 const tuboDe = m => Math.round((4 * (+m.alto || 0) + (1 + Math.max(1, Math.floor(+m.repisas || 1))) * 2 * ((+m.ancho || 0) + (+m.prof || 0))) / 100) / 10;   // metros de tubo
 const puertasBajo = m => Math.floor(+m.puertas || 0) > 0 ? Math.floor(+m.puertas) : ((+m.ancho || 0) > 500 ? 2 : 1);   // 0 = automático                   // bajos con gola (sin tirador)
+const sobreNev = m => !!m && m.tipo === 'utilElev' && (m.sobreNev || m.nombre === 'Superior sobre nevera');   // superior sobre la nevera: sin costados
 const esAltoMP = m => m.tipo === 'condAlto' || m.tipo === 'platillero' || m.tipo === 'utilElev' || m.tipo === 'campana';
 const esAlacena = m => m.tipo === 'alacena' || m.tipo === 'alacenaRiel';                              // alacenas de piso a techo (MBA001)
 const puertasAlacena = m => m.tipo === 'alacena' && (+m.ancho || 0) > 700 ? 2 : 1;                    // 1 puerta; 2 si pasa de 70 cm (con riel siempre 1)
@@ -2425,7 +2426,7 @@ function disposicion(p, e, lado = 1){
   }
   const ini0 = xa, out = [], ocup = [];
   const poner = (m, x) => { const f = filaDe(m), W = +m.ancho || 0;
-    for (let i = 0; i < qty(m); i++){ out.push({m, x, z0:esTV(m) ? elevTV(p, m) : 0, f, lado}); if (f === 'completo') ocup.push([x, x + W]); x += W; } return x; };
+    for (let i = 0; i < qty(m); i++){ out.push({m, x, z0:esTV(m) ? elevTV(p, m) : +m.piso > 0 ? +m.piso : 0, f, lado}); if (f === 'completo') ocup.push([x, x + W]); x += W; } return x; };   // los de abajo también se pueden subir (m.piso, pedido del usuario 19-12-2026)
   if (conFijos){
     const {ts, fijos} = tramosAbajo(p, e, lado, xa, finAbajo(p, e, lado));
     ts.forEach(t => { let x = t.ini; t.mods.forEach(m => { x = poner(m, x); }); });
@@ -2721,13 +2722,20 @@ function generarPiezas(m){
     // Campana: los costados van completos y la base sube lo del hueco; puerta y fondo se acortan en eso.
     const hu = huecoCampana(m);
     const baja = Math.max(0, +m.bajaPuerta || 0), wp = (W - GAP * np) / np, hp = H - hu - 2 + baja;
+    if (sobreNev(m)){   // superior sobre la nevera (pedido del usuario 19-12-2026): como el cajón del mueble nevera, SIN costados; piezas a todo el ancho
+      pz.push(P('Techo', 'M15', W, D - 26 - AIRE_NEVERA, 1, 1, 0));
+      pz.push(P('Base cajón', 'M15', W, D - 26 - AIRE_NEVERA - 20, 1, 1, 0));
+      pz.push(P('Amarre', 'M15', W, 100, 3, 1, 0));
+      pz.push(P('Amarre a la pared', 'M15', W, 100, 1, 1, 0));   // atrás, para instalarlo a la pared
+    } else {
     pz.push(P('Costado', 'M15', H, D - 20, 2, 1, 0));                // PInt1: alto × (fondo − 2)
     pz.push(P('Techo', 'M15', Wi, D, 1, 1, 0));                      // (ancho − 3) × fondo
     pz.push(P('Base', 'M15', Wi, D - 20, 1, 1, 0));                  // (ancho − 3) × (fondo − 2)
+    }
     // En la campana esa pieza es una tapa fija (atornillada), no lleva soportes de entrepaño
     if (ne > 0){ pz.push(P(hu ? 'Repisa fija' : 'Repisa', 'M15', Wi, D - 39, ne, 1, 0)); if (!hu) add('soporte', 4*ne); }
-    pz.push(P('Amarre', 'M15', Wi, 100, 2, 1, 0));
-    pz.push(P('Listón', 'M15', H - 16, 20, 2, 1, 0));                // PInt1 2 cm
+    if (!sobreNev(m)){ pz.push(P('Amarre', 'M15', Wi, 100, 2, 1, 0));
+    pz.push(P('Listón', 'M15', H - 16, 20, 2, 1, 0)); }               // PInt1 2 cm
     const tp = puertaSup(m);
     if (tp === 'plegable'){
       // Puerta elevable plegable (la del mueble útil): 2 hojas (ancho − 0,3) × (alto − 0,4)/2; la de abajo además baja lo de
@@ -8194,12 +8202,15 @@ function cajas3D(p, e, conMeson){
         const Dc = D - 20, Wi = W - 2*T, np = Math.max(1, Math.floor(+m.puertas || 1)), wp = (W - GAP * np) / np;
         const ne = Math.max(0, Math.floor(+m.entrepanos || 0)), baja = Math.max(0, +m.bajaPuerta || 0);
         const hu = huecoCampana(m), Zb = Z0 + hu, Hb = Ht - hu;   // campana: la base sube lo del hueco
+        if (sobreNev(m)){ const Lt = Math.max(T, D - 26 - AIRE_NEVERA), Lb = Math.max(T, Lt - 20);   // sin costados: techo y base a todo el ancho, cortos atrás; amarre a la pared
+          add(g, 'Techo', est, X, Dc - Lt, Z0 + Ht - T, W, Lt, T); add(g, 'Base cajón', est, X, Dc - Lb, Zb, W, Lb, T); add(g, 'Amarre a la pared', est, X, 0, Z0 + Ht - T - 100, W, T, 100); }
+        else {
         add(g, 'Costado', est, X, 0, Z0, T, Dc, Ht);
         add(g, 'Costado', est, X + W - T, 0, Z0, T, Dc, Ht);
         add(g, 'Base', est, X + T, 0, Zb, Wi, Dc, T);
-        add(g, 'Techo', est, X + T, 0, Z0 + Ht - T, Wi, Dc, T);
+        add(g, 'Techo', est, X + T, 0, Z0 + Ht - T, Wi, Dc, T); }
         for (let i = 1; i <= ne; i++) add(g, 'Repisa', est, X + T, F, Zb + T + i * (Hb - 2*T) / (ne + 1) - T/2, Wi, D - 39, T);
-        if (m.fondo !== false) add(g, 'Fondo', 'FON', X + T, 0, Zb + T, Wi, F, Hb - 2*T);
+        if (m.fondo !== false) sobreNev(m) ? add(g, 'Fondo', 'FON', X, Math.max(0, Dc - Math.max(T, D - 26 - AIRE_NEVERA) - F), Zb + T, W, F, Hb - 2*T) : add(g, 'Fondo', 'FON', X + T, 0, Zb + T, Wi, F, Hb - 2*T);
         if (m.luzInt) [X + T, X + W - T - 8].forEach(x => add(g, 'Luz LED interior', 'LED', x, Dc / 2 - 6, Zb + T + 5, 8, 12, Hb - 2*T - 10));   // un riel en cada costado, a mitad del fondo: se ve por el vidrio (pedido del usuario 19-12-2026)
         const tp = puertaSup(m);
         if (tp === 'plegable'){   // 2 hojas una encima de la otra (la de abajo baja un poco más)
@@ -9431,7 +9442,7 @@ function pintarEdDis(){
   const ic = (a, t, cls = '', dentro) => `<button type="button" class="ds-ic ${cls}" data-ded="${a}" title="${t}${a === 'quitar' ? ' (tecla Supr)' : ''}" aria-label="${t}">${dentro || `<svg viewBox="0 0 24 24">${IC_DIS[a]}</svg>`}</button>`;
   let o = '';
   const it = e && [...disposicion(pr, e, ladoDe(e, m)), ...libresDe(pr, e, ladoDe(e, m))].find(x => x.m === m), esq = esEsqTaller(m), vid = (esAltoMP(m) && m.tipo !== 'campana') || m.tipo === 'bajoPuertas';
-  const med = esForro(m) ? [] : esVacio(m) || esDilat(m) ? [['alto', 'Alto']] : [['alto', 'Alto'], ['prof', 'Fondo'], ...(+m.zocalo > 0 ? [['zocalo', nomBase(m)]] : []), ...((filaDe(m) === 'arriba' || m.aparato === 'horno') && it ? [['piso', 'Del piso', it.z0]] : []), ...(esLibre(m) && it ? [['desde', 'De la izquierda', it.x]] : []), ...(e && giraMod(e, m) && (esLibre(m) || rotDe(m)) ? [['salePared', 'De la pared', +m.salePared || 0]] : []),
+  const med = esForro(m) ? [] : esVacio(m) || esDilat(m) ? [['alto', 'Alto']] : [['alto', 'Alto'], ['prof', 'Fondo'], ...(+m.zocalo > 0 ? [['zocalo', nomBase(m)]] : []), ...(it && !esTV(m) && !detras(m) ? [['piso', 'Del piso', it.z0]] : []), ...(esLibre(m) && it ? [['desde', 'De la izquierda', it.x]] : []), ...(e && giraMod(e, m) && (esLibre(m) || rotDe(m)) ? [['salePared', 'De la pared', +m.salePared || 0]] : []),
     ...(m.tipo === 'cajonPuerta' ? [['altoCajon', 'Alto gaveta']] : []), ...(m.tipo === 'nevera' || m.tipo === 'campana' ? [['hueco', 'Alto del hueco']] : []), ...(esq ? [['ciegoFijo', 'Frente ciego', ciegoDe(m)]] : []),
     ...(m.bajaPuerta !== undefined && m.bajaPuerta !== '' && filaDe(m) !== 'abajo' ? [['bajaPuerta', 'Puerta baja']] : []), ...(vidrioDe(m) ? [['marco', 'Marco', vidrioDe(m)]] : [])];
   const cant = [...(e && giraMod(e, m) ? [['giro', 'Giro (grados)', +m.giro || 0, 0, 359]] : []), ...(conPatas(m) ? [['patas', 'Patas', patasDe(m), 1, 20]] : []), ...(esGavetero(m) ? [['gavetas', 'Gavetas', gavetasDe(m), 1, 8]] : []), ...(m.tipo === 'estructura' ? [['repisas', 'Tableros', Math.max(1, +m.repisas || 1), 1, 6]] : []),
@@ -9756,6 +9767,19 @@ $('#disEd').addEventListener('change', ev => { if (ev.target.id !== 'disMd' || !
   if (!(v > 0)) return pintarEdDis();
   if (M.a){ if (!M.g || !M.g.d){ avisoDeshacer('Primero mueve el mouse hacia donde quieres medir, y luego escribe la medida.'); return pintarEdDis(); } return ponerGuia({...M.g, d:Math.sign(M.g.d) * v}); }
   const g = (e.guias || []).slice(-1)[0]; if (!g) return; g.d = (Math.sign(g.d) || 1) * v; guardar(); pintarEdDis(); moverGuias(); });
+// Después de mover un mueble con Mover, se escribe la medida exacta y Enter (como en SketchUp; pedido del usuario 19-12-2026).
+// Va en la misma dirección en que se movió: hacia arriba/abajo (sube o baja esos cm desde donde estaba) o a lo largo de la pared.
+addEventListener('pointerdown', () => { if (DIS.ultMov){ DIS.ultMov = null; DIS.vcb = ''; letreroDis(); } }, true);
+addEventListener('keydown', ev => { const u = DIS.ultMov; if (!u || !disOn() || DIS.met || ev.ctrlKey || ev.altKey || ev.metaKey) return; const a = document.activeElement; if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  const ver = () => letreroDis(DIS.vcb ? {clientX:u.x, clientY:u.y} : null, `${u.eje === 'z' ? (u.d > 0 ? 'Subir' : 'Bajar') : 'Correr'}: ${DIS.vcb} cm (Enter)`);
+  if (/^[\d.,]$/.test(ev.key)){ ev.preventDefault(); ev.stopImmediatePropagation(); DIS.vcb += ev.key; return ver(); }
+  if (ev.key === 'Backspace' && DIS.vcb){ ev.preventDefault(); ev.stopImmediatePropagation(); DIS.vcb = DIS.vcb.slice(0, -1); return ver(); }
+  if (ev.key === 'Escape'){ DIS.vcb = ''; return ver(); }
+  if (ev.key !== 'Enter' || !DIS.vcb) return; ev.preventDefault(); ev.stopImmediatePropagation();
+  const v = Math.round(parseFloat(DIS.vcb.replace(',', '.')) * 10); DIS.vcb = ''; ver(); const m = pr.modulos.find(x => x.id === u.id), e = espDis(); if (!m || !e || !(v >= 0)) return;
+  if (u.eje === 'z'){ const techo = +e.altoPared || 2400, z = Math.max(0, Math.min(u.z0 + Math.sign(u.d) * v, techo - (+m.alto || 0))); m.piso = z; m.medMan = true; u.d = z - u.z0 || u.d; renderGrupos(); pintarEdDis(); avisoDeshacer(`Quedó a ${cm(z)} cm del piso.`); }
+  else { const d = Math.sign(u.d) * v; moverModulo(u.id, e.id, u.l, d - u.d); u.d = d || u.d; }
+}, true);
 document.addEventListener('keydown', ev => { if (!DIS.met || !disOn() || ev.ctrlKey || ev.altKey || ev.metaKey || !$('#matModal').hidden) return; const a = document.activeElement, c = $('#disMd');
   if (ev.key === 'Escape'){ if (DIS.met.a){ DIS.met = {}; pintarEdDis(); moverGuias(); } else metro(false); return; }
   if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
@@ -10373,7 +10397,7 @@ let arrDis = null;
     const ids = selDis(), mou = ev.pointerType === 'mouse', mv = DIS.tool === 'mover'; let g = null;   // g = de dónde se agarra para mover; solo con la herramienta Mover (pedido del usuario 18-12-2026)
     if (mv && c && ids.includes(c.m.id)) g = c; else if (mv && c){ g = c; arrDis.nuevo = true; } else if (mv && mou && ids.length){ g = DIS.cajas.find(x => x.m.id === ids[0]); arrDis.vac = true; }
     if (g && ev.isPrimary && (arrDis.nuevo || ids.length === 1)){ const fl = agarreLibre(g, ev); if (fl){ arrDis.fl = fl; arrDis.c = g; V3.controls.enabled = false; return; } }
-    if (g && ev.isPrimary){ const p = enPared(rayoDis(ev), espDis(), g.l, +g.m.prof || 580); if (p){ arrDis.s0 = p.s; arrDis.dx = 0; arrDis.c = g; V3.controls.enabled = false; if (filaDe(g.m) === 'arriba'){ const it = disposicion(pr, espDis(), g.l).find(o => o.m === g.m); arrDis.y0 = p.y; arrDis.z0 = it ? it.z0 : 1500; } } }   // los de arriba también suben y bajan (pedido del usuario 19-12-2026, como SketchUp)
+    if (g && ev.isPrimary){ const p = enPared(rayoDis(ev), espDis(), g.l, +g.m.prof || 580); if (p){ arrDis.s0 = p.s; arrDis.dx = 0; arrDis.c = g; V3.controls.enabled = false; if (!esTV(g.m)){ const it = disposicion(pr, espDis(), g.l).find(o => o.m === g.m); arrDis.y0 = p.y; arrDis.z0 = it ? it.z0 : 0; } } }   // los de arriba también suben y bajan (pedido del usuario 19-12-2026, como SketchUp)
     else if (mou && ev.isPrimary && (DIS.tool || 'sel') === 'sel'){ arrDis.rec = true; V3.controls.enabled = false; }
   }, true);
   addEventListener('pointermove', ev => { if (arrDis && arrDis.t) return moverTir(arrDis, ev); if (arrDis && arrDis.gi) return moverGiro(arrDis, ev); if (arrDis && arrDis.fl) return moverLib(arrDis, ev); if (arrDis && arrDis.rec){ if (arrDis.va || Math.hypot(ev.clientX - arrDis.x, ev.clientY - arrDis.y) > 5){ arrDis.va = true; recuadroDis(arrDis, ev); } return; }
@@ -10403,7 +10427,7 @@ let arrDis = null;
     if (ev.type === 'pointercancel'){ marcarDis(); return; }
     if (a.obs){ if (!quieto) return; DIS.par = true; DIS.hoy = false; DIS.obTool = DIS.sel = DIS.dsel = null; DIS.ob = a.obs; return abrirDis(); }
     if (a.gr && !quieto){ if (a.gr.fijos) avisoDeshacer('El mueble esquinero se queda en su esquina.'); return moverGrupo(a.gr, a.dx); }
-    if (!quieto && a.s0 !== undefined){ if (a.y0 !== undefined) letreroDis(); if (a.dz){ a.c.m.piso = a.z0 + a.dz; a.c.m.medMan = true; } DIS.enGuia = a.gu; moverModulo(a.c.m.id, DIS.eid, a.c.l, a.dx); DIS.enGuia = false; if (igualarVecino(espDis(), a.c.m)) renderGrupos(); return; }
+    if (!quieto && a.s0 !== undefined){ if (a.y0 !== undefined) letreroDis(); DIS.ultMov = a.dz ? {id:a.c.m.id, l:a.c.l, eje:'z', z0:a.z0, d:a.dz, x:ev.clientX, y:ev.clientY} : Math.abs(a.dx) >= 1 ? {id:a.c.m.id, l:a.c.l, eje:'x', d:a.dx, x:ev.clientX, y:ev.clientY} : null; DIS.vcb = ''; if (a.dz){ a.c.m.piso = a.z0 + a.dz; a.c.m.medMan = true; } DIS.enGuia = a.gu; moverModulo(a.c.m.id, DIS.eid, a.c.l, a.dx); DIS.enGuia = false; if (igualarVecino(espDis(), a.c.m)) renderGrupos(); return; }
     if (a.is){ if (!quieto && a.mv){ const is = espDis().isla; return cambiarIsla({corrimiento:(+is.corrimiento || 0) + a.mv[0], pasillo:(+is.pasillo || 0) + a.mv[1]}); } if (quieto){ DIS.dsel = null; DIS.sel = 'isla'; DIS.lado = 4; marcarDis(); pintarEdDis(); } return; }
     if (quieto){ const c = a.vac ? null : a.c, ids = selDis(); if (a.mul){ if (c) ponerSel(ids.includes(c.m.id) ? ids.filter(i => i !== c.m.id) : [...ids, c.m.id]); return; } ponerSel(c ? [c.m.id] : []); } };
   addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
@@ -10427,6 +10451,7 @@ function agregarDis(k, l, x, ray, ajuste){
   if (hu){ anchoIn(m, hu.w); if (hu.prof) m.prof = hu.prof; fijarFila(e, m.lado, filaDe(m)); m.xl = Math.round((hu.c - hu.w / 2) * 10) / 10; m.xlLado = m.lado; }   // los de los lados quedan quietos
   pr.modulos.splice(hu && hu.mb ? pr.modulos.indexOf(hu.mb) : i, 0, m); DIS.sel = m.id;   // en la lista, justo antes del de su derecha (el esquinero no tiene sitio fijo)
   if (hu) renderGrupos(); else if (x != null && !esForro(m)){ recalc(); const it = disposicion(pr, e, m.lado).find(o => o.m === m); if (it) moverModulo(m.id, e.id, m.lado, x - it.x - m.ancho / 2); else renderGrupos(); } else renderGrupos();
+  if (esEsqTaller(m) && filaDe(m) === 'arriba' && llenarEsq(e, m)) renderGrupos();   // el esquinero superior toma el hueco hasta el mueble de al lado
   if (igualarVecino(e, m)) renderGrupos();
   avisoDeshacer(`Agregaste "${m.nombre}"${hu ? ` de ${cm(hu.w)} cm, al ancho del hueco` + (hu.sobra >= 10 ? ` (es lo máximo de este módulo: sobran ${cm(hu.sobra)} cm)` : hu.corto ? ` (ojo: es menos que su mínimo de ${cm(hu.corto)} cm)` : '') : ''}.`, () => { pr.modulos = pr.modulos.filter(y => y !== m); renderGrupos(); });
 }
@@ -10458,6 +10483,14 @@ function igualarVecino(e, m){
   if (c && usaAltoAuto(m)) m.altoAuto = false; return c;
 }
 const esMuebleV = q => !!q && !['electro', 'columna', 'estructura', 'poyoPiso', 'viga', 'antepecho', 'vacio', 'dilatacion'].includes(q.tipo) && !esVacio(q) && +q.prof > 0;
+// Esquinero superior (pedido del usuario 19-12-2026): toma el ancho del hueco entre la pared de su esquina y el mueble de al lado
+function llenarEsq(e, m){
+  const l = ladoDe(e, m), its = disposicion(pr, e, l).filter(o => o.f !== 'abajo'), yo = its.find(o => o.m === m); if (!yo) return false;
+  const W = o => (+o.m.ancho || 0) * qty(o.m), L = largoLado(e, l), otros = its.filter(o => o.m !== m), izq = yo.x < L - yo.x - W(yo);
+  const v = izq ? otros.filter(o => o.x >= yo.x - 5) : otros.filter(o => o.x + W(o) <= yo.x + W(yo) + 5); if (!v.length) return false;   // sin mueble al lado: se queda con su medida
+  const g = izq ? Math.min(...v.map(o => o.x)) - yo.x : yo.x + W(yo) - Math.max(...v.map(o => o.x + W(o)));
+  if (!(g >= 300) || Math.abs(g - W(yo)) < 5) return false; anchoIn(m, Math.round(g)); return true;
+}
 function pasoDis(m, sent){   // un puesto a la izquierda (−1) o a la derecha (+1), como se ve de frente
   const e = espDis(), l = ladoDe(e, m); if (alIzqIn(e, l)) sent = -sent;
   if (detras(m) || esLibre(m)){ m.desde = Math.max(0, Math.min((esLibre(m) ? xLibre(pr, e, m) : +m.desde || 0) + sent * 50, largoLado(e, l) - (+m.ancho || 0))); return renderGrupos(); }   // poyo o columna delgada: no están en la fila
@@ -10490,7 +10523,7 @@ $('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.obi){ const
 $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modulos.find(x => x.id === DIS.sel);
   if (t.dataset.dislav){ const k = t.dataset.dislav, v = k === 'meson' ? t.value : Math.round(+t.value * 10) || 0; t.blur(); cambiarIsla({[k]:v}); }
   else if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); /^ancho/.test(k) ? paredDis(k, v) : campoEsp(k, v); }
-  else if (t.dataset.dmed && m){ const k = t.dataset.dmed, v = Math.round(+t.value * 100) / 10; t.blur(); if (!(['desde', 'zocalo', 'bajaPuerta', 'hueco', 'ciegoFijo', 'salePared', ...(m.aparato === 'horno' ? ['piso'] : [])].includes(k) ? v >= 0 : v >= 10)) return pintarEdDis(); if (k === 'alto' && usaAltoAuto(m)) m.altoAuto = false;
+  else if (t.dataset.dmed && m){ const k = t.dataset.dmed, v = Math.round(+t.value * 100) / 10; t.blur(); if (!(['desde', 'zocalo', 'bajaPuerta', 'hueco', 'ciegoFijo', 'salePared', 'piso'].includes(k) ? v >= 0 : v >= 10)) return pintarEdDis(); if (k === 'alto' && usaAltoAuto(m)) m.altoAuto = false;
     if (k === 'ancho') anchoIn(m, v); else m[k] = v; if (k === 'alto' || k === 'prof' || k === 'piso') m.medMan = true; if (k === 'alto' && m.tipo === 'columna') m.altoAuto = false; if (k === 'desde') m.desde = Math.max(0, Math.min(v, largoLado(espDis(), ladoDe(espDis(), m)) - (+m.ancho || 0))); renderGrupos(); pintarEdDis(); }
   else if (t.dataset.ddm){ const v = +t.value / 100; t.blur(); medidaDeco(t.dataset.ddm, v); }
   else if (t.dataset.dcant && m){ const v = Math.max(+t.min, Math.min(+t.max, Math.round(+t.value) || 0)); t.blur(); m[t.dataset.dcant] = v; renderGrupos(); pintarEdDis(); }
