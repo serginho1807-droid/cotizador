@@ -10350,7 +10350,7 @@ function tocadoDis(ev){ const ray = rayoDis(ev), p = new THREE.Vector3(); let mj
 function enPared(ray, e, l, prof){
   const ig = tieneIsla(e) ? islaGeo(pr, e) : null, P = (x, y) => { const c = aMundo(e, l, {x, y, z:0, dx:0, dy:0}, ig); return new THREE.Vector3((c.x + (V3.corr || 0)) / 1000, 0, c.y / 1000); };
   const o = P(0, prof), out = P(0, prof + 1000).sub(o).normalize(), dir = P(1000, prof).sub(o).normalize(), t = new THREE.Plane().setFromNormalAndCoplanarPoint(out, o), q = ray.intersectPlane(t, new THREE.Vector3());
-  return q ? {s:q.clone().sub(o).dot(dir) * 1000, dir, frente:ray.direction.dot(out) < 0, d:q.distanceTo(ray.origin)} : null;
+  return q ? {s:q.clone().sub(o).dot(dir) * 1000, y:q.y * 1000, dir, frente:ray.direction.dot(out) < 0, d:q.distanceTo(ray.origin)} : null;
 }
 let arrDis = null;
 (h => {
@@ -10373,7 +10373,7 @@ let arrDis = null;
     const ids = selDis(), mou = ev.pointerType === 'mouse', mv = DIS.tool === 'mover'; let g = null;   // g = de dónde se agarra para mover; solo con la herramienta Mover (pedido del usuario 18-12-2026)
     if (mv && c && ids.includes(c.m.id)) g = c; else if (mv && c){ g = c; arrDis.nuevo = true; } else if (mv && mou && ids.length){ g = DIS.cajas.find(x => x.m.id === ids[0]); arrDis.vac = true; }
     if (g && ev.isPrimary && (arrDis.nuevo || ids.length === 1)){ const fl = agarreLibre(g, ev); if (fl){ arrDis.fl = fl; arrDis.c = g; V3.controls.enabled = false; return; } }
-    if (g && ev.isPrimary){ const p = enPared(rayoDis(ev), espDis(), g.l, +g.m.prof || 580); if (p){ arrDis.s0 = p.s; arrDis.dx = 0; arrDis.c = g; V3.controls.enabled = false; } }
+    if (g && ev.isPrimary){ const p = enPared(rayoDis(ev), espDis(), g.l, +g.m.prof || 580); if (p){ arrDis.s0 = p.s; arrDis.dx = 0; arrDis.c = g; V3.controls.enabled = false; if (filaDe(g.m) === 'arriba'){ const it = disposicion(pr, espDis(), g.l).find(o => o.m === g.m); arrDis.y0 = p.y; arrDis.z0 = it ? it.z0 : 1500; } } }   // los de arriba también suben y bajan (pedido del usuario 19-12-2026, como SketchUp)
     else if (mou && ev.isPrimary && (DIS.tool || 'sel') === 'sel'){ arrDis.rec = true; V3.controls.enabled = false; }
   }, true);
   addEventListener('pointermove', ev => { if (arrDis && arrDis.t) return moverTir(arrDis, ev); if (arrDis && arrDis.gi) return moverGiro(arrDis, ev); if (arrDis && arrDis.fl) return moverLib(arrDis, ev); if (arrDis && arrDis.rec){ if (arrDis.va || Math.hypot(ev.clientX - arrDis.x, ev.clientY - arrDis.y) > 5){ arrDis.va = true; recuadroDis(arrDis, ev); } return; }
@@ -10392,7 +10392,8 @@ let arrDis = null;
       DIS.marca.children.forEach(g => { const k = G.filas.some(F => F.l === g.userData.l) ? 1 : 0; g.position.copy(g.userData.p0).addScaledVector(p.dir, k * arrDis.dx / 1000); g.traverse(o => { if (o.material) o.material.color.set(G.peg ? 0x2e9e5b : 0xc98a2b); }); }); return; }
     const p = enPared(rayoDis(ev), espDis(), arrDis.c.l, +arrDis.c.m.prof || 580); if (!p) return;
     if (!arrDis.base) arrDis.base = DIS.marca.position.clone(); const dx0 = p.s - arrDis.s0; arrDis.dx = pegarGuia(arrDis.c, dx0, ev.altKey); arrDis.gu = ev.altKey || arrDis.dx !== dx0; DIS.marca.traverse(o => { if (o.material) o.material.color.set(!ev.altKey && arrDis.dx !== dx0 ? 0x2e9e5b : 0xc98a2b); });   // verde: quedó pegado
-    DIS.marca.position.copy(arrDis.base).addScaledVector(p.dir, arrDis.dx / 1000); });
+    DIS.marca.position.copy(arrDis.base).addScaledVector(p.dir, arrDis.dx / 1000);
+    if (arrDis.y0 !== undefined && !arrDis.gr){ const m = arrDis.c.m, techo = +espDis().altoPared || 2400; let dz = Math.round((p.y - arrDis.y0) / 10) * 10; if (Math.abs(dz) < 20) dz = 0; dz = Math.max(-arrDis.z0, Math.min(dz, techo - (+m.alto || 0) - arrDis.z0)); arrDis.dz = dz; DIS.marca.position.y += dz / 1000; letreroDis(dz ? ev : null, `Del piso: ${cm(arrDis.z0 + dz)} cm`); } });
   const fin = ev => { if (DIS.tocM){ const q = DIS.tocM; DIS.tocM = null; if (DIS.met && disOn() && ev.type === 'pointerup' && Math.hypot(ev.clientX - q.x, ev.clientY - q.y) <= (ev.pointerType === 'touch' ? 12 : 5)) tocarMet(ev); return; } if (arrOb){ const en = arrOb.entra; arribaOb(ev); if (en) abrirDis(); return; } if (!arrDis) return; const a = arrDis; arrDis = null; if (V3.controls) V3.controls.enabled = true; if (a.t) return soltarTir(a, ev); if (a.gi) return soltarGiro(a, ev); if (!disOn()) return;
     if (a.rec && a.va) return recuadroDis(a, ev, true);
     const quieto = Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= (ev.pointerType === 'touch' ? 12 : 5);
@@ -10402,7 +10403,7 @@ let arrDis = null;
     if (ev.type === 'pointercancel'){ marcarDis(); return; }
     if (a.obs){ if (!quieto) return; DIS.par = true; DIS.hoy = false; DIS.obTool = DIS.sel = DIS.dsel = null; DIS.ob = a.obs; return abrirDis(); }
     if (a.gr && !quieto){ if (a.gr.fijos) avisoDeshacer('El mueble esquinero se queda en su esquina.'); return moverGrupo(a.gr, a.dx); }
-    if (!quieto && a.s0 !== undefined){ DIS.enGuia = a.gu; moverModulo(a.c.m.id, DIS.eid, a.c.l, a.dx); DIS.enGuia = false; return; }
+    if (!quieto && a.s0 !== undefined){ if (a.y0 !== undefined) letreroDis(); if (a.dz) a.c.m.piso = a.z0 + a.dz; DIS.enGuia = a.gu; moverModulo(a.c.m.id, DIS.eid, a.c.l, a.dx); DIS.enGuia = false; return; }
     if (a.is){ if (!quieto && a.mv){ const is = espDis().isla; return cambiarIsla({corrimiento:(+is.corrimiento || 0) + a.mv[0], pasillo:(+is.pasillo || 0) + a.mv[1]}); } if (quieto){ DIS.dsel = null; DIS.sel = 'isla'; DIS.lado = 4; marcarDis(); pintarEdDis(); } return; }
     if (quieto){ const c = a.vac ? null : a.c, ids = selDis(); if (a.mul){ if (c) ponerSel(ids.includes(c.m.id) ? ids.filter(i => i !== c.m.id) : [...ids, c.m.id]); return; } ponerSel(c ? [c.m.id] : []); } };
   addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
