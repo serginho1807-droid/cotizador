@@ -1496,7 +1496,7 @@ function mcAuto(b, m, pz, lista){
   let v = +m.ancho || 0;
   if (['correderaOculta', 'rielPesado', 'rielExtraible'].includes(b)) v = (largo(/^Costado (cajón|gaveta)/) || largoRiel(+m.prof || 0) - 10) + 10;
   if (b === 'corredera') v = largo(/^Costado cubiertero/) || largoCub(+m.prof || 0);
-  if (b === 'gatoEspecial') v = largo(/^Puerta hoja arriba/) + largo(/^Puerta hoja abajo/);
+  if (b === 'gatoEspecial') v = largo(/^Puerta hoja arriba/) + largo(/^Puerta hoja abajo/) || +m.alto || 0;
   if (rs[0].l[0] === rs[0].l[1]) return rs.filter(r => r.l[0] <= v + 5).pop() || rs[0];
   return rs.find(r => v >= r.l[0] && v < r.l[1] + 1) || null;
 }
@@ -1907,15 +1907,16 @@ const altoCajonGav = hf => Math.min(150, Math.max(60, Math.floor((hf - 20) / 10)
 const llevaPuertaV = m => esAltoMP(m) || esAlacena(m) || esEsqTaller(m) || m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta';
 const tipoVid = m => m.vidrio && llevaPuertaV(m) ? (m.vidrio === 'alu' ? 'alu' : 'mel') : '';
 const vidrioDe = m => tipoVid(m) ? Math.max(15, Math.min(150, +m.marco || (m.vidrio === 'alu' ? 20 : 60))) : 0;   // ancho del marco
-const vidTxt = m => tipoVid(m) ? [`puertas con marco en ${tipoVid(m) === 'alu' ? 'aluminio' : 'melamina'} y vidrio ${m.humo ? 'ahumado' : 'claro'}`] : [];
+const vidTxt = m => tipoVid(m) ? [`puertas con marco en ${tipoVid(m) === 'alu' ? 'aluminio' : 'melamina'} (${cm(vidrioDe(m))} cm) y vidrio ${m.humo ? 'ahumado' : 'claro'}`] : [];
 const rectV = (m, x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" ${ST}/>` + (a => a && w > 2 * a && h > 2 * a ? `<rect x="${x + a}" y="${y + a}" width="${w - 2*a}" height="${h - 2*a}" fill="${m.humo ? '#7d8285' : '#d6e7ec'}" ${ST}/>` : '')(vidrioDe(m));
-// n puertas de alto h y ancho w: de melamina, o marco + vidrio
-function piezasPuerta(m, pz, add, avisos, h, w, n){
+// n puertas de alto h y ancho w. Marco de melamina y vidrio: se corta la puerta COMPLETA y el carpintero le abre el hueco (usuario, 19-12-2026); el vidrio se suma por m²
+function piezasPuerta(m, pz, add, avisos, h, w, n, nombre = 'Puerta'){
   const a = vidrioDe(m), kV = m.humo ? 'vidrioAhumado' : 'vidrioPuerta'; if (tipoVid(m) === 'alu') add('puertaAluVidrio', Math.round(n * h * w / 1e4) / 100);   // la puerta llega armada: se cobra por m²
-  else if (a){ pz.push(PV('Marco puerta vertical', 'M15', h, a, 2 * n, 2, 2)); pz.push(PV('Marco puerta horizontal', 'M15', a, w - 2*a, 2 * n, 2, 2));
+  else pz.push(PV(nombre, 'M15', h, w, n, 2, 2));
+  if (tipoVid(m) === 'mel'){
     add(kV, Math.round(n * (h - 2*a + 20) * (w - 2*a + 20) / 1e4) / 100); if (!+(cfg.herrajes[kV] || {}).p) avisos.push(`Falta el precio del vidrio ${m.humo ? 'ahumado' : 'claro'}: ponlo en Precios (por m²).`);
     if (w < 2*a + 80) avisos.push('La puerta queda muy angosta para llevar vidrio.');
-  } else pz.push(PV('Puerta', 'M15', h, w, n, 2, 2));
+  }
 }
 const esElectro = m => m.tipo === 'electro' || m.tipo === 'estructura';   // ocupan lugar en la pared pero no son muebles
 const esVacio = m => esHueco(m) && !esElectro(m);
@@ -2680,9 +2681,8 @@ function generarPiezas(m){
       // Puerta elevable plegable (la del mueble útil): 2 hojas (ancho − 0,3) × (alto − 0,4)/2; la de abajo además baja lo de
       // bajaPuerta. 2 bisagras arriba (al techo) + 2 en la unión de las hojas; 1 par de gatos especiales.
       const hh = (H - hu - 4) / 2;
-      if (vidrioDe(m)){ piezasPuerta(m, pz, add, avisos, hh, W - GAP, 1); piezasPuerta(m, pz, add, avisos, hh + baja, W - GAP, 1); }
-      else pz.push(PV('Puerta hoja arriba', 'M15', hh, W - GAP, 1, 2, 2));
-      if (!vidrioDe(m)) pz.push(PV('Puerta hoja abajo', 'M15', hh + baja, W - GAP, 1, 2, 2));
+      piezasPuerta(m, pz, add, avisos, hh, W - GAP, 1, 'Puerta hoja arriba');
+      piezasPuerta(m, pz, add, avisos, hh + baja, W - GAP, 1, 'Puerta hoja abajo');
       add('bisagra', 4); add('gatoEspecial', +m.gatoUnid === 1 ? 0.5 : 1);   // en pares; m.gatoUnid = 1: una sola unidad en la puerta
     } else if (tp === 'arriba'){
       // 1 puerta a todo el ancho que abre hacia arriba con gato normal (bisagras arriba, al techo)
