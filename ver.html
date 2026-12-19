@@ -451,6 +451,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 .ds-m{padding:0;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;text-align:left;cursor:grab;touch-action:manipulation}
 .ds-m:hover{border-color:#cdbb9c;box-shadow:0 4px 14px #00000012}
 .ds-m i{display:block;width:100%;height:104px;flex:none;background:#f1efea center/contain no-repeat}.ds-m span{padding:7px 9px 9px;font-size:12.5px;font-weight:600;line-height:1.25}
+.ds-por{padding:4px 2px 10px}.ds-por p{margin:2px 0 8px;font-size:12.5px}.ds-por>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:300px;overflow:auto}.ds-por .ds-m{cursor:pointer}.ds-por .ds-m i{height:70px}.ds-por .ds-m span{font-size:11.5px;padding:6px 7px 8px}.ds-por .ds-m{min-width:0}
 .ds-m small{display:block;font-weight:400;color:#8a857c;font-size:11.5px;margin-top:1px}
 .ds-c{position:relative;border-radius:20px;overflow:hidden;background:#eceae5;min-height:0;min-width:0}
 .ds-c #disLienzo,.ds-c #v3dLienzo{position:absolute!important;inset:0;height:100%!important}
@@ -1913,6 +1914,8 @@ const ciegoIzqEsq = m => m.ladoCiego === 'izq' || m.ladoCiego === 'der' ? m.lado
 // esquina y el lado 1 termina antes (donde empieza el frente del esquinero). sep = separación del esquinero de la pared.
 // Igual en la fila de arriba con el esquinero superior (ahí el ciego de 50 cubre de sobra los 36,5 de los superiores: sep 0).
 const TIPO_ESQ = {abajo:'esqGola', arriba:'esqSup'};
+// Esquinero suelto: salió de cambiar otro mueble por un esquinero; se queda donde estaba (por ejemplo, junto a una columna) y se puede correr
+const esqFijo = m => esEsqTaller(m) && !m.esqSuelto;
 const esEsqTaller = m => m.tipo === 'esqGola' || m.tipo === 'esqSup';
 function esquinaFila(p, e, l, fila){
   // las dilataciones no cuentan para saber quién está en la esquina (el esquinero sigue siendo el de la esquina y su ciego no cambia)
@@ -1935,7 +1938,7 @@ function alDerEsq(p, e, fila){
   const tipo = TIPO_ESQ[fila], enF = m => !esDilat(m) && !esHueco(m) && (fila === 'arriba' ? filaDe(m) === 'arriba' : filaDe(m) !== 'arriba');
   const ms = modsDe(p, e, 1).filter(enF); if (!ms.length) return false;
   const paredes = ladosDe(e).filter(l => l > 1).map(l => paredDe(e, l));
-  return paredes.includes('der') && ms[ms.length - 1].tipo === tipo && !(paredes.includes('izq') && ms[0].tipo === tipo);
+  return paredes.includes('der') && ms[ms.length - 1].tipo === tipo && !(paredes.includes('izq') && ms[0].tipo === tipo && !ms[0].esqSuelto);
 }
 // Fila de arriba del lado 1: tramos que ocupa en sus puntas el esquinero superior del otro lado (como si fueran torres)
 function ocupEsqArriba(p, e, lado){
@@ -2438,11 +2441,11 @@ function ajustarFila(L, mods, forzados){
 /* Muebles sueltos en cocinas (pedido del usuario 16-12-2026: "que pueda mover los muebles tanto como quiera porque se pegan al anterior").
    m.xl = dónde lo dejaron (mm desde el inicio del lado) y m.xlLado = en qué lado. Si ningún mueble de la fila tiene xl, se acomodan uno tras otro como siempre.
    Nunca se montan: si uno crece o cae encima de otro, empuja a los demás. Las torres, las columnas fijas y el esquinero no se corren. */
-const enSuSitio = (m, lado) => m.xlLado === lado && isFinite(m.xl) && m.xl !== null && !anclado(m) && !esEsqTaller(m);
+const enSuSitio = (m, lado) => m.xlLado === lado && isFinite(m.xl) && m.xl !== null && !anclado(m) && !esqFijo(m);
 function acomodarLibre(its, lado, ini, fin, obst){
   if (!its.some(o => enSuSitio(o.m, lado))) return false;
   const B = []; its.forEach(o => { const b = B.find(q => q.m === o.m); if (b){ b.os.push(o); b.w += +o.m.ancho || 0; } else B.push({m:o.m, os:[o], x:o.x, w:+o.m.ancho || 0}); });
-  const quietos = B.filter(b => anclado(b.m) || esEsqTaller(b.m)), O = [...obst, ...quietos.map(b => [b.x, b.x + b.w])].filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
+  const quietos = B.filter(b => anclado(b.m) || esqFijo(b.m)), O = [...obst, ...quietos.map(b => [b.x, b.x + b.w])].filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
   const salta = (x, w) => { O.forEach(([a, b]) => { if (x < b - 0.5 && x + w > a + 0.5) x = b; }); return x; };
   const F = B.filter(b => enSuSitio(b.m, lado)).sort((a, b) => (+a.m.xl + a.w / 2) - (+b.m.xl + b.w / 2)); let cur = ini;
   F.forEach(b => { b.x = salta(Math.max(+b.m.xl, cur), b.w); cur = b.x + b.w; });
@@ -6665,7 +6668,7 @@ const aIman = (l, x, w, max) => l.reduce((mj, q) => [q.x - x, q.x - x - w].reduc
 const filaLibre = (o, f) => (o.f === 'arriba') === (f === 'arriba');
 function fijarFila(e, lado, f){   // guarda dónde está cada mueble de la fila, para que al mover uno los demás no se corran
   const its = disposicion(pr, e, lado).filter(o => filaLibre(o, f)), vistos = new Set();
-  its.forEach(o => { if (vistos.has(o.m)) return; vistos.add(o.m); if (!anclado(o.m) && !esEsqTaller(o.m)){ o.m.xl = Math.round(o.x * 10) / 10; o.m.xlLado = lado; } });
+  its.forEach(o => { if (vistos.has(o.m)) return; vistos.add(o.m); if (!anclado(o.m) && !esqFijo(o.m)){ o.m.xl = Math.round(o.x * 10) / 10; o.m.xlLado = lado; } });
   const ms = [...vistos], sit = ms.map(m => pr.modulos.indexOf(m)).sort((a, b) => a - b); ms.forEach((m, i) => { pr.modulos[sit[i]] = m; });   // la lista queda en el orden en que se ven
 }
 function moverLibre(e, lado, it, dx){
@@ -6716,7 +6719,7 @@ function moverModulo(id, eid, lado, dx, dy = 0){
     const dist = t => centro < t.ini ? t.ini - centro : centro > t.fin ? centro - t.fin : 0;
     m.tramoAb = ts.reduce((k, t, j) => dist(t) < dist(ts[k]) ? j : k, 0);
   }
-  if (e.id && tipoEsp(e) === 'cocina' && !esEsqTaller(m)) return moverLibre(e, lado, it, dx);
+  if (e.id && tipoEsp(e) === 'cocina' && !esqFijo(m)) return moverLibre(e, lado, it, dx);
   const otros = []; items.forEach(i => { if ((i.f === 'arriba') === arriba && i.m !== m && !otros.some(o => o.m === i.m)) otros.push(i); });
   const destino = otros.find(o => o.x + (+o.m.ancho || 0) * qty(o.m) / 2 > centro);
   if (arriba){   // se queda en el tramo (hueco entre torres) donde lo soltaron
@@ -10142,7 +10145,7 @@ async function miniaturas(){   // una por una, sin trabar la pantalla
   try { await cargarThree();
     while (miniCola.length && disOn()){ const e = espDis(), k = miniCola.shift(); if (!e) break; const c = claveMini(k, e);
       if (MINI3D[c] === undefined) try { MINI3D[c] = await miniatura3D(k, e); } catch(err){ console.warn('Miniatura', k, err); MINI3D[c] = ''; }
-      $$('#disCat [data-mini3]').forEach(i => { if (i.dataset.mini3 === c && MINI3D[c]) i.style.backgroundImage = `url(${MINI3D[c]})`; });
+      $$('#disCat [data-mini3],#disEd [data-mini3]').forEach(i => { if (i.dataset.mini3 === c && MINI3D[c]) i.style.backgroundImage = `url(${MINI3D[c]})`; });
       await new Promise(r => setTimeout(r, 15)); }
   } catch(err){ console.warn(err); } finally { miniOn = false; }
 }
@@ -10205,7 +10208,25 @@ function pintarBarrasDis(){
 }
 /* --- Cuadro del mueble que se tocó: pequeño, fijo a la derecha de la pantalla para no tapar el mueble, y lo demás en "Opciones" --- */
 const IC_DIS = {girar:'<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/>', menos:'<path d="M5 12h14"/>', mas:'<path d="M12 5v14M5 12h14"/>', izq:'<path d="M15 5l-7 7 7 7"/>', der:'<path d="M9 5l7 7-7 7"/>', dup:'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
-  quitar:'<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12"/>', op:'<path d="M4 8h9M19 8h1M4 16h2M12 16h8"/><circle cx="16" cy="8" r="2.4"/><circle cx="9" cy="16" r="2.4"/>', cerrar:'<path d="M6 6l12 12M18 6L6 18"/>'};
+  quitar:'<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12"/>', op:'<path d="M4 8h9M19 8h1M4 16h2M12 16h8"/><circle cx="16" cy="8" r="2.4"/><circle cx="9" cy="16" r="2.4"/>', por:'<path d="M4 9h14l-4-4M20 15H6l4 4"/>', cerrar:'<path d="M6 6l12 12M18 6L6 18"/>'};
+// Cambiar un mueble por otro sin borrarlo (pedido del usuario 19-12-2026): mismo sitio, medidas, color, base y vidrio. Solo entre muebles de la misma fila (abajo, arriba o de piso a techo)
+const grupoMod = m => ({cocina_inf:0, cocina_sup:1, torre:2})[m.categoria] ?? 3, seCambia = m => grupoMod(m) < 3 && !esForro(m) && !esHueco(m) && !esDilat(m);
+const esIgualA = (m, d) => d.tipo === m.tipo && !!d.dosHojas === !!m.dosHojas && !!d.cajonAbajo === !!m.cajonAbajo && (d.tipo !== 'utilElev' || d.nombre === m.nombre);
+const cambiosDe = m => listaDis().filter(([, v]) => disGrupo(v) === grupoMod(m) && !esDilat(v.d) && !esForro(v.d) && !esHueco(v.d) && !esIgualA(m, v.d));
+function cambiarPor(m, k){
+  const n = nuevoModulo(k), i = pr.modulos.indexOf(m); if (i < 0) return;
+  ['id', 'espacio', 'lado', 'fila', 'cant', 'ancho', 'anchoPedido', 'alto', 'prof', 'piso', 'xl', 'xlLado', 'salePared', 'poyo', 'patas', 'matPropio', 'matEstructura', 'matFrente', 'mismoFrente', 'notas'].forEach(q => { if (m[q] !== undefined) n[q] = clone(m[q]); });
+  ['zocalo', 'bajaPuerta'].forEach(q => { if (m[q] !== undefined && n[q] !== undefined) n[q] = m[q]; }); if (m.giro && giraMod(espDis(), n)) n.giro = m.giro;
+  if (llevaPuertaV(m) && llevaPuertaV(n)) ['vidrio', 'humo', 'marco'].forEach(q => { if (m[q] !== undefined) n[q] = m[q]; }); if (m.luzInt && esAltoMP(n)) n.luzInt = true;
+  if (m.piso === undefined) delete n.piso; n.anchoPedido = n.ancho; if (m.xl == null) ['xl', 'xlLado'].forEach(q => delete n[q]); else if (esEsqTaller(n) && m.xlLado === (m.lado || 1)) n.esqSuelto = true;
+  pr.modulos.splice(i, 1, n); DIS.por = null; DIS.sel = n.id; renderGrupos();
+  const w = +n.ancho, mal = w < +n.min || w > +n.max;
+  avisoDeshacer(`"${m.nombre}" ahora es "${n.nombre}", de ${cm(w)} cm.${mal ? ` Ojo: lo normal en ese mueble es de ${cm(n.min)} a ${cm(n.max)} cm.` : ''}`, () => { const j = pr.modulos.indexOf(n); if (j >= 0) pr.modulos.splice(j, 1, m); renderGrupos(); });
+}
+function listaPor(m, e){
+  const l = cambiosDe(m); miniCola = [...l.map(([k]) => k).filter(k => MINI3D[claveMini(k, e)] === undefined), ...miniCola]; setTimeout(miniaturas, 0);
+  return `<div class="ds-por"><b>Cambiar por</b><p class="muted">Queda con las mismas medidas y color.</p><div>${l.map(([k, v]) => { const c = claveMini(k, e), f = MINI3D[c]; return `<button type="button" class="ds-m" data-ded="cambiar" data-v="${k}"><i data-mini3="${esc(c)}"${f ? ` style="background-image:url(${f})"` : ''}></i><span>${esc(v.label)}</span></button>`; }).join('')}</div></div>`;
+}
 function pintarEdDis(){
   document.querySelector('[data-dis="metro"]').classList.toggle('pri', !!DIS.met); document.querySelectorAll('#disHr [data-hr]').forEach(b => b.classList.toggle('pri', !DIS.met && (DIS.tool || 'sel') === b.dataset.hr));
   if (DIS.par) return pintarEdOb(); if (DIS.met && !DIS.sel && !DIS.dsel) return pintarEdMet(); if (DIS.met) return metroFuera(); $('#disCom').hidden = true;
@@ -10241,8 +10262,8 @@ function pintarEdDis(){
   const hj = hojaDe(m), pu = hj ? `<div class="ds-pu">${hj.l.length ? F('Puerta', ops('hoja', hj.v, hj.l)) : ''}${unaHoja(m) ? F('Bisagra', ops('abre', bisVista(e, m), [['izq', 'Izquierda'], ['der', 'Derecha']])) : ''}</div>` : '';
   box.innerHTML = `<h3><span title="Ancho × alto × fondo">${esc(m.nombre)}${obra ? '' : `<small>${esc(matInfo(mm.fre).nombre)}</small><small>${cm(+m.ancho || 0)} × ${cm(+m.alto || 0)} × ${cm(+m.prof || 0)} cm</small>`}</span>${ic('cerrar', 'Cerrar', 'ds-x')}</h3>
     <div class="ds-fi"><span class="ds-an">${ic('menos', 'Más angosto')}<input type="number" step="0.1" id="disAn" value="${cmVal(m.ancho)}" aria-label="Ancho en cm" title="Ancho en cm">${ic('mas', 'Más ancho')}</span>
-      <span class="ds-sep"></span>${obra ? '' : ic('color', 'Color de este mueble', '', muestraMat(mm.fre))}${ic('op', 'Opciones', DIS.op ? 'on' : '')}<span class="ds-sep"></span>${ic('izq', 'Correr 5 cm a la izquierda (si toca a otro, cambian de puesto)')}${ic('der', 'Correr 5 cm a la derecha (si toca a otro, cambian de puesto)')}<span class="ds-sep"></span>${ic('dup', 'Duplicar')}${ic('quitar', 'Quitar', 'rojo')}</div>
-    ${!esForro(m) ? '' : `<div class="ds-eo">${[...(esPoyoPiso(m) ? [['ancho', 'Largo'], ['prof', 'Ancho']] : [...(esViga(m) ? [['ancho', 'Largo']] : []), ['prof', 'Sale de la pared']]), ['alto', esViga(m) ? 'Baja del techo' : 'Alto'], ['desde', 'Desde la izquierda']].map(([k, t]) => F(t, `<input type="number" step="0.1" min="0" data-dmed="${k}" value="${cmVal(+m[k] || 0)}" aria-label="${t} en cm">`)).join('')}</div>`}
+      <span class="ds-sep"></span>${obra ? '' : ic('color', 'Color de este mueble', '', muestraMat(mm.fre))}${ic('op', 'Opciones', DIS.op ? 'on' : '')}<span class="ds-sep"></span>${ic('izq', 'Correr 5 cm a la izquierda (si toca a otro, cambian de puesto)')}${ic('der', 'Correr 5 cm a la derecha (si toca a otro, cambian de puesto)')}<span class="ds-sep"></span>${seCambia(m) ? ic('por', 'Cambiar por otro mueble, con las mismas medidas', DIS.por === m.id ? 'on' : '') : ''}${ic('dup', 'Duplicar')}${ic('quitar', 'Quitar', 'rojo')}</div>
+    ${DIS.por === m.id && e ? listaPor(m, e) : ''}${!esForro(m) ? '' : `<div class="ds-eo">${[...(esPoyoPiso(m) ? [['ancho', 'Largo'], ['prof', 'Ancho']] : [...(esViga(m) ? [['ancho', 'Largo']] : []), ['prof', 'Sale de la pared']]), ['alto', esViga(m) ? 'Baja del techo' : 'Alto'], ['desde', 'Desde la izquierda']].map(([k, t]) => F(t, `<input type="number" step="0.1" min="0" data-dmed="${k}" value="${cmVal(+m[k] || 0)}" aria-label="${t} en cm">`)).join('')}</div>`}
     ${esForro(m) && !esPoyoPiso(m) ? `<div class="ds-pu">${F('Tapas en melamina', `<div class="ds-op ds-pv">${[['', 'Cemento, sin tapas'], ...LADOS_TAPA(m), ['todas', 'Todas']].map(([a, t]) => `<button type="button" data-ded="tapas" data-v="${a}" class="${(a === '' ? !tapasDe(m) : a === 'todas' ? tapasDe(m).length === LADOS_TAPA(m).length : tapasDe(m).includes(a)) ? 'on' : ''}">${t}</button>`).join('')}</div>`)}${detras(m) && tapasDe(m) ? F('Alto de las tapas', ops('tapaToda', m.tapaToda ? 1 : '', [['', 'Lo que se ve'], [1, 'De piso a techo']])) : ''}</div>` : ''}
     ${DIS.op ? medH : ''}${pv}${pu}${DIS.op ? `<div class="ds-mas">${o}${m.xlLado === (m.lado || 1) ? '<button type="button" data-ded="juntar">Juntar los muebles de esta pared</button><br>' : ''}${esHueco(m) ? '' : '<button type="button" data-ded="mas-op">Abrirlo en Cotización</button>'}</div>` : ''}`;
   ubicarEd();
@@ -11065,10 +11086,10 @@ function recuadroDis(a, ev, fin){ let d = $('#disRec'); if (!d){ d = document.cr
 function dirPared(e, l){ const ig = tieneIsla(e) ? islaGeo(pr, e) : null, P = x => { const q = aMundo(e, l, {x, y:0, z:0, dx:0, dy:0}, ig); return new THREE.Vector3(q.x, 0, q.y); }; return P(1000).sub(P(0)).normalize(); }
 function prepGrupo(ids, l0){ const e = espDis(), d0 = dirPared(e, l0), filas = []; let fijos = 0;
   ladosTodos(e).forEach(l => { const k = Math.round(dirPared(e, l).dot(d0)), L = largoLado(e, l), dis = disposicion(pr, e, l), vis = new Set(), todos = dis.filter(o => !vis.has(o.m) && vis.add(o.m)).map(o => ({m:o.m, f:o.f, x:o.x, w:(+o.m.ancho || 0) * qty(o.m), s:ids.includes(o.m.id)}));
-    fijos += todos.filter(o => o.s && esEsqTaller(o.m)).length; if (!k) return;
+    fijos += todos.filter(o => o.s && esqFijo(o.m)).length; if (!k) return;
     detrasDe(pr, e, l).filter(m => ids.includes(m.id)).forEach(m => filas.push({l, k, L, f:'fondo', it:[{m, x:+m.desde || 0, w:+m.ancho || 0, s:true}]}));
     libresDe(pr, e, l).filter(o => ids.includes(o.m.id)).forEach(o => filas.push({l, k, L, f:'fondo', it:[{m:o.m, x:o.x, w:+o.m.ancho || 0, s:true}]}));
-    ['abajo', 'arriba'].forEach(f => { const it = todos.filter(o => (o.f === 'arriba') === (f === 'arriba') || (f === 'arriba' && o.f === 'completo' && !o.s)).map(o => ({...o, s:o.s && !esEsqTaller(o.m), fijo:anclado(o.m) || esEsqTaller(o.m) || (f === 'arriba' && o.f === 'completo')}));
+    ['abajo', 'arriba'].forEach(f => { const it = todos.filter(o => (o.f === 'arriba') === (f === 'arriba') || (f === 'arriba' && o.f === 'completo' && !o.s)).map(o => ({...o, s:o.s && !esqFijo(o.m), fijo:anclado(o.m) || esEsqTaller(o.m) || (f === 'arriba' && o.f === 'completo')}));
       if (it.some(o => o.s)) filas.push({l, k, L, f, it, bor:[0, L, ...todos.filter(o => !o.s).flatMap(o => [o.x, o.x + o.w]), ...imanesDe(e, l, it.find(o => o.s).m).map(q => q.x)]}); }); });
   return {filas, fijos}; }
 function filaGrupo(F, dx, n = 0){   // dx en el sentido de esa pared → {d corrimiento real, xs dónde queda cada uno}
@@ -11143,7 +11164,7 @@ function soltarTir(a, ev){
   if (t.k === 'alto' && t.lado === 'a' && !esViga(m)){ const z = Math.round((c.it.z0 + v0 - v) * 10) / 10; if (esTV(m)) m.elev = z; else m.piso = filaDe(m) === 'arriba' ? Math.max(1, z) : z; }
   if (t.k !== 'ancho'){ m[t.k] = v; m.medMan = true; if (t.k === 'alto' && (usaAltoAuto(m) || m.tipo === 'columna')) m.altoAuto = false; }
   else { const x = c.it.x - (t.lado === 'a' ? v - v0 : 0); if (anclado(m) || detras(m) || esLibre(m)) m.desde = Math.max(0, Math.round(x)); anchoIn(m, v); recalc();   // el lado que no se tocó se queda quieto
-    const it = disposicion(pr, e, c.l).find(o => o.m === m); if (it && !anclado(m) && !esEsqTaller(m) && e.id && tipoEsp(e) === 'cocina' && Math.abs(it.x - x) > 1){ DIS.enGuia = true; moverLibre(e, c.l, it, x - it.x); DIS.enGuia = false; return pintarEdDis(); } }
+    const it = disposicion(pr, e, c.l).find(o => o.m === m); if (it && !anclado(m) && !esqFijo(m) && e.id && tipoEsp(e) === 'cocina' && Math.abs(it.x - x) > 1){ DIS.enGuia = true; moverLibre(e, c.l, it, x - it.x); DIS.enGuia = false; return pintarEdDis(); } }
   renderGrupos(); pintarEdDis(); }
 // Con Medidas la cámara se aleja y mira un poco más arriba: las cotas de las paredes van sobre los muebles y las barras no deben taparlas
 function campoCotas(si){
@@ -11250,7 +11271,7 @@ function agregarDis(k, l, x, ray, ajuste){
   if (hu){ anchoIn(m, hu.w); if (hu.prof) m.prof = hu.prof; fijarFila(e, m.lado, filaDe(m)); m.xl = Math.round((hu.c - hu.w / 2) * 10) / 10; m.xlLado = m.lado; }   // los de los lados quedan quietos
   pr.modulos.splice(hu && hu.mb ? pr.modulos.indexOf(hu.mb) : i, 0, m); DIS.sel = m.id;   // en la lista, justo antes del de su derecha (el esquinero no tiene sitio fijo)
   if (hu) renderGrupos(); else if (x != null && !esForro(m)){ recalc(); const it = disposicion(pr, e, m.lado).find(o => o.m === m); if (it) moverModulo(m.id, e.id, m.lado, x - it.x - m.ancho / 2); else renderGrupos(); } else renderGrupos();
-  if (esEsqTaller(m) && filaDe(m) === 'arriba' && llenarEsq(e, m)) renderGrupos();   // el esquinero superior toma el hueco hasta el mueble de al lado
+  if (esqFijo(m) && filaDe(m) === 'arriba' && llenarEsq(e, m)) renderGrupos();   // el esquinero superior toma el hueco hasta el mueble de al lado
   if (igualarVecino(e, m)) renderGrupos();
   avisoDeshacer(`Agregaste "${m.nombre}"${hu ? ` de ${cm(hu.w)} cm, al ancho del hueco` + (hu.sobra >= 10 ? ` (es lo máximo de este módulo: sobran ${cm(hu.sobra)} cm)` : hu.corto ? ` (ojo: es menos que su mínimo de ${cm(hu.corto)} cm)` : '') : ''}.`, () => { pr.modulos = pr.modulos.filter(y => y !== m); renderGrupos(); });
 }
@@ -11295,10 +11316,10 @@ function pasoDis(m, sent){   // un puesto a la izquierda (−1) o a la derecha (
   if (detras(m) || esLibre(m)){ m.desde = Math.max(0, Math.min((esLibre(m) ? xLibre(pr, e, m) : +m.desde || 0) + sent * 50, largoLado(e, l) - (+m.ancho || 0))); return renderGrupos(); }   // poyo o columna delgada: no están en la fila
   const its = disposicion(pr, e, l), yo = its.find(o => o.m === m); if (!yo) return; const ctr = o => o.x + (+o.m.ancho || 0) / 2;
   const v = its.filter(o => o.m !== m && (o.f === 'arriba') === (yo.f === 'arriba') && (ctr(o) - ctr(yo)) * sent > 0).sort((a, b) => (ctr(a) - ctr(b)) * sent)[0], W = o => +o.m.ancho || 0;
-  if (esEsqTaller(m)) return v ? moverModulo(m.id, e.id, l, ctr(v) - ctr(yo) + sent) : avisoDeshacer('Ya está en la punta.');
+  if (esqFijo(m)) return v ? moverModulo(m.id, e.id, l, ctr(v) - ctr(yo) + sent) : avisoDeshacer('Ya está en la punta.');
   const aire = v ? (sent > 0 ? v.x - yo.x - W(yo) : yo.x - v.x - W(v)) : sent > 0 ? largoLado(e, l) - yo.x - W(yo) : yo.x;
   if (aire > 0.5){ fijarFila(e, l, yo.f); m.xl = yo.x + sent * Math.min(50, aire); fijarFila(e, l, yo.f); return renderGrupos(); }
-  if (!v) return avisoDeshacer('Ya está en la punta.'); if (esEsqTaller(v.m) || anclado(v.m)) return avisoDeshacer('Ese mueble no se corre.');
+  if (!v) return avisoDeshacer('Ya está en la punta.'); if (esqFijo(v.m) || anclado(v.m)) return avisoDeshacer('Ese mueble no se corre.');
   fijarFila(e, l, yo.f); const x0 = Math.min(yo.x, v.x); m.xl = sent < 0 ? x0 : x0 + W(v); v.m.xl = sent < 0 ? x0 + W(yo) : x0; fijarFila(e, l, yo.f); renderGrupos();
 }
 // Los datos del espacio se cambian con las mismas reglas de la pestaña Cotización (ponerCampoEsp)
@@ -11460,6 +11481,8 @@ function edicionDis(a, v, m){
   if (a === 'izq' || a === 'der') return pasoDis(m, a === 'izq' ? -1 : 1);
   if (a === 'dup'){ const c = clone(m); c.id = uid(); if (esLibre(m)) c.desde = xLibre(pr, espDis(), m) + (+m.ancho || 0); pr.modulos.splice(pr.modulos.indexOf(m) + 1, 0, c); DIS.sel = c.id; return renderGrupos(); }
   if (a === 'quitar'){ const i = pr.modulos.indexOf(m); pr.modulos.splice(i, 1); DIS.sel = null; renderGrupos(); return avisoDeshacer(`Se quitó "${m.nombre}".`, () => { pr.modulos.splice(i, 0, m); renderGrupos(); }); }
+  if (a === 'por'){ DIS.por = DIS.por === m.id ? null : m.id; return pintarEdDis(); }
+  if (a === 'cambiar') return cambiarPor(m, v);
   if (a === 'pegar') return pegarDis(m, v);
   if (a === 'juntar') return juntarMuebles(espDis(), ladoDe(espDis(), m));
   if (a === 'mas-op'){ mostrarTab('cot'); return abrirModulo(m.id); }
