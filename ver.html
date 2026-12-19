@@ -1185,7 +1185,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         <button id="csvMod">CSV por módulo</button>
       </div>
     </div>
-    <p class="muted">El CSV abre en Excel. "Canto L" y "Canto A" = cuántos lados del largo y del ancho llevan canto (0, 1 o 2). Medidas en mm.</p>
+    <p class="muted">El CSV abre en Excel. "Canto L" y "Canto A" = cuántos lados del largo y del ancho llevan canto (0, 1 o 2). "Tipo de canto" = rígido en puertas y frentes, flexible en lo demás; se cambia en el resumen editable. Medidas en mm.</p>
     <div id="despResumen"></div>
   </div>
   <div class="card"><h2>Tableros (distribución estimada)</h2><div id="hojas"></div></div>
@@ -7168,6 +7168,8 @@ async function descargarPlano(e){
 
 /* ---------- Despiece ---------- */
 const matNombre = p => p.mat === 'FON' ? `${cfg.fondo.nombre} · ${matLabel(matInfo(p.colorF))}` : `${matLabel(matInfo(p.matId))} RH 15 mm`;
+// Rígido en puertas y frentes, flexible en lo demás; si en el resumen de costos se desactivó el rígido, todo va en flexible (usuario, 19-12-2026)
+const sinRigido = () => !!(pr.resCostos && pr.resCostos.flex), tipoCanto = p => !p.cl && !p.ca ? 'no lleva' : FRENTES.has(p.nombre) && !sinRigido() ? 'rígido' : 'flexible';
 const vetaTxt = p => p.mat !== 'FON' && matInfo(p.matId).veta ? p.libre ? 'no importa (se puede girar)' : 'sí (a lo largo)' : 'no';
 function svgHoja(h, hoja, r){
   const L = hoja.largo, A = hoja.ancho;
@@ -7192,7 +7194,7 @@ function renderDespiece(){
     ${R.fondos.map(f => `<span class="pill">${f.n} × ${esc(cfg.fondo.nombre)} · ${esc(matLabel(f.info))} (${f.piezas} pieza${f.piezas === 1 ? '' : 's'}, ${num(f.area, 2)} m²)</span>`).join('')}
     <span class="pill">${sum(todas, p => p.cant)} piezas</span>
     <span class="pill">${num(R.A15, 2)} m² en 15 mm</span>
-    <span class="pill">${num(R.canto, 1)} m de canto</span>
+    ${sinRigido() ? `<span class="pill">${num(R.canto, 1)} m de canto flexible</span><span class="pill">Sin canto rígido: lo desactivaste en el resumen de costos</span>` : `<span class="pill">${num(R.cantoR, 1)} m de canto rígido</span><span class="pill">${num(R.cantoF, 1)} m de canto flexible</span>`}
     <span class="pill">Aprovechamiento ${num(R.uso*100, 0)}%</span>`;
   const bloque = (o, hoja, titulo) => o.hojas.map((h, i) => `<div class="hoja"><div class="muted" style="margin-bottom:4px">${titulo} — ${h.media ? '<b>media lámina</b>' : 'tablero'} ${i + 1} de ${o.hojas.length} (${(h.media || hoja).largo}×${(h.media || hoja).ancho})</div>${svgHoja(h, h.media || hoja, o.r)}</div>`).join('');
   const nc = R.noCaben;
@@ -7210,8 +7212,8 @@ function renderDespiece(){
     + (hjE.length ? tablaHj('Herrajes especiales', 'Se cotizan aparte (parte 2 de la cotización), con su propia utilidad.', hjE, R.cEsp) : '')
     + `<p style="margin-top:10px"><b>Total de herrajes a comprar: ${fmt(R.herr + R.cEsp)}</b></p>`;
   $('#piezas').innerHTML = R.mods.map((x, i) => `<h3>${i + 1}. ${esc(x.m.nombre)} — ${cm(x.m.ancho)} × ${cm(x.m.alto)} × ${cm(x.m.prof)} cm${x.q > 1 ? ` (× ${x.q})` : ''}</h3>
-    <table class="tb"><tr><th>Pieza</th><th>Material</th><th class="n">Cant.</th><th class="n">Largo</th><th class="n">Ancho</th><th class="n">Canto L</th><th class="n">Canto A</th></tr>
-    ${x.pz.map(p => `<tr><td>${esc(p.nombre)}</td><td>${p.mat === 'FON' ? `Fondo 3 mm · ${esc(matInfo(p.colorF).nombre)}` : esc(matInfo(p.matId).nombre) + (matInfo(p.matId).veta && !p.libre ? ' <span class="tag veta">veta</span>' : '')}</td><td class="n">${p.cant}</td><td class="n">${num(p.largo, 1)}</td><td class="n">${num(p.ancho, 1)}</td><td class="n">${p.cl}</td><td class="n">${p.ca}</td></tr>`).join('')}</table>`).join('');
+    <table class="tb"><tr><th>Pieza</th><th>Material</th><th class="n">Cant.</th><th class="n">Largo</th><th class="n">Ancho</th><th class="n">Canto L</th><th class="n">Canto A</th><th>Tipo de canto</th></tr>
+    ${x.pz.map(p => `<tr><td>${esc(p.nombre)}</td><td>${p.mat === 'FON' ? `Fondo 3 mm · ${esc(matInfo(p.colorF).nombre)}` : esc(matInfo(p.matId).nombre) + (matInfo(p.matId).veta && !p.libre ? ' <span class="tag veta">veta</span>' : '')}</td><td class="n">${p.cant}</td><td class="n">${num(p.largo, 1)}</td><td class="n">${num(p.ancho, 1)}</td><td class="n">${p.cl}</td><td class="n">${p.ca}</td><td>${tipoCanto(p)}</td></tr>`).join('')}</table>`).join('');
 }
 function descargar(nombre, contenido, tipo){
   const blob = new Blob([contenido], {type:tipo});
@@ -7224,17 +7226,17 @@ function csv(rows){ return '﻿' + rows.map(r => r.map(c => { const s = String(c
 $('#csvCons').onclick = () => {
   const map = new Map();
   R.mods.forEach(x => x.pz.forEach(p => {
-    const k = [p.matId, p.colorF, p.largo, p.ancho, p.cl, p.ca].join('|');
+    const k = [p.matId, p.colorF, p.largo, p.ancho, p.cl, p.ca, tipoCanto(p)].join('|');
     if (!map.has(k)) map.set(k, {...p, cant:0, nombres:new Set()});
     const v = map.get(k); v.cant += p.cant; v.nombres.add(p.nombre);
   }));
   const filas = [...map.values()].sort((a, b) => matNombre(a).localeCompare(matNombre(b)) || b.largo - a.largo || b.ancho - a.ancho);
-  descargar(nombreArchivo('despiece.csv'), csv([['Material','Veta','Cantidad','Largo (mm)','Ancho (mm)','Canto largo','Canto ancho','Piezas'],
-    ...filas.map(p => [matNombre(p), vetaTxt(p), p.cant, dec(p.largo), dec(p.ancho), p.cl, p.ca, [...p.nombres].join(', ')])]), 'text/csv;charset=utf-8');
+  descargar(nombreArchivo('despiece.csv'), csv([['Material','Veta','Cantidad','Largo (mm)','Ancho (mm)','Canto largo','Canto ancho','Tipo de canto','Piezas'],
+    ...filas.map(p => [matNombre(p), vetaTxt(p), p.cant, dec(p.largo), dec(p.ancho), p.cl, p.ca, tipoCanto(p), [...p.nombres].join(', ')])]), 'text/csv;charset=utf-8');
 };
 $('#csvMod').onclick = () => {
-  descargar(nombreArchivo('despiece_por_modulo.csv'), csv([['Módulo','Pieza','Material','Veta','Cantidad','Largo (mm)','Ancho (mm)','Canto largo','Canto ancho'],
-    ...[].concat(...R.mods.map((x, i) => x.pz.map(p => [`${i + 1}. ${x.m.nombre}`, p.nombre, matNombre(p), vetaTxt(p), p.cant, dec(p.largo), dec(p.ancho), p.cl, p.ca])))]), 'text/csv;charset=utf-8');
+  descargar(nombreArchivo('despiece_por_modulo.csv'), csv([['Módulo','Pieza','Material','Veta','Cantidad','Largo (mm)','Ancho (mm)','Canto largo','Canto ancho','Tipo de canto'],
+    ...[].concat(...R.mods.map((x, i) => x.pz.map(p => [`${i + 1}. ${x.m.nombre}`, p.nombre, matNombre(p), vetaTxt(p), p.cant, dec(p.largo), dec(p.ancho), p.cl, p.ca, tipoCanto(p)])))]), 'text/csv;charset=utf-8');
 };
 
 /* ---------- Precios ---------- */
@@ -8134,7 +8136,7 @@ const soloDatosRes = D => { const o = {...D}; delete o.ml; return o; };
 function cajaResumen(){ let c = $('#resApp'); if (!c){ c = document.createElement('div'); c.id = 'resApp'; document.body.append(c); } return c; }
 // Lo que el resumen abierto le pide al cotizador
 window.recibirResumen = s => { pr.resCostos = soloDatosRes(JSON.parse(s)); guardar(); };
-window.cerrarResumen = () => { const c = $('#resApp'); if (c) c.remove(); document.documentElement.style.overflow = ''; pintarUtil(); };
+window.cerrarResumen = () => { const c = $('#resApp'); if (c) c.remove(); document.documentElement.style.overflow = ''; pintarUtil(); renderDespiece(); };
 window.limpiarResumen = () => { const a = pr.resCostos, p = pr; delete pr.resCostos; guardar(); htmlResumen(); avisoDeshacer('Se quitaron tus cambios del resumen.', () => { p.resCostos = a; if (pr === p){ guardar(); htmlResumen(); } }); };
 window.cargarResumen = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.html,text/html'; i.onchange = async () => {
   const m = /<script type="application\/json" id="datos">([\s\S]*?)<\/script>/.exec(i.files[0] ? await i.files[0].text() : ''); let G = null; try { G = m && JSON.parse(m[1]); } catch (x) {}
