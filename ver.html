@@ -1103,7 +1103,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         <button type="button" class="pri" data-dis="enviar">Enviar al cliente</button><button type="button" data-dis="imagen">Descargar imagen</button><button type="button" data-dis="skp">Descargar para SketchUp</button>
         <div id="disMasEnv"></div>
         <details><summary>Opciones del dibujo</summary><div id="disMasOp"></div></details></div>
-      <div class="ds-hola" id="disHola" hidden><b>Empieza a diseñar tu cocina</b><span>Escribe arriba cuánto miden tus paredes y escoge cómo armarla.</span><div class="ds-op"><button type="button" class="pri" data-crea="disenar">Diseñar por mí</button><button type="button" data-crea="texto">Escribirla</button><button type="button" data-dgr="0">Armarla yo</button></div></div>
+      <div class="ds-hola" id="disHola" hidden><b>Empieza a diseñar tu cocina</b><span>Escribe arriba cuánto miden tus paredes y escoge cómo armarla.</span><div class="ds-op"><button type="button" class="pri" data-crea="disenar">Diseñar por mí</button><button type="button" data-crea="texto">Escribirla</button><button type="button" data-dis="armar">Armarla yo</button></div></div>
       <div class="ds-ini" id="disIni" hidden></div>
     </div>
   </div>
@@ -6133,6 +6133,18 @@ function abrirModulo(id){
   const el = document.querySelector(`.mrow[data-id="${id}"]`);
   if (el){ el.scrollIntoView({behavior:'smooth', block:'center'}); el.classList.add('flash'); }
 }
+// Cambiar un dato del espacio (forma, paredes, techo, mesón…): lo usan Cotización y Diseño
+function ponerCampoEsp(es, k, v){
+  es[k] = v;
+  if (k === 'tipoEsp' && libreEsp(es)){ es.forma = 'recta'; if (es.isla) es.isla.activa = false; }   // fuera de la cocina: una pared, sin isla
+  // Si el nombre es el automático ("Cocina", "Cocina en L", "Closet 2"…), cambia con la forma o el tipo; un nombre propio se respeta
+  if (k === 'forma' || k === 'tipoEsp'){
+    const auto = /^(Cocina|Escritorio|Closet|Mueble de TV)( en [LU])?( \d+)?$/.test(es.nombre || '');
+    if (auto) es.nombre = TIPOS_ESP[tipoEsp(es)] + (tipoEsp(es) === 'cocina' && es.forma === 'L' ? ' en L' : tipoEsp(es) === 'cocina' && es.forma === 'U' ? ' en U' : '');
+  }
+  if (['forma', 'esquina', 'meson', 'tipoEsp', 'alinear', 'enfrente', 'poyo', 'barra', 'arribaBarra'].includes(k)){ refrescar(); return; }
+  recalc();
+}
 // Entrada de datos dentro de los grupos
 $('#grupos').addEventListener('input', ev => {
   const t = ev.target, grupo = t.closest('.grupo'); if (!grupo) return;
@@ -6146,16 +6158,7 @@ $('#grupos').addEventListener('input', ev => {
   }
   if (t.dataset.e !== undefined){
     const es = pr.espacios.find(x => x.id === grupo.dataset.eid); if (!es) return;
-    es[t.dataset.e] = val();
-    if (t.dataset.e === 'tipoEsp' && libreEsp(es)){ es.forma = 'recta'; if (es.isla) es.isla.activa = false; }   // fuera de la cocina: una pared, sin isla
-    // Si el nombre es el automático ("Cocina", "Cocina en L", "Closet 2"…), cambia con la forma o el tipo; un nombre propio se respeta
-    if (t.dataset.e === 'forma' || t.dataset.e === 'tipoEsp'){
-      const auto = /^(Cocina|Escritorio|Closet|Mueble de TV)( en [LU])?( \d+)?$/.test(es.nombre || '');
-      if (auto) es.nombre = TIPOS_ESP[tipoEsp(es)] + (tipoEsp(es) === 'cocina' && es.forma === 'L' ? ' en L' : tipoEsp(es) === 'cocina' && es.forma === 'U' ? ' en U' : '');
-    }
-    if (['forma', 'esquina', 'meson', 'tipoEsp', 'alinear', 'enfrente', 'poyo', 'barra', 'arribaBarra'].includes(t.dataset.e)){ refrescar(); return; }
-    if (t.dataset.e === 'nombre'){ recalc(); return; }
-    recalc(); return;
+    ponerCampoEsp(es, t.dataset.e, val()); return;
   }
   if (t.dataset.desde){ const row = t.closest('.mrow'), m = row && pr.modulos.find(x => x.id === row.dataset.id); if (!m) return;
     const v = parseFloat(String(t.value).replace(',', '.')); m.desde = t.value === '' || !(v >= 0) ? '' : Math.round(v * 10); recalc(); return; }
@@ -8974,7 +8977,7 @@ const cs = proyectos.filter(p => p !== pr && tipoCotizacion(p) === 'cocina' && p
   document.querySelector('.ds').classList.toggle('par', !!DIS.par); if (DIS.par){ DIS.sel = DIS.dsel = null; if (!objOb()) DIS.ob = null; }
   DIS.eid = e.id; if (DIS.sel && !(DIS.sel === 'isla' && tieneIsla(e)) && !pr.modulos.some(m => m.id === DIS.sel && m.espacio === e.id)) DIS.sel = null;
   if (!ladosTodos(e).includes(DIS.lado)) DIS.lado = 1;
-  $('#disHola').hidden = pr.modulos.some(m => m.espacio === e.id);
+  $('#disHola').hidden = DIS.arma === e.id || pr.modulos.some(m => m.espacio === e.id);
   pintarCrear(); if (DIS.par) pintarPanOb(); else pintarCatDis(); pintarBarrasDis(); pintarEdDis(); escenaDis();
 }
 /* Crear la cocina sin salir de Diseño (pedido del usuario 16-12-2026): "Diseñar por mí" con las paredes que ya están puestas
@@ -9813,7 +9816,7 @@ function pasoDis(m, sent){   // un puesto a la izquierda (−1) o a la derecha (
   if (!v) return avisoDeshacer('Ya está en la punta.'); if (esEsqTaller(v.m) || anclado(v.m)) return avisoDeshacer('Ese mueble no se corre.');
   fijarFila(e, l, yo.f); const x0 = Math.min(yo.x, v.x); m.xl = sent < 0 ? x0 : x0 + W(v); v.m.xl = sent < 0 ? x0 + W(yo) : x0; fijarFila(e, l, yo.f); renderGrupos();
 }
-// Los datos del espacio se cambian por los mismos campos de la pestaña Cotización (así siguen sus mismas reglas)
+// Los datos del espacio se cambian con las mismas reglas de la pestaña Cotización (ponerCampoEsp)
 // Al cambiar la forma o el largo de una pared, los muebles deben seguir cabiendo (aviso del usuario 16-12-2026: de L a Recta la pared 2 se pegaba a la 1).
 // Cocina armada con "Diseñar por mí" y sin cambios a mano: se vuelve a armar sola. Si la armó o la cambió a mano no se toca: solo se avisa.
 const firmaDz = e => pr.modulos.filter(m => m.espacio === e.id).map(m => [m.tipo, Math.round(+m.ancho), m.lado || 1].join(':')).join();
@@ -9826,7 +9829,7 @@ function paredDis(k, v){
   const mal = Object.entries(((R.esp || {})[id] || {lados:{}}).lados).map(([l, q]) => [l, Math.min(0, ...['abajo', 'arriba'].map(f => q[f] && q[f].n ? q[f].dif : 0))]).filter(q => q[1] <= -1);
   if (mal.length) avisoDeshacer(`Los muebles no caben: se pasan ${cm(-mal[0][1])} cm de la pared${varios(x) ? ' ' + mal[0][0] : ''}. Quita los que sobran o ${x.dz ? 'toca Económica, Intermedia o Completa para volver a armarla' : 'toca "Diseñar por mí"'}.`, volver);
 }
-function campoEsp(k, v){ const c = document.querySelector(`#grupos .grupo[data-eid="${DIS.eid}"] [data-e="${k}"]`); if (!c) return; c.value = v; c.dispatchEvent(new Event('input', {bubbles:true})); }
+function campoEsp(k, v){ const e = espDis(); if (e) ponerCampoEsp(e, k, /^ancho|^altoPared/.test(k) ? Math.round((+v || 0) * 100) / 10 : v); }   // directo a los datos: no depende de que el campo esté en Cotización
 $('#t-dis').addEventListener('dragstart', ev => { const b = ev.target.closest('[data-dadd]'); if (!b) return; DIS.arr = b.dataset.dadd; ev.dataTransfer.setData('text/plain', b.dataset.dadd); ev.dataTransfer.effectAllowed = 'copy'; });
 $('#t-dis').addEventListener('dragend', () => { DIS.arr = null; });
 $('#disQ').addEventListener('input', ev => { DIS.q = ev.target.value; pintarCatDis(); });
@@ -9882,6 +9885,7 @@ function accionDis(a, e){
     return pintarMedidas(); }
   if (a === 'panel'){ const x = document.querySelector('.ds').classList.toggle('sin'); document.querySelector('.ds-fl').textContent = x ? '›' : '‹'; return; }
   if (a === 'deco'){ Object.values((pr.decoDis || {})[e && e.id] || {}).forEach(x => { delete x.no; }); guardar(); store.set('cotizador.decoDis', store.get('cotizador.decoDis', true) === false); return escenaDis(); }
+  if (a === 'armar'){ DIS.arma = e.id; $('#disHola').hidden = true; document.querySelector('.ds').classList.remove('sin'); DIS.gr = 0; DIS.q = $('#disQ').value = ''; pintarCatDis(); if (innerWidth < 641) $('#disGr').scrollIntoView({behavior:'smooth', block:'center'}); return avisoDeshacer(innerWidth < 641 ? 'Toca un mueble de la lista para ponerlo en la pared.' : 'Toca un mueble de la izquierda, o arrástralo hasta la pared.'); }
   if (a === 'isla') return islaDis();
   if (a === 'esquina') return paredDis('esquina', e.esquina === 'izq' ? 'der' : 'izq');
   if (a === 'cotizar'){ mostrarTab('cot'); const b = $('#antesBox'); if (!b.hidden){ b.open = true; b.scrollIntoView({block:'center'}); } return; }
