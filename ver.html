@@ -2185,7 +2185,7 @@ function ladoDe(e, m){
 const cotTV = p => (p.espacios || []).length > 0 && p.espacios.every(e => e.tipoEsp === 'tv');
 // Muebles de arriba con luz cálida indirecta debajo: todos menos el de la campana (pedido del usuario 04-12-2026)
 const llevaLuzInf = (p, m) => filaDe(m) === 'abajo' && !esExtra(m) && !esForro(m) && !esHueco(m) && tipoEsp((p.espacios || []).find(e => e.id === m.espacio)) === 'cocina';
-const llevaLuzSup = m => !esForro(m) && !esHueco(m) && filaDe(m) === 'arriba' && m.tipo !== 'campana';
+const llevaLuzSup = m => !esForro(m) && !esHueco(m) && filaDe(m) === 'arriba' && m.tipo !== 'campana' && !sobreNev(m);   // la campana y el de sobre la nevera no llevan luz
 const TIPOS_ESP = {cocina:'Cocina', escritorio:'Escritorio', closet:'Closet', tv:'Mueble de TV', mob:'Sofás, sillas y mesas'};
 // Propuesta: lo que cambia según el tipo de espacio (la cocina usa los textos de Precios → Propuesta)
 const TEXTOS_TIPO = {
