@@ -2989,7 +2989,7 @@ function generarPiezas(m){
       pz.push(P('Listón', 'M15', H - 57, 26, 2, 1, 0));             // PInt1 2,6 cm
     }
     pz.push(P('Base', 'M15', D, Wi, 1, 1, 0));                      // Base
-    pz.push(P('Amarre', 'M15', Wi, 100, m.tipo === 'poceta' ? 2 : 4, 1, 0));   // Amarre (la poceta lleva 2)
+    pz.push(P('Amarre', 'M15', Wi, 100, m.tipo === 'poceta' ? 1 : 3, 1, 0));   // Amarre (la poceta lleva 1): sin el de adelante, pedido del usuario 19-12-2026
     pz.push(P('Amarre gola', 'M15', Wi, 57, 1, 1, 0));              // Amarre bajo la gola
     // La gola NO es de aluminio: el carpintero la arma en melamina, a todo el ancho (L de 5,7 × 2,6 cm como el perfil)
     pz.push(P('Gola vertical', 'M15', W, 57, 1, 1, 0));
@@ -9240,7 +9240,7 @@ const DIS = {sel:null, gr:null, q:'', firma:'', cajas:[], lado:1, busy:false, ot
 const disOn = () => $('#t-dis').classList.contains('on');
 const espDis = () => pr.espacios.find(e => e.id === DIS.eid && tipoEsp(e) === 'cocina') || pr.espacios.find(e => tipoEsp(e) === 'cocina') || null;
 const DIS_GR = ['Muebles de abajo', 'Muebles de arriba', 'De piso a techo', 'Columnas y otros', 'Decoración', 'Electro, metal y tomas'];
-const DECO_ELEC = ['toma', 'tomas3', 'inter', 'inter2', 'microondas', 'hornito', 'freidora'];
+const DECO_ELEC = ['toma', 'tomas3', 'inter', 'microondas', 'hornito', 'freidora'];
 const disGrupo = v => v.d.tipo === 'electro' || v.d.tipo === 'estructura' ? 5 : ({cocina_inf:0, cocina_sup:1, torre:2})[v.d.categoria] ?? 3;
 const muestraMat = id => { const i = id ? matInfo(id) : null; return `<span class="ds-sw" style="background-color:${i && i.color || '#ddd8cf'};${id && TEXTURAS[id] ? `background-image:url(${TEXTURAS[id]})` : ''}"></span>`; };
 // El visor 3D es uno solo: se pone en la pestaña que lo está usando
@@ -9437,7 +9437,7 @@ function pintarEdDis(){
   if (DIS.par) return pintarEdOb(); if (DIS.met && !DIS.sel && !DIS.dsel) return pintarEdMet(); if (DIS.met) return metroFuera(); $('#disCom').hidden = true;
   const box = $('#disEd'), m = pr.modulos.find(x => x.id === DIS.sel), dd = decoSel(); if (m) DIS.dsel = null;
   if (dd){ const b = (a, t, i, cls = '') => `<button type="button" class="ds-ic ${cls}" data-dde="${a}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24">${IC_DIS[i]}</svg></button>`; box.hidden = false; box.dataset.id = '';
-    box.innerHTML = `<h3><span>${dd.nombre}</span>${b('cerrar', 'Cerrar', 'cerrar', 'ds-x')}</h3><div class="ds-fi">${b('menos', 'Más pequeño', 'menos')}${b('mas', 'Más grande', 'mas')}${dd.tipo === 'pared' ? '' : b('girar', 'Girar', 'girar')}${b('otro', 'Poner otro igual', 'dup')}${b('quitar', 'Quitar', 'quitar', 'rojo')}</div>${dd.tipo === 'techo' ? '' : `<div class="ds-eo ds-md">${[['w', 'Ancho', dd.w], ['h', 'Alto', dd.h], ['f', 'Fondo', dd.f], ...(dd.tipo === 'pared' && !dd.fija ? [['y', 'Del piso', dd.G.position.y]] : [])].map(([k, t, v]) => `<div class="ds-f"><b>${t}</b><input type="number" step="0.1" min="0" data-ddm="${k}" value="${+(v * 100).toFixed(1)}" aria-label="${t} en cm"></div>`).join('')}</div>`}`; return ubicarEd(); }
+    box.innerHTML = `<h3><span>${dd.nombre}</span>${b('cerrar', 'Cerrar', 'cerrar', 'ds-x')}</h3><div class="ds-fi">${b('menos', 'Más pequeño', 'menos')}${b('mas', 'Más grande', 'mas')}${dd.tipo === 'pared' ? '' : b('girar', 'Girar', 'girar')}${b('otro', 'Poner otro igual', 'dup')}${b('quitar', 'Quitar', 'quitar', 'rojo')}</div>${dd.k === 'inter' ? `<div class="ds-f"><b>Interruptores</b><div class="ds-op">${[1, 2, 3].map(n => `<button type="button" data-dde="int${n}" class="${((decoGuardada()[dd.key] || {}).n || 1) === n ? 'on' : ''}">${n}</button>`).join('')}</div></div>` : ''}${dd.tipo === 'techo' ? '' : `<div class="ds-eo ds-md">${[['w', 'Ancho', dd.w], ['h', 'Alto', dd.h], ['f', 'Fondo', dd.f], ...(dd.tipo === 'pared' && !dd.fija ? [['y', 'Del piso', dd.G.position.y]] : [])].map(([k, t, v]) => `<div class="ds-f"><b>${t}</b><input type="number" step="0.1" min="0" data-ddm="${k}" value="${+(v * 100).toFixed(1)}" aria-label="${t} en cm"></div>`).join('')}</div>`}`; return ubicarEd(); }
   if (DIS.sel === 'isla' && tieneIsla(espDis())) return pintarEdIsla(box);
   const va = selDis(); if (va.length > 1){ box.hidden = false; box.dataset.id = ''; const b = (a, t, i, cls = '') => `<button type="button" class="ds-ic ${cls}" data-dis="${a}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24">${IC_DIS[i]}</svg></button>`;
     box.innerHTML = `<h3><span>${va.length} muebles<small>${DIS.tool === 'mover' ? 'Arrástralos para moverlos juntos' : 'Para moverlos: botón Mover o letra M'}</small></span>${b('vquitar', 'Quitar los seleccionados (tecla Supr)', 'quitar', 'rojo')}${b('vcerrar', 'Soltar la selección (Esc)', 'cerrar', 'ds-x')}</h3>`; return; }
@@ -9623,8 +9623,7 @@ const DECO_CAT = {
   repisa:['Repisa con tarros', 'pared', () => armaDeco(k => { k.caja(MAD, 0, 0.12, 0.11, 0.9, 0.03, 0.22); [-0.35, 0.35].forEach(x => { k.caja(NEG, x, 0, 0.012, 0.02, 0.12, 0.02); k.caja(NEG, x, 0.105, 0.1, 0.02, 0.015, 0.2); }); [['#e7d9bf', -0.36, 0.16], ['#c58a53', -0.24, 0.13], ['#9fb79a', -0.13, 0.15], ['#d9745a', -0.02, 0.11]].forEach(([c, x, h]) => { k.cil(c, x, 0.15, 0.11, 0.045, 0.045, h); k.cil('#8a5a34', x, 0.15 + h, 0.11, 0.047, 0.047, 0.018); }); librosDeco(k, 0.07, 0.15, 0.11, 4, 'rep'); k.cil('#ffffff', 0.34, 0.15, 0.11, 0.05, 0.04, 0.08); hojasDeco(k, 0.34, 0.22, 0.11, 10, 0.16, 'rr'); }), {y:1.4}],
   toma:['Tomacorriente', 'pared', () => placaDeco(1, 0), {y:1.1}],
   tomas3:['Tres tomas', 'pared', () => placaDeco(3, 0), {y:1.1}],
-  inter:['Interruptor', 'pared', () => placaDeco(0, 1), {y:1.1}],
-  inter2:['Interruptor doble', 'pared', () => placaDeco(0, 2), {y:1.1}],
+  inter:['Interruptor', 'pared', () => placaDeco(0, 1), {y:1.1}],   // 1, 2 o 3 interruptores: se escoge en su recuadro (v.n)
   microondas:['Microondas', 'meson', () => armaDeco(k => { k.caja('#c9ccce', 0, 0, 0, 0.5, 0.29, 0.36, METAL); k.caja('#101214', -0.06, 0.03, 0.182, 0.34, 0.23, 0.006, {roughness:0.1}); k.caja('#2d3436', 0.18, 0.03, 0.182, 0.1, 0.23, 0.006); })],
   hornito:['Horno tostador', 'meson', () => armaDeco(k => { k.caja('#2d3436', 0, 0.015, 0, 0.42, 0.235, 0.3); k.caja('#101214', -0.05, 0.04, 0.152, 0.28, 0.17, 0.006, {roughness:0.1}); k.caja('#c9ccce', -0.05, 0.215, 0.165, 0.26, 0.012, 0.012, METAL); [0.06, 0.13, 0.2].forEach(y => { const b = k.cil('#c9ccce', 0.155, y, 0.155, 0.018, 0.018, 0.015, METAL); b.rotation.x = Math.PI / 2; }); })],
   freidora:['Freidora de aire', 'meson', () => armaDeco(k => { k.cil('#2d3436', 0, 0, 0, 0.14, 0.13, 0.32); k.caja('#17191b', 0, 0.05, 0.1, 0.2, 0.13, 0.08); k.caja('#c9ccce', 0, 0.1, 0.17, 0.05, 0.03, 0.09, METAL); })],
@@ -9892,7 +9891,7 @@ function decorarDis(sc, e){
   if (izq) pieza('planta', 'piso', 'Planta', plantaDeco(cor - 0.6, 0.34, 0.85), {r:0.17});
   if (der){ pieza('mesa', 'piso', 'Mesa con sillas', mesitaDeco(cor + L + 0.95, 0.85), {r:0.36}); if (!ig) lampara(cor + L + 0.95, 0.85, 2.55); }
   else if (izq && !ig) lampara(cor - 0.5, 1.2, 2.55);
-  Object.entries(sv).forEach(([key, v]) => { const q = v.nuevo && DECO_CAT[v.k]; if (q) pieza(key, q[1], q[0], q[2](), {...q[3], k:v.k}); });   // los que escogió el usuario
+  Object.entries(sv).forEach(([key, v]) => { const ki = v.k === 'inter2' ? 'inter' : v.k, ni = v.n || (v.k === 'inter2' ? 2 : 1), q = v.nuevo && DECO_CAT[ki]; if (q) pieza(key, q[1], ki === 'inter' && ni > 1 ? (ni === 2 ? 'Interruptor doble' : 'Interruptor triple') : q[0], ki === 'inter' ? placaDeco(0, ni) : q[2](), {...q[3], k:ki}); });   // los que escogió el usuario
 }
 /* --- Paredes (pedido del usuario 16-12-2026): muros, puertas, vanos y ventanas alrededor de la cocina, como en Casa.
    e.obra = {it:[...], par:{fondo, izq, der}}. Estado e: 'h' ya está, 'q' se quita, 'n' nuevo. Metros; x desde la punta izquierda de la pared 1, z desde esa pared.
@@ -10570,6 +10569,7 @@ function edicionDeco(a){
   const d = decoSel(); if (!d) return;
   if (a === 'girar'){ d.G.rotation.y += Math.PI / 4; anotarDeco(d, {g:((decoGuardada()[d.key] || {}).g || 0) + Math.PI / 4, k:d.k}); return marcarDis(); }
   if (a === 'menos' || a === 'mas'){ const s = decoGuardada()[d.key] || {}, f = a === 'mas' ? 1.1 : 1 / 1.1, t = Math.max(0.5, Math.min(2, +((s.t || 1) * f).toFixed(3))); anotarDeco(d, {t, k:d.k, ...(s.m ? {m:Object.fromEntries(Object.entries(s.m).map(([c, v]) => [c, +(v * f).toFixed(3)]))} : {})}); return escenaDis(); }
+  if (/^int[123]$/.test(a)){ anotarDeco(d, {n:+a[3], k:'inter'}); escenaDis(); return pintarEdDis(); }
   if (a === 'otro') return agregarDeco(d.k || {pared:'ventana', techo:'lampara'}[d.tipo] || (d.key === 'mesa' ? 'mesa' : 'planta'));
   DIS.dsel = null; marcarDis(); pintarEdDis(); if (a !== 'quitar') return;
   const s = decoGuardada()[d.key]; if (s && s.nuevo){ const t = decoGuardada(); delete t[d.key]; guardar(); escenaDis(); return avisoDeshacer(`Quitaste "${d.nombre}".`, () => { anotarDeco(d, s); escenaDis(); }); }
