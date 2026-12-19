@@ -2717,7 +2717,7 @@ function generarPiezas(m){
     add('bisagra', hjE * (hF <= 900 ? 2 : 3));
     if (m.fondo !== false) pz.push(P('Fondo', 'FON', H - 16, W - 16, 1, 0, 0));
     if (wp < 250) avisos.push(`La puerta del esquinero queda de ${cm(wp)} cm: muy angosta.`);
-    add('colgador', 2); add('kit', 1); anclajeFr(m, W, pz);
+    add('kit', 1); anclajeFr(m, W, pz);   // sin colgadores: se cuelgan con anclaje francés (19-12-2026)
     return {pz, hj, avisos};
   }
 
@@ -2762,7 +2762,7 @@ function generarPiezas(m){
     if (m.fondo !== false) pz.push(P('Fondo', 'FON', H - hu - 16, W - 16, 1, 0, 0));
     if (wp > 600 && tp === 'abatible') avisos.push('Puertas de más de 60 cm de ancho: considera poner más puertas.');
     if (tp !== 'abatible' && W - GAP > 1200) avisos.push('Puerta hacia arriba de más de 120 cm de ancho: revisa que el gato la aguante.');
-    add('colgador', 2); add('kit', 1); anclajeFr(m, W, pz);
+    add('kit', 1); anclajeFr(m, W, pz);   // sin colgadores: se cuelgan con anclaje francés (19-12-2026)
     if (m.tipo === 'platillero') add('platillero', 1);
     return {pz, hj, avisos};
   }
@@ -3080,7 +3080,6 @@ function generarPiezas(m){
     }
   }
   if (m.tubo) add('tubo', (nd + 1) * cw / 1000);
-  if (m.categoria === 'cocina_sup') add('colgador', 2);
   anclajeFr(m, W, pz);
   add('kit', 1);
   return {pz, hj, avisos};
