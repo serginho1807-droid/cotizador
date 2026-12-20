@@ -255,11 +255,11 @@ table.tb td.n,table.tb th.n{text-align:right}
 .pl-caj{display:grid;grid-template-columns:1.25fr 1fr 1fr .7fr;gap:1px;background:#111;border:1.5px solid #111;margin-top:8px}.pl-caj>div{padding:4px 7px;background:#fff}.pl-caj .pl-pla{grid-column:span 2}.pl-caj small{display:block;font-size:9px;color:#6d675d;text-transform:uppercase;letter-spacing:.06em}
 .pl-caj .pl-logo{font-weight:700;letter-spacing:.18em;font-size:14px;grid-row:span 2;display:flex;flex-direction:column;justify-content:center}
 @media (max-width:640px){#plHojas{overflow-x:auto}.pl-hoja{min-width:760px}}
-@page plano{size:330mm 216mm;margin:8mm}
+@page plano{size:330mm 216mm;margin:0}
 .pl-li h3{margin:0 0 2px;font-size:19px}.pl-li>p{margin:0 0 10px;font-size:12px;color:#5d574d}.li-c{columns:3;column-gap:24px;margin-bottom:12px}.li-c section{break-inside:avoid;margin:0 0 11px}.li-c h4{margin:0 0 3px;padding-bottom:2px;border-bottom:1px solid #cfc7b8;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a6a3f}
 .li-r,.li-v{all:unset;box-sizing:border-box;display:flex;gap:7px;align-items:baseline;width:100%;padding:2.5px 0;font-size:12.5px;line-height:1.3;color:#111;cursor:pointer}.li-r:focus-visible{outline:2px solid #b08a5a}.li-c i{flex:none;width:11px;height:11px;border:1.3px solid #111;border-radius:3px;position:relative;top:1px}.li-r b{flex:none;white-space:nowrap}.li-r.on i{background:#111;box-shadow:inset 0 0 0 2px #fff}.li-r.on span,.li-r.on b{color:#8f887d;text-decoration:line-through}.li-v{border-bottom:1px solid #d9d2c5;padding:5px 0}
 @media screen and (max-width:640px){.pl-hoja.pl-li{min-width:0}.pl-li .li-c{columns:1}.pl-li .li-r{font-size:15px;padding:7px 0}.pl-li .pl-fr{display:none}}
-@media print{#print .pl-hoja{page:plano;break-after:page;break-inside:avoid;border:0;border-radius:0;padding:0;margin:0}#print .pl-hoja:last-child{break-after:auto}#print .pl-svg{max-height:162mm}}
+@media print{#print .pl-hoja{page:plano;break-after:page;break-inside:avoid;border:0;border-radius:0;padding:8mm 9mm 7mm;margin:0;box-sizing:border-box;height:215mm;overflow:hidden;display:flex;flex-direction:column;-webkit-print-color-adjust:exact;print-color-adjust:exact}#print .pl-fr{margin-top:auto}#print .pl-svg{flex:0 1 auto;min-height:0}#print .pl-hoja:last-child{break-after:auto}#print .pl-svg{max-height:170mm}}
 #print .p-head{display:flex;justify-content:space-between;border-bottom:2px solid #b08a5a;padding-bottom:10px;margin-bottom:12px}
 #print h2{margin:0 0 4px;font-size:20px}
 #print .p-num{text-align:right}
@@ -8321,6 +8321,8 @@ function ciegosPl(e, l, L, espejo){
     return t && {m:it.m, t, u:g.find(q => q.n === 'Frente ciego unión'), r:g.find(q => q.n === 'Retorno ciego')}; }).filter(Boolean); }
 const frenteCiego = k => { const q = [k.t, k.u].filter(Boolean); return [Math.min(...q.map(x => x.a)), Math.max(...q.map(x => x.b))]; };   // lo que importa es el frente completo: ahí empieza la puerta (pedido del usuario 20-12-2026)
 const ciegoTxt = k => { const [a, b] = frenteCiego(k), w = q => cm(Math.round(q.b - q.a)); return `Tapa ciega del ${esc(String(k.m.nombre).toLowerCase())}: ${cm(Math.round(b - a))} cm DE FRENTE${k.u ? ` (${w(k.t)} + ${w(k.u)} de la unión)` : ''}. Ahí empieza la puerta: respetar esta medida para que abra`; };
+// Los números de las cotas van encima de las rayas, con borde blanco
+const numEncima = s => { let t = ''; return s.replace(/<text[^>]*class="pl-dt[^"]*"[^>]*>[^<]*<\/text>/g, m => { t += /pl-halo/.test(m) ? m : m.replace('class="pl-dt', 'class="pl-halo pl-dt'); return ''; }) + t; };
 function planoPared(e, ld, hoja, nh){
   const L = largoLado(e, ld), H = altoLado(e, ld) || techoEsp(e) || 0, pared = ld < 4;
   const tipoIt = m => esDilat(m) ? 'dil' : esForro(m) ? 'obra' : esElectro(m) ? 'electro' : esVacio(m) ? 'libre' : 'mueble';
@@ -8367,10 +8369,11 @@ function planoPared(e, ld, hoja, nh){
   if (pared) s += [[-fs * 1.2, 0], [L, L + fs * 1.2]].map(([a, b]) => `<rect x="${r(X(a))}" y="${r(Y(Hd))}" width="${r(b - a)}" height="${r(Hd)}" fill="url(#plH${ld})"/>` + ln(X(a === L ? L : 0), Y(0), X(a === L ? L : 0), Y(Hd), 'pl-mu')).join('');
   // columnas, vigas y muros: rayados como la pared; punteados si un mueble los tapa
   obra.forEach(o => { const tapa = its.some(q => q.k !== 'obra' && q.k !== 'libre' && Math.min(q.x + q.w, o.a1) - Math.max(q.x, o.a0) > 20 && Math.min(q.z0 + q.h, o.z1) - Math.max(q.z0, o.z0) > 20); s += `<rect x="${r(X(o.a0))}" y="${r(Y(o.z1))}" width="${r(o.a1 - o.a0)}" height="${r(o.z1 - o.z0)}" ${tapa ? 'fill="none" class="pl-obt"' : `fill="url(#plO${ld})" class="pl-obr"`}/>`;
-    s += rotuloObra(o, X(o.a0), Y(o.z1), o.a1 - o.a0, o.z1 - o.z0, fs, tx, r, !o.viga && !o.poyo && !o.muro ? ` · sale ${cm(Math.round(o.p))} cm` : ''); });
+    const lar = (nomObra(o.m).length * .68 + .5) * fs, wO = o.a1 - o.a0, cor = wO < lar && o.z1 - o.z0 <= wO, xO = cor ? Math.max(0, Math.min(L - lar, (o.a0 + o.a1 - lar) / 2)) : o.a0; s += rotuloObra(o, X(xO), Y(o.z1), cor ? lar : wO, o.z1 - o.z0, fs, tx, r, !o.viga && !o.poyo && !o.muro ? ` · sale ${cm(Math.round(o.p))} cm` : ''); });
   cgs.forEach(k => { const {t, u} = k, [a, b] = frenteCiego(k), yt = Y(t.z + t.h), yc = yt + fs * 1.75, cx = X((a + b) / 2) + fs * .3, cy = (yc + Y(t.z)) / 2 + fs * .1;
     s += `<rect x="${r(X(a))}" y="${r(yt)}" width="${r(b - a)}" height="${r(t.h)}" class="pl-cie"/>`; if (u){ const x = X(Math.abs(u.a - a) < 1 ? u.b : u.a); s += ln(x, yc + fs * .4, x, Y(t.z), 'pl-cil'); }
-    s += ln(X(a), yc, X(b), yc, 'pl-dm') + fl(X(a), yc, -1, 0) + fl(X(b), yc, 1, 0) + tx(X((a + b) / 2), yc - fs * .4, cm(Math.round(b - a)) + ' cm', 'pl-vdt pl-halo') + tx(cx, cy, 'TAPA CIEGA', 'pl-vdt pl-halo', `style="font-size:${r(fs * .85)}px" transform="rotate(-90 ${r(cx)} ${r(cy)})"`); });
+    const mt = cm(Math.round(b - a)) + ' cm', ang = b - a < mt.length * fs * .5, aco = b - a > fs * 7.6;
+    s += ln(X(a), yc, X(b), yc, 'pl-dm') + fl(X(a), yc, -1, 0) + fl(X(b), yc, 1, 0) + (ang ? '' : tx(X((a + b) / 2), yc - fs * .4, mt, 'pl-vdt pl-halo')) + (aco ? tx(X((a + b) / 2), yc + fs * 1.5, 'TAPA CIEGA', 'pl-vdt pl-halo', `style="font-size:${r(fs * .85)}px"`) : tx(cx, cy, 'TAPA CIEGA' + (ang ? ' ' + mt : ''), 'pl-vdt pl-halo', `style="font-size:${r(fs * .85)}px" transform="rotate(-90 ${r(cx)} ${r(cy)})"`)); });
   dils.forEach(o => { const d = dilZ(o); s += `<rect x="${r(X(o.x))}" y="${r(Y(d.t))}" width="${r(o.w)}" height="${r(d.h)}" class="pl-dil"/>`; });
   // luz LED en amarillo: bajo los superiores y por dentro (en cada costado)
   const notas = [], co = pr.cobros || {};
@@ -8435,13 +8438,13 @@ function planoPared(e, ld, hoja, nh){
   if (hay('vis')) pie.push(['vi', 'Costado a la vista: sin tornillos a la vista']);
   // notas: al lado del dibujo o debajo, donde el dibujo salga más grande en la hoja oficio (31,4 × 16,2 cm útiles; pedido del usuario 20-12-2026)
   const base = fs * (4.6 + dz + filasN.abajo * 1.5), parte = (t, n) => { const o = ['']; String(t).replace(/ × /g, '\u00a0×\u00a0').replace(/(\d) cm/g, '$1\u00a0cm').split(' ').forEach(p => { const u = o[o.length - 1]; if (u && (u + ' ' + p).replace(/&[a-z#0-9]+;/g, '-').length > n) o.push(p); else o[o.length - 1] = u ? u + ' ' + p : p; }); return o; };
-  const vAb = [VW, MT + Hd + base + fs * (pie.length * 1.2 + .4)], ca = n => [VW + fs * (n * .46 + 2), Math.max(MT + Hd + base - fs * .6, fs * (3.2 + sum(pie, ([, t]) => parte(t, n).length * 1.2 + .55)))], esc2 = ([w, h]) => Math.min(314 / w, 162 / h), nc = [40, 48, 56, 64, 72].sort((a, b) => esc2(ca(b)) - esc2(ca(a)))[0], lado = pie.length && esc2(ca(nc)) > esc2(vAb), VB = lado ? ca(nc) : vAb;
+  const vAb = [VW, MT + Hd + base + fs * (pie.length * 1.2 + .4)], ca = n => [VW + fs * (n * .46 + 2), Math.max(MT + Hd + base - fs * .6, fs * (3.2 + sum(pie, ([, t]) => parte(t, n).length * 1.2 + .55)))], esc2 = ([w, h]) => Math.min(314 / w, 170 / h), nc = [40, 48, 56, 64, 72].sort((a, b) => esc2(ca(b)) - esc2(ca(a)))[0], lado = pie.length && esc2(ca(nc)) > esc2(vAb), VB = lado ? ca(nc) : vAb;
   let yl = fs * 3.4; if (lado) s += tx(VW, fs * 1.6, 'NOTAS', 'pl-nmf', `style="text-anchor:start" font-size="${r(fs * .8)}"`) + ln(VW, fs * 2.1, VB[0] - fs * .4, fs * 2.1, 'pl-ex');
   pie.forEach(([k, t0], j) => { const ls = lado ? parte(t0, nc) : [t0], y = lado ? yl : Y(0) + base + fs * j * 1.2, x = lado ? VW : X(0), ym = y - fs * .28; yl += fs * (ls.length * 1.2 + .55); s += (k === 'led' ? ln(x, ym, x + fs * .8, ym, 'pl-led') : k === 'dil' || k === 'cie' ? `<rect x="${r(x + fs * .15)}" y="${r(ym - fs * .35)}" width="${r(fs * .5)}" height="${r(fs * .7)}" class="pl-${k}"/>` : k === 'hu' ? `<circle cx="${r(x + fs * .4)}" cy="${r(ym)}" r="${r(fs * .36)}" class="pl-hu"/>` : k === 'ob' ? `<rect x="${r(x)}" y="${r(ym - fs * .35)}" width="${r(fs * .8)}" height="${r(fs * .7)}" fill="url(#plO${ld})" class="pl-obr"/>` : k === 'zo' ? `<rect x="${r(x)}" y="${r(ym - fs * .35)}" width="${r(fs * .8)}" height="${r(fs * .7)}" fill="#b3261e" fill-opacity=".28" stroke="#b3261e" stroke-width="2" vector-effect="non-scaling-stroke"/>` : k === 'af' || k === 'rj' ? `<rect x="${r(x + fs * .1)}" y="${r(ym - fs * .35)}" width="${r(fs * .6)}" height="${r(fs * .7)}" class="pl-af"/>` : !k ? '' : ln(x + fs * .4, ym - fs * .4, x + fs * .4, ym + fs * .4, 'pl-vi')) + ls.map((q, n) => tx(x + fs * 1.3, y + n * fs * 1.2, q, (k === 'zo' || k === 'rj' || !k ? 'pl-ns pl-rj' : 'pl-ns') + (lado ? ' pl-nt' : ''), 'style="text-anchor:start"')).join(''); });
   { const y = fs * 1.3, x = X(0) - fs * 1.2; s += `<circle cx="${r(x + fs * .85)}" cy="${r(y)}" r="${r(fs * .85)}" class="pl-se"/>` + tx(x + fs * .85, y + fs * .35, ld, 'pl-sn') + tx(x + fs * 2.1, y + fs * .3, nomPared(e, ld), 'pl-nmf', `style="text-anchor:start" font-size="${r(fs * .8)}"`); }
   const hoy = new Date().toLocaleDateString('es-CO'), nomM = id => { const c = CATALOGO.find(x => x.id === id); return c ? `${c.marca} ${c.nombre}` : ''; };
   const mats = [...new Set(its.filter(o => o.k === 'mueble').flatMap(o => { const q = materialesDe(pr, o.m) || {}; return [q.est, q.fre]; }).filter(Boolean).map(nomM).filter(Boolean))];
-  return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VB[0])} ${r(VB[1])}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
+  s = numEncima(s); return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VB[0])} ${r(VB[1])}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
     <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Cocina · ${nomPared(e, ld).toLowerCase()}</div><div><b>Materiales</b>Melamina RH 15 mm${mats.length ? '<br>' + mats.map(esc).join('<br>') : ''}</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>Frontal</div><div><b>Fecha</b>${hoy}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
@@ -8492,9 +8495,10 @@ function planoPlanta(e, hoja, nh){
   // columnas, vigas y muros: son parte de la pared. La viga va arriba: punteada
   const rot = []; obras.forEach(o => { const q = o.q ? {x:o.q.x, y:o.q.y, dx:o.q.x1 - o.q.x, dy:o.q.y1 - o.q.y} : aMundo(e, o.l, {x:o.a0, y:0, z:0, dx:o.a1 - o.a0, dy:+o.m.prof || 0}, null), v = o.viga || o.poyo; s += `<rect x="${r(X(q.x))}" y="${r(Y(q.y))}" width="${r(q.dx)}" height="${r(q.dy)}" ${v ? 'fill="none" class="pl-obt"' : 'fill="url(#plHo)" class="pl-obr"'}/>`; rot.push([o, q]); });
   // el nombre de cada una, donde no se monte sobre otra (la viga pasa por encima de las columnas)
-  rot.forEach(([o, q]) => { const w = q.dx >= q.dy, L2 = w ? q.dx : q.dy, t = fs * 5, u = L2 < t * 2 ? 0 : [.5, .75, .25, .9, .1].map(k => Math.max(0, Math.min(L2 - t, L2 * k - t / 2))).find(v => !rot.some(([p, b]) => p !== o && (w ? b.x < q.x + v + t && b.x + b.dx > q.x + v && b.y < q.y + q.dy && b.y + b.dy > q.y : b.y < q.y + v + t && b.y + b.dy > q.y + v && b.x < q.x + q.dx && b.x + b.dx > q.x))); const v = u || 0, n = L2 < t * 2 ? L2 : t;
-    s += w ? rotuloObra(o, X(q.x + v), Y(q.y), n, q.dy, fs, tx, r) : rotuloObra(o, X(q.x), Y(q.y + v), q.dx, n, fs, tx, r); });
   const cortes = its.filter(o => o.f !== 'arriba' && CORTES.has(o.m.id)).map(o => ({o, k:CORTES.get(o.m.id)}));
+  const puest = cortes.flatMap(({o, k}) => k.cx.map(([a, b]) => aMundo(e, o.l, {x:o.x + a, y:0, z:0, dx:b - a, dy:k.F}, null)));
+  rot.forEach(([o, q]) => { const w = q.dx >= q.dy, L2 = w ? q.dx : q.dy, W2 = w ? q.dy : q.dx, an = (nomObra(o.m).length * .68 + .6) * fs, t = w || an > W2 ? an : fs * 1.5, pz2 = v => w ? {x:q.x + v, y:q.y, dx:t, dy:q.dy} : {x:q.x, y:q.y + v, dx:q.dx, dy:t}, ch = v => { const z = pz2(v); return [...puest, ...rot.filter(([p]) => p !== o && !p.viga && !p.poyo).map(u => u[1])].some(b => b.x < z.x + z.dx && b.x + b.dx > z.x && b.y < z.y + z.dy && b.y + b.dy > z.y); };
+    if (L2 < t * 1.2){ s += rotuloObra(o, X(q.x), Y(q.y), q.dx, q.dy, fs, tx, r); return; } const v = Array.from({length:21}, (_, i) => (L2 - t) * i / 20).sort((a, b) => Math.abs(a - (L2 - t) / 2) - Math.abs(b - (L2 - t) / 2)).find(v => !ch(v)) ?? 0, z = pz2(v); puest.push(z); s += rotuloObra(o, X(z.x), Y(z.y), z.dx, z.dy, fs, tx, r); });
   cortes.forEach(({o, k}) => k.cx.forEach(([a, b]) => { const q = aMundo(e, o.l, {x:o.x + a, y:0, z:0, dx:b - a, dy:k.F}, null), cx = X(q.x + q.dx / 2), cy = Y(q.y + q.dy / 2);
     s += `<rect x="${r(X(q.x))}" y="${r(Y(q.y))}" width="${r(q.dx)}" height="${r(q.dy)}" fill="#b3261e" fill-opacity=".28" stroke="#b3261e" stroke-width="2.4" vector-effect="non-scaling-stroke"/>` + tx(cx, cy - fs * .2, 'SIN ZÓCALO', 'pl-ns pl-rj pl-halo') + tx(cx, cy + fs * .9, cm(Math.round(b - a)) + ' cm', 'pl-dt pl-rj pl-halo'); }));
   const rotos = l => { const L2 = largoLado(e, l), q = obraPl(e, l).filter(o => !o.viga && !o.poyo && !(o.muro && o.d0 > 60)).sort((a, b) => a.a0 - b.a0), z = []; if (!q.length) return z; let c = 0; q.forEach(o => { if (o.a0 - c > 5) z.push([c, o.a0, 'pl-lib']); z.push([Math.max(c, o.a0), o.a1, 'pl-oc']); c = Math.max(c, o.a1); }); if (L2 - c > 5) z.push([c, L2, 'pl-lib']); return z; };
@@ -8519,7 +8523,7 @@ function planoPlanta(e, hoja, nh){
     s += `<rect x="${r(X(q.x - a))}" y="${r(Y(q.y - b))}" width="${r(q.dx + 2 * a)}" height="${r(q.dy + 2 * b)}" class="pl-dil"/><rect x="${r(X(0) + fs * .15)}" y="${r(y - fs * .63)}" width="${r(fs * .5)}" height="${r(fs * .7)}" class="pl-dil"/>` + tx(X(0) + fs * 1.3, y, dilTxt(o, o.l), 'pl-ns', 'style="text-anchor:start"'); });
   cortes.forEach(({o, k}, j) => { const q = txtCorte(o.m, k); s += tx(X(0), Y(zMax) + fs * (5.3 + (obras.length + j) * 1.2), `En rojo: ${esc(o.m.nombre)} con el zócalo ${q.largo ? `recortado a ${q.largo} cm` : 'quitado'}; ${q.sin} cm se apoyan en el poyo de la pared ${q.pared}.`, 'pl-ns pl-rj', 'style="text-anchor:start"'); });
   const hoy = new Date().toLocaleDateString('es-CO');
-  return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VW)} ${r(VH)}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
+  s = numEncima(s); return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VW)} ${r(VH)}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
     <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Cocina · planta</div><div><b>Para</b>Trazo en el piso</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>Superior</div><div><b>Fecha</b>${hoy}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
@@ -8574,7 +8578,7 @@ function planoLado(e, hoja, nh){
     // alturas a la derecha: zócalo, mueble, mesón, separación, superior y lo que queda hasta el techo
     const zo = a ? Math.max(0, +a.m.zocalo || 0) + a.it.z0 : 0, zs = [[0], a && zo > 8 && [zo], a && [top(a)], F.zM && [top(a) + F.zM], b && [b.it.z0, 'pl-lib'], b && [top(b)], ...alturasObra(vg, Math.max(top(a), top(b)), H)].filter(Boolean).filter((z, j, l) => !j || z[0] - l[j - 1][0] > 4), xv = X(Dm) + fs * 2.6;
     s += cadenaAlt(zs, xv, X(Dm) - fs * .4, Y, fs, ln, tx, fl);
-    vg.forEach(o => { s += `<rect x="${r(X(0))}" y="${r(Y(o.z1))}" width="${r(o.p)}" height="${r(o.z1 - o.z0)}" fill="url(#plHlo)" class="pl-obr"/>` + rotuloObra(o, X(0), Y(o.z1), o.p, o.z1 - o.z0, fs, tx, r); if (!obl.includes(o.m)){ obl.push(o.m); pob.push(o); } });
+    vg.forEach(o => { s += `<rect x="${r(X(0))}" y="${r(Y(o.z1))}" width="${r(o.p)}" height="${r(o.z1 - o.z0)}" fill="url(#plHlo)" class="pl-obr"/>` + (o.z1 - o.z0 > fs ? rotuloObra(o, X(0), Y(o.z1), o.p, o.z1 - o.z0, fs, tx, r) : ''); if (!obl.includes(o.m)){ obl.push(o.m); pob.push(o); } });
     // cómo se cuelga y la luz
     if (b && b.m.categoria === 'cocina_sup'){ const z1 = top(b) - T, z2 = z1 - ANCLAJE_FR, c = T, pol = p => `<polygon points="${p.map(([d, z]) => `${r(X(d))},${r(Y(z))}`).join(' ')}" class="pl-af"/>`; s += pol([[0, z2], [c, z2], [c, z1 - c - 25], [0, z1 - 25]]) + pol([[c, z1], [2 * c, z1], [2 * c, z2 + 25], [c, z2 + 25 + c]]); g.af = [X(c), Y((z1 + z2) / 2)]; }
     if (b && co.luzLed && llevaLuzSup(b.m)){ const yc = Y(b.it.z0) + fs * .14; s += ln(X(pb * .55), yc, X(pb * .72), yc, 'pl-led') + `<polyline points="${r(X(-M * .8))},${r(yc + fs * .8)} ${r(X(0) + fs * .25)},${r(yc + fs * .8)} ${r(X(0) + fs * .7)},${r(yc + fs * .12)} ${r(X(pb * .53))},${r(yc + fs * .12)}" class="pl-cab"/>`; }   // cable pasado desde la pared
@@ -8583,7 +8587,7 @@ function planoLado(e, hoja, nh){
   });
   const pie = []; pob.forEach(o => pie.push(['ob', obraTxt(e, o)])); if (ps.some(g => g.af)) pie.push(['af', 'Anclaje francés: dos listones de 8 cm con corte a 45°, uno en la pared y otro en el mueble. El mueble sube y cae en el de la pared'], ...nfr); if (co.luzLed && ps.some(g => g.b && llevaLuzSup(g.b.m))) pie.push(['led', 'Luz LED bajo los superiores'], ['cab', 'Cable: dejarlo pasado y libre. Que no lo pisen el costado, el espaldar, el anclaje ni ninguna otra pieza']);
   pie.forEach(([k, t], j) => { const y = Y(0) + fs * (5 + j * 1.2), x = x00; s += (k === 'ob' ? `<rect x="${r(x - fs * .85)}" y="${r(y - fs * .6)}" width="${r(fs * .7)}" height="${r(fs * .7)}" fill="url(#plHlo)" class="pl-obr"/>` : k !== 'af' && k !== 'rj' ? ln(x - fs * .9, y - fs * .25, x - fs * .1, y - fs * .25, k === 'led' ? 'pl-led' : 'pl-cab') : `<rect x="${r(x - fs * .8)}" y="${r(y - fs * .6)}" width="${r(fs * .6)}" height="${r(fs * .7)}" class="pl-af"/>`) + tx(x + fs * .3, y, t, k === 'rj' ? 'pl-ns pl-rj' : 'pl-ns', 'style="text-anchor:start"'); });
-  return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VW)} ${r(VH)}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
+  s = numEncima(s); return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VW)} ${r(VH)}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
     <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Cocina · de lado</div><div><b>Para</b>Fondos y alturas</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>Lateral</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
@@ -8730,7 +8734,13 @@ function renderPlano(){
   const htmlH = hojas.map((f, i) => { try { return f(i + 1); } catch (x) { console.warn('hoja', i + 1, x); return ''; } }).join(''); mvP.forEach((q, i) => { q.t = tP[i]; aplicarMov(q); });
   box.innerHTML = htmlH || '<div class="card"><p class="muted">Esta cocina todavía no tiene muebles.</p></div>';
 }
-function imprimirPlano(){ renderPlano(); const p = $('#print'), old = p.innerHTML; p.innerHTML = $('#plHojas').innerHTML; const fin = () => { p.innerHTML = old; removeEventListener('afterprint', fin); }; addEventListener('afterprint', fin); print(); }
+// Se MUEVEN las hojas a la zona de impresión, no se copian: copiadas, el navegador imprimía antes de cargar los dibujos y las tramas (url(#…)) apuntaban a la copia oculta. Salía todo en blanco (PDF del usuario, 20-12-2026)
+async function imprimirPlano(){
+  renderPlano(); const p = $('#print'), h = $('#plHojas'), b = $('#plPrint'); if (!h.querySelector('.pl-hoja')) return; b.disabled = true;
+  await Promise.race([Promise.all([...h.querySelectorAll('image')].map(i => { const m = new Image(); m.src = i.getAttribute('href'); return m.decode().catch(() => 0); })), new Promise(r => setTimeout(r, 8e3))]);
+  const old = [...p.childNodes], fin = () => { removeEventListener('afterprint', fin); h.replaceChildren(...p.childNodes); p.replaceChildren(...old); b.disabled = false; };
+  p.replaceChildren(...h.childNodes); addEventListener('afterprint', fin); await new Promise(r => setTimeout(r, 400)); print();
+}
 function mostrarTab(t){
   if (!SOLO3D && t !== 'dis' && t !== 'v3d') quitarAuto();
   if (!SOLO3D){ const coc = pintarNav3D(); if (t === 'v3d' && coc) t = 'dis'; }
