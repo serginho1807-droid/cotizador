@@ -256,6 +256,9 @@ table.tb td.n,table.tb th.n{text-align:right}
 .pl-caj .pl-logo{font-weight:700;letter-spacing:.18em;font-size:14px;grid-row:span 2;display:flex;flex-direction:column;justify-content:center}
 @media (max-width:640px){#plHojas{overflow-x:auto}.pl-hoja{min-width:760px}}
 @page plano{size:330mm 216mm;margin:8mm}
+.pl-li h3{margin:0 0 2px;font-size:19px}.pl-li>p{margin:0 0 10px;font-size:12px;color:#5d574d}.li-c{columns:3;column-gap:24px;margin-bottom:12px}.li-c section{break-inside:avoid;margin:0 0 11px}.li-c h4{margin:0 0 3px;padding-bottom:2px;border-bottom:1px solid #cfc7b8;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a6a3f}
+.li-r,.li-v{all:unset;box-sizing:border-box;display:flex;gap:7px;align-items:baseline;width:100%;padding:2.5px 0;font-size:12.5px;line-height:1.3;color:#111;cursor:pointer}.li-r:focus-visible{outline:2px solid #b08a5a}.li-c i{flex:none;width:11px;height:11px;border:1.3px solid #111;border-radius:3px;position:relative;top:1px}.li-r b{flex:none;white-space:nowrap}.li-r.on i{background:#111;box-shadow:inset 0 0 0 2px #fff}.li-r.on span,.li-r.on b{color:#8f887d;text-decoration:line-through}.li-v{border-bottom:1px solid #d9d2c5;padding:5px 0}
+@media screen and (max-width:640px){.pl-hoja.pl-li{min-width:0}.pl-li .li-c{columns:1}.pl-li .li-r{font-size:15px;padding:7px 0}.pl-li .pl-fr{display:none}}
 @media print{#print .pl-hoja{page:plano;break-after:page;break-inside:avoid;border:0;border-radius:0;padding:0;margin:0}#print .pl-hoja:last-child{break-after:auto}#print .pl-svg{max-height:162mm}}
 #print .p-head{display:flex;justify-content:space-between;border-bottom:2px solid #b08a5a;padding-bottom:10px;margin-bottom:12px}
 #print h2{margin:0 0 4px;font-size:20px}
@@ -1175,7 +1178,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
       <h2 style="margin:0">Plano taller</h2>
       <div class="bar"><button class="pri" id="plPrint" type="button">Imprimir o PDF</button></div>
     </div>
-    <p class="muted">Una hoja por pared con las medidas de instalación para el carpintero: espacio, módulos, alturas y costados a la vista.</p>
+    <p class="muted">Una hoja por pared con las medidas de instalación para el carpintero: espacio, módulos, alturas y costados a la vista. Al final, la lista de compras e instalación para ir marcando.</p>
   </div>
   <div id="plHojas"></div>
 </section>
@@ -1999,6 +2002,7 @@ const rectV = (m, x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="$
 function piezasPuerta(m, pz, add, avisos, h, w, n, nombre = 'Puerta'){
   const a = vidrioDe(m), kV = m.humo ? 'vidrioAhumado' : 'vidrioPuerta'; if (tipoVid(m) === 'alu') add('puertaAluVidrio', Math.round(n * h * w / 1e4) / 100);   // la puerta llega armada: se cobra por m²
   else pz.push(PV(nombre, 'M15', h, w, n, 2, 2));
+  (pz.vid = pz.vid || []).push(...(tipoVid(m) ? [tipoVid(m) === 'alu' ? {t:'alu', w, h, n, humo:m.humo} : {t:'mel', w:w - 2*a + 20, h:h - 2*a + 20, n, humo:m.humo}] : []));   // para la lista de compras
   if (tipoVid(m) === 'mel'){
     add(kV, Math.round(n * (h - 2*a + 20) * (w - 2*a + 20) / 1e4) / 100); if (!+(cfg.herrajes[kV] || {}).p) avisos.push(`Falta el precio del vidrio ${m.humo ? 'ahumado' : 'claro'}: ponlo en Precios (por m²).`);
     if (w < 2*a + 80) avisos.push('La puerta queda muy angosta para llevar vidrio.');
@@ -8677,6 +8681,43 @@ function planoProyecto(e, hoja, nh){
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Cocina completa</div><div><b>Materiales</b>Melamina RH 15 mm${ms.length ? '<br>' + ms.map(esc).join('<br>') : ''}</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>En ángulo</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
+/* --- Lista de compras e instalación (pedido del usuario 20-12-2026): última hoja del plano, sin precios. Las cantidades salen de lo mismo que se cobra (R.hjTot, R.cobros);
+   lo que el cotizador no cuenta va en "Por confirmar", sin inventar cantidad. Lo marcado queda en pr.lista --- */
+function datosLista(e){
+  const ms = (pr.modulos || []).filter(m => qty(m) > 0), hay = f => ms.filter(f), nq = f => sum(hay(f), qty), G = [], g = (t, ls) => { ls = ls.filter(Boolean); if (ls.length) G.push({t, ls}); }, co = pr.cobros || {}, n1 = v => num(v, Math.abs(v - Math.round(v)) > .04 ? 1 : 0);
+  const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`, may = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const VID = /^(vidrioPuerta|vidrioAhumado|puertaAluVidrio)$/, NO = /^(reengruese|ledRiel|unionRepisa|instBaseTV|envioWallpanel|tuboHierro|wallpanel)$/, hj = Object.entries(R.hjTot).filter(([k, q]) => q > 0 && !VID.test(baseH(k)) && !NO.test(baseH(k)) && !WALLPANELES.some(w => w.k === k));
+  g('Herrajes', hj.map(([k, q]) => { let t = (cfg.herrajes[k] || {}).n || k, u = ''; const b = baseH(k); if (/^par de /i.test(t)){ t = may(t.slice(7)); u = q === 1 ? 'par' : 'pares'; } else if (/\(par\)/i.test(t)){ t = t.replace(/\s*\(par\)/i, ''); u = q === 1 ? 'par' : 'pares'; } else if (/por metro/i.test(t)){ t = t.replace(/\s*\(por metro[^)]*\)/i, ''); u = 'm'; } else if (b === 'kit'){ t = 'Tornillería y minifix'; u = q === 1 ? 'juego' : 'juegos'; }
+    return [n1(q) + (u ? ' ' + u : ''), t]; }));
+  // vidrios con su medida
+  const vs = {}; R.mods.forEach(x => (tipoVid(x.m) ? generarPiezas(x.m).pz.vid || [] : []).forEach(v => { const k = [v.t, v.humo ? 1 : 0, Math.round(v.w), Math.round(v.h)].join('|'); vs[k] = (vs[k] || 0) + v.n * x.q; }));
+  g('Vidrios', [...Object.entries(vs).map(([k, n]) => { const [t, hu, w, h] = k.split('|'); return [String(n), `${t === 'alu' ? 'Puerta de aluminio y vidrio' : 'Vidrio'} ${+hu ? 'ahumado' : 'claro'} de ${cm(+w)} × ${cm(+h)} cm`]; }), Object.keys(vs).length && ['', 'Medir el hueco ya cortado antes de pedirlos']]);
+  // luz
+  const rie = tipoCotizacion() === 'tv' ? [] : [...(co.luzLed ? rielesCorridos(pr, llevaLuzSup) : []), ...R.mods.flatMap(x => x.luz || [])], mL = sum(rie, x => +x || 0) / 1000, luz = !!(co.luzLed || rie.length || R.hjTot.ledRiel > 0), cob = k => (R.cobros || []).some(x => x.k === k);
+  g('Luces', luz ? [[mL ? n1(mL) + ' m' : R.hjTot.ledRiel ? n1(R.hjTot.ledRiel) + ' m' : '', `Cinta LED cálida${mL ? ` (${pl(Math.ceil(mL / 10), 'rollo', 'rollos')} de 10 m)` : ''}`], R.tramosLed > 0 && [pl(R.tramosLed, 'tramo', 'tramos'), `Riel de 3 m${rie.length ? ': ' + listaRiel(rie) : ''}`], cob('ledCable') && [`${num(+co.cable || CABLE_M, 1)} m`, 'Cable para la luz'], cob('apagador') && ['1', 'Apagador de la luz LED'], ['?', 'Transformador para la cinta: confirmar potencia con el vendedor']] : []);
+  // tomas e interruptores: solo los que puso el usuario en Diseño
+  const el = {}; (pr.espacios || []).forEach(x => Object.values((pr.decoDis || {})[x.id] || {}).forEach(v => { if (!v || v.no || !v.nuevo) return; const n = v.n || (v.k === 'inter2' ? 2 : 1), t = v.k === 'toma' ? 'Tomacorriente doble' : v.k === 'tomas3' ? 'Juego de tres tomas' : /^inter/.test(v.k || '') ? `Interruptor ${['', 'sencillo', 'doble', 'triple'][n] || ''}` : ''; if (t) el[t] = (el[t] || 0) + 1; }));
+  if (tipoCotizacion() === 'cocina' || Object.keys(el).length) g('Tomas e interruptores', Object.keys(el).length ? Object.entries(el).map(([t, n]) => [String(n), t.replace('Tomacorriente doble', 'Tomacorriente')]) : [['?', 'No hay tomas puestas en Diseño: contarlas en obra']]);
+  if ((R.mesones || []).length) g('Mesón', R.mesones.map(x => [`${num(x.ml + (x.mlSalp || 0), 2)} m`, `${x.info.tipo} ${x.info.nombre}${x.mlSalp ? ' + salpicadero' : ''}`]));
+  if ((R.wallpanel || []).length) g('Wallpanel', R.wallpanel.map(x => [String(x.q), x.n]));
+  const po = nq(m => m.tipo === 'poceta'), cu = nq(esCubierta), ca = nq(m => m.tipo === 'campana'), ho = nq(m => /horno/i.test(m.tipo)), otros = hay(m => m.tipo === 'electro').map(m => [String(qty(m)), esc(m.nombre || 'Electrodoméstico')]);
+  g('Por confirmar: quién lo pone', [po && [String(po), 'Poceta con canastilla y sifón'], po && [String(po), 'Grifería con mangueras y llaves'], cu && [String(cu), 'Cubierta con su conexión'], ho && [String(ho), 'Horno con su toma o gas'], ca && [String(ca), 'Campana con ducto'], ...otros, ...(R.otros || []).filter(x => x.q).map(x => [n1(x.q), esc(x.o.desc || 'Ítem')])]);
+  const sup = hay(m => !esForro(m) && !esDilat(m) && !esHueco(m) && !esElectro(m) && !esVacio(m) && filaDe(m) === 'arriba'), inf = hay(m => !esForro(m) && !esDilat(m) && !esHueco(m) && !esElectro(m) && !esVacio(m) && filaDe(m) !== 'arriba'), dil = nq(esDilat), q = l => sum(l, qty);
+  g('Llevar cargado', [q(inf) && [String(q(inf)), q(inf) === 1 ? 'Mueble inferior o torre' : 'Muebles inferiores y torres'], q(sup) && [String(q(sup)), q(sup) === 1 ? 'Mueble superior' : 'Muebles superiores'], dil && [String(dil), dil === 1 ? 'Dilatación' : 'Dilataciones'], sup.some(llevaFr) && [String(sum(sup.filter(llevaFr), qty)), 'Anclajes franceses (listón de pared)'], ['', 'Puertas, tapas, zócalos y entrepaños'], ['', 'Retal y canto del mismo color para remates']]);
+  g('Consumibles', [['', 'Chazos y tornillos según el muro'], ['', 'Silicona y pegante'], ['', 'Tapatornillos del color del mueble'], ['', 'Cinta, lija y trapos de limpieza']]);
+  g('Herramienta', [['', 'Taladro, brocas de muro y madera, puntas'], ['', 'Nivel o láser, metro y escuadra'], ['', 'Caladora, sierra copa y prensas'], ['', 'Escalera, extensión y aspiradora']]);
+  const tp = t => ms.some(m => m.tipo === t);
+  g('Revisar antes de empezar', [['', 'Pared a plomo, piso a nivel y medidas de obra'], tp('poyoPiso') && ['', 'Altura y nivel del poyo'], (tp('viga') || tp('columna')) && ['', 'Medidas de vigas y columnas'], sup.some(llevaFr) && ['', `${cm(LIBRE_FR)} cm libres arriba para el anclaje francés`], luz && ['', 'Cables de la luz pasados antes de colgar'], ['', 'Por dónde van tubos y cables, para no perforarlos'], po && ['', 'Puntos de agua y desagüe, y llave de paso'], (cu || ho) && ['', 'Punto de gas o toma para cubierta y horno'], ['', 'Ascensor, parqueo y horario permitido'], ['', 'Proteger el piso y llevar el plano impreso']]);
+  g('Antes de irse', [['', 'Puertas y cajones alineados, sin roces'], luz && ['', 'Luces y apagador funcionando'], po && ['', 'Sin fugas de agua'], ['', 'Limpieza, fotos y recibido del cliente']]);
+  return G;
+}
+function planoLista(e, hoja, nh){
+  const L = pr.lista || {}, s = datosLista(e).map(b => `<section><h4>${b.t}</h4>${b.ls.map(([q, t]) => { const k = b.t + '|' + t; return `<button type="button" class="li-r${L[k] ? ' on' : ''}" data-li="${esc(k)}" aria-pressed="${!!L[k]}"><i></i>${q ? `<b>${q}</b>` : ''}<span>${t}</span></button>`; }).join('')}</section>`).join('');
+  return `<div class="pl-hoja pl-li"><h3>Compras e instalación</h3><p>Marca lo que ya está listo. Las cantidades salen de este proyecto; lo que dice “?” hay que confirmarlo.</p><div class="li-c">${s}<section><h4>Otros</h4>${'<div class="li-v"><i></i></div>'.repeat(4)}</section></div>
+    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+      <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Dirección</b>${esc(pr.direccion || '—')}</div><div><b>Para</b>Compras e instalación</div><div><b>Día</b>____ / ____ / ______</div><div><b>Responsable</b>________________</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
+}
+$('#plHojas').addEventListener('click', ev => { const b = ev.target.closest('[data-li]'); if (!b) return; const L = pr.lista = pr.lista || {}, k = b.dataset.li; if (L[k]) delete L[k]; else L[k] = 1; b.classList.toggle('on', !!L[k]); b.setAttribute('aria-pressed', !!L[k]); guardar(); });
 function renderPlano(){
   const box = $('#plHojas'); if (!box) return; const e = espDis();
   if (!e || !e.id){ box.innerHTML = '<div class="card"><p class="muted">Primero arma la cocina en la pestaña Diseño.</p></div>'; return; }
@@ -8684,7 +8725,7 @@ function renderPlano(){
   const ls = ladosTodos(e).filter(l => largoLado(e, l) > 0 && disposicion(pr, e, l).length);
   let nl = 0; try { nl = perfilesPlano(e).length ? 1 : 0; } catch (x) { console.warn('lado', x); }
   const ag = [true, false].filter(a => { try { return hayAngulo(e, a).length; } catch (x) { return false; } });
-  const hojas = [n => planoProyecto(e, n, N), n => planoPlanta(e, n, N), ...ls.map(l => n => planoPared(e, l, n, N)), nl && (n => planoLado(e, n, N)), ...ag.map(a => n => planoAngulo(e, a, n, N))].filter(Boolean), N = hojas.length;
+  const hojas = [n => planoProyecto(e, n, N), n => planoPlanta(e, n, N), ...ls.map(l => n => planoPared(e, l, n, N)), nl && (n => planoLado(e, n, N)), ...ag.map(a => n => planoAngulo(e, a, n, N)), n => planoLista(e, n, N)].filter(Boolean), N = hojas.length;
   const mvP = Object.values(V3.movs || {}), tP = mvP.map(q => q.t); mvP.forEach(q => { q.t = 0; aplicarMov(q); });   // el plano sale con todo cerrado aunque en Diseño estén abiertas
   const htmlH = hojas.map((f, i) => { try { return f(i + 1); } catch (x) { console.warn('hoja', i + 1, x); return ''; } }).join(''); mvP.forEach((q, i) => { q.t = tP[i]; aplicarMov(q); });
   box.innerHTML = htmlH || '<div class="card"><p class="muted">Esta cocina todavía no tiene muebles.</p></div>';
