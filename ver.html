@@ -6519,7 +6519,7 @@ $('#grupos').addEventListener('input', ev => {
     const v = parseFloat(String(t.value).replace(',', '.')); m.desde = t.value === '' || !(v >= 0) ? '' : Math.round(v * 10); recalc(); return; }
   const f = t.dataset.f, row = t.closest('.mrow'); if (!f || !row) return;
   const m = pr.modulos.find(x => x.id === row.dataset.id); if (!m) return;
-  m[f] = f === 'lado' ? +t.value : val(); if (f === 'alto' || f === 'prof' || f === 'piso') m.medMan = true;   // medida a mano: ya no se iguala al vecino
+  if (f === 'alto') altoDesdeTecho(m, val()); m[f] = f === 'lado' ? +t.value : val(); if (f === 'alto' || f === 'prof' || f === 'piso') m.medMan = true;   // medida a mano: ya no se iguala al vecino
   if (f === 'espacio') m.lado = 1;
   if (f === 'matPropio' && m.matPropio && UN_MAT.includes(m.tipo)) m.mismoFrente = true;   // una sola pieza: un solo material
   if (f === 'pulgadas'){ const tv = tvMedidas(+m.pulgadas || 65); m.ancho = m.anchoPedido = tv.w; m.alto = tv.h; }   // el TV toma la medida de su pantalla
@@ -11695,7 +11695,7 @@ $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modul
   else if (t.dataset.dtab){ const k = t.dataset.dtab, v = t.value; t.blur(); ponerTab(k, v); }
   else if (t.dataset.dse){ const k = t.dataset.dse, v = t.value; t.blur(); /^ancho/.test(k) ? paredDis(k, v) : campoEsp(k, v); }
   else if (t.dataset.dmed && m){ const k = t.dataset.dmed, v = Math.round(+t.value * 100) / 10; t.blur(); if (!(['desde', 'zocalo', 'bajaPuerta', 'hueco', 'ciegoFijo', 'salePared', 'piso'].includes(k) ? v >= 0 : v >= 10)) return pintarEdDis(); if (k === 'alto' && usaAltoAuto(m)) m.altoAuto = false;
-    if (k === 'ancho') anchoIn(m, v); else m[k] = v; if (k === 'altoCajon') m.cajonMitad = false; if (k === 'alto' || k === 'prof' || k === 'piso') m.medMan = true; if (k === 'alto' && m.tipo === 'columna') m.altoAuto = false; if (k === 'desde') m.desde = Math.max(0, Math.min(v, largoLado(espDis(), ladoDe(espDis(), m)) - (+m.ancho || 0))); renderGrupos(); pintarEdDis(); }
+    if (k === 'alto') altoDesdeTecho(m, v); if (k === 'ancho') anchoIn(m, v); else m[k] = v; if (k === 'altoCajon') m.cajonMitad = false; if (k === 'alto' || k === 'prof' || k === 'piso') m.medMan = true; if (k === 'alto' && m.tipo === 'columna') m.altoAuto = false; if (k === 'desde') m.desde = Math.max(0, Math.min(v, largoLado(espDis(), ladoDe(espDis(), m)) - (+m.ancho || 0))); renderGrupos(); pintarEdDis(); }
   else if (t.dataset.ddm){ const v = +t.value / 100; t.blur(); medidaDeco(t.dataset.ddm, v); }
   else if (t.dataset.dcant && m){ const v = Math.max(+t.min, Math.min(+t.max, Math.round(+t.value) || 0)); t.blur(); m[t.dataset.dcant] = v; renderGrupos(); pintarEdDis(); }
   else if (t.id === 'disAn' && m && +t.value > 0){ anchoIn(m, +t.value * 10); renderGrupos(); } });
@@ -11730,6 +11730,13 @@ $('#t-dis').addEventListener('click', ev => {
   if (d.disla) return edicionIsla(d.disla, d.v);
   if (d.ded) edicionDis(d.ded, d.v, pr.modulos.find(x => x.id === DIS.sel));
 });
+// Al escribir otra altura, los de arriba conservan su borde de arriba (la distancia al techo) y cambian por debajo; los demás siguen apoyados (pedido del usuario 20-12-2026)
+const topeAl = new WeakMap();   // el borde de arriba mientras se borra y se escribe el número
+function altoDesdeTecho(m, v){
+  const e = pr.espacios.find(x => x.id === m.espacio); if (!e || tipoEsp(e) !== 'cocina' || filaDe(m) !== 'arriba') return;
+  const l = ladoDe(e, m), o = [...disposicion(pr, e, l), ...libresDe(pr, e, l)].find(x => x.m === m); if (!o) return;
+  if (+m.alto >= 100 && o.z0 > 1) topeAl.set(m, o.z0 + +m.alto); const t = topeAl.get(m); if (t && v > 0) m.piso = Math.max(1, Math.round((t - v) * 10) / 10);
+}
 function medidaDeco(k, v){   // medidas exactas de un adorno, toma o electrodoméstico suelto
   const d = decoSel(); if (!d) return; const s = decoGuardada()[d.key] || {};
   if (k === 'px' || k === 'py'){ if (!(v >= 0)) return pintarEdDis(); const x = s.x !== undefined ? s.x : d.p === 'fondo' ? d.G.position.x - DIS.limDeco.cor : d.G.position.z, y = s.y !== undefined ? s.y : d.G.position.y; anotarDeco(d, {p:d.p, x:+(k === 'px' ? v : x).toFixed(3), y:+(k === 'py' ? Math.max(.02, v - d.h / 2) : y).toFixed(3), k:d.k}); return escenaDis(); }
