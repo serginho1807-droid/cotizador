@@ -11218,12 +11218,19 @@ function tiradorEn(ev){ if (!DIS.esc || DIS.cajas.some(c => c.m.id === DIS.sel &
 // Cuánto se corrió el mouse a lo largo de la flecha del cubo, en mm. Si la flecha apunta casi a los ojos, cuenta bajar el mouse
 function avanceTir(a, ev){ const r = rayoDis(ev), w = a.t.p.clone().sub(r.origin), b = a.t.v.dot(r.direction), den = 1 - b * b;
   return den < .05 ? (ev.clientY - a.y) * 3 : (b * w.dot(r.direction) - w.dot(a.t.v)) / den * 1000; }
+// Escalar hasta lo que se señala (pedido del usuario 20-12-2026, como SketchUp): con el mouse encima de otro mueble (tapa, frente o punta), la medida llega hasta ahí
+function hastaAhi(a, ev, mn, mx){ const {c, t} = a, v0 = +c.m[t.k] || 0, K = p => v0 + p.clone().sub(a.t.p).dot(t.v) * 1000, va = v => v >= mn - .5 && v <= mx + .5, pu = puntaEn(ev, [c.m.id], ev.pointerType === 'touch' ? 24 : 12);
+  if (pu && va(K(pu.p))){ puntoDis(pu.p, 'Punta'); return K(pu.p); }
+  const ray = rayoDis(ev), q = new THREE.Vector3(); let h = null; DIS.cajas.forEach(o => { if (esVacio(o.m) || !ray.intersectBox(o.box, q)) return; const d = q.distanceTo(ray.origin); if (!h || d < h.d) h = {o, d, p:q.clone()}; });
+  if (!h || h.o.m === c.m) return null; const b = h.o.box, at = p => h.p.clone().addScaledVector(t.v, (p - K(h.p)) / 1000), r = [K(b.min), K(b.max)].sort((x, y) => x - y), fila = t.k === 'ancho' && h.o.l === c.l && (h.o.it.f === 'arriba') === (c.it.f === 'arriba');   // a lo ancho, el de su misma fila solo frena por su costado más cercano
+  const n = (fila ? [r[0]] : r).filter(va).sort((x, y) => Math.abs(x - K(h.p)) - Math.abs(y - K(h.p)))[0]; if (n === undefined) return null; puntoDis(at(n), 'Hasta aquí'); return n; }
 function medidaTir(a, ev){   // redondea a 1 cm y se pega a los bordes de los demás; con Alt, libre al milímetro
   const {c, t} = a, m = c.m, e = espDis(), v0 = +m[t.k] || 0, mn = Math.min(v0, 100), x0 = c.it.x, w0 = +m.ancho || 0, L = largoLado(e, c.l), otros = DIS.cajas.filter(o => o.m !== m && o.l === c.l); let v = v0 + avanceTir(a, ev) - (a.av0 || 0), ref = [], mx = 1e5;
   if (t.k === 'ancho'){ const bo = [0, L, ...otros.flatMap(o => [o.it.x, o.it.x + (+o.m.ancho || 0)]), ...imanesDe(e, c.l, m).map(q => q.x)]; ref = bo.map(x => t.lado === 'a' ? x0 + w0 - x : x - x0); mx = Math.max(v0, t.lado === 'a' ? x0 + w0 : L - x0); }
   else if (t.k === 'prof') ref = otros.map(o => +o.m.prof || 0);
   else if (!esViga(m) && t.lado === 'a'){ const to = c.it.z0 + v0; ref = [0, ...otros.flatMap(o => [o.it.z0, o.it.z0 + (+o.m.alto || 0)]), ...guiasAlto(e)].map(z => to - z); mx = to; }
   else if (!esViga(m)){ ref = [...otros.map(o => esViga(o.m) ? zViga(e, o.m) : o.it.z0 + (+o.m.alto || 0)), ...guiasAlto(e)].map(z => z - c.it.z0); const te = altoLado(e, c.l) || techoEsp(e); if (te){ ref.push(te - c.it.z0); mx = Math.max(v0, te - c.it.z0); } }
+  puntoDis(); const ha = ev.altKey ? null : hastaAhi(a, ev, mn, mx); if (ha !== null){ a.peg = true; return Math.max(mn, Math.min(mx, Math.round(ha))); }
   a.peg = false; if (ev.altKey) v = Math.round(v); else { const n = ref.filter(x => x >= mn && Math.abs(x - v) <= 15).sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0]; a.peg = n !== undefined; v = a.peg ? n : Math.round(v / 10) * 10; }
   return Math.max(mn, Math.min(mx, v)); }
 function moverTir(a, ev){
