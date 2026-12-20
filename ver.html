@@ -2471,18 +2471,20 @@ function ajustarFila(L, mods, forzados){
    m.xl = dónde lo dejaron (mm desde el inicio del lado) y m.xlLado = en qué lado. Si ningún mueble de la fila tiene xl, se acomodan uno tras otro como siempre.
    Nunca se montan: si uno crece o cae encima de otro, empuja a los demás. Las torres, las columnas fijas y el esquinero no se corren. */
 const enSuSitio = (m, lado) => m.xlLado === lado && isFinite(m.xl) && m.xl !== null && !anclado(m) && !esqFijo(m);
-function acomodarLibre(its, lado, ini, fin, obst){
+const HOLG_ESQ = 30;   // holgura que se reserva en las esquinas; un mueble con m.pega (llevado a mano hasta tocar al de la otra pared) la puede usar
+function acomodarLibre(its, lado, ini, fin, obst, L = fin){
   if (!its.some(o => enSuSitio(o.m, lado))) return false;
   const re = its.filter(o => o.m.relleno && enSuSitio(o.m, lado)); if (re.length){   // dilatación puesta en un espacio: no corre a nadie (pedido del usuario 20-12-2026)
-    const ot = its.filter(o => !re.includes(o)); acomodarLibre(ot, lado, ini, fin, obst); const ok = re.filter(o => !ot.some(q => q.x < +o.m.xl + (+o.m.ancho || 0) - 2 && q.x + (+q.m.ancho || 0) > +o.m.xl + 2)); ok.forEach(o => { o.x = +o.m.xl; }); if (ok.length === re.length) return true; its = its.filter(o => !ok.includes(o)); }
+    const ot = its.filter(o => !re.includes(o)); acomodarLibre(ot, lado, ini, fin, obst, L); const ok = re.filter(o => !ot.some(q => q.x < +o.m.xl + (+o.m.ancho || 0) - 2 && q.x + (+q.m.ancho || 0) > +o.m.xl + 2)); ok.forEach(o => { o.x = +o.m.xl; }); if (ok.length === re.length) return true; its = its.filter(o => !ok.includes(o)); }
   const B = []; its.forEach(o => { const b = B.find(q => q.m === o.m); if (b){ b.os.push(o); b.w += +o.m.ancho || 0; } else B.push({m:o.m, os:[o], x:o.x, w:+o.m.ancho || 0}); });
   const quietos = B.filter(b => anclado(b.m) || esqFijo(b.m)), O = [...obst, ...quietos.map(b => [b.x, b.x + b.w])].filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]);
-  const salta = (x, w) => { O.forEach(([a, b]) => { if (x < b - 0.5 && x + w > a + 0.5) x = b; }); return x; };
-  const F = B.filter(b => enSuSitio(b.m, lado)).sort((a, b) => (+a.m.xl + a.w / 2) - (+b.m.xl + b.w / 2)); let cur = ini;
-  F.forEach(b => { b.x = salta(Math.max(+b.m.xl, cur), b.w); cur = b.x + b.w; });
-  if (cur > fin + 0.5){ let lim = fin; const X = F.map(b => b.x);   // se pasó de la pared: los devuelve hacia el comienzo
-    for (let i = F.length - 1; i >= 0; i--){ const b = F[i]; let x = Math.min(b.x, lim - b.w); [...O].reverse().forEach(([a, z]) => { if (x < z - 0.5 && x + b.w > a + 0.5) x = a - b.w; }); b.x = x; lim = x; }
-    if (F[0].x < ini - 0.5){ cur = ini; F.forEach((b, i) => { b.x = salta(cur, b.w); cur = b.x + b.w; }); } }
+  const hol = (o, m) => o.esq && m && m.pega ? (o[0] <= 0 ? [o[0], o[1] - HOLG_ESQ] : [o[0] + HOLG_ESQ, o[1]]) : o, i0 = m => m.pega ? Math.max(0, ini - HOLG_ESQ) : ini;
+  const salta = (x, w, m) => { O.forEach(o => { const [a, b] = hol(o, m); if (x < b - 0.5 && x + w > a + 0.5) x = b; }); return x; };
+  const F = B.filter(b => enSuSitio(b.m, lado)).sort((a, b) => (+a.m.xl + a.w / 2) - (+b.m.xl + b.w / 2)); let cur = F.length ? i0(F[0].m) : ini; const u = F[F.length - 1], fi = u && u.m.pega ? Math.min(L, fin + HOLG_ESQ) : fin;
+  F.forEach(b => { b.x = salta(Math.max(+b.m.xl, cur), b.w, b.m); cur = b.x + b.w; });
+  if (cur > fi + 0.5){ let lim = fi; const X = F.map(b => b.x);   // se pasó de la pared: los devuelve hacia el comienzo
+    for (let i = F.length - 1; i >= 0; i--){ const b = F[i]; let x = Math.min(b.x, lim - b.w); [...O].reverse().forEach(o => { const [a, z] = hol(o, b.m); if (x < z - 0.5 && x + b.w > a + 0.5) x = a - b.w; }); b.x = x; lim = x; }
+    if (F[0].x < i0(F[0].m) - 0.5){ cur = i0(F[0].m); F.forEach((b, i) => { b.x = salta(cur, b.w, b.m); cur = b.x + b.w; }); } }
   const puestos = [...F]; B.filter(b => !quietos.includes(b) && !F.includes(b)).forEach(b => {   // los nuevos: en el primer espacio libre después del que tienen antes en la lista, o en cualquiera donde quepan
     const ant = puestos.filter(q => B.indexOf(q) < B.indexOf(b)).pop(), oc = [...O, ...puestos.map(q => [q.x, q.x + q.w])].sort((a, c) => a[0] - c[0]);
     const cabe = d => { let x = d; oc.forEach(([a, z]) => { if (x < z - 0.5 && x + b.w > a + 0.5) x = z; }); return x; };
@@ -2520,7 +2522,7 @@ function disposicion(p, e, lado = 1){
     out.sort((a, b) => a.x - b.x);
   } else mods.forEach(m => { if (filaDe(m) !== 'arriba') xa = poner(m, xa); });
   const suelta = e.id && tipoEsp(e) === 'cocina';
-  if (suelta && acomodarLibre(out, lado, Math.min(ini0, lado === 1 ? sepEsquinas(p, e).izq + reservaEsquinas(p, e).izq : ini0), finAbajo(p, e, lado), [])){
+  if (suelta && acomodarLibre(out, lado, Math.min(ini0, lado === 1 ? sepEsquinas(p, e).izq + reservaEsquinas(p, e).izq : ini0), finAbajo(p, e, lado), [], largoLado(e, lado))){
     out.sort((a, b) => a.x - b.x); ocup.length = 0; out.forEach(o => { if (o.f === 'completo') ocup.push([o.x, o.x + (+o.m.ancho || 0)]); }); }
   // Arriba: cada hueco entre torres (de piso a techo) es un tramo; cada mueble va en su tramo, uno tras otro
   const xb0 = e.id ? inicioLado(p, e, lado, 'arriba') + corre('arriba') : 0;
@@ -2542,7 +2544,7 @@ function disposicion(p, e, lado = 1){
       else if (d < -0.5){ const k = Math.min(-d, antes); its.slice(0, kc + 1).forEach(o => o.x -= k); }
     }
   });
-  if (suelta){ const ar = out.filter(o => o.f === 'arriba'); if (acomodarLibre(ar, lado, xb0, largoLado(e, lado), ocup.concat(ocupEsqArriba(p, e, lado)))){ ar.sort((a, b) => a.x - b.x); out.splice(out.length - ar.length, ar.length, ...ar); } }
+  if (suelta){ const ar = out.filter(o => o.f === 'arriba'); if (acomodarLibre(ar, lado, xb0, largoLado(e, lado), ocup.concat(ocupEsqArriba(p, e, lado).map(r => Object.assign([...r], {esq:true}))))){ ar.sort((a, b) => a.x - b.x); out.splice(out.length - ar.length, ar.length, ...ar); } }
   if (e.id && libreEsp(e)){   // TV: panel, televisor y repisas flotan en la pared (se dibujan detrás de lo demás)
     const fl = p.modulos.filter(m => m.espacio === e.id && ladoDe(e, m) === lado && flotaTV(m));
     if (fl.length){
@@ -6746,6 +6748,7 @@ function moverLibre(e, lado, it, dx){
   const bl = its.filter(o => filaLibre(o, f) && enSuSitio(o.m, lado)).map(o => ({m:o.m, x:o.x, w:+o.m.ancho || 0})), der = dx > 0, ch = bl.filter(o => x < o.x + o.w - 0.5 && x + w > o.x + 0.5 && (der ? o.x > it.x && x + w > o.x + o.w / 2 : o.x < it.x && x < o.x + o.w / 2)).sort((p, q) => der ? q.x - p.x : p.x - q.x)[0];
   if (ch && der){ x = Math.max(x, ch.x + ch.w - w); let lim = x; bl.filter(o => o.x > it.x && o.x <= ch.x).sort((p, q) => q.x - p.x).forEach(o => { if (o.x + o.w > lim) o.m.xl = lim - o.w; lim = +o.m.xl; }); }
   else if (ch){ x = Math.min(x, ch.x); let lim = x + w; bl.filter(o => o.x < it.x && o.x >= ch.x).sort((p, q) => p.x - q.x).forEach(o => { if (o.x < lim) o.m.xl = lim; lim = +o.m.xl + o.w; }); }
+  if (lado < 4 && !m.pega && Math.abs(dx) > .5){ const b = bordeEsq(e, lado, it); if (dx < 0 && b.a !== null && x <= b.a + 10){ x = b.a; m.pega = true; } else if (dx > 0 && b.b !== null && x + w >= b.b - 10){ x = b.b - w; m.pega = true; } }
   m.xl = Math.round(x * 10) / 10; m.xlLado = lado; fijarFila(e, lado, f);
   if (esCubierta(m)){ const n = disposicion(pr, e, lado).find(o => o.m === m), k = pr.modulos.find(q => q.tipo === 'campana' && q.espacio === e.id && enSuSitio(q, lado));   // la campana sigue a la cubierta
     if (n && k){ k.xl = n.x + ((+m.ancho || 0) - (+k.ancho || 0)) / 2; fijarFila(e, lado, 'arriba'); } }
@@ -11345,13 +11348,22 @@ function hastaAhi(a, ev, mn, mx){ const {c, t} = a, v0 = +c.m[t.k] || 0, K = p =
   const ray = rayoDis(ev), q = new THREE.Vector3(); let h = null; DIS.cajas.forEach(o => { if (esVacio(o.m) || !ray.intersectBox(o.box, q)) return; const d = q.distanceTo(ray.origin); if (!h || d < h.d) h = {o, d, p:q.clone()}; });
   if (!h || h.o.m === c.m) return null; const b = h.o.box, at = p => h.p.clone().addScaledVector(t.v, (p - K(h.p)) / 1000), r = [K(b.min), K(b.max)].sort((x, y) => x - y), fila = t.k === 'ancho' && h.o.l === c.l && (h.o.it.f === 'arriba') === (c.it.f === 'arriba');   // a lo ancho, el de su misma fila solo frena por su costado más cercano
   const n = (fila ? [r[0]] : r).filter(va).sort((x, y) => Math.abs(x - K(h.p)) - Math.abs(y - K(h.p)))[0]; if (n === undefined) return null; puntoDis(at(n), 'Hasta aquí'); return n; }
+// Hasta dónde puede llegar un mueble en la esquina: el frente real del mueble o la dilatación de la otra pared, a su misma altura (pedido del usuario 20-12-2026). {a: por la izquierda, b: por la derecha}, en mm de su pared
+function bordeEsq(e, l, it){
+  const r = {a:null, b:null}; if (l > 3 || !varios(e) || tipoEsp(e) !== 'cocina') return r; const m = it.m, cx = it.x + (+m.ancho || 0) / 2, z0 = it.z0 + 5, z1 = it.z0 + (+m.alto || 0) - 5, F = (+m.prof || 580) - 5, o = aMundo(e, l, {x:0, y:0, z:0, dx:0, dy:0}), P = (x, y) => { const q = aMundo(e, l, {x, y, z:0, dx:0, dy:0}); return [q.x - o.x, q.y - o.y]; }, D = P(1, 0), U = P(0, 1);
+  const k = (q, v) => [[q.x, q.y], [q.x + q.dx, q.y + q.dy]].map(([x, y]) => Math.round(((x - o.x) * v[0] + (y - o.y) * v[1]) * 10) / 10).sort((p, t) => p - t), ot = new Set(ladosDe(e).filter(n => n !== l && n < 4).flatMap(n => disposicion(pr, e, n).filter(i => !esVacio(i.m)).map(i => i.m.id.slice(0, 4))));
+  cajas3D(pr, e, false).cajas.forEach(q => { const t = /\((.{1,4})-/.exec(q.grupo || ''); if (!t || !ot.has(t[1]) || /^(LED|CROMO)$/.test(q.mat) || q.z + q.dz <= z0 || q.z >= z1) return; const d = k(q, U), x = k(q, D); if (d[1] <= 5 || d[0] >= F) return;
+    if ((x[0] + x[1]) / 2 < cx) r.a = Math.max(r.a === null ? -1e9 : r.a, x[1]); else r.b = Math.min(r.b === null ? 1e9 : r.b, x[0]); });
+  return r; }
 function medidaTir(a, ev){   // redondea a 1 cm y se pega a los bordes de los demás; con Alt, libre al milímetro
   const {c, t} = a, m = c.m, e = espDis(), v0 = +m[t.k] || 0, mn = Math.min(v0, 100), x0 = c.it.x, w0 = +m.ancho || 0, L = largoLado(e, c.l), otros = DIS.cajas.filter(o => o.m !== m && o.l === c.l); let v = v0 + avanceTir(a, ev) - (a.av0 || 0), ref = [], mx = 1e5;
   if (t.k === 'ancho'){ const bo = [0, L, ...otros.flatMap(o => [o.it.x, o.it.x + (+o.m.ancho || 0)]), ...imanesDe(e, c.l, m).map(q => q.x)]; ref = bo.map(x => t.lado === 'a' ? x0 + w0 - x : x - x0); mx = Math.max(v0, t.lado === 'a' ? x0 + w0 : L - x0); }
   else if (t.k === 'prof') ref = otros.map(o => +o.m.prof || 0);
   else if (!esViga(m) && t.lado === 'a'){ const to = c.it.z0 + v0; ref = [0, ...otros.flatMap(o => [o.it.z0, o.it.z0 + (+o.m.alto || 0)]), ...guiasAlto(e)].map(z => to - z); mx = to; }
   else if (!esViga(m)){ ref = [...otros.map(o => esViga(o.m) ? zViga(e, o.m) : o.it.z0 + (+o.m.alto || 0)), ...alturasIman(e, c.l)].map(z => z - c.it.z0); const te = altoLado(e, c.l) || techoEsp(e); if (te){ const fr = llevaFr(m) ? LIBRE_FR : 0; ref.push(te - fr - c.it.z0); mx = Math.max(v0, te - fr - c.it.z0); } }
-  puntoDis(); const ha = ev.altKey ? null : hastaAhi(a, ev, mn, mx); if (ha !== null){ a.peg = true; return Math.max(mn, Math.min(mx, Math.round(ha))); }
+  puntoDis(); if (t.k === 'ancho' && !anclado(m) && !esLibre(m)){ const bd = a.bd = a.bd || bordeEsq(e, c.l, c.it), b = t.lado === 'a' ? bd.a : bd.b, tp = b === null ? null : Math.round((t.lado === 'a' ? x0 + w0 - b : b - x0) * 10) / 10;   // en la esquina llega justo al frente del otro
+    if (tp !== null && tp >= v0 - .5){ mx = Math.min(mx, tp); if (!ev.altKey && v > tp - 40 || v >= tp){ a.peg = a.esq = true; return Math.max(mn, mx); } } a.esq = false; }
+  const ha = ev.altKey ? null : hastaAhi(a, ev, mn, mx); if (ha !== null){ a.peg = true; return Math.max(mn, Math.min(mx, Math.round(ha))); }
   a.peg = false; if (ev.altKey) v = Math.round(v); else { const n = ref.filter(x => x >= mn && Math.abs(x - v) <= 15).sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0]; a.peg = n !== undefined; v = a.peg ? n : Math.round(v / 10) * 10; }
   return Math.max(mn, Math.min(mx, v)); }
 function moverTir(a, ev){
@@ -11364,7 +11376,7 @@ function soltarTir(a, ev){
   if (c.tab) return escalarTab(c, t, v);
   if (t.k === 'alto' && t.lado === 'a' && !esViga(m)){ const z = Math.round((c.it.z0 + v0 - v) * 10) / 10; if (esTV(m)) m.elev = z; else m.piso = filaDe(m) === 'arriba' ? Math.max(1, z) : z; }
   if (t.k !== 'ancho'){ m[t.k] = v; m.medMan = true; if (t.k === 'alto' && (usaAltoAuto(m) || m.tipo === 'columna')) m.altoAuto = false; }
-  else { const x = c.it.x - (t.lado === 'a' ? v - v0 : 0); if (anclado(m) || detras(m) || esLibre(m)) m.desde = Math.max(0, Math.round(x)); anchoIn(m, v); recalc();   // el lado que no se tocó se queda quieto
+  else { const x = c.it.x - (t.lado === 'a' ? v - v0 : 0); if (anclado(m) || detras(m) || esLibre(m)) m.desde = Math.max(0, Math.round(x)); if (a.esq){ m.pega = true; if (!enSuSitio(m, c.l)) fijarFila(e, c.l, c.it.f); } anchoIn(m, v); recalc();   // el lado que no se tocó se queda quieto
     const it = disposicion(pr, e, c.l).find(o => o.m === m); if (it && !anclado(m) && !esqFijo(m) && e.id && tipoEsp(e) === 'cocina' && Math.abs(it.x - x) > 1){ DIS.enGuia = true; moverLibre(e, c.l, it, x - it.x); DIS.enGuia = false; return pintarEdDis(); } }
   renderGrupos(); pintarEdDis(); }
 // Con Medidas la cámara se aleja y mira un poco más arriba: las cotas de las paredes van sobre los muebles y las barras no deben taparlas
@@ -11740,7 +11752,7 @@ const C3D_K = ('t n s m b f e x k d id v tipo cant zocalo techo entrepanos divis
   + 'secciones frente acabado desde pulgadas base repisas sep led conRack hastaTab puertasT matPuertaT altoPuerta gavetas altoCajon bajaPuerta interior hueco hornoGas microondas anchoPedido poyo tipoPuerta '
   + 'canecas puertasProv tpArriba tpHorno tpMicro ladoCiego puertasAbajo abre matPropio matEstructura mismoFrente matFrente altoAuto doble tapaSup matTapa tipoEsp alinear forma ancho2 ancho3 esquina calHerr '
   + 'alturaAltos altoPared meson salpicadero poyoAlto altoTotal gruesoMeson barra barraFondo barraLargo arribaBarra altoPared1 altoPared2 altoPared3 filaMat isla arriba completo activo activa largo pasillo corrimiento '
-  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt cajonMitad piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared pone riel a it par obra xl xlLado medMan h w l fondo izq der esqSuelto sinLuz relleno').split(' ');
+  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt cajonMitad piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared pone riel a it par obra xl xlLado medMan h w l fondo izq der esqSuelto sinLuz relleno pega').split(' ');
 const C3D_V = ('poceta esqGola cubiertaCub nevera gavetero utilElev campana esqSup condAlto platillero cubiertaGola bajoPuertas gavCub alacena torreHornos condGola basurero cubiertaHorno cajonPuerta alacenaRiel '
   + 'base cajonera cubierta condimentero torre closet tv escritorio esqBajo esqAlto caja rackTV panelWP televisor panelTV repisaTV nichoTV torreTV hueco huecoSup dilatacion dilatacionSup columna antepecho '
   + 'L U recta izq der centro cocina mob normal alto barra inox eco completo travesanos entrepano abajo arriba cocina_inf cocina_sup otro wallpanel taller abatible abatible1 plegable gaveta azulejo meson ninguno '
