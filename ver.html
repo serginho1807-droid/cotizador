@@ -2133,7 +2133,7 @@ const ALTO_TORRE = [1650, 1950];                                                
 const puertaSup = m => ['abatible', 'arriba', 'plegable'].includes(m.tipoPuerta) ? m.tipoPuerta : (m.tipo === 'utilElev' ? 'plegable' : 'abatible');
 const huecoCampana = m => m.tipo === 'campana' ? Math.max(0, +m.hueco || 0) : 0;                     // hueco abajo para la campana (mm)                                                       // superiores de puertas (MALT1PU…)
 Object.assign(PLANTILLAS, MIS_MODULOS);
-const nuevoModulo = k => { const m = Object.assign({id:uid()}, clone(BASE), clone(PLANTILLAS[k].d)); m.anchoPedido = m.ancho; if (m.tipo === 'columna' || m.tipo === 'antepecho' || m.tipo === 'viga') m.tapas = ''; return m; };   // la columna nueva llega en cemento, sin tapas
+const nuevoModulo = k => { const m = Object.assign({id:uid()}, clone(BASE), clone(PLANTILLAS[k].d)); m.anchoPedido = m.ancho; if (m.tipo === 'columna' || m.tipo === 'antepecho' || m.tipo === 'viga') m.tapas = ''; if (filaDe(m) === 'arriba') m.luzNueva = true; return m; };   // la columna nueva llega en cemento, sin tapas
 
 /* ---------- Proyectos ---------- */
 let proyectos = store.get('cotizador.proyectos', []);
@@ -2175,7 +2175,7 @@ function nuevoProyecto(){
   return {id:uid(), _n:sn.n, numero:sn.txt, cliente:'', proyecto:'', direccion:'', fecha:new Date().toISOString().slice(0,10),
           matEstructura:'', mismoFrente:true, matFrente:'', sueltosAbierto:true,
           espacios:[], modulos:[], otros:[], instalacion:0, transporte:0, aplicarIva:false, notas:'', utilObj:+cfg.utilMeta || undefined,   // arranca en la utilidad meta
-          cobros:{instalacion:true, transporte:true, gasolina:true, ayudante:0, luzLed:false, luzAuto:true, rielLed:false, descLam:false}};
+          cobros:{instalacion:true, transporte:true, gasolina:true, ayudante:0, luzLed:false, rielLed:false, descLam:false}};
 }
 let pr = proyectos.find(p => p.id === store.get('cotizador.actualId', null)) || nuevoProyecto();
 
@@ -2262,9 +2262,9 @@ const cotTV = p => (p.espacios || []).length > 0 && p.espacios.every(e => e.tipo
 // Muebles de arriba con luz cálida indirecta debajo: todos menos el de la campana (pedido del usuario 04-12-2026)
 const puedeLuzSup = m => !esForro(m) && !esHueco(m) && filaDe(m) === 'arriba' && m.tipo !== 'campana' && !sobreNev(m);
 // Luz de abajo por mueble (pedido del usuario 20-12-2026): el cobro luzLed la prende para todos y m.sinLuz se la quita a ese mueble
-const todosConLuz = p => { if (p.cobros) delete p.cobros.luzAuto; p.modulos.forEach(m => { delete m.sinLuz; }); };
-// Cotización nueva: la luz inferior se prende sola con el primer superior de cocina (pedido del usuario 20-12-2026). Las cotizaciones que ya existían no cambian
-function luzDeEntrada(p){ const co = p.cobros; if (!co || !co.luzAuto || !(p.espacios || []).some(e => e.tipoEsp === 'cocina' && p.modulos.some(m => m.espacio === e.id && puedeLuzSup(m)))) return; delete co.luzAuto; co.luzLed = co.rielLed = true; const c = $('[data-co="luzLed"]'); if (c) c.checked = true; }
+const todosConLuz = p => p.modulos.forEach(m => { delete m.sinLuz; delete m.luzNueva; });
+// Todo superior nuevo de cocina entra con la luz de abajo prendida y la interna apagada (pedido del usuario 20-12-2026); los que ya estaban no cambian
+function luzDeEntrada(p){ const l = p.modulos.filter(m => m.luzNueva); if (!l.length) return; l.forEach(m => { delete m.luzNueva; const e = (p.espacios || []).find(x => x.id === m.espacio); if (e && e.tipoEsp === 'cocina' && puedeLuzSup(m)) ponerLuzInf(p, m, true); }); const c = $('[data-co="luzLed"]'); if (c) c.checked = !!(p.cobros && p.cobros.luzLed); }
 function ponerLuzInf(p, m, si){ const co = p.cobros || (p.cobros = {}), l = p.modulos.filter(puedeLuzSup);
   if (si){ if (!co.luzLed) l.forEach(x => { x.sinLuz = true; }); delete m.sinLuz; co.luzLed = co.rielLed = true; p.lucesOff3D = (p.lucesOff3D || []).filter(g => !g.includes(`(${m.id.slice(0, 4)}-`)); }
   else { m.sinLuz = true; if (!l.some(llevaLuzSup)){ co.luzLed = co.rielLed = false; todosConLuz(p); } } }
@@ -2682,7 +2682,7 @@ function piezasCorte(m, out){ const k = CORTES.get(m.id), i = out.pz.findIndex(x
   out.pz = out.pz.filter((x, q) => q !== i && q !== j && (k.segs.length || x.nombre !== 'Refuerzo zócalo')); out.pz.splice(i, 0, ...n);
   const q = txtCorte(m, k); out.avisos.push(`Zócalo recortado: se cruza con el poyo de la pared ${q.pared}. ${q.sin} cm del mueble van sin zócalo, apoyados en el poyo. ${q.nivel}.`); }
 let LUZ = [];   // largos (mm) de los rieles LED que pide el mueble que se está generando
-function generar(m){ LUZ = []; const out = generar0(m), luz = LUZ; piezasCorte(m, out); aplicarMC(m, out); out.luz = out.hj.ledRiel ? luz : []; return out; }   // el perfil de Madecentro ya trae su luz: sin riel aparte
+function generar(m){ LUZ = []; const out = generar0(m), luz = LUZ; piezasCorte(m, out); aplicarMC(m, out); out.luz = out.hj.ledRiel ? luz.slice() : []; return out; }   // el perfil de Madecentro ya trae su luz: sin riel aparte
 /* Riel de la luz LED (pedido del usuario 19-12-2026): toda luz LED lleva riel y solo se vende en tramos de 3 m. Cada medida sale entera de un tramo:
    lo que sobra sirve para otra medida que quepa completa, pero no se unen pedazos, salvo en medidas de más de 3 m. */
 const TRAMO_RIEL = 3000, CABLE_M = 7;   // CABLE_M: metros de cable por proyecto si no se escribe otro
@@ -2845,6 +2845,7 @@ function generarPiezas(m){
     pz.push(PV('Retorno ciego', 'M15', hF, RETORNO_ESQ, 1, 2, 2));
     const hjE = m.dosHojas ? 2 : 1, wE = (wp - (hjE - 1) * GAP) / hjE; piezasPuerta(m, pz, add, avisos, hF, wE, hjE);
     add('bisagra', hjE * (hF <= 900 ? 2 : 3));
+    if (m.luzInt && m.tipo === 'esqSup'){ LUZ.push(H - 2*T, H - 2*T); add('ledRiel', Math.round(2 * (H - 2*T) / 100) / 10); }
     if (m.fondo !== false) pz.push(P('Fondo', 'FON', H - 16, W - 16, 1, 0, 0));
     if (wp < 250) avisos.push(`La puerta del esquinero queda de ${cm(wp)} cm: muy angosta.`);
     add('kit', 1); anclajeFr(m, W, pz);   // sin colgadores: se cuelgan con anclaje francés (19-12-2026)
@@ -4370,7 +4371,7 @@ function descripcion0(m, mm){
     const pu = tp === 'plegable' ? 'puerta elevable de 2 hojas (se pliega hacia arriba) con gato especial'
       : tp === 'arriba' ? 'puerta que abre hacia arriba con gato' : pl(np, 'puerta abatible', 'puertas abatibles');
     if (m.tipo === 'campana') d.push(`Mueble superior para la campana con ${pu}`,
-      `hueco abajo de ${cm(huecoCampana(m))} cm de alto y ${cm((+m.ancho || 0) - 30)} cm de ancho por dentro para la campana`);
+      `hueco abajo de ${cm(huecoCampana(m))} cm de alto y ${cm((+m.ancho || 0) - 30)} cm de ancho por dentro para la campana`, ...(m.luzInt ? ['luz LED interior a los lados'] : []));
     else d.push(`Mueble superior con ${pu}`, ...vidTxt(m), ...(m.luzInt ? ['luz LED interior a los lados'] : []));
     if (m.tipo === 'platillero') d.push('platillero (escurridor de platos)');
     if (+m.entrepanos) d.push(pl(+m.entrepanos, 'repisa', 'repisas'));
@@ -4380,7 +4381,7 @@ function descripcion0(m, mm){
   } else if (m.tipo === 'gavetero'){
     d.push(`Gavetero con ${pl(gavetasDe(m), 'gaveta', 'gavetas')} de extracción total`, 'correderas ocultas de 55 cm', 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'esqSup'){
-    d.push('Mueble esquinero superior con frente ciego y 1 puerta abatible', pl(+m.entrepanos || 0, 'repisa', 'repisas'),
+    d.push('Mueble esquinero superior con frente ciego y 1 puerta abatible', ...(m.luzInt ? ['luz LED interior a los lados'] : []), pl(+m.entrepanos || 0, 'repisa', 'repisas'),
       bisTxt(m), 'sin tirador (la puerta sobresale abajo para abrirla)');
   } else if (m.tipo === 'esqGola'){
     d.push('Mueble esquinero bajo con frente ciego y 1 puerta abatible',
@@ -9038,6 +9039,7 @@ function cajas3D(p, e, conMeson){
         add(g, 'Techo', est, X + T, 0, Z0 + Ht - T, Wi, Dc, T);
         for (let i = 1; i <= ne; i++) add(g, 'Repisa', est, X + T, F, Z0 + T + i * (Ht - 2*T) / (ne + 1) - T/2, Wi, D - 39, T);
         if (m.fondo !== false) add(g, 'Fondo', 'FON', X + T, 0, Z0 + T, Wi, F, Ht - 2*T);
+        if (m.luzInt) [X + T, X + W - T - 8].forEach(x => add(g, 'Luz LED interior', 'LED', x, Dc / 2 - 6, Z0 + T + 5, 8, 12, Ht - 2*T - 10));
         add(g, 'Frente ciego', fre, xc, Dc, Z0 - baja, ciegoDe(m), T, hF);
         add(g, 'Frente ciego unión', fre, xu, Dc, Z0 - baja, UNION_ESQ, T, hF);
         add(g, 'Retorno ciego', fre, izq ? xu + UNION_ESQ - T : xu, Dc - RETORNO_ESQ, Z0 - baja, T, RETORNO_ESQ, hF);
@@ -10291,7 +10293,7 @@ function cambiarPor(m, k){
   const n = nuevoModulo(k), i = pr.modulos.indexOf(m); if (i < 0) return;
   ['id', 'espacio', 'lado', 'fila', 'cant', 'ancho', 'anchoPedido', 'alto', 'prof', 'piso', 'xl', 'xlLado', 'salePared', 'poyo', 'patas', 'matPropio', 'matEstructura', 'matFrente', 'mismoFrente', 'notas'].forEach(q => { if (m[q] !== undefined) n[q] = clone(m[q]); });
   ['zocalo', 'bajaPuerta'].forEach(q => { if (m[q] !== undefined && n[q] !== undefined) n[q] = m[q]; }); if (m.giro && giraMod(espDis(), n)) n.giro = m.giro;
-  if (llevaPuertaV(m) && llevaPuertaV(n)) ['vidrio', 'humo', 'marco'].forEach(q => { if (m[q] !== undefined) n[q] = m[q]; }); if (m.luzInt && esAltoMP(n)) n.luzInt = true; if (m.sinLuz && puedeLuzSup(n)) n.sinLuz = true;
+  if (llevaPuertaV(m) && llevaPuertaV(n)) ['vidrio', 'humo', 'marco'].forEach(q => { if (m[q] !== undefined) n[q] = m[q]; }); if (m.luzInt && (esAltoMP(n) || n.tipo === 'esqSup')) n.luzInt = true; if (puedeLuzSup(m)){ delete n.luzNueva; if (m.sinLuz && puedeLuzSup(n)) n.sinLuz = true; }
   if (m.piso === undefined) delete n.piso; n.anchoPedido = n.ancho; if (m.xl == null) ['xl', 'xlLado'].forEach(q => delete n[q]); else if (esEsqTaller(n) && m.xlLado === (m.lado || 1)) n.esqSuelto = true;
   pr.modulos.splice(i, 1, n); DIS.por = null; DIS.sel = n.id; renderGrupos();
   const w = +n.ancho, mal = w < +n.min || w > +n.max;
@@ -10316,7 +10318,7 @@ function pintarEdDis(){
   const F = (t, h) => `<div class="ds-f"><b>${t}</b>${h}</div>`, obra = (esForro(m) && !tapasDe(m)) || (esHueco(m) && m.tipo !== 'estructura'), mm = materialesDe(pr, m), e = espDis();
   const ic = (a, t, cls = '', dentro) => `<button type="button" class="ds-ic ${cls}" data-ded="${a}" title="${t}${a === 'quitar' ? ' (tecla Supr)' : ''}" aria-label="${t}">${dentro || `<svg viewBox="0 0 24 24">${IC_DIS[a]}</svg>`}</button>`;
   let o = '';
-  const it = e && [...disposicion(pr, e, ladoDe(e, m)), ...libresDe(pr, e, ladoDe(e, m))].find(x => x.m === m), esq = esEsqTaller(m), vid = (esAltoMP(m) && m.tipo !== 'campana') || m.tipo === 'bajoPuertas';
+  const it = e && [...disposicion(pr, e, ladoDe(e, m)), ...libresDe(pr, e, ladoDe(e, m))].find(x => x.m === m), esq = esEsqTaller(m), vid = esAltoMP(m) || m.tipo === 'esqSup' || m.tipo === 'bajoPuertas';
   const med = esForro(m) ? [] : esVacio(m) || esDilat(m) ? [['alto', 'Alto']] : [['alto', 'Alto'], ['prof', 'Fondo'], ...(+m.zocalo > 0 ? [['zocalo', nomBase(m)]] : []), ...(it && !esTV(m) && !detras(m) ? [['piso', 'Del piso', it.z0]] : []), ...(esLibre(m) && it ? [['desde', 'De la izquierda', it.x]] : []), ...(e && giraMod(e, m) && (esLibre(m) || rotDe(m)) ? [['salePared', 'De la pared', +m.salePared || 0]] : []),
     ...(m.tipo === 'cajonPuerta' ? [['altoCajon', 'Alto gaveta', altoCajonCP(m)]] : []), ...(m.tipo === 'nevera' || m.tipo === 'campana' ? [['hueco', 'Alto del hueco']] : []), ...(esq ? [['ciegoFijo', 'Frente ciego', ciegoDe(m)]] : []),
     ...(m.bajaPuerta !== undefined && m.bajaPuerta !== '' && filaDe(m) !== 'abajo' ? [['bajaPuerta', 'Puerta baja']] : []), ...(vidrioDe(m) ? [['marco', 'Marco', vidrioDe(m)]] : [])];
