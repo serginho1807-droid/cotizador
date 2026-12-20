@@ -1288,6 +1288,25 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
     <p class="muted">Todo se guarda automáticamente en este navegador. Haz copias de seguridad de vez en cuando.</p>
     <div class="scroll" id="listaProy"></div>
   </div>
+  <div class="card" id="nube" hidden>
+    <h2 style="margin:0 0 4px">Los mismos proyectos en el PC y el teléfono</h2>
+    <form id="nuForm">
+      <p class="muted">Entra con la misma cuenta en cada equipo. Pasan las cotizaciones y los precios, cifrados. Las fotos, la pestaña Casa y "Mis diseños" se quedan en cada equipo.</p>
+      <div class="grid">
+        <label class="f"><span>Correo</span><input id="nuCorreo" type="email" autocomplete="username"></label>
+        <label class="f"><span>Contraseña</span><input id="nuClave" type="password" autocomplete="current-password"></label>
+        <label class="f" id="nuRep" hidden><span>Repite la contraseña</span><input id="nuClave2" type="password" autocomplete="new-password"></label>
+      </div>
+      <p class="muted" id="nuNota" hidden>Anótala en un lugar seguro: si se olvida, lo guardado en línea no se puede recuperar.</p>
+      <div class="bar" style="margin-top:10px"><button class="pri" id="nuOk">Entrar</button><button type="button" id="nuCambio">Es la primera vez</button><span class="muted" id="nuMsg" role="status"></span></div>
+    </form>
+    <div id="nuDentro" hidden>
+      <p class="muted" style="margin-bottom:10px"><b id="nuQuien"></b> · <span id="nuEst" role="status"></span></p>
+      <div id="nuConf" hidden><p>Los precios de este equipo son distintos a los guardados en línea. ¿Con cuáles sigues en todos?</p>
+        <div class="bar" style="margin-bottom:10px"><button type="button" id="nuAqui">Los de este equipo</button><button type="button" id="nuAlla">Los guardados en línea</button></div></div>
+      <button type="button" id="nuSalir">Salir en este equipo</button>
+    </div>
+  </div>
 </section>
 </main>
 
@@ -1346,7 +1365,7 @@ const SOLO3D = document.documentElement.hasAttribute('data-solo3d') || /^#(c3d|3
 if (SOLO3D) document.body.classList.add(SOLOCASA ? 'solocasa' : 'solo3d');
 const store = {
   get(k, d){ if (SOLO3D) return d; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
-  set(k, v){ if (SOLO3D) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  set(k, v){ if (SOLO3D) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} if (k === 'cotizador.proyectos' || k === 'cotizador.config') tocoNube(); }
 };
 function mergeDeep(t, s){
   for (const k in s){
@@ -2164,7 +2183,7 @@ let pr = proyectos.find(p => p.id === store.get('cotizador.actualId', null)) || 
    Se guarda una copia de la cotización cada vez que cambia (los cambios seguidos, como escribir en un campo, cuentan
    como uno solo). Los últimos 25 pasos quedan en sessionStorage: al recargar la página se puede seguir deshaciendo. No incluye la pestaña Precios. */
 const HIST = {pila:[], rehacer:[], ultimo:null, pid:null, t:0, restaurando:false};
-const textoHist = () => JSON.stringify(pr, (k, v) => k === 'resCostos' ? undefined : v);   // los precios especiales del resumen no entran en el deshacer del diseño
+const textoHist = () => JSON.stringify(pr, (k, v) => k === 'resCostos' || k === '_nr' || k === '_nh' ? undefined : v);   // los precios especiales del resumen no entran en el deshacer del diseño
 const sinFecha = t => String(t).replace(/"actualizado":"[^"]*",?/, '');
 function histGuardado(){ try { const g = JSON.parse(sessionStorage.getItem('cotizador.hist') || 'null'); return g && g.pid === pr.id && Array.isArray(g.pila) ? {...g, n:g.pila.length} : null; } catch(e){ return null; } }
 // Al recargar la página no se pierde la flecha de deshacer (pedido del usuario 18-12-2026)
@@ -2186,7 +2205,7 @@ function deshacerCambio(rehacer){
   a.push(HIST.ultimo);
   const s = de.pop(), nuevo = JSON.parse(s);
   HIST.restaurando = true;
-  try { const rc = pr.resCostos; Object.keys(pr).forEach(k => delete pr[k]); Object.assign(pr, nuevo); if (rc) pr.resCostos = rc; renderTodo(); }   // el mismo objeto: sigue en la lista de proyectos
+  try { const rc = pr.resCostos, {_nr, _nh} = pr; Object.keys(pr).forEach(k => delete pr[k]); Object.assign(pr, nuevo); if (rc) pr.resCostos = rc; if (_nr) Object.assign(pr, {_nr, _nh}); renderTodo(); }   // el mismo objeto: sigue en la lista de proyectos
   finally { HIST.restaurando = false; }
   HIST.ultimo = textoHist(); HIST.t = 0; guardar();
   avisoDeshacer(rehacer ? 'Cambio rehecho.' : 'Cambio deshecho. Ctrl+Y para rehacerlo.');
@@ -7418,18 +7437,19 @@ $('#listaProy').addEventListener('click', e => {
   const p = proyectos.find(x => x.id === e.target.closest('tr').dataset.id);
   if (a === 'abrir') abrir(p);
   if (a === 'dup'){
-    const c = clone(p), sn = siguienteNumero(); delete c.resCostos;   // los precios especiales son de ese cliente c.id = uid(); c._n = sn.n; c.numero = sn.txt; c.fecha = new Date().toISOString().slice(0,10);
+    const c = clone(p), sn = siguienteNumero(); delete c.resCostos;   // los precios especiales son de ese cliente
+    sinMarcaN(c); c.id = uid(); c._n = sn.n; c.numero = sn.txt; c.fecha = new Date().toISOString().slice(0,10);
     const mapa = {}; c.espacios.forEach(es => { const n = uid(); mapa[es.id] = n; es.id = n; });
     c.modulos.forEach(m => { m.id = uid(); if (m.espacio) m.espacio = mapa[m.espacio] || ''; });
     pr = c; guardar(); abrir(c);
   }
   if (a === 'del'){
     const i = proyectos.indexOf(p), eraActual = p === pr;
-    proyectos.splice(i, 1); store.set('cotizador.proyectos', proyectos);
+    proyectos.splice(i, 1); borroNube(p); store.set('cotizador.proyectos', proyectos);
     if (eraActual){ pr = proyectos[0] || nuevoProyecto(); renderTodo(); }
     renderProyectos();
     avisoDeshacer(`Se eliminó la cotización ${p.numero}.`, () => {
-      proyectos.splice(i, 0, p); store.set('cotizador.proyectos', proyectos);
+      volvioNube(p); proyectos.splice(i, 0, p); store.set('cotizador.proyectos', proyectos);
       if (eraActual){ pr = p; renderTodo(); }
       renderProyectos();
     });
@@ -7453,7 +7473,7 @@ $('#importar').onchange = e => {
       const d = JSON.parse(rd.result);
       if (d.cotizacion && !d.proyectos){   // archivo con UNA cotización: se suma a las que hay (no borra nada)
         Object.entries(d.fotos || {}).forEach(([k, v]) => fotosDB.set(k, v).catch(() => {}));
-        const c = migrar(clone(d.cotizacion)), sn = siguienteNumero(); c.id = uid(); c._n = sn.n; c.numero = sn.txt;
+        const c = sinMarcaN(migrar(clone(d.cotizacion))), sn = siguienteNumero(); c.id = uid(); c._n = sn.n; c.numero = sn.txt;
         const mapa = {}; (c.espacios || []).forEach(es => { const n = uid(); mapa[es.id] = n; es.id = n; });
         (c.modulos || []).forEach(m => { m.id = uid(); if (m.espacio) m.espacio = mapa[m.espacio] || ''; });
         const antes = pr; pr = c; guardar(); abrir(c); renderProyectos();
@@ -7474,7 +7494,7 @@ $('#importar').onchange = e => {
         cfg = ponerMC(c); proyectos = ps; store.set('cotizador.config', cfg); store.set('cotizador.proyectos', proyectos);
         store.set('cotizador.consecutivo', cons); pr = actual || proyectos[0] || nuevoProyecto(); renderTodo(); renderProyectos();
       };
-      aplicar(migrarCfg(mergeDeep(clone(DEFAULT_CONFIG), d.config || {})),d.proyectos.map(migrar), d.consecutivo || d.proyectos.length);
+      aplicar(migrarCfg(mergeDeep(clone(DEFAULT_CONFIG), d.config || {})),d.proyectos.map(p => sinMarcaN(migrar(p))), d.consecutivo || d.proyectos.length);
       avisoDeshacer(`Se restauró la copia con ${d.proyectos.length} proyecto(s).`, () => aplicar(antes.cfg, antes.proyectos, antes.cons, antes.pr));
     } catch(err){ avisoDeshacer('El archivo no es una copia válida del cotizador.'); }
   };
@@ -11842,6 +11862,179 @@ function avisoDeshacer(msg, deshacer){
   if (deshacer) t.querySelector('button').onclick = () => { t.classList.remove('on'); deshacer(); };
   clearTimeout(avisoTimer); avisoTimer = setTimeout(() => t.classList.remove('on'), 8000);
 }
+
+/* ---------- NUBE: los mismos proyectos y precios en todos los equipos (pedido del usuario 19-12-2026) ----------
+   Firebase c/UID = {r:{clave:versión}, d:{clave:texto cifrado}}; claves: p_ID (cada cotización) y cfg (Precios). Cifrado aquí con la contraseña (AES-GCM):
+   ni Firebase ni Google la ven (para entrar se manda otra derivada de ella). Cada cotización lleva _nr (versión de la nube) y _nh (huella de lo ya subido).
+   La regla de r solo deja subir de 1 en 1: si otro equipo subió antes, se rechaza, se baja y, si los dos cambiaron, quedan las dos versiones. Detalle en docs/nube.md */
+const NU = {n:store.get('cotizador.nube', {}) || {}, del:store.get('cotizador.nubeDel', {}) || {}, R:{}, vistos:{}, k:null, tok:null, es:null, va:false, mas:false, listo:false, conf:null, t:0, toque:0, abajo:false, fallos:0, txt:'', candado:false};
+const hayNube = () => !!(VIVO.url && VIVO.llave && !SOLO3D && window.crypto && crypto.subtle);
+const enTel = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+const fueraN = new Set(['_nr', '_nh']);
+const cuerpoN = x => JSON.parse(JSON.stringify(x, (k, v) => fueraN.has(k) ? undefined : v));
+function huellaN(x){   // no cambia con el orden de los datos ni con la fecha de guardado
+  const t = JSON.stringify(x, (k, v) => fueraN.has(k) || k === 'actualizado' ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(q => [q, v[q]])) : v);
+  let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < t.length; i++){ const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+const limpioN = p => !!p._nh && huellaN(p) === p._nh;
+const sinMarcaN = p => { delete p._nr; delete p._nh; return p; };
+const bytesN = t => new TextEncoder().encode(t);
+async function derivarN(correo, clave){
+  const b = await crypto.subtle.importKey('raw', bytesN(clave.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  const m = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', iterations:6e5, salt:bytesN('armoniza-cotizador|' + correo)}, b, 256);
+  const h = await crypto.subtle.importKey('raw', m, 'HKDF', false, ['deriveBits', 'deriveKey']), o = i => ({name:'HKDF', hash:'SHA-256', salt:new Uint8Array(0), info:bytesN(i)});
+  return {entrar:aB64u(new Uint8Array(await crypto.subtle.deriveBits(o('entrar'), h, 256))), k:await crypto.subtle.deriveKey(o('cifrar'), h, {name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt'])};
+}
+async function cifrarN(k, x){ const iv = crypto.getRandomValues(new Uint8Array(12)), z = await pasarPor(bytesN(JSON.stringify(x)), new CompressionStream('deflate-raw'));
+  return aB64u(iv) + '.' + aB64u(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv, additionalData:bytesN(k)}, NU.k, z))); }
+async function abrirN(k, t){ const [iv, c] = t.split('.').map(deB64u);
+  return JSON.parse(new TextDecoder().decode(await pasarPor(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv, additionalData:bytesN(k)}, NU.k, c)), new DecompressionStream('deflate-raw')))); }
+async function tokenN(){
+  if (NU.tok && NU.tok.vence > Date.now()) return NU.tok.id;
+  const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + VIVO.llave, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({grant_type:'refresh_token', refresh_token:NU.n.rt})}), q = await r.json().catch(() => ({}));
+  if (!r.ok){ const e = new Error('nube token ' + r.status); e.st = r.status; e.salir = r.status === 400; throw e; }
+  NU.n.rt = q.refresh_token; store.set('cotizador.nube', NU.n); NU.tok = {id:q.id_token, vence:Date.now() + (+q.expires_in - 120) * 1000}; return NU.tok.id;
+}
+const rutaN = async q => `${VIVO.url}/c/${NU.n.u}${q}.json?auth=${await tokenN()}`;
+async function traerN(k){ const t = await pideVivo(await rutaN('/d/' + k)); if (!t) return null; try { return await abrirN(k, t); } catch(e){ e.clave = true; throw e; } }
+const ponerN = async o => pideVivo((await rutaN('')) + '&print=silent', {method:'PATCH', body:JSON.stringify(o)});
+function guardarN(){   // directo, para saber si cupo
+  try { localStorage.setItem('cotizador.proyectos', JSON.stringify(proyectos)); localStorage.setItem('cotizador.nubeDel', JSON.stringify(NU.del)); localStorage.setItem('cotizador.nube', JSON.stringify(NU.n)); }
+  catch(e){ e.lleno = true; throw e; }
+}
+const ocupadoN = () => { const a = document.activeElement, q = Date.now() - NU.toque; return NU.abajo || q < (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) ? 5000 : 1500); };
+function verCambioN(){   // vuelve a pintar lo que está a la vista
+  renderTodo(); const t = (document.querySelector('.tab.on') || {}).id;
+  if (t === 't-dis') escenaDis(); else if (t === 't-desp') renderDespiece(); else if (t === 't-plano') renderPlano(); else if (t === 't-proy') renderProyectos();
+}
+function cambiarN(p, n){   // mismo objeto: sigue abierto donde estaba
+  const act = p === pr; HIST.restaurando = true;
+  try { Object.keys(p).forEach(k => delete p[k]); Object.assign(p, n); if (act) verCambioN(); } finally { HIST.restaurando = false; }
+  if (act) Object.assign(HIST, {pila:[], rehacer:[], pid:pr.id, ultimo:textoHist(), t:0});
+  p._nr = n._nr; p._nh = huellaN(p);   // lo que se acomoda solo al pintar no cuenta como un cambio de la persona
+}
+function ponerCfgN(q){ cfg = ponerMC(migrarCfg(mergeDeep(clone(DEFAULT_CONFIG), q.v))); NU.n.cr = q.r; NU.n.ch = huellaN(cfg); NU.conf = null; localStorage.setItem('cotizador.config', JSON.stringify(cfg)); renderCfg(); renderGrupos(); }
+async function bajarN(){
+  let nuevos = 0, lista = false; NU.espera = false;
+  for (const k of Object.keys(NU.R)){ const rr = NU.R[k];
+    if (k === 'cfg'){
+      if (rr <= (NU.n.cr || 0) || (NU.conf && NU.conf.r >= rr)) continue; if (ocupadoN()){ NU.espera = true; continue; }
+      const q = await traerN(k); if (!q) continue; if (ocupadoN()){ NU.espera = true; continue; }
+      const h = huellaN(cfg), nueva = huellaN(ponerMC(migrarCfg(mergeDeep(clone(DEFAULT_CONFIG), q.v))));
+      if (localStorage.getItem('cotizador.config') === null || h === NU.n.ch || h === nueva) ponerCfgN(q); else NU.conf = q;
+      continue; }
+    if (!k.startsWith('p_')) continue;
+    const id = k.slice(2), busca = () => proyectos.find(x => x.id === id); let p = busca();
+    if (p ? rr <= (p._nr || 0) : NU.del[id] >= rr || NU.vistos[k] === rr) continue;
+    if (p && p === pr && ocupadoN()){ NU.espera = true; continue; }
+    const q = await traerN(k); p = busca(); if (p && p === pr && ocupadoN()){ NU.espera = true; continue; }
+    if (!q){   // lo eliminaron en otro equipo: aquí también, salvo que aquí tenga cambios sin subir
+      NU.vistos[k] = rr; if (!p) continue;
+      if (limpioN(p)){ proyectos.splice(proyectos.indexOf(p), 1); lista = true; if (p === pr){ pr = proyectos[0] || nuevoProyecto(); verCambioN(); } } else { p._nr = rr; p._nh = ''; }
+      continue; }
+    const n = migrar(q.v); n._nr = q.r; n._nh = huellaN(n); lista = true;
+    if (!p){ delete NU.del[id]; proyectos.push(n); nuevos++; }
+    else if (limpioN(p) || huellaN(p) === n._nh) cambiarN(p, n);
+    else {   // cambió en los dos equipos: quedan las dos versiones
+      sinMarcaN(p); p.id = uid(); p.proyecto = `${p.proyecto || 'Sin nombre'} (versión ${enTel() ? 'del teléfono' : 'del PC'})`; proyectos.push(n); nuevos++;
+      if (p === pr){ store.set('cotizador.actualId', p.id); renderDatos(); }
+      avisoDeshacer(`${p.numero} cambió en dos equipos a la vez: quedaron las dos versiones en Proyectos.`); }
+  }
+  if (nuevos) proyectos.sort((a, b) => (+b._n || 0) - (+a._n || 0));
+  if (lista){
+    const max = Math.max(store.get('cotizador.consecutivo', 0) || 0, ...proyectos.map(p => +p._n || 0)); store.set('cotizador.consecutivo', max);
+    if (!proyectos.includes(pr)){   // hoja en blanco: abre la última cotización, o toma el número que sigue
+      if (nuevos && !pr.espacios.length && !pr.modulos.length && !pr.otros.length && !pr.cliente && !pr.proyecto){ pr = proyectos[0]; store.set('cotizador.actualId', pr.id); verCambioN(); }
+      else { const sn = siguienteNumero(); pr._n = sn.n; pr.numero = sn.txt; renderDatos(); } }
+    guardarN(); renderProyectos(); }
+}
+async function subirN(){
+  let hubo = false;
+  for (const p of [...proyectos]){
+    if (limpioN(p)) continue; const k = 'p_' + p.id, rr = NU.R[k] || 0; if (rr > (p._nr || 0)) continue;   // primero hay que bajar
+    const v = cuerpoN(p), h = huellaN(p), r = rr + 1; estadoN('Guardando…');
+    await ponerN({['r/' + k]:r, ['d/' + k]:await cifrarN(k, {r, v})}); NU.R[k] = Math.max(NU.R[k] || 0, r); p._nr = r; p._nh = h; hubo = true; }
+  for (const id of Object.keys(NU.del)){ const k = 'p_' + id, rr = NU.R[k];
+    if (!rr || proyectos.some(p => p.id === id)){ delete NU.del[id]; hubo = true; continue; } if (NU.vistos[k] === rr || rr > NU.del[id]) continue;
+    await ponerN({['r/' + k]:rr + 1, ['d/' + k]:null}); NU.R[k] = Math.max(NU.R[k], rr + 1); NU.vistos[k] = NU.del[id] = rr + 1; hubo = true; }
+  if (!NU.conf && (NU.R.cfg || 0) <= (NU.n.cr || 0) && localStorage.getItem('cotizador.config') !== null && huellaN(cfg) !== NU.n.ch){
+    const v = cuerpoN(cfg), h = huellaN(cfg), r = (NU.R.cfg || 0) + 1; await ponerN({'r/cfg':r, 'd/cfg':await cifrarN('cfg', {r, v})}); NU.R.cfg = Math.max(NU.R.cfg || 0, r); NU.n.cr = r; NU.n.ch = h; hubo = true; }
+  if (hubo) guardarN();
+}
+async function cicloN(){
+  if (!NU.n.on || !NU.listo || !NU.k) return; if (NU.va){ NU.mas = true; return; } NU.va = true; let otra = 0;
+  try { do { NU.mas = false; await bajarN(); await subirN(); } while (NU.mas);
+    NU.fallos = 0; if (NU.espera) otra = 2000; estadoN(NU.conf ? 'Falta escoger los precios' : 'Al día'); }
+  catch(e){ console.error(e); otra = 15000;
+    if (e.salir){ NU.n.on = false; store.set('cotizador.nube', NU.n); cerrarN(); otra = 0; estadoN('Vuelve a entrar con tu contraseña.'); }
+    else if (e.lleno){ otra = 0; estadoN('No cabe más en este navegador: no se guardaron los últimos cambios. Haz una copia de seguridad.'); }
+    else if (e.clave){ otra = 0; estadoN('No se pudo abrir lo guardado en línea. Sal y vuelve a entrar con tu contraseña.'); }
+    else if (e.st === 401 || e.st === 403){   // otro equipo subió antes, o se venció el permiso
+      NU.tok = null; otra = ++NU.fallos < 4 ? 400 : 3e4; try { NU.R = await pideVivo(await rutaN('/r')) || {}; } catch(x){} if (NU.fallos >= 4) estadoN('No se pudo guardar en línea. Se vuelve a intentar.'); }
+    else estadoN('Sin internet: se pone al día apenas vuelva.'); }
+  NU.va = false; if (otra || NU.mas) programarN(otra || 300);
+}
+function programarN(ms){ clearTimeout(NU.t); NU.t = setTimeout(cicloN, ms); }
+function tocoNube(){ if (window.NUBE_LISTA && NU.n.on) programarN(1500); }   // la llama store.set
+function cerrarN(){ if (NU.es) NU.es.close(); NU.es = null; NU.listo = false; clearTimeout(NU.tEs); }
+async function escucharN(){
+  cerrarN(); if (!NU.n.on || !NU.k || !NU.candado) return; const otra = ms => { clearTimeout(NU.tEs); NU.tEs = setTimeout(escucharN, ms); };
+  let u; try { u = await rutaN('/r'); } catch(e){ if (e.salir){ NU.n.on = false; store.set('cotizador.nube', NU.n); return estadoN('Vuelve a entrar con tu contraseña.'); } estadoN('Sin internet: se pone al día apenas vuelva.'); return otra(15000); }
+  if (NU.es) NU.es.close(); const es = NU.es = new EventSource(u);
+  const llega = (ev, todo) => { const x = JSON.parse(ev.data), k = x.path.slice(1); if (k) NU.R[k] = x.data; else if (todo) NU.R = x.data || {}; else Object.assign(NU.R, x.data); NU.listo = true; programarN(50); };
+  es.addEventListener('put', ev => llega(ev, true)); es.addEventListener('patch', ev => llega(ev, false));
+  ['auth_revoked', 'cancel'].forEach(t => es.addEventListener(t, () => { NU.tok = null; otra(500); }));
+  es.onerror = () => { if (NU.es !== es) return; estadoN('Sin internet: se pone al día apenas vuelva.'); if (es.readyState === 2){ NU.tok = null; otra(10000); } };
+}
+async function arrancarN(){
+  const ya = new Set(); proyectos.forEach(p => { if (ya.has(p.id)){ sinMarcaN(p); p.id = uid(); } ya.add(p.id); });   // las copias hechas antes del 19-12-2026 quedaban con la misma id
+  if (!NU.n.on) return pintarN(); if (!NU.k) try { NU.k = await fotosDB.get('nube.k'); } catch(e){}
+  if (!NU.k){ NU.n.on = false; return estadoN('Vuelve a entrar con tu contraseña.'); }
+  if (NU.candado) return escucharN(); estadoN('Conectando…');
+  const va = () => { NU.candado = true; return escucharN(); }; if (!navigator.locks) return va();   // una sola pestaña sincroniza
+  const aviso = setTimeout(() => { if (!NU.candado) estadoN('Está abierto en otra pestaña: desde allá se pone al día.'); }, 1500);
+  navigator.locks.request('cotizador.nube', () => { clearTimeout(aviso); va(); return new Promise(() => {}); });
+}
+async function entrarN(nueva){
+  const correo = $('#nuCorreo').value.trim().toLowerCase(), clave = $('#nuClave').value, no = t => { $('#nuMsg').textContent = t; };
+  if (!/^\S+@\S+\.\S+$/.test(correo)) return no('Escribe tu correo completo.');
+  if (nueva && clave.length < 10) return no('Pon una contraseña de 10 letras o más.');
+  if (nueva && $('#nuClave2').value !== clave) return no('Las dos contraseñas no son iguales.');
+  if (!clave) return no('Escribe tu contraseña.');
+  no('Un momento…'); $$('#nuForm button').forEach(b => { b.disabled = true; });
+  try {
+    const d = await derivarN(correo, clave), r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${nueva ? 'signUp' : 'signInWithPassword'}?key=${VIVO.llave}`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email:correo, password:d.entrar, returnSecureToken:true})}), q = await r.json();
+    if (!r.ok){ const m = (q.error || {}).message || ''; return no(/EMAIL_EXISTS/.test(m) ? 'Ese correo ya tiene cuenta: toca "Ya tengo cuenta".' : /TOO_MANY/.test(m) ? 'Demasiados intentos. Espera unos minutos.' : /INVALID_EMAIL/.test(m) ? 'Revisa el correo.' : /INVALID_LOGIN|EMAIL_NOT|INVALID_PASS/.test(m) ? 'El correo o la contraseña no coinciden.' : 'No se pudo entrar. Intenta de nuevo.'); }
+    if (proyectos.length) await $('#exportar').onclick();   // copia completa antes de la primera subida
+    if (NU.n.u !== q.localId){ proyectos.forEach(sinMarcaN); NU.n = {}; NU.del = {}; }
+    Object.assign(NU.n, {u:q.localId, correo, rt:q.refreshToken, on:true}); Object.assign(NU, {k:d.k, tok:{id:q.idToken, vence:Date.now() + (+q.expiresIn - 120) * 1000}, R:{}, vistos:{}, conf:null, fallos:0});
+    await fotosDB.set('nube.k', d.k); guardarN(); $('#nuClave').value = $('#nuClave2').value = ''; no(''); await arrancarN();
+  } catch(e){ console.error(e); no('No se pudo entrar: revisa el internet.'); }
+  finally { $$('#nuForm button').forEach(b => { b.disabled = false; }); pintarN(); }
+}
+async function salirN(){ cerrarN(); NU.n.on = false; delete NU.n.rt; NU.tok = NU.k = null; try { await fotosDB.set('nube.k', null); } catch(e){} store.set('cotizador.nube', NU.n); estadoN(''); }
+const borroNube = p => { if (p._nr){ NU.del[p.id] = p._nr; store.set('cotizador.nubeDel', NU.del); } };
+const volvioNube = p => { delete NU.del[p.id]; store.set('cotizador.nubeDel', NU.del); sinMarcaN(p); };
+function estadoN(t){ NU.txt = t; pintarN(); }
+function pintarN(){
+  $('#nube').hidden = !hayNube(); if (!hayNube()) return; const on = !!NU.n.on; $('#nuForm').hidden = on; $('#nuDentro').hidden = !on;
+  if (on){ $('#nuQuien').textContent = NU.n.correo; $('#nuEst').textContent = NU.txt || 'Conectando…'; } else if (NU.txt) $('#nuMsg').textContent = NU.txt;
+  $('#nuConf').hidden = !on || !NU.conf;
+}
+$('#nuForm').onsubmit = ev => { ev.preventDefault(); entrarN(!$('#nuRep').hidden); };
+$('#nuCambio').onclick = () => { const n = $('#nuRep').hidden; $('#nuRep').hidden = !n; $('#nuNota').hidden = !n; $('#nuOk').textContent = n ? 'Crear cuenta' : 'Entrar'; $('#nuCambio').textContent = n ? 'Ya tengo cuenta' : 'Es la primera vez'; $('#nuClave').autocomplete = n ? 'new-password' : 'current-password'; $('#nuMsg').textContent = ''; };
+$('#nuSalir').onclick = salirN;
+$('#nuAqui').onclick = () => { if (!NU.conf) return; NU.n.cr = NU.conf.r; NU.n.ch = ''; NU.conf = null; estadoN('Guardando…'); programarN(50); };
+$('#nuAlla').onclick = () => { if (!NU.conf) return; ponerCfgN(NU.conf); guardarN(); estadoN('Al día'); };
+if (hayNube()){
+  window.NUBE_LISTA = true; const toca = () => { NU.toque = Date.now(); };
+  addEventListener('pointerdown', () => { NU.abajo = true; toca(); }, true); ['pointerup', 'pointercancel', 'blur'].forEach(t => addEventListener(t, () => { NU.abajo = false; }, true)); ['keydown', 'input', 'wheel'].forEach(t => addEventListener(t, toca, {capture:true, passive:true}));
+  addEventListener('online', () => { if (NU.n.on) escucharN(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden && NU.n.on) escucharN(); });
+  setTimeout(arrancarN, 800);
+}
+pintarN();
 
 function renderTodo(){ migrar(pr); renderDatos(); renderOtros(); renderGrupos(); renderCfg(); limpiarPrevia(); }
 renderTodo();
