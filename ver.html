@@ -11635,7 +11635,7 @@ async function enlaceCliente(){
 }
 /* Enlace corto en tiempo real (pedido del usuario 19-12-2026). El diseño, sin costos ni cliente, se guarda en Firebase (Realtime Database) en d/CÓDIGO = {u: quién lo creó, v: el mismo texto del enlace}.
    Solo el navegador que lo creó puede cambiarlo (cuenta anónima); cualquiera con el código lo ve. Sin VIVO.url todo sigue con el enlace de antes. Detalle en docs/vista-3d.md */
-const VIVO = {url:'', llave:''};
+const VIVO = {url:'https://armoniza-disenos-default-rtdb.firebaseio.com', llave:''};
 let vivoTok = null, vivoT = 0, vivoCola = Promise.resolve(); const vivoIdo = {};
 const vivosG = () => store.get('cotizador.vivos', {}) || {}, vivoDe = id => vivosG()[id] || null, ponVivo = (id, o) => { const v = vivosG(); v[id] = o; store.set('cotizador.vivos', v); };
 const pideVivo = async (u, o) => { const r = await fetch(u, o); if (!r.ok){ const e = new Error('vivo ' + r.status); e.st = r.status; throw e; } return r.status === 204 ? null : r.json(); };
