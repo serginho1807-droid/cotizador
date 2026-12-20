@@ -2084,7 +2084,7 @@ function tramosAbajo(p, e, lado, x0, x1){
 const finAbajo = (p, e, lado) => Math.max(0, largoLado(e, lado)) - (lado === 1 ? sepEsquinas(p, e).der + reservaEsquinas(p, e).der : 0);
 const esDilat = m => m.tipo === 'dilatacion' || m.tipo === 'dilatacionSup';
 // la dilatación es una tablita de 2 cm de fondo: va al frente, al ras de las puertas de su fila
-const frenteDilat = m => m.tipo === 'dilatacionSup' ? 350 : 585;
+const frenteDilat = m => +m.alFrente > 0 ? +m.alFrente : m.tipo === 'dilatacionSup' ? 350 : 585;
 const HUECO_HORNO = 600;   // alto del hueco para el horno empotrable (60 cm)
 const tapaHorno = m => altoCaja(m) - 30 - HUECO_HORNO - 4;   // tapa del cajón bajo el horno
 const esHueco = m => m.tipo === 'hueco' || m.tipo === 'huecoSup' || m.tipo === 'electro' || m.tipo === 'estructura';   // espacio libre (no se cotiza)
@@ -10450,6 +10450,7 @@ function pintarEdDis(){
   const medH = med.length + cant.length ? `<div class="ds-eo ds-md">${med.map(([k, t, v]) => F(t, `<input type="number" step="0.1" min="0" data-dmed="${k}" value="${cmVal(v ?? (+m[k] || 0))}" aria-label="${t} en cm">`)).join('')}${cant.map(([k, t, v, a, b]) => F(t, `<input type="number" step="1" min="${a}" max="${b}" data-dcant="${k}" value="${v}" aria-label="${t}">`)).join('')}</div>` : '';
   const pv = llevaPuertaV(m) ? `<div class="ds-pu">${F('Material de la puerta', `<div class="ds-op ds-pv">${[['', 'Melamina'], ['mel', 'Marco melamina y vidrio'], ['alu', 'Marco aluminio y vidrio']].map(([a, t]) => `<button type="button" data-ded="vidrio" data-v="${a}" class="${tipoVid(m) === a ? 'on' : ''}">${t}</button>`).join('')}</div>`)}${vidrioDe(m) ? F('Vidrio', ops('humo', m.humo ? 1 : '', [['', 'Claro'], [1, 'Ahumado']])) : ''}</div>` : '';
   if (e && !esEsqTaller(m)){ const im = imanesDe(e, ladoDe(e, m), m), bo = [...(esLibre(m) && it && topesEn(pr, e, ladoDe(e, m), it.x, +m.ancho || 0, m).length ? [['encima', 'Encima del mueble']] : []), ...bordesDis(e, m).flatMap(([q, i]) => [['pizq' + q.id, `${q.nombre}${i}, izquierda`], ['pder' + q.id, `${q.nombre}${i}, derecha`], ...(esViga(q) && filaDe(m) === 'arriba' ? [['pbaj' + q.id, `Debajo de la ${q.nombre.toLowerCase()}${i}`]] : [])]), ...(im.some(q => q.t === 'guia') ? [['guia', 'Guía']] : []), ...(filaDe(m) === 'arriba' && guiasAlto(e).length ? [['alto', 'Altura de la guía']] : [])]; if (bo.length) o += `<div class="ds-pu">${F('Pegar a', ops('pegar', '-', bo))}</div>`; }
+  if (it && daDilat(e, m)){ const g = paredDe(e, ladoDe(e, m)) === 'izq', bt = [['a', 'Izquierda'], ['b', 'Derecha']]; o += `<div class="ds-pu">${F('Poner dilatación (el mueble se angosta)', ops('dilat', '-', g ? [['b', 'Izquierda'], ['a', 'Derecha']] : bt))}</div>`; }
   const tq = e && it && llevaFr(m) ? encimaFr(e, ladoDe(e, m), it) : null;
   if (tq && Math.abs(tq.libre - LIBRE_FR) >= 1) o += `<div class="ds-pu">${F(`A 2 cm ${tq.viga ? 'de la viga' : 'del techo'} para el gancho`, ops('techo', '-', [['sube', `${tq.libre > LIBRE_FR ? 'Subir' : 'Bajar'} ${cm(Math.abs(Math.round(tq.libre - LIBRE_FR)))}`], ...(tq.z - LIBRE_FR - it.z0 >= 100 ? [['alto', `Alto ${cm(Math.round(tq.z - LIBRE_FR - it.z0))}`]] : [])]))}</div>`;
   if (llevaZoc(m)) o += `<div class="ds-pu">${F('Base', ops('zocOp', baseDe(m), OPS_BASE(m)))}</div>`;
@@ -11618,12 +11619,51 @@ function agregarDis(k, l, x, ray, ajuste){
   const i = s && x == null && (filaDe(s) === 'arriba') === (filaDe(m) === 'arriba') ? pr.modulos.indexOf(s) + 1 : pr.modulos.length;   // al lado del que está marcado
   if (esLibre(m)){ const L = largoLado(e, m.lado), W = +m.ancho || 0, fi = disposicion(pr, e, m.lado).filter(o => o.f !== 'arriba'); m.desde = Math.max(0, Math.min(Math.round(x != null ? x - W / 2 : Math.max(0, ...fi.map(o => o.x + (+o.m.ancho || 0)))), L - W)); m.piso = Math.max(0, ...topesEn(pr, e, m.lado, m.desde, W, m).filter(z => z <= 1300)); }   // nace apoyado en lo que tenga debajo
   const hu = esDilat(m) ? huecoDil(e, m, x, s) : x != null && !esForro(m) && !esLibre(m) && !detras(m) && !esViga(m) ? huecoDis(e, m, x) : null;   // soltado en un hueco: toma su ancho (pedido del usuario 19-12-2026)
+  if (esDilat(m) && !hu){ const t = deQuienDil(e, m, x, s); if (t) return darDilat(e, t.m, t.l, m); }   // sin hueco: el mueble le da el espacio
   if (hu){ anchoIn(m, hu.w); if (hu.alto) m.alto = hu.alto; if (hu.piso) m.piso = hu.piso; if (esDilat(m)) m.relleno = true; if (hu.prof) m.prof = hu.prof; fijarFila(e, m.lado, filaDe(m)); m.xl = Math.round((hu.c - hu.w / 2) * 10) / 10; m.xlLado = m.lado; }   // los de los lados quedan quietos
   pr.modulos.splice(hu && hu.mb ? pr.modulos.indexOf(hu.mb) : i, 0, m); DIS.sel = m.id;   // en la lista, justo antes del de su derecha (el esquinero no tiene sitio fijo)
   if (hu) renderGrupos(); else if (x != null && !esForro(m)){ recalc(); const it = disposicion(pr, e, m.lado).find(o => o.m === m); if (it) moverModulo(m.id, e.id, m.lado, x - it.x - m.ancho / 2); else renderGrupos(); } else renderGrupos();
   if (esqFijo(m) && filaDe(m) === 'arriba' && llenarEsq(e, m)) renderGrupos();   // el esquinero superior toma el hueco hasta el mueble de al lado
   if (igualarVecino(e, m)) renderGrupos();
   avisoDeshacer(`Agregaste "${m.nombre}"${hu ? ` de ${cm(hu.w)} cm, al ancho del hueco` + (hu.sobra >= 10 ? ` (es lo máximo de este módulo: sobran ${cm(hu.sobra)} cm)` : hu.corto ? ` (ojo: es menos que su mínimo de ${cm(hu.corto)} cm)` : '') : ''}.`, () => { pr.modulos = pr.modulos.filter(y => y !== m); renderGrupos(); });
+}
+// El mueble le da el espacio a la dilatación (pedido del usuario 20-12-2026): se angosta él y los demás no se mueven. Quedan amarrados con m.de (el mueble) y
+// m.deL (de qué lado suyo está, 'a' al comienzo de la pared, 'b' al final): al cambiar el ancho de la dilatación el mueble se ajusta, y al quitarla lo recupera.
+const daDilat = (e, m) => !!e && e.tipoEsp === 'cocina' && ladoDe(e, m) < 4 && seCambia(m) && esMuebleV(m) && qty(m) === 1 && !detras(m) && !esLibre(m) && !rotDe(m);
+const itDe = (e, m) => disposicion(pr, e, ladoDe(e, m)).find(o => o.m === m);
+function deQuienDil(e, d, x, s){
+  if (x == null) return s && daDilat(e, s) && (filaDe(s) === 'arriba') === (filaDe(d) === 'arriba') ? {m:s, l:pegadoA(e, s, 'a') && !pegadoA(e, s, 'b') ? 'b' : 'a'} : null;
+  const o = disposicion(pr, e, +d.lado || 1).find(o => filaLibre(o, filaDe(d)) && daDilat(e, o.m) && x >= o.x && x <= o.x + (+o.m.ancho || 0)); return o ? {m:o.m, l:x < o.x + (+o.m.ancho || 0) / 2 ? 'a' : 'b'} : null;
+}
+function pegadoA(e, m, l){ const it = itDe(e, m); if (!it) return false; const b = l === 'a' ? it.x : it.x + (+m.ancho || 0); return disposicion(pr, e, ladoDe(e, m)).some(o => o.m !== m && filaLibre(o, it.f) && !esForro(o.m) && Math.abs((l === 'a' ? o.x + (+o.m.ancho || 0) : o.x) - b) < 5); }
+const CAMPOS_AN = ['ancho', 'anchoPedido', 'ajusta', 'min', 'max', 'xl', 'xlLado', 'esqSuelto', 'pega', 'de', 'deL'];
+function fotoAnchos(){ const ms = pr.modulos.slice(), v = ms.map(m => CAMPOS_AN.map(k => m[k])); return () => { pr.modulos = ms.slice(); ms.forEach((m, i) => CAMPOS_AN.forEach((k, j) => { if (v[i][j] === undefined) delete m[k]; else m[k] = v[i][j]; })); renderGrupos(); }; }
+function frenteReal(e, m){   // hasta dónde sale de la pared la puerta de este mueble
+  const l = ladoDe(e, m), o = aMundo(e, l, {x:0, y:0, z:0, dx:0, dy:0}), q = aMundo(e, l, {x:0, y:1, z:0, dx:0, dy:0}), U = [q.x - o.x, q.y - o.y], k = '(' + m.id.slice(0, 4) + '-';
+  return Math.round(Math.max(0, ...cajas3D(pr, e, false).cajas.filter(b => (b.grupo || '').includes(k) && !/^(LED|CROMO)$/.test(b.mat) && b.dz > 150).flatMap(b => [[b.x, b.y], [b.x + b.dx, b.y + b.dy]].map(([x, y]) => (x - o.x) * U[0] + (y - o.y) * U[1]))));
+}
+function darDilat(e, m, lado, d){
+  d = d || nuevoModulo(filaDe(m) === 'arriba' ? 'dilatacionSup' : 'dilatacion'); const it = itDe(e, m), W = +m.ancho || 0, w = +d.ancho || 20, n = Math.round(W - w), l = ladoDe(e, m);
+  if (!it || n < 100) return avisoDeshacer(`"${m.nombre}" es muy angosto para darle espacio a una dilatación.`); const volver = fotoAnchos(), fr = frenteReal(e, m), antes = disposicion(pr, e, l).map(o => [o.m, o.x]);
+  fijarFila(e, l, 'abajo'); fijarFila(e, l, 'arriba'); const fijo = esqFijo(m); anchoIn(m, n); anchoIn(d, w); d.ancho = d.anchoPedido = Math.round((W - n) * 10) / 10;
+  Object.assign(d, {espacio:e.id, lado:l, relleno:true, de:m.id, deL:lado, alto:+m.alto || d.alto, xlLado:l}); if (filaDe(m) === 'arriba') d.piso = it.z0; else d.zocalo = +m.zocalo || 0;
+  if (m.matPropio) ['matPropio', 'matEstructura', 'matFrente', 'mismoFrente'].forEach(k => { d[k] = m[k]; });
+  if (fr && Math.abs(fr - frenteDilat(d)) > 25) d.alFrente = fr;
+  if (fijo){ recalc(); const x = itDe(e, m).x; if (Math.abs(x - (lado === 'a' ? it.x + d.ancho : it.x)) > 1){ m.esqSuelto = true; d.eraFijo = true; } }   // la dilatación va del lado de la esquina
+  if (!esqFijo(m)){ m.xl = Math.round((lado === 'a' ? it.x + d.ancho : it.x) * 10) / 10; m.xlLado = l; }
+  d.xl = Math.round((lado === 'a' ? it.x : it.x + n) * 10) / 10; pr.modulos.splice(pr.modulos.indexOf(m) + (lado === 'a' ? 0 : 1), 0, d); recalc();
+  const ya = disposicion(pr, e, l); antes.forEach(([q, x]) => { const o = ya.find(o => o.m === q); if (q !== m && o && esqFijo(q) && Math.abs(o.x - x) > 1){ q.esqSuelto = true; q.xl = Math.round(x * 10) / 10; q.xlLado = l; } });   // un esquinero que se apoyaba en este mueble se queda donde estaba
+  DIS.sel = d.id; renderGrupos(); pintarEdDis();
+  avisoDeshacer(`Dilatación de ${cm(d.ancho)} cm puesta: "${m.nombre}" pasó de ${cm(W)} a ${cm(n)} cm.`, () => { DIS.sel = m.id; volver(); pintarEdDis(); });
+}
+function duenoDil(e, d){   // el mueble que le dio el espacio, si todavía están pegados
+  if (!e || !d.de) return null; const m = pr.modulos.find(q => q.id === d.de && q.espacio === d.espacio), a = m && itDe(e, m), b = itDe(e, d);
+  return a && b && ladoDe(e, m) === ladoDe(e, d) && Math.abs(d.deL === 'a' ? b.x + (+d.ancho || 0) - a.x : a.x + (+m.ancho || 0) - b.x) < 3 ? {m, x:a.x, f:a.f} : null;
+}
+function anchoDil(e, d, v){   // v = ancho nuevo de la dilatación (0 = se quita); false si no hay mueble que se ajuste
+  const t = duenoDil(e, d); if (!t) return false; const m = t.m, n = Math.round(((+m.ancho || 0) + (+d.ancho || 0) - v) * 10) / 10; if (n < 100) return false;
+  fijarFila(e, ladoDe(e, m), 'abajo'); fijarFila(e, ladoDe(e, m), 'arriba'); const x0 = d.deL === 'a' ? t.x - (+d.ancho || 0) : t.x; anchoIn(m, n); m.ancho = m.anchoPedido = n;
+  if (!v && d.eraFijo){ delete m.esqSuelto; delete m.xl; delete m.xlLado; } if (!esqFijo(m)) m.xl = Math.round((d.deL === 'a' ? x0 + v : x0) * 10) / 10; if (v){ anchoIn(d, v); d.ancho = d.anchoPedido = v; d.xl = Math.round((d.deL === 'a' ? x0 : x0 + n) * 10) / 10; } return m;
 }
 // Dilatación (pedido del usuario 20-12-2026): llena el espacio que se ve entre los frentes, por angosto que sea y también contra el mueble de la otra pared
 // en una esquina, sin correr a nadie. Se mide con los muebles ya dibujados, a la altura de las puertas.
@@ -11713,7 +11753,7 @@ $('#t-dis').addEventListener('change', ev => { const t = ev.target, m = pr.modul
     if (k === 'ancho') anchoIn(m, v); else m[k] = v; if (k === 'altoCajon') m.cajonMitad = false; if (k === 'alto' || k === 'prof' || k === 'piso') m.medMan = true; if (k === 'alto' && m.tipo === 'columna') m.altoAuto = false; if (k === 'desde') m.desde = Math.max(0, Math.min(v, largoLado(espDis(), ladoDe(espDis(), m)) - (+m.ancho || 0))); renderGrupos(); pintarEdDis(); }
   else if (t.dataset.ddm){ const v = +t.value / 100; t.blur(); medidaDeco(t.dataset.ddm, v); }
   else if (t.dataset.dcant && m){ const v = Math.max(+t.min, Math.min(+t.max, Math.round(+t.value) || 0)); t.blur(); m[t.dataset.dcant] = v; renderGrupos(); pintarEdDis(); }
-  else if (t.id === 'disAn' && m && +t.value > 0){ anchoIn(m, +t.value * 10); renderGrupos(); } });
+  else if (t.id === 'disAn' && m && +t.value > 0){ if (!esDilat(m) || !anchoDil(espDis(), m, Math.round(+t.value * 100) / 10)) anchoIn(m, +t.value * 10); renderGrupos(); } });
 $('#t-dis').addEventListener('change', ev => { if (ev.target.dataset.dproy !== undefined){ const p = proyectos.find(x => x.id === ev.target.value); ev.target.blur(); if (p){ DIS.par = false; DIS.sel = DIS.dsel = null; DIS.lado = 1; DIS.firma = null; abrir(p); mostrarTab('dis'); } return; } if (ev.target.dataset.despacio !== undefined){ DIS.eid = ev.target.value; DIS.sel = DIS.dsel = null; DIS.lado = 1; ev.target.blur(); return abrirDis(); } if (ev.target.dataset.dpiso === undefined) return; pr.pisoDis = ev.target.value; guardar(); escenaDis(); });
 // Suprimir o Borrar del teclado quitan lo que está marcado, mueble o adorno (pedido del usuario 16-12-2026); escribiendo en un campo, no
 document.addEventListener('keydown', ev => { if ((ev.key !== 'Delete' && ev.key !== 'Backspace') || !disOn() || ev.ctrlKey || ev.altKey || ev.metaKey) return;
@@ -11836,10 +11876,12 @@ function edicionDis(a, v, m){
   if (a === 'op'){ DIS.op = !DIS.op; return pintarEdDis(); }
   if (a === 'cerrar'){ DIS.sel = null; marcarDis(); return pintarEdDis(); }
   if (!m) return;
-  if (a === 'menos' || a === 'mas'){ const s = esDilat(m) ? 5 : 50; anchoIn(m, Math.max(esDilat(m) ? 5 : 100, (+m.ancho || 0) + (a === 'mas' ? s : -s))); return renderGrupos(); }
+  if (a === 'menos' || a === 'mas'){ const s = esDilat(m) ? 5 : 50; if (esDilat(m) && anchoDil(espDis(), m, Math.max(5, (+m.ancho || 0) + (a === 'mas' ? s : -s)))) return renderGrupos(); anchoIn(m, Math.max(esDilat(m) ? 5 : 100, (+m.ancho || 0) + (a === 'mas' ? s : -s))); return renderGrupos(); }
   if (a === 'color') return abrirSelector('Color de este mueble', m.matPropio ? m.matEstructura : '', id => { Object.assign(m, {matPropio:!!id, matEstructura:id, matFrente:'', mismoFrente:true}); refrescar(); }, 'Igual que los demás');
   if (a === 'izq' || a === 'der') return pasoDis(m, a === 'izq' ? -1 : 1);
-  if (a === 'dup'){ const c = clone(m); c.id = uid(); if (esLibre(m)) c.desde = xLibre(pr, espDis(), m) + (+m.ancho || 0); pr.modulos.splice(pr.modulos.indexOf(m) + 1, 0, c); DIS.sel = c.id; return renderGrupos(); }
+  if (a === 'dup'){ const c = clone(m); c.id = uid(); delete c.de; delete c.deL; delete c.eraFijo; if (esLibre(m)) c.desde = xLibre(pr, espDis(), m) + (+m.ancho || 0); pr.modulos.splice(pr.modulos.indexOf(m) + 1, 0, c); DIS.sel = c.id; return renderGrupos(); }
+  if (a === 'dilat') return darDilat(espDis(), m, v);
+  if (a === 'quitar' && esDilat(m) && duenoDil(espDis(), m)){ const volver = fotoAnchos(), q = anchoDil(espDis(), m, 0); if (q){ pr.modulos = pr.modulos.filter(y => y !== m); DIS.sel = q.id; renderGrupos(); pintarEdDis(); return avisoDeshacer(`Se quitó la dilatación: "${q.nombre}" volvió a ${cm(q.ancho)} cm.`, () => { DIS.sel = m.id; volver(); pintarEdDis(); }); } }
   if (a === 'quitar'){ const i = pr.modulos.indexOf(m); pr.modulos.splice(i, 1); DIS.sel = null; renderGrupos(); return avisoDeshacer(`Se quitó "${m.nombre}".`, () => { pr.modulos.splice(i, 0, m); renderGrupos(); }); }
   if (a === 'por'){ DIS.por = DIS.por === m.id ? null : m.id; return pintarEdDis(); }
   if (a === 'cambiar') return cambiarPor(m, v);
@@ -11957,7 +11999,7 @@ function datosCliente(pr, o){
   // Solo lo que se dibuja: ni cliente, ni precios, ni notas, ni fotos
   const limpio = (o, fuera) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !k.startsWith('_') && !fuera.includes(k) && v !== undefined && v !== null && v !== ''));
   const p = {espacios:pr.espacios.map(e => limpio(e, ['foto', 'instr', 'abierto', 'notas', 'obra', 'auto', 'dz', 'dzF', 'dzPide', 'formTexto', 'guias', 'ref', 'refNo'])).map((o, i) => { const b = pr.espacios[i].obra; if (b && ((b.it || []).length || Object.keys(b.par || {}).length)) o.obra = {it:clone(b.it || []), par:clone(b.par || {})}; const t = tomasDe(pr, o.id); if (t.length) o.tomas = t; return o; }),   // con sus muros, puertas, ventanas, enchufes y apagadores
-    modulos:pr.modulos.map(m => limpio(m, ['notas']))};
+    modulos:pr.modulos.map(m => limpio(m, ['notas', 'de', 'deL', 'eraFijo']))};
   ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'lucesOff3D'].forEach(k => { if (pr[k] !== undefined) p[k] = pr[k]; });
   if (pr.cobros && pr.cobros.luzLed) p.cobros = {luzLed:true};   // solo si lleva luz, sin valores
   const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', t:pr.proyecto || '', ...o, p};
