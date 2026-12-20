@@ -2175,7 +2175,7 @@ function nuevoProyecto(){
   return {id:uid(), _n:sn.n, numero:sn.txt, cliente:'', proyecto:'', direccion:'', fecha:new Date().toISOString().slice(0,10),
           matEstructura:'', mismoFrente:true, matFrente:'', sueltosAbierto:true,
           espacios:[], modulos:[], otros:[], instalacion:0, transporte:0, aplicarIva:false, notas:'', utilObj:+cfg.utilMeta || undefined,   // arranca en la utilidad meta
-          cobros:{instalacion:true, transporte:true, gasolina:true, ayudante:0, luzLed:false, rielLed:false, descLam:false}};
+          cobros:{instalacion:true, transporte:true, gasolina:true, ayudante:0, luzLed:false, luzAuto:true, rielLed:false, descLam:false}};
 }
 let pr = proyectos.find(p => p.id === store.get('cotizador.actualId', null)) || nuevoProyecto();
 
@@ -2260,7 +2260,15 @@ function ladoDe(e, m){
 // Cotización de mueble de TV (todos sus espacios son de TV): el rollo de luz LED de la cocina no se cobra
 const cotTV = p => (p.espacios || []).length > 0 && p.espacios.every(e => e.tipoEsp === 'tv');
 // Muebles de arriba con luz cálida indirecta debajo: todos menos el de la campana (pedido del usuario 04-12-2026)
-const llevaLuzSup = m => !esForro(m) && !esHueco(m) && filaDe(m) === 'arriba' && m.tipo !== 'campana' && !sobreNev(m);   // la campana y el de sobre la nevera no llevan luz
+const puedeLuzSup = m => !esForro(m) && !esHueco(m) && filaDe(m) === 'arriba' && m.tipo !== 'campana' && !sobreNev(m);
+// Luz de abajo por mueble (pedido del usuario 20-12-2026): el cobro luzLed la prende para todos y m.sinLuz se la quita a ese mueble
+const todosConLuz = p => { if (p.cobros) delete p.cobros.luzAuto; p.modulos.forEach(m => { delete m.sinLuz; }); };
+// Cotización nueva: la luz inferior se prende sola con el primer superior de cocina (pedido del usuario 20-12-2026). Las cotizaciones que ya existían no cambian
+function luzDeEntrada(p){ const co = p.cobros; if (!co || !co.luzAuto || !(p.espacios || []).some(e => e.tipoEsp === 'cocina' && p.modulos.some(m => m.espacio === e.id && puedeLuzSup(m)))) return; delete co.luzAuto; co.luzLed = co.rielLed = true; const c = $('[data-co="luzLed"]'); if (c) c.checked = true; }
+function ponerLuzInf(p, m, si){ const co = p.cobros || (p.cobros = {}), l = p.modulos.filter(puedeLuzSup);
+  if (si){ if (!co.luzLed) l.forEach(x => { x.sinLuz = true; }); delete m.sinLuz; co.luzLed = co.rielLed = true; p.lucesOff3D = (p.lucesOff3D || []).filter(g => !g.includes(`(${m.id.slice(0, 4)}-`)); }
+  else { m.sinLuz = true; if (!l.some(llevaLuzSup)){ co.luzLed = co.rielLed = false; todosConLuz(p); } } }
+const llevaLuzSup = m => puedeLuzSup(m) && !m.sinLuz;   // la campana y el de sobre la nevera no llevan luz
 const TIPOS_ESP = {cocina:'Cocina', escritorio:'Escritorio', closet:'Closet', tv:'Mueble de TV', mob:'Sofás, sillas y mesas'};
 // Propuesta: lo que cambia según el tipo de espacio (la cocina usa los textos de Precios → Propuesta)
 const TEXTOS_TIPO = {
@@ -2637,7 +2645,17 @@ const largoCub = D => largoRiel(D - 26 - T);
 // Anclaje francés (pedido del usuario 19-12-2026): todos los superiores se cuelgan así. Dos listones de melamina de 8 cm × 15 mm con un borde a 45°:
 // uno en la pared (bisel hacia arriba) y otro en la espalda del mueble (bisel hacia abajo) que encaja encima; los dos de (ancho − 3 cm). Sirve también para el plano del taller.
 const ANCLAJE_FR = 80;
-function anclajeFr(m, W, pz){ if (m.categoria !== 'cocina_sup' || /^(dilatacionSup|huecoSup)$/.test(m.tipo) || esVacio(m)) return; const L = Math.max(0, W - 30); if (!L) return;
+// Para colgarlo, el mueble sube y luego cae en el listón de la pared: mínimo 2 cm libres entre el mueble y el techo o la viga (regla del usuario 20-12-2026)
+const LIBRE_FR = 20, llevaFr = m => m.categoria === 'cocina_sup' && !/^(dilatacionSup|huecoSup)$/.test(m.tipo) && !esVacio(m);
+// Lo que tiene encima un superior: {z = altura del techo o de la viga en mm, viga}, o null si no se sabe el techo
+function encimaFr(e, l, o){ const top = o.z0 + (+o.m.alto || 0), w = +o.m.ancho || 0, te = altoLado(e, l) || techoEsp(e), vs = pr.modulos.filter(v => esViga(v) && v.espacio === e.id && ladoDe(e, v) === l && (+v.desde || 0) < o.x + w - 5 && (+v.desde || 0) + (+v.ancho || 0) > o.x + 5).map(v => zViga(e, v)).filter(z => z > top - LIBRE_FR); const z = Math.min(...vs, te || 1e9); return z > 1e8 ? null : {z, viga:vs.includes(z), top, libre:z - top}; }
+// Superiores que no se pueden colgar por falta de espacio arriba
+const malFr = (e, l) => { const v = new Set(); return disposicion(pr, e, l).filter(o => llevaFr(o.m) && !v.has(o.m) && v.add(o.m)).map(o => ({o, q:encimaFr(e, l, o)})).filter(x => x.q && x.q.libre < LIBRE_FR - .5); };
+// Renglones para el plano taller: la altura máxima y, en rojo, lo que hay que bajar o descontar
+function notasFr(e, l){ const os = disposicion(pr, e, l).filter(o => llevaFr(o.m)); if (!os.length) return []; const qs = os.map(o => encimaFr(e, l, o)).filter(Boolean); if (!qs.length) return [['af', 'Anclaje francés: dejar mínimo 2 cm libres entre el mueble y el techo para el gancho. Medir el techo en obra']];
+  const r = [...new Set(qs.map(q => q.z + '|' + (q.viga ? 1 : 0)))].map(k => { const [z, v] = k.split('|'); return ['af', `Anclaje francés: ${cm(LIBRE_FR)} cm libres bajo ${v === '1' ? 'la viga' : 'el techo'} para el gancho. Altura máxima del mueble: ${cm(Math.round(+z - LIBRE_FR))} cm del piso (${v === '1' ? 'viga a' : 'techo'} ${cm(Math.round(+z))} − ${cm(LIBRE_FR)})`]; });
+  malFr(e, l).forEach(({o, q}) => { const d = Math.ceil(LIBRE_FR - q.libre); r.push(['rj', `${esc(o.m.nombre)}: NO ENTRA EN EL GANCHO, ${q.libre < -.5 ? `se pasa ${cm(Math.round(-q.libre))} cm` : `le quedan ${cm(Math.round(q.libre))} cm`} arriba. Descontar ${cm(d)} cm: alto ${cm(Math.round(+o.m.alto - d))}, o bajarlo ${cm(d)} cm`]); }); return r; }
+function anclajeFr(m, W, pz){ if (!llevaFr(m)) return; const L = Math.max(0, W - 30); if (!L) return;
   pz.push(P('Anclaje francés pared (corte a 45°)', 'M15', L, ANCLAJE_FR, 1, 1, 0)); pz.push(P('Anclaje francés espalda (corte a 45°)', 'M15', L, ANCLAJE_FR, 1, 1, 0)); }
 /* Zócalo recortado (pedido del usuario 19-12-2026): donde un poyo de piso se cruza con el zócalo de un mueble (el de su pared o el de la pared vecina, en la esquina),
    el zócalo se corta con 5 mm de holgura y la caja se apoya en el poyo. Se guarda por id de mueble: cx = pedazos sin zócalo, segs = marcos que quedan, fr / tr = tiras de frente y trasera. */
@@ -4837,7 +4855,7 @@ function grupoHTML(e){
   </div>`;
 }
 function renderGrupos(){
-  sincPoyo(pr);
+  sincPoyo(pr); luzDeEntrada(pr);
   $('#grupos').innerHTML = pr.espacios.map(grupoHTML).join('') + grupoHTML(SUELTOS(pr));
   $$('#grupos img[data-foto]').forEach(async img => { try { img.src = await fotosDB.get(img.dataset.foto) || ''; } catch(err){} });
   pildoras($('#grupos')); renderMob();
@@ -6061,7 +6079,7 @@ function instrCocina(p, e, t, notas){
     if (!x) noIn(v.length ? `¿cuál? Hay ${v.slice(0, 6).map(q => q.nombre).join(', ')}${v.length > 6 ? '…' : ''}` : 'escribe granito, cuarzo o piedra sinterizada, o el nombre del mesón');
     e.meson = x.id; return `Mesón en ${x.tipo.toLowerCase()} ${x.nombre}`; }
   if (/\bherrajes?\b|bisagras?|\brieles?\b/.test(t)) return herrajesIn(e, t);
-  if (/\bled\b|\bluz\b|\bluces\b/.test(t)){ p.cobros.luzLed = p.cobros.rielLed = !quitar; return quitar ? 'Sin luz LED' : 'Con luz LED'; }
+  if (/\bled\b|\bluz\b|\bluces\b/.test(t)){ todosConLuz(p); p.cobros.luzLed = p.cobros.rielLed = !quitar; return quitar ? 'Sin luz LED' : 'Con luz LED'; }
   if (/\btecho\b|alt\w+ de (?:la )?pared/.test(t) && num){ if (num < 200 || num > 500) noIn('la altura de la pared va en cm (por ejemplo 240)'); e.altoPared = Math.round(num * 10); return `Techo a ${cm(e.altoPared)} cm`; }
   if (/(?:superiores|arriba).*(?:empi|del piso)/.test(t) && num >= 120 && num <= 200){ e.alturaAltos = Math.round(num * 10); return `Muebles de arriba desde ${cm(e.alturaAltos)} cm`; }
   if (/canasta magica|esquina magica/.test(t)){ const q = mis().filter(m => m.tipo === 'esqGola'); if (!q.length) noIn('no hay esquinero'); const s = quitar || /\bno\b/.test(t); q.forEach(m => { m.interior = s ? 'entrepano' : 'magica'; }); return s ? 'Esquinero con entrepaño' : 'Canasta mágica en el esquinero'; }
@@ -6843,7 +6861,7 @@ $$('[data-p]').forEach(el => el.addEventListener('input', () => {
 }));
 $$('[data-co]').forEach(el => el.addEventListener('input', () => {
   if (!pr.cobros) migrar(pr);
-  pr.cobros[el.dataset.co] = el.type === 'checkbox' ? el.checked : +el.value || 0; if (el.dataset.co === 'luzLed') pr.cobros.rielLed = el.checked;
+  pr.cobros[el.dataset.co] = el.type === 'checkbox' ? el.checked : +el.value || 0; if (el.dataset.co === 'luzLed'){ pr.cobros.rielLed = el.checked; todosConLuz(pr); }
   recalc();
 }));
 
@@ -6883,7 +6901,7 @@ function itemsAntes(){
   else add('sinBas', 'Basurero', 'no hay', c.sinBas, [['ok', 'No lleva', c.sinBas], ['mod', 'Sí lleva']]);
   [['plat', 'Platillero', ['platillero']], ['cond', 'Condimentero', ['condGola', 'condAlto']]].forEach(([k, t, tipos]) => { const q = hay(m => tipos.includes(m.tipo)).length;
     add(k, t, q ? (q === 1 ? 'lleva 1' : `lleva ${q}`) : 'no hay', q || c[k], q ? [] : [['ok', 'No lleva', c[k]], ['mod', 'Sí lleva']]); });
-  if (hay(llevaLuzSup).length) add('luzSup', 'Luz LED de los muebles de arriba', co.luzLed ? 'incluida' : 'no lleva', co.luzLed || c.luzSup, [['1', 'Sí', co.luzLed], ['', 'No', !co.luzLed && c.luzSup]]);
+  if (hay(puedeLuzSup).length) add('luzSup', 'Luz LED de los muebles de arriba', co.luzLed ? 'incluida' : 'no lleva', co.luzLed || c.luzSup, [['1', 'Sí', co.luzLed], ['', 'No', !co.luzLed && c.luzSup]]);
   return L;
 }
 let antesVisto = null;
@@ -6915,7 +6933,7 @@ $('#antesLista').addEventListener('click', ev => {
   if (k === 'riel') es.forEach(e => { e.riel = v; });
   if (k === 'gato') ms.forEach(m => { if (esAltoMP(m) && puertaSup(m) === 'plegable') m.gatoUnid = +v; });
   if (k === 'caneca') ms.forEach(m => { if (m.tipo === 'basurero') m.canecas = v === '1'; });
-  if (k === 'luzSup') pr.cobros.luzLed = pr.cobros.rielLed = !!v;
+  if (k === 'luzSup'){ pr.cobros.luzLed = pr.cobros.rielLed = !!v; todosConLuz(pr); }
   renderDatos(); renderGrupos();
 });
 /* Control "Utilidad de esta cotización" (arriba del Resumen; solo pantalla, nunca en el PDF). Porcentaje sobre la venta total. */
@@ -7577,7 +7595,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     ...R.mods.filter(x => x.m.tipo === 'mesonMel').map((x, j) => ({k:'mesonmel' + j, i:'meson', t:x.m.nombre, d:cap([...new Set(x.m._mel.map(q => q.mat))].map(lab).map(q => /^melamina/i.test(q) ? q : 'melamina RH ' + q).join(', ')) + '.'})),
     {k:'herr', i:'herraje', t:'Herrajes', d:hjTxt.length ? cap(hjTxt.join(', ')) + '.' + (gola ? ' Apertura con gola, sin tiradores.' : '') : (gola ? 'Apertura con gola, sin tiradores.' : '')},
     cotTV(pr) ? (pr.modulos.some(m => m.led) && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida integrada' + (() => { const q = [...new Set(pr.modulos.filter(m => m.led).map(m => ({repisaTV:'en las repisas', nichoTV:'en los nichos', panelTV:'detrás del panel'})[m.tipo]).filter(Boolean))]; return q.length ? ' ' + q.join(', ').replace(/, ([^,]*)$/, ' y $1') : ''; })() + '.'})
-      : co.luzLed && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida indirecta bajo los muebles superiores' + (pr.modulos.some(m => m.tipo === 'campana') ? ', excepto el de la campana.' : '.')},
+      : co.luzLed && {k:'luz', i:'foco', t:'Iluminación', d:`Luz LED cálida indirecta bajo ${pr.modulos.some(m => puedeLuzSup(m) && m.sinLuz) ? 'algunos de los' : 'los'} muebles superiores` + (pr.modulos.some(m => m.tipo === 'campana') ? ', excepto el de la campana.' : '.')},
     R.especiales.length && {k:'esp', i:R.especiales.some(x => baseH(x.k) === 'torreAlacena') ? 'canasta' : 'herraje', t:'Herrajes especiales',
       d:R.especiales.map(x => `${TIT_ESP[baseH(x.k)] ? TIT_ESP[baseH(x.k)] + ': ' : ''}${x.n.replace(/\s*\(.*\)\s*$/, '').toLowerCase()}`).join(' · ') + '.'},
     R.wallpanel.length && {k:'wp', i:'mueble', t:'Wallpanel', d:R.wallpanel.map(x => x.n.replace(/\s*\(incluye[^)]*\)\s*$/, '')).join(' · ') + '.'},
@@ -8290,8 +8308,8 @@ function planoPared(e, ld, hoja, nh){
   const filasN = {arriba:0, abajo:0}; ['arriba', 'abajo'].forEach(bd => { const fin = []; nms.filter(n => n.bd === bd).sort((a, b) => a.cx - b.cx).forEach(n => { n.w = n.t.length * fzN * 0.7 + fs * 0.9; n.izq = n.cx - n.w - fs * 0.6 > -fs * 7; const x0 = n.izq ? n.cx - n.w - fs * 0.6 : n.cx, x1 = n.izq ? n.cx : n.cx + n.w + fs * 0.6;
     let k = 0; while (fin[k] != null && x0 < fin[k] + fs * 0.6) k++; fin[k] = x1; n.k = k; }); filasN[bd] = fin.length; });
   // zócalos recortados por un poyo: en rojo, con su medida y lo que va sin zócalo
-  const czs = its.filter(o => CORTES.has(o.m.id)).map(o => { const k = CORTES.get(o.m.id), v = ([a, b]) => F.espejo ? [o.x + o.w - b, o.x + o.w - a] : [o.x + a, o.x + b]; return {o, k, q:txtCorte(o.m, k), cx:k.cx.map(v), fr:k.fr.map(v)}; }), dz = czs.length ? 2.2 : 0;
-  const ML = fs * 7, MR = fs * 8, MT = fs * (9.2 + filasN.arriba * 1.5), MB = fs * (9.4 + dz + filasN.abajo * 1.5 + obra.length * 1.2 + czs.length * 2.4), VW = L + ML + MR, VH = Hd + MT + MB;
+  const czs = its.filter(o => CORTES.has(o.m.id)).map(o => { const k = CORTES.get(o.m.id), v = ([a, b]) => F.espejo ? [o.x + o.w - b, o.x + o.w - a] : [o.x + a, o.x + b]; return {o, k, q:txtCorte(o.m, k), cx:k.cx.map(v), fr:k.fr.map(v)}; }), dz = czs.length ? 2.2 : 0, nfr = notasFr(e, ld);
+  const ML = fs * 7, MR = fs * 8, MT = fs * (9.2 + filasN.arriba * 1.5), MB = fs * (9.4 + dz + filasN.abajo * 1.5 + obra.length * 1.2 + czs.length * 2.4 + nfr.length * 1.2), VW = L + ML + MR, VH = Hd + MT + MB;
   const X = x => ML + x, Y = z => MT + Hd - z, r = v => +v.toFixed(1);
   const ln = (x1, y1, x2, y2, c) => `<line x1="${r(x1)}" y1="${r(y1)}" x2="${r(x2)}" y2="${r(y2)}" class="${c}"/>`;
   const tx = (x, y, t, c, ex = '') => `<text x="${r(x)}" y="${r(y)}" class="${c}" ${ex}>${t}</text>`;
@@ -8376,11 +8394,11 @@ function planoPared(e, ld, hoja, nh){
       + tx(xd + (n.izq ? -fs * 0.3 : fs * 0.3), y + fzN * 0.36, n.t, 'pl-nmf', `style="text-anchor:${n.izq ? 'end' : 'start'}" font-size="${r(fzN)}"`); });
   const alz = t => [...new Set((gr.find(g => g.t === t) || {pts:[]}).pts.map(n => Math.round(n.z / 10)))].join(' y '), hay = t => gr.some(g => g.t === t), pie = [];
   czs.forEach(({o, q}) => pie.push(['zo', `${esc(o.m.nombre)}: CORTAR EL ZÓCALO${q.largo ? ` A ${q.largo} cm` : ': no lleva'} (el mueble mide ${cm(o.w)}). ${q.sin} cm van SIN zócalo.`], ['', `La caja se apoya en el poyo de la pared ${q.pared}. ${q.nivel}. Medir el poyo en obra antes de cortar.`]));
-  obra.forEach(o => pie.push(['ob', obraTxt(e, o, ld)]));
+  obra.forEach(o => pie.push(['ob', obraTxt(e, o, ld)])); pie.push(...nfr);
   if (hay('led') || hay('ledi')) pie.push(['led', `Luz LED ${[hay('led') && 'bajo los superiores', hay('ledi') && 'por dentro, en los costados'].filter(Boolean).join(' y ')}: dejar el cable pasado y libre, que no lo pise ninguna pieza`]);
   if (hay('hut')) pie.push(['hu', `Hueco para toma, a ${alz('hut')} cm del piso`]); if (hay('hua')) pie.push(['hu', `Hueco para apagador, a ${alz('hua')} cm del piso`]);
   if (hay('vis')) pie.push(['vi', 'Costado a la vista: sin tornillos a la vista']);
-  pie.forEach(([k, t], j) => { const y = Y(0) + fs * (4.6 + dz + filasN.abajo * 1.5 + j * 1.2), x = X(0), ym = y - fs * .28; s += (k === 'led' ? ln(x, ym, x + fs * .8, ym, 'pl-led') : k === 'hu' ? `<circle cx="${r(x + fs * .4)}" cy="${r(ym)}" r="${r(fs * .36)}" class="pl-hu"/>` : k === 'ob' ? `<rect x="${r(x)}" y="${r(ym - fs * .35)}" width="${r(fs * .8)}" height="${r(fs * .7)}" fill="url(#plO${ld})" class="pl-obr"/>` : k === 'zo' ? `<rect x="${r(x)}" y="${r(ym - fs * .35)}" width="${r(fs * .8)}" height="${r(fs * .7)}" fill="#b3261e" fill-opacity=".28" stroke="#b3261e" stroke-width="2" vector-effect="non-scaling-stroke"/>` : !k ? '' : ln(x + fs * .4, ym - fs * .4, x + fs * .4, ym + fs * .4, 'pl-vi')) + tx(x + fs * 1.3, y, t, k === 'zo' || !k ? 'pl-ns pl-rj' : 'pl-ns', 'style="text-anchor:start"'); });
+  pie.forEach(([k, t], j) => { const y = Y(0) + fs * (4.6 + dz + filasN.abajo * 1.5 + j * 1.2), x = X(0), ym = y - fs * .28; s += (k === 'led' ? ln(x, ym, x + fs * .8, ym, 'pl-led') : k === 'hu' ? `<circle cx="${r(x + fs * .4)}" cy="${r(ym)}" r="${r(fs * .36)}" class="pl-hu"/>` : k === 'ob' ? `<rect x="${r(x)}" y="${r(ym - fs * .35)}" width="${r(fs * .8)}" height="${r(fs * .7)}" fill="url(#plO${ld})" class="pl-obr"/>` : k === 'zo' ? `<rect x="${r(x)}" y="${r(ym - fs * .35)}" width="${r(fs * .8)}" height="${r(fs * .7)}" fill="#b3261e" fill-opacity=".28" stroke="#b3261e" stroke-width="2" vector-effect="non-scaling-stroke"/>` : k === 'af' || k === 'rj' ? `<rect x="${r(x + fs * .1)}" y="${r(ym - fs * .35)}" width="${r(fs * .6)}" height="${r(fs * .7)}" class="pl-af"/>` : !k ? '' : ln(x + fs * .4, ym - fs * .4, x + fs * .4, ym + fs * .4, 'pl-vi')) + tx(x + fs * 1.3, y, t, k === 'zo' || k === 'rj' || !k ? 'pl-ns pl-rj' : 'pl-ns', 'style="text-anchor:start"'); });
   { const y = fs * 1.3, x = X(0) - fs * 1.2; s += `<circle cx="${r(x + fs * .85)}" cy="${r(y)}" r="${r(fs * .85)}" class="pl-se"/>` + tx(x + fs * .85, y + fs * .35, ld, 'pl-sn') + tx(x + fs * 2.1, y + fs * .3, nomPared(e, ld), 'pl-nmf', `style="text-anchor:start" font-size="${r(fs * .8)}"`); }
   const hoy = new Date().toLocaleDateString('es-CO'), nomM = id => { const c = CATALOGO.find(x => x.id === id); return c ? `${c.marca} ${c.nombre}` : ''; };
   const mats = [...new Set(its.filter(o => o.k === 'mueble').flatMap(o => { const q = materialesDe(pr, o.m) || {}; return [q.est, q.fre]; }).filter(Boolean).map(nomM).filter(Boolean))];
@@ -8494,8 +8512,8 @@ function fotoLado(e, g, Dm, Hd, W){
   return {url, dM, zM};
 }
 function planoLado(e, hoja, nh){
-  const ps = perfilesPlano(e); if (!ps.length) return ''; const top = c => c ? c.it.z0 + (+c.m.alto || 0) : 0, Hd = Math.max(...ps.map(g => altoLado(e, g.l) || techoEsp(e) || Math.max(top(g.a), top(g.b)) + 200)), Dm = Math.max(...ps.map(g => Math.max(+(g.a && g.a.m.prof) || 0, +(g.b && g.b.m.prof) || 0))) + 120;
-  const fs = Math.max(52, Hd / 36), M = fs * 1.1, paso = Dm + fs * 13, MT = fs * 5.4, MB = fs * (8 + obraDeMax(e) * 1.2), VW = Math.max(ps.length * paso + fs * 2, Hd * 1.25), x00 = (VW - ps.length * paso) / 2 + fs * 3, VH = Hd + MT + MB, r = v => +v.toFixed(1), Y = z => MT + Hd - z;
+  const ps = perfilesPlano(e); if (!ps.length) return ''; const nfr = [...new Map(ps.filter(g => g.b).flatMap(g => notasFr(e, g.l)).map(x => [x[1], x])).values()], top = c => c ? c.it.z0 + (+c.m.alto || 0) : 0, Hd = Math.max(...ps.map(g => altoLado(e, g.l) || techoEsp(e) || Math.max(top(g.a), top(g.b)) + 200)), Dm = Math.max(...ps.map(g => Math.max(+(g.a && g.a.m.prof) || 0, +(g.b && g.b.m.prof) || 0))) + 120;
+  const fs = Math.max(52, Hd / 36), M = fs * 1.1, paso = Dm + fs * 13, MT = fs * 5.4, MB = fs * (8 + obraDeMax(e) * 1.2 + nfr.length * 1.2), VW = Math.max(ps.length * paso + fs * 2, Hd * 1.25), x00 = (VW - ps.length * paso) / 2 + fs * 3, VH = Hd + MT + MB, r = v => +v.toFixed(1), Y = z => MT + Hd - z;
   const ln = (x1, y1, x2, y2, c) => `<line x1="${r(x1)}" y1="${r(y1)}" x2="${r(x2)}" y2="${r(y2)}" class="${c}"/>`, tx = (x, y, t, c, ex = '') => `<text x="${r(x)}" y="${r(y)}" class="${c}" ${ex}>${t}</text>`;
   const fl = (x, y, dx, dy) => { const a = fs * .55, b = fs * .18; return `<polygon points="${r(x)},${r(y)} ${r(x - dx * a - dy * b)},${r(y - dy * a - dx * b)} ${r(x - dx * a + dy * b)},${r(y - dy * a + dx * b)}" class="pl-ar"/>`; };
   const obl = [], pob = [], cajas = cajas3D(pr, e, false).cajas, co = pr.cobros || {}; let s = `<defs><pattern id="plHlo" width="${r(fs * .45)}" height="${r(fs * .45)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${r(fs * .45)}" class="pl-hao"/></pattern><pattern id="plHl" width="${r(fs * .45)}" height="${r(fs * .45)}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="${r(fs * .45)}" class="pl-ha"/></pattern></defs>`;
@@ -8519,8 +8537,8 @@ function planoLado(e, hoja, nh){
     const nom = c => esc(String(c.m.nombre || '').replace(/\s*\(.*?\)\s*/g, ' ').trim().toUpperCase()), ti = [a, b].filter(Boolean).map(nom);
     s += `<circle cx="${r(X(0))}" cy="${r(fs * 1.3)}" r="${r(fs * .85)}" class="pl-se"/>` + tx(X(0), fs * 1.65, g.l, 'pl-sn') + ti.map((t, j) => tx(X(0) + fs * 1.3, fs * (ti.length > 1 ? 1.05 + j * 1.05 : 1.6), t, 'pl-nmf', `style="text-anchor:start" font-size="${r(fs * .72)}"`)).join('');
   });
-  const pie = []; pob.forEach(o => pie.push(['ob', obraTxt(e, o)])); if (ps.some(g => g.af)) pie.push(['af', 'Anclaje francés: dos listones de 8 cm con corte a 45°, uno en la pared y otro en el mueble']); if (co.luzLed && ps.some(g => g.b && llevaLuzSup(g.b.m))) pie.push(['led', 'Luz LED bajo los superiores'], ['cab', 'Cable: dejarlo pasado y libre. Que no lo pisen el costado, el espaldar, el anclaje ni ninguna otra pieza']);
-  pie.forEach(([k, t], j) => { const y = Y(0) + fs * (5 + j * 1.2), x = x00; s += (k === 'ob' ? `<rect x="${r(x - fs * .85)}" y="${r(y - fs * .6)}" width="${r(fs * .7)}" height="${r(fs * .7)}" fill="url(#plHlo)" class="pl-obr"/>` : k !== 'af' ? ln(x - fs * .9, y - fs * .25, x - fs * .1, y - fs * .25, k === 'led' ? 'pl-led' : 'pl-cab') : `<rect x="${r(x - fs * .8)}" y="${r(y - fs * .6)}" width="${r(fs * .6)}" height="${r(fs * .7)}" class="pl-af"/>`) + tx(x + fs * .3, y, t, 'pl-ns', 'style="text-anchor:start"'); });
+  const pie = []; pob.forEach(o => pie.push(['ob', obraTxt(e, o)])); if (ps.some(g => g.af)) pie.push(['af', 'Anclaje francés: dos listones de 8 cm con corte a 45°, uno en la pared y otro en el mueble. El mueble sube y cae en el de la pared'], ...nfr); if (co.luzLed && ps.some(g => g.b && llevaLuzSup(g.b.m))) pie.push(['led', 'Luz LED bajo los superiores'], ['cab', 'Cable: dejarlo pasado y libre. Que no lo pisen el costado, el espaldar, el anclaje ni ninguna otra pieza']);
+  pie.forEach(([k, t], j) => { const y = Y(0) + fs * (5 + j * 1.2), x = x00; s += (k === 'ob' ? `<rect x="${r(x - fs * .85)}" y="${r(y - fs * .6)}" width="${r(fs * .7)}" height="${r(fs * .7)}" fill="url(#plHlo)" class="pl-obr"/>` : k !== 'af' && k !== 'rj' ? ln(x - fs * .9, y - fs * .25, x - fs * .1, y - fs * .25, k === 'led' ? 'pl-led' : 'pl-cab') : `<rect x="${r(x - fs * .8)}" y="${r(y - fs * .6)}" width="${r(fs * .6)}" height="${r(fs * .7)}" class="pl-af"/>`) + tx(x + fs * .3, y, t, k === 'rj' ? 'pl-ns pl-rj' : 'pl-ns', 'style="text-anchor:start"'); });
   return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VW)} ${r(VH)}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
     <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Cocina · de lado</div><div><b>Para</b>Fondos y alturas</div>
@@ -10257,6 +10275,7 @@ function pintarBarrasDis(){
   if (s) Object.entries(s.lados).forEach(([l, r]) => ['abajo', 'arriba'].forEach(f => { const d = r[f]; if (d && d.n && Math.abs(d.dif) >= 1) av.push({t:`${varios(e) ? nombreLado(e, +l) + ', ' : ''}${f}: ${d.dif > 0 ? 'sobran' : 'faltan'} ${cm(Math.abs(d.dif))} cm`}); }));
   ladosDe(e).forEach(l => disposicion(pr, e, l).forEach(o => { const d = o.x + (+o.m.ancho || 0) - largoLado(e, l); if (o.f !== 'completo' && !esHueco(o.m) && !esDilat(o.m) && !esForro(o.m) && d >= 10) av.unshift({t:`"${o.m.nombre}" se sale ${cm(Math.round(d))} cm de la pared${varios(e) ? ' ' + l : ''}: no cabe donde va. Hazlo más angosto o quítalo.`, m:o.m}); }));
   ladosDe(e).forEach(l => { const D = disposicion(pr, e, l), W = o => +o.m.ancho || 0; D.filter(o => o.m.tipo === 'electro' && +o.m.alto > 1000).forEach(o => D.filter(u => u.f === 'arriba' && !esHueco(u.m) && u.x < o.x + W(o) - 5 && u.x + W(u) > o.x + 5 && u.z0 < o.z0 + +o.m.alto).forEach(u => av.unshift({t:`"${u.m.nombre}" choca con ${o.m.nombre.toLowerCase()}: súbelo en "Del piso" a más de ${cm(o.z0 + +o.m.alto)} cm o córrelo.`, m:u.m}))); });
+  ladosDe(e).forEach(l => malFr(e, l).forEach(({o, q}) => { const d = cm(Math.ceil(LIBRE_FR - q.libre)); av.unshift({t:`"${o.m.nombre}" queda muy pegado ${q.viga ? 'a la viga' : 'al techo'}: faltan los 2 cm libres para el gancho (anclaje francés). Bájalo ${d} cm o hazlo ${d} cm menos alto.`, m:o.m}); }));
   avisosIsla(e).forEach(a => av.unshift(a)); (R.alertas || []).forEach(a => av.push({t:a.msg, m:a.m})); DIS.av = av;
   const hay = pr.modulos.some(m => m.espacio === e.id);
   $('#disPie').innerHTML = `${hay ? av.length ? `<button type="button" class="ds-av" data-dis="avisos">${av.length === 1 ? esc(av[0].t.length < 34 ? av[0].t : '1 por revisar') : av.length + ' por revisar'}</button>` : '<span class="ds-ok">Todo cuadra</span>' : '<span class="muted">Toca un mueble o arrástralo a la pared</span>'}<button type="button" data-dis="mas">Enviar</button><button type="button" class="pri" data-dis="cotizar">Pasar a cotización</button>`;
@@ -10272,7 +10291,7 @@ function cambiarPor(m, k){
   const n = nuevoModulo(k), i = pr.modulos.indexOf(m); if (i < 0) return;
   ['id', 'espacio', 'lado', 'fila', 'cant', 'ancho', 'anchoPedido', 'alto', 'prof', 'piso', 'xl', 'xlLado', 'salePared', 'poyo', 'patas', 'matPropio', 'matEstructura', 'matFrente', 'mismoFrente', 'notas'].forEach(q => { if (m[q] !== undefined) n[q] = clone(m[q]); });
   ['zocalo', 'bajaPuerta'].forEach(q => { if (m[q] !== undefined && n[q] !== undefined) n[q] = m[q]; }); if (m.giro && giraMod(espDis(), n)) n.giro = m.giro;
-  if (llevaPuertaV(m) && llevaPuertaV(n)) ['vidrio', 'humo', 'marco'].forEach(q => { if (m[q] !== undefined) n[q] = m[q]; }); if (m.luzInt && esAltoMP(n)) n.luzInt = true;
+  if (llevaPuertaV(m) && llevaPuertaV(n)) ['vidrio', 'humo', 'marco'].forEach(q => { if (m[q] !== undefined) n[q] = m[q]; }); if (m.luzInt && esAltoMP(n)) n.luzInt = true; if (m.sinLuz && puedeLuzSup(n)) n.sinLuz = true;
   if (m.piso === undefined) delete n.piso; n.anchoPedido = n.ancho; if (m.xl == null) ['xl', 'xlLado'].forEach(q => delete n[q]); else if (esEsqTaller(n) && m.xlLado === (m.lado || 1)) n.esqSuelto = true;
   pr.modulos.splice(i, 1, n); DIS.por = null; DIS.sel = n.id; renderGrupos();
   const w = +n.ancho, mal = w < +n.min || w > +n.max;
@@ -10306,9 +10325,13 @@ function pintarEdDis(){
   const medH = med.length + cant.length ? `<div class="ds-eo ds-md">${med.map(([k, t, v]) => F(t, `<input type="number" step="0.1" min="0" data-dmed="${k}" value="${cmVal(v ?? (+m[k] || 0))}" aria-label="${t} en cm">`)).join('')}${cant.map(([k, t, v, a, b]) => F(t, `<input type="number" step="1" min="${a}" max="${b}" data-dcant="${k}" value="${v}" aria-label="${t}">`)).join('')}</div>` : '';
   const pv = llevaPuertaV(m) ? `<div class="ds-pu">${F('Material de la puerta', `<div class="ds-op ds-pv">${[['', 'Melamina'], ['mel', 'Marco melamina y vidrio'], ['alu', 'Marco aluminio y vidrio']].map(([a, t]) => `<button type="button" data-ded="vidrio" data-v="${a}" class="${tipoVid(m) === a ? 'on' : ''}">${t}</button>`).join('')}</div>`)}${vidrioDe(m) ? F('Vidrio', ops('humo', m.humo ? 1 : '', [['', 'Claro'], [1, 'Ahumado']])) : ''}</div>` : '';
   if (e && !esEsqTaller(m)){ const im = imanesDe(e, ladoDe(e, m), m), bo = [...(esLibre(m) && it && topesEn(pr, e, ladoDe(e, m), it.x, +m.ancho || 0, m).length ? [['encima', 'Encima del mueble']] : []), ...bordesDis(e, m).flatMap(([q, i]) => [['pizq' + q.id, `${q.nombre}${i}, izquierda`], ['pder' + q.id, `${q.nombre}${i}, derecha`], ...(esViga(q) && filaDe(m) === 'arriba' ? [['pbaj' + q.id, `Debajo de la ${q.nombre.toLowerCase()}${i}`]] : [])]), ...(im.some(q => q.t === 'guia') ? [['guia', 'Guía']] : []), ...(filaDe(m) === 'arriba' && guiasAlto(e).length ? [['alto', 'Altura de la guía']] : [])]; if (bo.length) o += `<div class="ds-pu">${F('Pegar a', ops('pegar', '-', bo))}</div>`; }
+  const tq = e && it && llevaFr(m) ? encimaFr(e, ladoDe(e, m), it) : null;
+  if (tq && Math.abs(tq.libre - LIBRE_FR) >= 1) o += `<div class="ds-pu">${F(`A 2 cm ${tq.viga ? 'de la viga' : 'del techo'} para el gancho`, ops('techo', '-', [['sube', `${tq.libre > LIBRE_FR ? 'Subir' : 'Bajar'} ${cm(Math.abs(Math.round(tq.libre - LIBRE_FR)))}`], ...(tq.z - LIBRE_FR - it.z0 >= 100 ? [['alto', `Alto ${cm(Math.round(tq.z - LIBRE_FR - it.z0))}`]] : [])]))}</div>`;
   if (llevaZoc(m)) o += `<div class="ds-pu">${F('Base', ops('zocOp', baseDe(m), OPS_BASE(m)))}</div>`;
   if (m.tipo === 'estructura') o += `<div class="ds-pu">${F('Quién la pone', ops('pone', m.pone || '', [['', 'Nosotros'], ['tubo', 'Cliente'], ['todo', 'Todo él']]))}<p class="muted" style="margin:4px">Cliente: él pone el metal y nosotros el tablero. Todo él: no se cobra nada.</p></div>`;
-  if (vid) o += F('Luz interior', ops('luzInt', m.luzInt ? 1 : '', [['', 'No'], [1, 'Sí']]));
+  const luI = e && e.tipoEsp === 'cocina' && ladoDe(e, m) < 4 && puedeLuzSup(m), luB = (a, t, on) => `<button type="button" data-ded="${a}" data-v="${on ? '' : 1}" aria-pressed="${on}" class="${on ? 'on' : ''}">${t}</button>`;
+  if (luI || (vid && filaDe(m) === 'arriba')) o += `<div class="ds-pu">${F('Luz LED', `<div class="ds-op">${luI ? luB('luzInf', 'Inferior', !!(pr.cobros && pr.cobros.luzLed) && !m.sinLuz) : ''}${vid ? luB('luzInt', 'Interna', !!m.luzInt) : ''}</div>`)}</div>`;
+  else if (vid) o += F('Luz interior', ops('luzInt', m.luzInt ? 1 : '', [['', 'No'], [1, 'Sí']]));
   if (m.tipo === 'cajonPuerta') o += F('Alto de la gaveta', ops('cajonMitad', m.cajonMitad ? 1 : '', [['', 'Medida'], [1, 'Mitad y mitad']]));
   if (m.tipo === 'esqGola') o += F('Adentro', ops('interior', magicaEsq(m) ? 'magica' : 'entrepano', [['entrepano', 'Entrepaño'], ['magica', 'Canasta']]));
   if (m.tipo === 'basurero') o += F('Canecas', ops('canecas', m.canecas ? 1 : 0, [[1, 'Con'], [0, 'Sin']]));
@@ -10677,6 +10700,14 @@ function pegarDis(m, v){
     d = (po.tipo === 'columna' || po.tipo === 'antepecho' ? (ini ? a - w : b) : ini ? a : b - w) - x; }   // a la columna, al lado; en el poyo o la viga, a ras de la punta
   if (d === null || Math.abs(d) < .5) return; DIS.enGuia = true; moverModulo(m.id, e.id, l, d); DIS.enGuia = false;
 }
+// Línea sola a 2 cm del techo en cocina (pedido del usuario 20-12-2026: no tener que trazarla con el metro): muebles y tablero se pegan a ella
+const lineaTecho = (e, l) => e && tipoEsp(e) === 'cocina' && (altoLado(e, l) || techoEsp(e)) ? (altoLado(e, l) || techoEsp(e)) - LIBRE_FR : 0;
+const txtTecho = (e, l, top, m) => { const z = lineaTecho(e, l); return z && Math.abs(top - z) < 1 ? ' · a 2 cm del techo' + (m && llevaFr(m) ? ' para el gancho' : '') : ''; };
+const alturasIman = (e, l) => [...guiasAlto(e), lineaTecho(e, l)].filter(z => z > 0);
+// Botones del cuadro: subir el superior hasta 2 cm del techo (o de la viga), o alargarlo hasta ahí sin mover lo de abajo
+function techoDis(m, v){ const e = espDis(), l = ladoDe(e, m), it = [...disposicion(pr, e, l), ...libresDe(pr, e, l)].find(o => o.m === m), q = it && encimaFr(e, l, it); if (!q) return; const z = Math.round(q.z - LIBRE_FR), a0 = +m.alto || 0, p0 = m.piso, mm = m.medMan, au = m.altoAuto;
+  if (v === 'sube') m.piso = Math.max(1, z - a0); else { if (z - it.z0 < 100) return; m.alto = z - it.z0; m.medMan = true; if (usaAltoAuto(m)) m.altoAuto = false; }
+  renderGrupos(); pintarEdDis(); avisoDeshacer(v === 'sube' ? `Quedó a ${cm(m.piso)} cm del piso.` : `Alto: ${cm(a0)} → ${cm(m.alto)} cm.`, () => { Object.assign(m, {alto:a0, piso:p0, medMan:mm, altoAuto:au}); ['piso', 'medMan', 'altoAuto'].forEach(k => { if (m[k] === undefined) delete m[k]; }); renderGrupos(); pintarEdDis(); }); }
 const guiasAlto = e => (e.guias || []).filter(g => g.ax === 1).map(g => Math.round((g.a[1] + g.d) * 1000));
 /* --- Foto de referencia en un recuadro que se mueve y se agranda (pedido del usuario 18-12-2026). Solo para mirarla mientras se diseña: e.ref = clave en fotosDB, e.refNo = escondida. --- */
 async function pintarRef(){
@@ -11136,8 +11167,8 @@ function agarreLibre(g, ev){ const e = espDis(); if (g.l > 3 || !(esLibre(g.m) |
 function moverLib(a, ev){ if (!a.va && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= 5) return; if (!a.va){ a.va = true; if (a.nuevo) ponerSel([a.c.m.id]); } const F = a.fl, ob = a.pt && !ev.altKey ? puntaEn(ev, [a.c.m.id], ev.pointerType === 'touch' ? 30 : 18) : null, q = ob ? ob.p.clone().sub(a.pt).add(F.p0) : rayoDis(ev).intersectPlane(F.pl, new THREE.Vector3()); puntoDis(ob && ob.p, 'Punta con punta'); if (!q || !DIS.marca) return; const li = ob ? null : aLaLinea(a, ev); if (li) puntoDis(li.p, 'En la línea');
   const e = espDis(), c = a.c, m = c.m, W = +m.ancho || 0, L = largoLado(e, c.l), D = q.sub(F.p0), dx = D.dot(F.dir) * 1000, al = ev.altKey || !!ob, cerca = (v, l, t) => al ? undefined : l.filter(z => Math.abs(z - v) <= t).sort((p, r) => Math.abs(p - v) - Math.abs(r - v))[0]; let peg = false, ds = 0, dz = 0;
   if (esLibre(m)){ let x = c.it.x + (li && li.dx !== undefined ? li.dx : dx); const bo = [0, L, ...DIS.cajas.filter(o => o.m !== m && o.l === c.l).flatMap(o => [o.it.x, o.it.x + (+o.m.ancho || 0)]), ...imanesDe(e, c.l, m).map(z => z.x)], nx = cerca(x, bo.flatMap(b => [b, b - W]), 40);
-    if (nx !== undefined){ x = nx; peg = true; } x = Math.max(0, Math.min(L - W, Math.round(x))); const te = altoLado(e, c.l) || techoEsp(e) || 2600; let z = c.it.z0 + (li && li.dz !== undefined ? li.dz : D.y * 1000); const nz = cerca(z, [0, ...topesEn(pr, e, c.l, x, W, m), ...guiasAlto(e)], 70);
-    if (nz !== undefined){ z = nz; peg = true; } else z = ob || li && li.dz !== undefined ? Math.round(z) : Math.round(z / 10) * 10; z = Math.max(0, Math.min(Math.max(0, te - (+m.alto || 0)), z)); a.x1 = x; a.z1 = z; a.dx = x - c.it.x; dz = z - c.it.z0; letreroDis(ev, `A ${cm(z)} cm del piso`); }
+    if (nx !== undefined){ x = nx; peg = true; } x = Math.max(0, Math.min(L - W, Math.round(x))); const te = altoLado(e, c.l) || techoEsp(e) || 2600; let z = c.it.z0 + (li && li.dz !== undefined ? li.dz : D.y * 1000); const nz = cerca(z, [0, ...topesEn(pr, e, c.l, x, W, m), ...alturasIman(e, c.l).flatMap(h => [h, h - (+m.alto || 0)])], 70);
+    if (nz !== undefined){ z = nz; peg = true; } else z = ob || li && li.dz !== undefined ? Math.round(z) : Math.round(z / 10) * 10; z = Math.max(0, Math.min(Math.max(0, te - (llevaFr(m) ? LIBRE_FR : 0) - (+m.alto || 0)), z)); a.x1 = x; a.z1 = z; a.dx = x - c.it.x; dz = z - c.it.z0; letreroDis(ev, `A ${cm(z)} cm del piso${txtTecho(e, c.l, z + (+m.alto || 0), m)}`); }
   else { a.dx = pegarGuia(c, dx, al); peg = !al && a.dx !== dx; const s0 = +m.salePared || 0; let v = Math.max(0, s0 + D.dot(F.out) * 1000); if (li && li.dx !== undefined) a.dx = li.dx; if (li && li.ds !== undefined) v = s0 + li.ds; v = ob || li && li.ds !== undefined ? Math.round(v) : v < 40 && !al ? 0 : Math.round(v / 10) * 10; a.s1 = v; ds = v - s0; letreroDis(ev, `A ${cm(v)} cm de la pared`); }
   if (ob || li) peg = true; a.gu = peg; if (!a.base) a.base = DIS.marca.position.clone(); DIS.marca.position.copy(a.base).addScaledVector(F.dir, a.dx / 1000).addScaledVector(F.out, ds / 1000); DIS.marca.position.y += dz / 1000; DIS.marca.traverse(o => { if (o.material && !o.isSprite) o.material.color.set(peg ? 0x2e9e5b : 0xc98a2b); }); }
 function soltarLib(a, ev){ letreroDis(); const m = a.c.m; if (ev.type === 'pointercancel' || !a.va || a.dx === undefined) return marcarDis(); if (a.cop){ marcarDis(); return copiaDe([{m:m.id, l:a.c.l, x:a.c.it.x, k:1, pon:esLibre(m) ? {piso:a.z1} : {salePared:a.s1 || 0}}], a.dx, ev); } if (esLibre(m)){ m.desde = a.x1; m.piso = a.z1; renderGrupos(); return pintarEdDis(); }
@@ -11195,22 +11226,22 @@ function moverTab(a, ev){ if (!a.va && Math.hypot(ev.clientX - a.x, ev.clientY -
   let dx = Math.round(x0 / 10) * 10, dz = Math.round(y0 / 10) * 10, pg = false; if (Math.abs(y0) < Math.max(20, Math.abs(x0) * .4)) dz = 0; if (Math.abs(x0) < Math.max(20, Math.abs(y0) * .4)) dx = 0;   // derecho por el eje que más se mueve
   if (ob){ const D = ob.p.clone().sub(a.pt); dx = D.dot(p.dir) * 1000; dz = D.y * 1000; pg = true; }
   else { if (dx){ const n = cerca(x0, [0, q.pared, ...mo.flatMap(o => [o.it.x, o.it.x + (+o.m.ancho || 0)]), ...imanesDe(e, q.l, {}).map(z => z.x)].flatMap(b => [b - q.x0, b - q.x1])); if (n !== undefined){ dx = n; pg = true; } }
-    if (dz){ const n = cerca(y0, [0, ...mo.flatMap(o => [o.it.z0, o.it.z0 + (+o.m.alto || 0)]), ...guiasAlto(e)].flatMap(b => [b - q.z, b - q.z - q.h])); if (n !== undefined){ dz = n; pg = true; } } if (li){ pg = true; if (li.dx !== undefined) dx = li.dx; if (li.dz !== undefined) dz = li.dz; } }
+    if (dz){ const n = cerca(y0, [0, ...mo.flatMap(o => [o.it.z0, o.it.z0 + (+o.m.alto || 0)]), ...alturasIman(e, q.l)].flatMap(b => [b - q.z, b - q.z - q.h])); if (n !== undefined){ dz = n; pg = true; } } if (li){ pg = true; if (li.dx !== undefined) dx = li.dx; if (li.dz !== undefined) dz = li.dz; } }
   dx = Math.max(-q.x0, Math.min(dx, q.pared - q.x1)); const x1 = q.x0 + dx, te = topeTablero(pr, e, q.l, x1, x1 + W); dz = Math.max(-q.z, Math.min(dz, Math.max(-q.z, te - q.h - q.z))); a.dx = dx; a.dz = dz; puntoDis(ob ? ob.p : li && li.p, ob ? 'Punta con punta' : 'En la línea');
-  DIS.marca.position.copy(a.base).addScaledVector(p.dir, dx / 1000); DIS.marca.position.y += dz / 1000; DIS.marca.traverse(o => { if (o.material) o.material.color.set(pg ? 0x2e9e5b : 0xc98a2b); }); letreroDis(ev, dz ? `Del piso: ${cm(Math.round(q.z + dz))} cm` : `${pg ? 'Pegado · ' : ''}${cm(Math.abs(Math.round(dx)))} cm`); }
+  DIS.marca.position.copy(a.base).addScaledVector(p.dir, dx / 1000); DIS.marca.position.y += dz / 1000; DIS.marca.traverse(o => { if (o.material) o.material.color.set(pg ? 0x2e9e5b : 0xc98a2b); }); letreroDis(ev, dz ? `Del piso: ${cm(Math.round(q.z + dz))} cm${txtTecho(e, q.l, q.z + dz + q.h)}` : `${pg ? 'Pegado · ' : ''}${cm(Math.abs(Math.round(dx)))} cm`); }
 function cambiarTab(l, o){ const e = espDis(); if (!e) return; const M = e.salpMed = {...(e.salpMed || {})}, k = M[l] = {...(M[l] || {}), ...o}; Object.keys(k).forEach(q => { if (k[q] === undefined) delete k[q]; }); if (!Object.keys(k).length) delete M[l]; refrescar(); pintarEdDis(); }
 function correrTab(q, dx, dz){ const o = {}; if (Math.abs(dx) >= 1){ o.de = Math.round(q.x0 + dx); o.la = Math.round(q.x1 - q.x0); } if (Math.abs(dz) >= 1){ o.su = Math.round(q.z + dz); o.al = Math.round(q.h); } if (Object.keys(o).length) cambiarTab(q.l, o); else marcarDis(); }
 function quitarTab(l){ const e = espDis(), a = clone(e.salpMed || {}), s0 = e.salpicadero; DIS.tabL = null; if ((DIS.tabs || []).filter(q => q.l !== l).length) cambiarTab(l, {no:true}); else { const M = clone(a); Object.keys(M).forEach(k => { delete M[k].no; if (!Object.keys(M[k]).length) delete M[k]; }); e.salpMed = M; e.salpicadero = 'normal'; refrescar(); }
   avisoDeshacer('Se quitó el tablero frontal.', () => { e.salpMed = a; e.salpicadero = s0; refrescar(); }); }
-function pintarEdTab(box, q0){ const e = espDis(), q = tablerosDe(pr, e).find(x => x.l === q0.l); if (!q){ box.hidden = true; return; } const c = (e.salpMed || {})[q.l] || {}, re = reTab(c), mat = colorMel(pr, e, 'salpMat'), ic = (a, t, i, cls = '', den) => `<button type="button" class="ds-ic ${cls}" data-tabx="${a}" title="${t}" aria-label="${t}">${den || `<svg viewBox="0 0 24 24">${IC_DIS[i]}</svg>`}</button>`;
+function pintarEdTab(box, q0){ const e = espDis(), q = tablerosDe(pr, e).find(x => x.l === q0.l); if (!q){ box.hidden = true; return; } const c = (e.salpMed || {})[q.l] || {}, re = reTab(c), zt = lineaTecho(e, q.l), mat = colorMel(pr, e, 'salpMat'), ic = (a, t, i, cls = '', den) => `<button type="button" class="ds-ic ${cls}" data-tabx="${a}" title="${t}" aria-label="${t}">${den || `<svg viewBox="0 0 24 24">${IC_DIS[i]}</svg>`}</button>`;
   const I = (f, t, v) => `<div class="ds-f"><b>${t}</b><input type="number" step="0.1" min="0" inputmode="decimal" data-dtab="${q.l}|${f}" value="${cmVal(Math.round(v * 10) / 10)}" aria-label="${t} en cm"></div>`, no = Object.keys(e.salpMed || {}).filter(l => e.salpMed[l].no);
   const op = (n, l) => `<div class="ds-f" style="display:block"><b style="display:block;margin-bottom:6px">${n}</b><div class="ds-op" style="display:flex;flex-wrap:wrap;gap:4px">${l.map(([at, t, on]) => `<button type="button" ${at} class="${on ? 'on' : ''}">${t}</button>`).join('')}</div></div>`; box.hidden = false; box.dataset.id = 'tab' + q.l;
   box.innerHTML = `<h3><span>Tablero frontal<small>${esc(matInfo(mat).nombre)}</small><small>${cm(Math.round(q.x1 - q.x0))} × ${cm(Math.round(q.h))} cm${varios(e) ? ' · pared ' + q.l : ''}</small></span>${ic('cerrar', 'Cerrar', 'cerrar', 'ds-x')}</h3>
     <div class="ds-fi"><span class="ds-an">${ic('menos', 'Más corto', 'menos')}<input type="number" step="0.1" data-dtab="${q.l}|la" value="${cmVal(Math.round(q.x1 - q.x0))}" aria-label="Largo en cm" title="Largo en cm">${ic('mas', 'Más largo', 'mas')}</span><span class="ds-sep"></span>${ic('color', 'Color del tablero', '', '', muestraMat(mat))}${ic('izq', 'Correr 5 cm a la izquierda', 'izq')}${ic('der', 'Correr 5 cm a la derecha', 'der')}${ic('quitar', 'Quitar el tablero (tecla Supr)', 'quitar', 'rojo')}</div>
     <div class="ds-mas ds-isla">${I('al', 'Alto', q.h)}${I('su', 'Del piso', q.z)}${I('de', q.l === 1 ? 'Desde la izquierda' : 'Desde el rincón', q.x0)}${re ? I('fo', 'Grueso del borde', foTab(c)) : ''}
-      ${op('Borde', [['abid', 'Todo', re === 'abid'], ['aid', 'En U', re.length === 3], ['ad', 'En L', re.length === 2 && /[ab]/.test(re) && /[id]/.test(re)], ['ab', 'Arriba y abajo', re === 'ab'], ['', 'Sin reengruese', !re]].map(([v, t, on]) => [`data-tabre="${q.l}|${v}"`, t, on]))}${re ? op('Lados del borde', [['a', 'Arriba'], ['b', 'Abajo'], ['i', 'Izquierda'], ['d', 'Derecha']].map(([v, t]) => [`data-tabla="${q.l}|${v}"`, t, re.includes(v)])) : ''}
+      ${zt && topeTablero(pr, e, q.l, q.x0, q.x1) >= zt && zt - q.z >= 100 && Math.abs(zt - q.z - q.h) >= 1 ? op('A 2 cm del techo', [['data-tabx="techo"', `Alto ${cm(Math.round(zt - q.z))}`, false]]) : ''}${op('Borde', [['abid', 'Todo', re === 'abid'], ['aid', 'En U', re.length === 3], ['ad', 'En L', re.length === 2 && /[ab]/.test(re) && /[id]/.test(re)], ['ab', 'Arriba y abajo', re === 'ab'], ['', 'Sin reengruese', !re]].map(([v, t, on]) => [`data-tabre="${q.l}|${v}"`, t, on]))}${re ? op('Lados del borde', [['a', 'Arriba'], ['b', 'Abajo'], ['i', 'Izquierda'], ['d', 'Derecha']].map(([v, t]) => [`data-tabla="${q.l}|${v}"`, t, re.includes(v)])) : ''}
       ${c.al || c.la || c.de != null || c.su != null ? `<button type="button" data-tabauto="${q.l}">Volver a lo largo del mesón</button>` : ''}${no.map(l => `<button type="button" data-tabpon="${l}">Ponerlo también en la pared ${l}</button>`).join('')}</div>`; ubicarEd(); }
-function accionTab(a){ const q = tabSel(), e = espDis(); if (!q) return; if (a === 'cerrar'){ DIS.tabL = null; marcarDis(); return pintarEdDis(); } if (a === 'quitar') return quitarTab(q.l); if (a === 'color') return $('#t-dis [data-dmel="salpMat"]').click();
+function accionTab(a){ const q = tabSel(), e = espDis(); if (!q) return; if (a === 'cerrar'){ DIS.tabL = null; marcarDis(); return pintarEdDis(); } if (a === 'quitar') return quitarTab(q.l); if (a === 'techo') return cambiarTab(q.l, {al:Math.round(lineaTecho(e, q.l) - q.z)}); if (a === 'color') return $('#t-dis [data-dmel="salpMat"]').click();
   if (a === 'menos' || a === 'mas') return cambiarTab(q.l, {de:Math.round(q.x0), la:Math.max(100, Math.min(q.pared - q.x0, Math.round(q.x1 - q.x0) + (a === 'mas' ? 10 : -10)))}); const d = a === 'izq' ? -50 : 50; correrTab(q, Math.max(-q.x0, Math.min(d, q.pared - q.x1)), 0); }
 function moverOtra(a, ev){ const c = a.c, b = paredSalta(ev, c), e = espDis(), m = c.m; if (!b){ if (a.l1){ delete a.l1; delete a.x1; a.base = null; marcarDis(); } return false; }
   const l = b.l, w = +m.ancho || 0, L = largoLado(e, l), z = c.it.z0, cj = cajaEn(e, l, 0, z, m), D = b.p.dir, s0 = Math.min(cj.min.dot(D), cj.max.dot(D)), ob = ev.altKey ? null : puntaEn(ev, [m.id], 18); let x = b.p.s - w / 2, pg = false;
@@ -11256,7 +11287,7 @@ function medidaTab(a, ev){
   if (t.k === 'ancho'){ ref = [0, q.pared, ...mo.flatMap(o => [o.it.x, o.it.x + (+o.m.ancho || 0)]), ...imanesDe(e, c.l, {}).map(z => z.x)].map(x => izq ? q.x1 - x : x - q.x0); mx = izq ? q.x1 : q.pared - q.x0; }
   else if (t.k === 'prof'){ mn = RE_MIN; mx = RE_MAX; paso = 5; }
   else if (t.lado === 'a'){ const to = q.z + q.h; mn = 20; mx = to; ref = [0, ...mo.flatMap(o => [o.it.z0, o.it.z0 + (+o.m.alto || 0)]), ...guiasAlto(e)].map(z => to - z); }
-  else { mn = 20; ref = [600, mx, ...mo.map(o => o.it.z0 - q.z), ...guiasAlto(e).map(z => z - q.z)]; }
+  else { mn = 20; ref = [600, mx, ...mo.map(o => o.it.z0 - q.z), ...alturasIman(e, c.l).map(z => z - q.z)]; }
   puntoDis(); const ha = ev.altKey || t.k === 'prof' ? null : hastaAhi(a, ev, mn, mx); if (ha !== null){ a.peg = true; return Math.max(mn, Math.min(mx, Math.round(ha))); }
   const n = ev.altKey || t.k === 'prof' ? undefined : ref.filter(x => x >= mn && x <= mx && Math.abs(x - v) <= 15).sort((p, s) => Math.abs(p - v) - Math.abs(s - v))[0]; a.peg = n !== undefined;
   return Math.max(mn, Math.min(mx, a.peg ? n : ev.altKey ? Math.round(v) : Math.round(v / paso) * paso)); }
@@ -11294,7 +11325,7 @@ function medidaTir(a, ev){   // redondea a 1 cm y se pega a los bordes de los de
   if (t.k === 'ancho'){ const bo = [0, L, ...otros.flatMap(o => [o.it.x, o.it.x + (+o.m.ancho || 0)]), ...imanesDe(e, c.l, m).map(q => q.x)]; ref = bo.map(x => t.lado === 'a' ? x0 + w0 - x : x - x0); mx = Math.max(v0, t.lado === 'a' ? x0 + w0 : L - x0); }
   else if (t.k === 'prof') ref = otros.map(o => +o.m.prof || 0);
   else if (!esViga(m) && t.lado === 'a'){ const to = c.it.z0 + v0; ref = [0, ...otros.flatMap(o => [o.it.z0, o.it.z0 + (+o.m.alto || 0)]), ...guiasAlto(e)].map(z => to - z); mx = to; }
-  else if (!esViga(m)){ ref = [...otros.map(o => esViga(o.m) ? zViga(e, o.m) : o.it.z0 + (+o.m.alto || 0)), ...guiasAlto(e)].map(z => z - c.it.z0); const te = altoLado(e, c.l) || techoEsp(e); if (te){ ref.push(te - c.it.z0); mx = Math.max(v0, te - c.it.z0); } }
+  else if (!esViga(m)){ ref = [...otros.map(o => esViga(o.m) ? zViga(e, o.m) : o.it.z0 + (+o.m.alto || 0)), ...alturasIman(e, c.l)].map(z => z - c.it.z0); const te = altoLado(e, c.l) || techoEsp(e); if (te){ const fr = llevaFr(m) ? LIBRE_FR : 0; ref.push(te - fr - c.it.z0); mx = Math.max(v0, te - fr - c.it.z0); } }
   puntoDis(); const ha = ev.altKey ? null : hastaAhi(a, ev, mn, mx); if (ha !== null){ a.peg = true; return Math.max(mn, Math.min(mx, Math.round(ha))); }
   a.peg = false; if (ev.altKey) v = Math.round(v); else { const n = ref.filter(x => x >= mn && Math.abs(x - v) <= 15).sort((p, q) => Math.abs(p - v) - Math.abs(q - v))[0]; a.peg = n !== undefined; v = a.peg ? n : Math.round(v / 10) * 10; }
   return Math.max(mn, Math.min(mx, v)); }
@@ -11302,7 +11333,7 @@ function moverTir(a, ev){
   if (!a.va && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= 3) return; a.va = true; const {c, t} = a, v = a.val = c.tab ? medidaTab(a, ev) : medidaTir(a, ev), b = c.box.clone(), d = (v - (+c.m[t.k] || 0)) / 1000;
   ['x', 'y', 'z'].forEach(q => { if (t.v[q] > .5) b.max[q] += d; else if (t.v[q] < -.5) b.min[q] -= d; });
   if (DIS.marca && DIS.marca.parent) DIS.marca.parent.remove(DIS.marca); V3.scene.add(DIS.marca = marco3D(b, a.peg ? 0x2e9e5b : 0xc98a2b, true)); ponerTiradores({...c, box:b});
-  let r = $('#disEsc'); if (!r){ r = document.createElement('div'); r.id = 'disEsc'; document.body.appendChild(r); } r.hidden = false; r.textContent = `${(c.tab ? {ancho:'Largo', alto:'Alto', prof:'Borde'} : {ancho:'Ancho', alto:'Alto', prof:'Fondo'})[t.k]} ${cm(v)} cm`; r.style.left = Math.min(innerWidth - 130, ev.clientX + 16) + 'px'; r.style.top = Math.max(4, ev.clientY - 40) + 'px'; }
+  let r = $('#disEsc'); if (!r){ r = document.createElement('div'); r.id = 'disEsc'; document.body.appendChild(r); } r.hidden = false; r.textContent = `${(c.tab ? {ancho:'Largo', alto:'Alto', prof:'Borde'} : {ancho:'Ancho', alto:'Alto', prof:'Fondo'})[t.k]} ${cm(v)} cm${t.k === 'alto' && t.lado !== 'a' ? txtTecho(espDis(), c.l, (c.tab ? c.tab.z : c.it.z0) + v, c.tab ? null : c.m) : ''}`; r.style.left = Math.min(innerWidth - 130, ev.clientX + 16) + 'px'; r.style.top = Math.max(4, ev.clientY - 40) + 'px'; }
 function soltarTir(a, ev){
   const r = $('#disEsc'); if (r) r.hidden = true; V3.renderer.domElement.style.cursor = ''; const {c, t} = a, m = c.m, e = espDis(), v = a.val, v0 = +m[t.k] || 0; if (ev.type === 'pointercancel' || !a.va || v === undefined || Math.abs(v - v0) < .5) return marcarDis();
   if (c.tab) return escalarTab(c, t, v);
@@ -11387,11 +11418,11 @@ let arrDis = null;
     arrDis.dx = ob ? ob.p.clone().sub(arrDis.pt).dot(p.dir) * 1000 : li && li.dx !== undefined ? li.dx : pegarGuia(c, li && li.ds !== undefined ? li.p.clone().sub(rayoDis({clientX:arrDis.x, clientY:arrDis.y}).intersectBox(c.box, new THREE.Vector3()) || c.box.getCenter(new THREE.Vector3())).dot(p.dir) * 1000 : dx0, al); const pg = !!ob || !!li || (!al && Math.abs(arrDis.dx - dr) > .01); arrDis.gu = true; puntoDis(ob ? ob.p : li && li.p, ob ? 'Punta con punta' : 'En la línea');
     DIS.marca.traverse(o => { if (o.material && !o.isSprite) o.material.color.set(pg ? 0x2e9e5b : 0xc98a2b); });   // verde: quedó pegado
     DIS.marca.position.copy(arrDis.base).addScaledVector(p.dir, arrDis.dx / 1000); if (arrDis.ds) DIS.marca.position.addScaledVector(ejesPared(espDis(), c.l).out, arrDis.ds / 1000);
-    if (arrDis.y0 !== undefined && !arrDis.gr){ const m = arrDis.c.m, techo = +espDis().altoPared || 2400; const dy = p.y - arrDis.y0, ar = arrDis.c.it.f === 'arriba'; let dz = Math.round(dy / 10) * 10;
+    if (arrDis.y0 !== undefined && !arrDis.gr){ const m = arrDis.c.m, techo = altoLado(espDis(), arrDis.c.l) || +espDis().altoPared || 2400; const dy = p.y - arrDis.y0, ar = arrDis.c.it.f === 'arriba'; let dz = Math.round(dy / 10) * 10;
       if (ob) dz = ar ? Math.round((ob.p.y - arrDis.pt.y) * 1000) : 0; else if (li && li.dz !== undefined) dz = li.dz; else if (li && li.ds !== undefined) dz = 0;
       else if (Math.abs(dy) < Math.max(ar ? 20 : 60, Math.abs(p.s - arrDis.s0) * .4)) dz = 0;   // corriendo a un lado no se levanta solo: cuenta el eje que más se mueve, como en SketchUp
-      else if (!al){ const h = [0, ...guiasAlto(espDis()).flatMap(z => [z, z - (+m.alto || 0)]), ...DIS.cajas.filter(o => o.m !== m && o.l === arrDis.c.l && !esVacio(o.m)).flatMap(o => [o.it.z0, o.it.z0 + (+o.m.alto || 0), o.it.z0 - (+m.alto || 0), o.it.z0 + (+o.m.alto || 0) - (+m.alto || 0)])].map(z => z - arrDis.z0).filter(z => Math.abs(z - dy) <= tolDis(arrDis.c)).sort((a, b) => Math.abs(a - dy) - Math.abs(b - dy))[0]; if (h !== undefined) dz = h; }
-      dz = Math.max(-arrDis.z0, Math.min(dz, techo - (+m.alto || 0) - arrDis.z0)); arrDis.dz = dz; DIS.marca.position.y += dz / 1000; letreroDis(dz ? ev : (ob && !arrDis.cop) || !arrDis.dx ? null : ev, (arrDis.cop ? '+ Copia · ' : '') + (dz ? `Del piso: ${cm(arrDis.z0 + dz)} cm` : pg ? `Pegado · ${cm(Math.abs(Math.round(arrDis.dx)))} cm` : `${cm(Math.abs(Math.round(arrDis.dx)))} cm`)); } });
+      else if (!al){ const h = [0, ...alturasIman(espDis(), arrDis.c.l).flatMap(z => [z, z - (+m.alto || 0)]), ...DIS.cajas.filter(o => o.m !== m && o.l === arrDis.c.l && !esVacio(o.m)).flatMap(o => [o.it.z0, o.it.z0 + (+o.m.alto || 0), o.it.z0 - (+m.alto || 0), o.it.z0 + (+o.m.alto || 0) - (+m.alto || 0)])].map(z => z - arrDis.z0).filter(z => Math.abs(z - dy) <= tolDis(arrDis.c)).sort((a, b) => Math.abs(a - dy) - Math.abs(b - dy))[0]; if (h !== undefined) dz = h; }
+      dz = Math.max(-arrDis.z0, Math.min(dz, Math.max(0, techo - (llevaFr(m) ? LIBRE_FR : 0) - (+m.alto || 0) - arrDis.z0))); arrDis.dz = dz; DIS.marca.position.y += dz / 1000; letreroDis(dz ? ev : (ob && !arrDis.cop) || !arrDis.dx ? null : ev, (arrDis.cop ? '+ Copia · ' : '') + (dz ? `Del piso: ${cm(arrDis.z0 + dz)} cm${txtTecho(espDis(), arrDis.c.l, arrDis.z0 + dz + (+m.alto || 0), m)}` : pg ? `Pegado · ${cm(Math.abs(Math.round(arrDis.dx)))} cm` : `${cm(Math.abs(Math.round(arrDis.dx)))} cm`)); } });
   const fin = ev => { if (DIS.tocM){ const q = DIS.tocM; DIS.tocM = null; if (DIS.met && disOn() && ev.type === 'pointerup' && Math.hypot(ev.clientX - q.x, ev.clientY - q.y) <= (ev.pointerType === 'touch' ? 12 : 5)) tocarMet(ev); return; } if (arrOb){ const en = arrOb.entra; arribaOb(ev); if (en) abrirDis(); return; } if (!arrDis) return; const a = arrDis; arrDis = null; puntoDis(); if (V3.controls) V3.controls.enabled = true; if (a.t) return soltarTir(a, ev); if (a.gi) return soltarGiro(a, ev); if (!disOn()) return;
     if (a.tab){ letreroDis(); if (ev.type === 'pointercancel') return marcarDis(); if (a.va) return correrTab(a.tab, a.dx || 0, a.dz || 0); DIS.tabL = a.tab.l; DIS.dsel = null; ponerSel([]); return abrirDis(); }
     if (a.rec && a.va) return recuadroDis(a, ev, true);
@@ -11637,6 +11668,7 @@ function edicionDis(a, v, m){
   if (a === 'por'){ DIS.por = DIS.por === m.id ? null : m.id; return pintarEdDis(); }
   if (a === 'cambiar') return cambiarPor(m, v);
   if (a === 'pegar') return pegarDis(m, v);
+  if (a === 'techo') return techoDis(m, v);
   if (a === 'juntar') return juntarMuebles(espDis(), ladoDe(espDis(), m));
   if (a === 'mas-op'){ mostrarTab('cot'); return abrirModulo(m.id); }
   if (a === 'hornoGas' || a === 'microondas') m[a] = !m[a];
@@ -11647,6 +11679,7 @@ function edicionDis(a, v, m){
   else if (a === 'tapaToda') m.tapaToda = !!v;
   else if (a === 'humo') m.humo = !!v;
   else if (a === 'luzInt') m.luzInt = !!v;
+  else if (a === 'luzInf'){ ponerLuzInf(pr, m, !!v); chkDe(pr).luzSup = 1; renderDatos(); }
   else if (a === 'pone'){ if (v) m.pone = v; else delete m.pone; }
   else if (a === 'cajonMitad') m.cajonMitad = !!v;
   else if (a === 'canecas'){ m.canecas = v === '1'; chkDe(pr).caneca = 1; }
@@ -11666,7 +11699,7 @@ const C3D_K = ('t n s m b f e x k d id v tipo cant zocalo techo entrepanos divis
   + 'secciones frente acabado desde pulgadas base repisas sep led conRack hastaTab puertasT matPuertaT altoPuerta gavetas altoCajon bajaPuerta interior hueco hornoGas microondas anchoPedido poyo tipoPuerta '
   + 'canecas puertasProv tpArriba tpHorno tpMicro ladoCiego puertasAbajo abre matPropio matEstructura mismoFrente matFrente altoAuto doble tapaSup matTapa tipoEsp alinear forma ancho2 ancho3 esquina calHerr '
   + 'alturaAltos altoPared meson salpicadero poyoAlto altoTotal gruesoMeson barra barraFondo barraLargo arribaBarra altoPared1 altoPared2 altoPared3 filaMat isla arriba completo activo activa largo pasillo corrimiento '
-  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt cajonMitad piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared pone riel a it par obra xl xlLado medMan h w l fondo izq der esqSuelto').split(' ');
+  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt cajonMitad piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared pone riel a it par obra xl xlLado medMan h w l fondo izq der esqSuelto sinLuz').split(' ');
 const C3D_V = ('poceta esqGola cubiertaCub nevera gavetero utilElev campana esqSup condAlto platillero cubiertaGola bajoPuertas gavCub alacena torreHornos condGola basurero cubiertaHorno cajonPuerta alacenaRiel '
   + 'base cajonera cubierta condimentero torre closet tv escritorio esqBajo esqAlto caja rackTV panelWP televisor panelTV repisaTV nichoTV torreTV hueco huecoSup dilatacion dilatacionSup columna antepecho '
   + 'L U recta izq der centro cocina mob normal alto barra inox eco completo travesanos entrepano abajo arriba cocina_inf cocina_sup otro wallpanel taller abatible abatible1 plegable gaveta azulejo meson ninguno '
