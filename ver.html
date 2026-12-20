@@ -16,6 +16,7 @@ nav button:hover{color:#fff}
 nav button.on{background:#ffffff22;color:#fff}
 main{max-width:1240px;margin:0 auto;padding:18px 16px 60px}
 .tab{display:none}.tab.on{display:block}
+#c3dVivo:not([hidden]){display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;margin-top:12px}#c3dVivo small{color:#8a857c}.c3d-sw{display:inline-flex;align-items:center;gap:9px;border:0;background:none;padding:4px 0;font-weight:600}.c3d-sw i{width:38px;height:22px;border-radius:12px;background:#d5d0c6;position:relative;transition:.2s}.c3d-sw i:after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}.c3d-sw.on i{background:#1c1c1c}.c3d-sw.on i:after{left:19px}
 body.solo3d{overflow:hidden;background:#fff}
 body.solo3d>*:not(main),body.solo3d main>*:not(#t-v3d),body.solo3d #t-v3d>*:not(.v3d-lz):not(#c3dBar){display:none!important}
 body.solo3d main{display:block;max-width:none;margin:0;padding:0}
@@ -1251,9 +1252,10 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
   </div>
   <div class="card" id="c3dEnv" hidden>
     <h2>Enlace para el cliente</h2>
-    <p class="muted" style="margin:0 0 10px">El cliente lo abre en su teléfono o computador, gira la cocina y toca las puertas y gavetas para abrirlas. No ve precios. Si cambias el diseño, envía un enlace nuevo.</p>
+    <p class="muted" style="margin:0 0 10px">El cliente lo abre en su teléfono o computador, gira la cocina y toca las puertas y gavetas para abrirlas. No ve precios. <span id="c3dNota">Si cambias el diseño, envía un enlace nuevo.</span></p>
     <input type="text" id="c3dUrl" readonly style="width:100%;margin-bottom:10px">
     <div class="bar"><button class="pri" id="c3dCopiar">Copiar enlace</button><button id="c3dWa">Enviar por WhatsApp</button><button id="c3dVer">Ver como cliente</button><button id="c3dCerrar">Cerrar</button></div>
+    <div id="c3dVivo" hidden><button type="button" id="c3dVivoB" class="c3d-sw on" role="switch" aria-checked="true"><i></i>Se actualiza solo</button><small id="c3dVivoT">Al día</small></div>
   </div>
   <div id="c3dBar"><div><b id="c3dEmp"></b><small id="c3dTit"></small></div><div class="bar"><button data-c3d="abrir">Abrir todo</button><button data-c3d="cerrar">Cerrar todo</button><button data-c3d="luces">Apagar luces</button><button data-c3d="vista">Cambiar vista</button></div>
     <small style="flex-basis:100%">Toca una puerta o una gaveta para abrirla. Arrastra para girar.</small></div>
@@ -2207,7 +2209,7 @@ function guardar(){
   }
   pr.actualizado = new Date().toISOString();
   store.set('cotizador.proyectos', proyectos);
-  store.set('cotizador.actualId', pr.id);
+  store.set('cotizador.actualId', pr.id); programarVivo();
 }
 
 /* ---------- Espacios: filas, lados (cocina en L) y ajuste de anchos ---------- */
@@ -2618,8 +2620,32 @@ const largoCub = D => largoRiel(D - 26 - T);
 const ANCLAJE_FR = 80;
 function anclajeFr(m, W, pz){ if (m.categoria !== 'cocina_sup' || /^(dilatacionSup|huecoSup)$/.test(m.tipo) || esVacio(m)) return; const L = Math.max(0, W - 30); if (!L) return;
   pz.push(P('Anclaje francés pared (corte a 45°)', 'M15', L, ANCLAJE_FR, 1, 1, 0)); pz.push(P('Anclaje francés espalda (corte a 45°)', 'M15', L, ANCLAJE_FR, 1, 1, 0)); }
+/* Zócalo recortado (pedido del usuario 19-12-2026): donde un poyo de piso se cruza con el zócalo de un mueble (el de su pared o el de la pared vecina, en la esquina),
+   el zócalo se corta con 5 mm de holgura y la caja se apoya en el poyo. Se guarda por id de mueble: cx = pedazos sin zócalo, segs = marcos que quedan, fr / tr = tiras de frente y trasera. */
+const CORTES = new Map(), HOLG_POYO = 5;
+function sincCorte(p){
+  (p.modulos || []).forEach(m => CORTES.delete(m.id));
+  (p.espacios || []).forEach(e => { const ps = p.modulos.filter(m => esPoyoPiso(m) && m.espacio === e.id && +m.alto > 0); if (!ps.length) return;
+    ladosTodos(e).filter(l => l <= 3).forEach(l => { const q = (x, y) => aMundo(e, l, {x, y, dx:0, dy:0}, null), o = q(0, 0), u = q(1, 0), v = q(0, 1), dir = [u.x - o.x, u.y - o.y], out = [v.x - o.x, v.y - o.y];
+      disposicion(p, e, l).forEach(it => { const m = it.m, W = +m.ancho || 0, F = (+m.prof || 0) - (+cfg.retroZocalo || 0), z = +m.zocalo || 0;
+        if (it.f === 'arriba' || m.poyo || z < 50 || !llevaZoc(m) || esDilat(m) || m.giro || qty(m) > 1) return;
+        const rs = ps.map(b => { const g = aMundo(e, ladoDe(e, b), {x:+b.desde || 0, y:0, dx:+b.ancho || 0, dy:+b.prof || 0}, null), pr1 = d => [[g.x, g.y], [g.x + g.dx, g.y + g.dy]].map(([x, y]) => (x - o.x) * d[0] + (y - o.y) * d[1]).sort((i, j) => i - j), X = pr1(dir), Y = pr1(out);
+          return {b, a0:X[0] - it.x, a1:X[1] - it.x, y0:Y[0], y1:Y[1]}; }).filter(k => Math.min(k.a1, W) - Math.max(k.a0, 0) > 10 && Math.min(k.y1, F) - Math.max(k.y0, 0) > 10 && it.z0 < k.b.alto);
+        if (!rs.length) return;
+        const quita = ks => { let s = [[0, W]]; ks.forEach(k => { const a = k.a0 - HOLG_POYO, b = k.a1 + HOLG_POYO; s = s.flatMap(([i, j]) => b <= i || a >= j ? [[i, j]] : [[i, a], [b, j]]); }); return s.filter(([i, j]) => j - i >= 80); };
+        const segs = quita(rs), cx = []; let c = 0; [...segs, [W, W]].forEach(([i, j]) => { if (i - c > 1) cx.push([c, i]); c = j; });
+        CORTES.set(m.id, {cx, segs, fr:quita(rs.filter(k => k.y1 > F - T)), tr:quita(rs.filter(k => k.y0 < T)), W, z, F, x:it.x, l, alto:Math.max(...rs.map(k => +k.b.alto)), paredes:[...new Set(rs.map(k => ladoDe(e, k.b)))]}); }); }); });
+}
+const txtCorte = (m, k) => { const c = v => cm(Math.round(v)), sin = sum(k.cx, x => x[1] - x[0]), largos = [...new Set(k.fr.map(x => c(x[1] - x[0])))].join(' y ');
+  return {largo:largos, sin:c(sin), pared:k.paredes.join(' y '), nivel:k.alto > k.z + 1 ? `OJO: el poyo mide ${c(k.alto)} y el zócalo ${c(k.z)}: el mueble choca` : k.alto < k.z - 1 ? `El poyo mide ${c(k.alto)} y el zócalo ${c(k.z)}: calzar ${c(k.z - k.alto)} cm` : `Poyo a nivel y de ${c(k.alto)} cm exactos`}; };
+// Cambia las piezas del zócalo completo por las del recortado
+function piezasCorte(m, out){ const k = CORTES.get(m.id), i = out.pz.findIndex(x => x.nombre === 'Zócalo frente/trasera'), j = out.pz.findIndex(x => x.nombre === 'Zócalo lateral'); if (!k || i < 0 || j < 0) return;
+  const n = [], tira = (t, s) => s.forEach(([a, b]) => { const w = b - a; n.push(P(`Zócalo ${t}${w < k.W - 1 ? ' (recortado por el poyo)' : ''}`, 'M15', w, k.z, 1, 1, 0)); }); tira('frente', k.fr); tira('trasera', k.tr);
+  const lat = out.pz[j]; if (k.segs.length) n.push({...lat, cant:2 * k.segs.length});
+  out.pz = out.pz.filter((x, q) => q !== i && q !== j && (k.segs.length || x.nombre !== 'Refuerzo zócalo')); out.pz.splice(i, 0, ...n);
+  const q = txtCorte(m, k); out.avisos.push(`Zócalo recortado: se cruza con el poyo de la pared ${q.pared}. ${q.sin} cm del mueble van sin zócalo, apoyados en el poyo. ${q.nivel}.`); }
 let LUZ = [];   // largos (mm) de los rieles LED que pide el mueble que se está generando
-function generar(m){ LUZ = []; const out = generar0(m), luz = LUZ; aplicarMC(m, out); out.luz = out.hj.ledRiel ? luz : []; return out; }   // el perfil de Madecentro ya trae su luz: sin riel aparte
+function generar(m){ LUZ = []; const out = generar0(m), luz = LUZ; piezasCorte(m, out); aplicarMC(m, out); out.luz = out.hj.ledRiel ? luz : []; return out; }   // el perfil de Madecentro ya trae su luz: sin riel aparte
 /* Riel de la luz LED (pedido del usuario 19-12-2026): toda luz LED lleva riel y solo se vende en tramos de 3 m. Cada medida sale entera de un tramo:
    lo que sobra sirve para otra medida que quepa completa, pero no se unen pedazos, salvo en medidas de más de 3 m. */
 const TRAMO_RIEL = 3000, CABLE_M = 7;   // CABLE_M: metros de cable por proyecto si no se escribe otro
@@ -3427,7 +3453,7 @@ function calcular(p){
 }
 function calcular0(p, kU){
   sincPoyo(p);
-  const esp = ajustarEspacios(p);
+  const esp = ajustarEspacios(p); sincCorte(p);
   (p.modulos || []).forEach(m => { if (esEsqTaller(m)) m._ciegoExtra = 0; if (esDilat(m)) m.prof = 20; });   // la dilatación siempre es de 2 cm de fondo   // se vuelve a calcular en revisarEsquinas
   const esquinas = revisarEsquinas(p);
   const mg = kU * (+cfg.margen || 0) / 100, mgEsp = kU * (+cfg.margenEsp || 0) / 100, mgMes = kU * (+cfg.margenMeson || 0) / 100;
@@ -8243,7 +8269,9 @@ function planoPared(e, ld, hoja, nh){
   const fzN = fs * 0.78, nms = its.filter(o => o.k === 'mueble' || o.k === 'electro').map(o => ({o, t:esc(String(o.m.nombre || '').replace(/\s*\(.*?\)\s*/g, ' ').trim().toUpperCase()), cx:o.x + o.w / 2, bd:o.f === 'abajo' ? 'abajo' : 'arriba'})).filter(n => n.t);
   const filasN = {arriba:0, abajo:0}; ['arriba', 'abajo'].forEach(bd => { const fin = []; nms.filter(n => n.bd === bd).sort((a, b) => a.cx - b.cx).forEach(n => { n.w = n.t.length * fzN * 0.7 + fs * 0.9; n.izq = n.cx - n.w - fs * 0.6 > -fs * 7; const x0 = n.izq ? n.cx - n.w - fs * 0.6 : n.cx, x1 = n.izq ? n.cx : n.cx + n.w + fs * 0.6;
     let k = 0; while (fin[k] != null && x0 < fin[k] + fs * 0.6) k++; fin[k] = x1; n.k = k; }); filasN[bd] = fin.length; });
-  const ML = fs * 7, MR = fs * 8, MT = fs * (9.2 + filasN.arriba * 1.5), MB = fs * (9.4 + filasN.abajo * 1.5 + obra.length * 1.2), VW = L + ML + MR, VH = Hd + MT + MB;
+  // zócalos recortados por un poyo: en rojo, con su medida y lo que va sin zócalo
+  const czs = its.filter(o => CORTES.has(o.m.id)).map(o => { const k = CORTES.get(o.m.id), v = ([a, b]) => F.espejo ? [o.x + o.w - b, o.x + o.w - a] : [o.x + a, o.x + b]; return {o, k, q:txtCorte(o.m, k), cx:k.cx.map(v), fr:k.fr.map(v)}; }), dz = czs.length ? 2.2 : 0;
+  const ML = fs * 7, MR = fs * 8, MT = fs * (9.2 + filasN.arriba * 1.5), MB = fs * (9.4 + dz + filasN.abajo * 1.5 + obra.length * 1.2 + czs.length * 2.4), VW = L + ML + MR, VH = Hd + MT + MB;
   const X = x => ML + x, Y = z => MT + Hd - z, r = v => +v.toFixed(1);
   const ln = (x1, y1, x2, y2, c) => `<line x1="${r(x1)}" y1="${r(y1)}" x2="${r(x2)}" y2="${r(y2)}" class="${c}"/>`;
   const tx = (x, y, t, c, ex = '') => `<text x="${r(x)}" y="${r(y)}" class="${c}" ${ex}>${t}</text>`;
@@ -8306,12 +8334,15 @@ function planoPared(e, ld, hoja, nh){
   // ¿cabe? lo que suman los muebles de cada fila contra la pared
   const sobra = row => L - sum(row.filter(o => o.k !== 'libre'), o => o.w);
   [[rAb, 'abajo'], [rAr, 'arriba']].forEach(([row, t]) => { const q = sobra(row); if (row.length && q < -2) notas.push({t:'mal', x:L, z:t === 'abajo' ? 300 : (zs[2] || 1600), txt:[`NO CABE ${t.toUpperCase()}: sobran ${cm(-q)} cm`, 'revisar medidas antes de cortar']}); });
+  czs.forEach(({o, k, q, cx, fr}) => { alt = 0; const y = Y(0) + fs * 4.1; fr.forEach(([a, b]) => { s += dimH(a, b, y, Y(0) + fs * 2.2, 'zócalo ' + cm(Math.round(b - a)), 'pl-rj'); });
+    cx.forEach(([a, b]) => { s += `<rect x="${r(X(a))}" y="${r(Y(o.z0 + k.z))}" width="${r(b - a)}" height="${r(k.z)}" fill="#b3261e" fill-opacity=".28" stroke="#b3261e" stroke-width="2.4" vector-effect="non-scaling-stroke"/>` + dimH(a, b, y, Y(0) + fs * 2.2, cm(Math.round(b - a)), 'pl-rj'); });
+    if (cx.length) notas.push({t:'zoc' + o.m.id, x:(cx[0][0] + cx[0][1]) / 2, z:o.z0 + k.z / 2, txt:[`ZÓCALO RECORTADO: ${q.largo ? q.largo + ' cm' : 'no lleva'}`, 'aquí la caja se apoya en el poyo']}); });
   chocaObra(ld).forEach(q => { const o = its.find(i => i.m === q.m); if (o) notas.push({t:'mal', x:o.x + o.w / 2, z:o.z0 + o.h, txt:[`SE ESTRELLA CON LA VIGA: ${cm(q.n)} cm`, 'bajar o recortar antes de cortar']}); });
   // notas con flecha en la columna de la derecha (una por tipo, con una flecha a cada punto), de arriba a abajo sin montarse
   const gr = []; notas.forEach(n => { const g = gr.find(q => q.t === n.t); if (g){ g.pts.push(n); if (n.t === 'hua' || n.t === 'hut') g.txt = [g.txt[0].replace('Hueco', 'Huecos'), 'dejar paso al cable']; } else gr.push({t:n.t, txt:n.txt, z:n.z, pts:[n]}); });
   // notas como en el plano de muestra: cortas, al lado de lo que señalan, con flecha corta; se prueba dónde ponerlas sin que se crucen
   const wTx = t => t.length * fs * 0.55 + fs * 0.9, puestas = [], cruza = (x0, y0, x1, y1) => puestas.some(q => x0 < q[2] && x1 > q[0] && y0 < q[3] && y1 > q[1]);
-  gr.filter(g => g.t === 'mal').forEach(g => { g.pts.sort((a, b) => a.x - b.x); if (/^led/.test(g.t)) g.pts = [g.pts[0]]; const p0 = g.pts[0], px = X(p0.x), py = Y(p0.z), w = Math.max(wTx(g.txt[0]), wTx(g.txt[1]) * 0.85), h = fs * 2.2, rj = g.t === 'mal';
+  gr.filter(g => g.t === 'mal' || /^zoc/.test(g.t)).forEach(g => { g.pts.sort((a, b) => a.x - b.x); if (/^led/.test(g.t)) g.pts = [g.pts[0]]; const p0 = g.pts[0], px = X(p0.x), py = Y(p0.z), w = Math.max(wTx(g.txt[0]), wTx(g.txt[1]) * 0.85), h = fs * 2.2, rj = true;
     const ops = [[1.6, 1.8], [1.6, -1.8], [-1.6, 1.8], [-1.6, -1.8], [1.6, 3.6], [1.6, -3.6], [-1.6, 3.6], [-1.6, -3.6], [1.6, 5.4], [1.6, -5.4]];
     let c = ops.find(([dx, dy]) => { const xl = px + dx * fs, x0 = dx > 0 ? xl : xl - w, y = py + dy * fs; return x0 > X(0) - fs * 0.5 && x0 + w < VW - fs * 0.3 && y - h * 0.6 > Y(Hd) && y + h * 0.6 < Y(0) && !cruza(x0, y - h * 0.55, x0 + w, y + h * 0.75); }) || ops[0];
     const xl = px + c[0] * fs, y = py + c[1] * fs, der = c[0] > 0, x0 = der ? xl : xl - w; puestas.push([x0, y - h * 0.55, x0 + w, y + h * 0.75]);
@@ -8320,15 +8351,16 @@ function planoPared(e, ld, hoja, nh){
     const an = der ? 'start' : 'end', xt = xl + (der ? fs * 0.45 : -fs * 0.45);
     s += `<circle cx="${r(xl)}" cy="${r(y)}" r="${r(fs * 0.2)}" fill="${rj ? '#b3261e' : '#111'}"/>` + tx(xt, y + fs * 0.35, g.txt[0], 'pl-nb pl-halo' + (rj ? ' pl-rj' : ''), `style="text-anchor:${an}"`)
       + tx(xt, y + fs * 1.3, g.txt[1], 'pl-ns pl-halo', `style="text-anchor:${an}"`); });
-  nms.forEach(n => { const y = n.bd === 'arriba' ? Y(Hd) - fs * (6.4 + n.k * 1.5) : Y(0) + fs * (3.6 + n.k * 1.5), xm = X(n.cx), ym = Y(n.o.z0 + n.o.h / 2), xd = xm + (n.izq ? -fs * 0.6 : fs * 0.6);
+  nms.forEach(n => { const y = n.bd === 'arriba' ? Y(Hd) - fs * (6.4 + n.k * 1.5) : Y(0) + fs * (3.6 + dz + n.k * 1.5), xm = X(n.cx), ym = Y(n.o.z0 + n.o.h / 2), xd = xm + (n.izq ? -fs * 0.6 : fs * 0.6);
     s += `<polyline points="${r(xm)},${r(ym)} ${r(xm)},${r(y)} ${r(xd)},${r(y)}" class="pl-nl"/><circle cx="${r(xm)}" cy="${r(ym)}" r="${r(fs * 0.13)}" fill="#111"/><circle cx="${r(xd)}" cy="${r(y)}" r="${r(fs * 0.16)}" fill="#111"/>`
       + tx(xd + (n.izq ? -fs * 0.3 : fs * 0.3), y + fzN * 0.36, n.t, 'pl-nmf', `style="text-anchor:${n.izq ? 'end' : 'start'}" font-size="${r(fzN)}"`); });
   const alz = t => [...new Set((gr.find(g => g.t === t) || {pts:[]}).pts.map(n => Math.round(n.z / 10)))].join(' y '), hay = t => gr.some(g => g.t === t), pie = [];
+  czs.forEach(({o, q}) => pie.push(['zo', `${esc(o.m.nombre)}: CORTAR EL ZÓCALO${q.largo ? ` A ${q.largo} cm` : ': no lleva'} (el mueble mide ${cm(o.w)}). ${q.sin} cm van SIN zócalo.`], ['', `La caja se apoya en el poyo de la pared ${q.pared}. ${q.nivel}. Medir el poyo en obra antes de cortar.`]));
   obra.forEach(o => pie.push(['ob', obraTxt(e, o, ld)]));
   if (hay('led') || hay('ledi')) pie.push(['led', `Luz LED ${[hay('led') && 'bajo los superiores', hay('ledi') && 'por dentro, en los costados'].filter(Boolean).join(' y ')}: dejar el cable pasado y libre, que no lo pise ninguna pieza`]);
   if (hay('hut')) pie.push(['hu', `Hueco para toma, a ${alz('hut')} cm del piso`]); if (hay('hua')) pie.push(['hu', `Hueco para apagador, a ${alz('hua')} cm del piso`]);
   if (hay('vis')) pie.push(['vi', 'Costado a la vista: sin tornillos a la vista']);
-  pie.forEach(([k, t], j) => { const y = Y(0) + fs * (4.6 + filasN.abajo * 1.5 + j * 1.2), x = X(0), ym = y - fs * .28; s += (k === 'led' ? ln(x, ym, x + fs * .8, ym, 'pl-led') : k === 'hu' ? `<circle cx="${r(x + fs * .4)}" cy="${r(ym)}" r="${r(fs * .36)}" class="pl-hu"/>` : k === 'ob' ? `<rect x="${r(x)}" y="${r(ym - fs * .35)}" width="${r(fs * .8)}" height="${r(fs * .7)}" fill="url(#plO${ld})" class="pl-obr"/>` : ln(x + fs * .4, ym - fs * .4, x + fs * .4, ym + fs * .4, 'pl-vi')) + tx(x + fs * 1.3, y, t, 'pl-ns', 'style="text-anchor:start"'); });
+  pie.forEach(([k, t], j) => { const y = Y(0) + fs * (4.6 + dz + filasN.abajo * 1.5 + j * 1.2), x = X(0), ym = y - fs * .28; s += (k === 'led' ? ln(x, ym, x + fs * .8, ym, 'pl-led') : k === 'hu' ? `<circle cx="${r(x + fs * .4)}" cy="${r(ym)}" r="${r(fs * .36)}" class="pl-hu"/>` : k === 'ob' ? `<rect x="${r(x)}" y="${r(ym - fs * .35)}" width="${r(fs * .8)}" height="${r(fs * .7)}" fill="url(#plO${ld})" class="pl-obr"/>` : k === 'zo' ? `<rect x="${r(x)}" y="${r(ym - fs * .35)}" width="${r(fs * .8)}" height="${r(fs * .7)}" fill="#b3261e" fill-opacity=".28" stroke="#b3261e" stroke-width="2" vector-effect="non-scaling-stroke"/>` : !k ? '' : ln(x + fs * .4, ym - fs * .4, x + fs * .4, ym + fs * .4, 'pl-vi')) + tx(x + fs * 1.3, y, t, k === 'zo' || !k ? 'pl-ns pl-rj' : 'pl-ns', 'style="text-anchor:start"'); });
   { const y = fs * 1.3, x = X(0) - fs * 1.2; s += `<circle cx="${r(x + fs * .85)}" cy="${r(y)}" r="${r(fs * .85)}" class="pl-se"/>` + tx(x + fs * .85, y + fs * .35, ld, 'pl-sn') + tx(x + fs * 2.1, y + fs * .3, nomPared(e, ld), 'pl-nmf', `style="text-anchor:start" font-size="${r(fs * .8)}"`); }
   const hoy = new Date().toLocaleDateString('es-CO'), nomM = id => { const c = CATALOGO.find(x => x.id === id); return c ? `${c.marca} ${c.nombre}` : ''; };
   const mats = [...new Set(its.filter(o => o.k === 'mueble').flatMap(o => { const q = materialesDe(pr, o.m) || {}; return [q.est, q.fre]; }).filter(Boolean).map(nomM).filter(Boolean))];
@@ -8365,7 +8397,7 @@ function planoPlanta(e, hoja, nh){
   const Lz = Math.max(...ls.filter(l => l > 1).map(l => largoLado(e, l)), prof(1, 'abajo') + 1000, 1200);
   const cajas = (DIS.cajas || []).filter(c => filaDe(c.m) !== 'arriba').map(c => c.box); const zMax = Math.max(Lz, ...cajas.map(b => b.max.z * 1000 + 100));
   const url = fotoPlanta(0, 0, A, zMax, Math.min(3600, Math.max(1800, Math.round(A * 1.05))));
-  const fs = Math.max(60, (Math.max(A, zMax * 1.4) + 1400) / 58), obras = [...new Map(ls.flatMap(l => obraPl(e, l).filter(o => o.own)).map(o => [o.m, o])).values()], ML = fs * (hayIzq ? 8.6 : 4), MR = fs * (hayDer ? 8.6 : 4), MT = fs * 9.1, MB = fs * (5.5 + obras.length * 1.2), VW = A + ML + MR, VH = zMax + MT + MB;
+  const fs = Math.max(60, (Math.max(A, zMax * 1.4) + 1400) / 58), obras = [...new Map(ls.flatMap(l => obraPl(e, l).filter(o => o.own)).map(o => [o.m, o])).values()], ML = fs * (hayIzq ? 8.6 : 4), MR = fs * (hayDer ? 8.6 : 4), MT = fs * 9.1, MB = fs * (5.5 + (obras.length + its.filter(o => o.f !== 'arriba' && CORTES.has(o.m.id)).length) * 1.2), VW = A + ML + MR, VH = zMax + MT + MB;
   const X = x => ML + x, Y = z => MT + z, r = v => +v.toFixed(1), M = fs * 1.1;
   const ln = (x1, y1, x2, y2, c) => `<line x1="${r(x1)}" y1="${r(y1)}" x2="${r(x2)}" y2="${r(y2)}" class="${c}"/>`;
   const tx = (x, y, t, c, ex = '') => `<text x="${r(x)}" y="${r(y)}" class="${c}" ${ex}>${t}</text>`;
@@ -8382,6 +8414,9 @@ function planoPlanta(e, hoja, nh){
   // largo de cada pared
   // columnas, vigas y muros: son parte de la pared. La viga va arriba: punteada
   obras.forEach(o => { const q = aMundo(e, o.l, {x:o.a0, y:0, z:0, dx:o.a1 - o.a0, dy:+o.m.prof || 0}, null), v = o.viga || o.poyo; s += `<rect x="${r(X(q.x))}" y="${r(Y(q.y))}" width="${r(q.dx)}" height="${r(q.dy)}" ${v ? 'fill="none" class="pl-obt"' : 'fill="url(#plHo)" class="pl-obr"'}/>`; });
+  const cortes = its.filter(o => o.f !== 'arriba' && CORTES.has(o.m.id)).map(o => ({o, k:CORTES.get(o.m.id)}));
+  cortes.forEach(({o, k}) => k.cx.forEach(([a, b]) => { const q = aMundo(e, o.l, {x:o.x + a, y:0, z:0, dx:b - a, dy:k.F}, null), cx = X(q.x + q.dx / 2), cy = Y(q.y + q.dy / 2);
+    s += `<rect x="${r(X(q.x))}" y="${r(Y(q.y))}" width="${r(q.dx)}" height="${r(q.dy)}" fill="#b3261e" fill-opacity=".28" stroke="#b3261e" stroke-width="2.4" vector-effect="non-scaling-stroke"/>` + tx(cx, cy - fs * .2, 'SIN ZÓCALO', 'pl-ns pl-rj pl-halo') + tx(cx, cy + fs * .9, cm(Math.round(b - a)) + ' cm', 'pl-dt pl-rj pl-halo'); }));
   const rotos = l => { const L2 = largoLado(e, l), q = obraPl(e, l).filter(o => !o.viga && !o.poyo).sort((a, b) => a.a0 - b.a0), z = []; if (!q.length) return z; let c = 0; q.forEach(o => { if (o.a0 - c > 5) z.push([c, o.a0, 'pl-lib']); z.push([Math.max(c, o.a0), o.a1, 'pl-oc']); c = Math.max(c, o.a1); }); if (L2 - c > 5) z.push([c, L2, 'pl-lib']); return z; };
   rotos(1).forEach(([a, b, c]) => { s += ln(X(a), Y(-M) - fs * .2, X(a), Y(-M) - fs * 1.6, 'pl-ex') + ln(X(b), Y(-M) - fs * .2, X(b), Y(-M) - fs * 1.6, 'pl-ex') + cotaH(a, b, Y(-M) - fs * 1.3, cm(Math.round(b - a)), c); });
   ls.filter(l => l > 1).forEach(l => { const izq = paredDe(e, l) === 'izq'; rotos(l).forEach(([a, b, c]) => { const x = izq ? X(-M) - fs * 1.3 : X(A + M) + fs * 2.1, w = izq ? X(-M) : X(A + M); s += ln(w, Y(a), x, Y(a), 'pl-ex') + ln(w, Y(b), x, Y(b), 'pl-ex') + cotaV(a, b, x, cm(Math.round(b - a)), c); }); });
@@ -8400,6 +8435,7 @@ function planoPlanta(e, hoja, nh){
   ls.filter(l => l > 1).forEach(l => { const izq = paredDe(e, l) === 'izq', x = izq ? X(-M) - fs * 6.1 : X(A + M) + fs * 6.7, y = Y(largoLado(e, l) / 2); s += sello(x, y, l); });
   s += tx(X(0), Y(zMax) + fs * 4, 'Línea punteada: muebles de arriba (superiores). Los números en círculo son las paredes de las hojas siguientes.', 'pl-ns', 'style="text-anchor:start"');
   obras.forEach((o, j) => { const y = Y(zMax) + fs * (5.3 + j * 1.2); s += `<rect x="${r(X(0))}" y="${r(y - fs * .63)}" width="${r(fs * .8)}" height="${r(fs * .7)}" ${o.viga || o.poyo ? 'fill="none" class="pl-obt"' : 'fill="url(#plHo)" class="pl-obr"'}/>` + tx(X(0) + fs * 1.3, y, obraTxt(e, o), 'pl-ns', 'style="text-anchor:start"'); });
+  cortes.forEach(({o, k}, j) => { const q = txtCorte(o.m, k); s += tx(X(0), Y(zMax) + fs * (5.3 + (obras.length + j) * 1.2), `En rojo: ${esc(o.m.nombre)} con el zócalo ${q.largo ? `recortado a ${q.largo} cm` : 'quitado'}; ${q.sin} cm se apoyan en el poyo de la pared ${q.pared}.`, 'pl-ns pl-rj', 'style="text-anchor:start"'); });
   const hoy = new Date().toLocaleDateString('es-CO');
   return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VW)} ${r(VH)}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
     <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
@@ -8700,6 +8736,7 @@ function medidasTablero(p, e, ME, ig){
 }
 function tablerosDe(p, e){ const o = {}; cajas3D(p, e, true).meson.filter(c => c.tl).forEach(c => { const q = o[c.tl] = o[c.tl] || {l:c.tl, x0:1e9, x1:-1e9, h:0, z:c.tz, fo:c.fo || T}; q.x0 = Math.min(q.x0, c.tx0); q.x1 = Math.max(q.x1, c.tx1); q.h = Math.max(q.h, c.dz); }); return Object.values(o).map(q => ({...q, max:topeTablero(p, e, q.l, q.x0, q.x1) - q.z, pared:largoLado(e, q.l)})); }
 function cajas3D(p, e, conMeson){
+  sincCorte(p);
   const B = [], ME = [], DE = [], ig = tieneIsla(e) ? islaGeo(p, e) : null;
   const bar = conMeson ? barraDe(e) : null;   // barra: a ras del muro por la cocina y volada hacia la sala
   if (bar) ME.push(aMundo(e, bar.lado, {mat:matMeson3D(p, e, e.meson), mel:mesonMel(e) && 'meson', lado:9, x:0, y:-bar.fondo, z:bar.alto, dx:bar.largo, dy:bar.fondo, dz:gruesoMeson3D(e)}, ig));
@@ -8733,6 +8770,9 @@ function cajas3D(p, e, conMeson){
       const puertas = (tag, nombre, mat, x0, y, z, Wt, h, n, tipo) => { const w = (Wt - GAP * n) / n;
         for (let j = 0; j < n; j++) puerta(tag + j, nombre, mat, x0 + GAP/2 + j * (w + GAP), y, z, w, h, tipo, n === 1 ? bis1 : (j < n / 2 ? 'ini' : 'fin')); };
       const gaveta = (tag, fn) => { movAct = {key:llave(tag), tipo:'gaveta'}; fn(); movAct = null; };
+      const zoc3D = (g, est, z, F) => { const k = CORTES.get(m.id) || {fr:[[0, W]], tr:[[0, W]], segs:[[0, W]]};
+        k.fr.forEach(([a, b]) => add(g, 'Zócalo frente', est, X + a, F - T, Z0, b - a, T, z)); k.tr.forEach(([a, b]) => add(g, 'Zócalo trasera', est, X + a, 0, Z0, b - a, T, z));
+        k.segs.forEach(([a, b]) => [a, b - T].forEach(x => add(g, 'Zócalo lateral', est, X + x, T, Z0, T, F - 2*T, z))); };
       const base3D = (g, z) => { const r = +cfg.retroZocalo || 0; if (!conPatas(m)) return add(g, 'Poyo de cemento', 'CEMENTO', X, 0, Z0, W, D - r, z);
         const n = patasDe(m), at = Math.max(1, Math.floor(n / 2)), de = n - at, fila = (k, y) => { for (let i = 0; i < k; i++){ const x = X + 30 + (k > 1 ? i * (W - 100) / (k - 1) : (W - 100) / 2); add(g, 'Pata', 'NEGRO', x, y, Z0, 40, 40, z); } }; fila(at, 40); fila(de, D - r - 45); };
       // Elemento ilustrativo: caja en coordenadas del lado (x a lo largo de la pared, y hacia afuera) → centro en el mundo + frente
@@ -8912,10 +8952,7 @@ function cajas3D(p, e, conMeson){
         if (m.poyo && z > 0) base3D(g, z);
         else if (z >= 50){
           const r = +cfg.retroZocalo || 0;
-          add(g, 'Zócalo frente', est, X, D - r - T, Z0, W, T, z);
-          add(g, 'Zócalo trasera', est, X, 0, Z0, W, T, z);
-          add(g, 'Zócalo lateral', est, X, T, Z0, T, D - r - 2*T, z);
-          add(g, 'Zócalo lateral', est, X + W - T, T, Z0, T, D - r - 2*T, z);
+          zoc3D(g, est, z, D - r);
         }
         return;
       }
@@ -8949,10 +8986,7 @@ function cajas3D(p, e, conMeson){
         if (m.poyo && z > 0) base3D(g, z);
         else if (z >= 50){
           const r = +cfg.retroZocalo || 0;
-          add(g, 'Zócalo frente', est, X, D - r - T, Z0, W, T, z);
-          add(g, 'Zócalo trasera', est, X, 0, Z0, W, T, z);
-          add(g, 'Zócalo lateral', est, X, T, Z0, T, D - r - 2*T, z);
-          add(g, 'Zócalo lateral', est, X + W - T, T, Z0, T, D - r - 2*T, z);
+          zoc3D(g, est, z, D - r);
         }
         return;
       }
@@ -9150,10 +9184,7 @@ function cajas3D(p, e, conMeson){
         if (m.poyo && z > 0) base3D(g, z);
         else if (z >= 50){
           const r = +cfg.retroZocalo || 0;
-          add(g, 'Zócalo frente', est, X, D - r - T, Z0, W, T, z);
-          add(g, 'Zócalo trasera', est, X, 0, Z0, W, T, z);
-          add(g, 'Zócalo lateral', est, X, T, Z0, T, D - r - 2*T, z);
-          add(g, 'Zócalo lateral', est, X + W - T, T, Z0, T, D - r - 2*T, z);
+          zoc3D(g, est, z, D - r);
         }
         return;
       }
@@ -9170,10 +9201,7 @@ function cajas3D(p, e, conMeson){
       if (m.poyo && z > 0) base3D(g, z);
       else if (z >= 50){
         const r = +cfg.retroZocalo || 0;
-        add(g, 'Zócalo frente', est, X, D - r - T, Z0, W, T, z);
-        add(g, 'Zócalo trasera', est, X, 0, Z0, W, T, z);
-        add(g, 'Zócalo lateral', est, X, T, Z0, T, D - r - 2*T, z);
-        add(g, 'Zócalo lateral', est, X + W - T, T, Z0, T, D - r - 2*T, z);
+        zoc3D(g, est, z, D - r);
       }
       if (m.tipo === 'condimentero'){
         const Wb = Wi - 26, Lb = largoRiel(D) - 30, nb = Math.max(1, Math.floor(+m.bandejas || 3)), y0 = D - Lb - T;
@@ -9971,6 +9999,10 @@ function pintarDeco3D(){
 }
 $$('[data-deco]').forEach(c => c.addEventListener('change', () => { pr.decor3D = {...(pr.decor3D || {}), [c.dataset.deco]:c.checked}; guardar(); abrir3D(); }));
 $('#v3dSalp').addEventListener('change', () => { pr.salp3D = $('#v3dSalp').value; guardar(); abrir3D(); });
+async function escenaCliente(){
+  await construirEscena($('#v3dEsp').value);
+  if (SOLO3D && V3.scene){ const e = pr.espacios.find(x => x.id === $('#v3dEsp').value); if (e && tipoEsp(e) === 'cocina' && e.obra){ DIS.eid = e.id; dibujarObra(V3.scene, e); V3.obra = e; } }   // muros, puertas y ventanas de Diseño en el enlace (pedido del usuario 19-12-2026)
+}
 async function abrir3D(){
   pintarDeco3D();
   llenarSelector3D();
@@ -9979,8 +10011,7 @@ async function abrir3D(){
   if (!$('#v3dEsp').options.length){ msg.style.display = 'flex'; msg.textContent = 'Agrega muebles a la cotización para verlos en 3D.'; return; }
   msg.style.display = 'flex'; msg.textContent = 'Cargando el visor 3D…';
   try {
-    await construirEscena($('#v3dEsp').value);
-    if (SOLO3D && V3.scene){ const e = pr.espacios.find(x => x.id === $('#v3dEsp').value); if (e && tipoEsp(e) === 'cocina' && e.obra){ DIS.eid = e.id; dibujarObra(V3.scene, e); V3.obra = e; } }   // muros, puertas y ventanas de Diseño en el enlace (pedido del usuario 19-12-2026)
+    await escenaCliente();
     msg.style.display = 'none'; ajustarVisor(); ponerVista(V3.vista || 'arriba');
   } catch (err){
     msg.style.display = 'flex';
@@ -11586,37 +11617,88 @@ async function alargar3D(t){
   const lucesOff3D = (x.lucesOff3D || []).filter(([i]) => modulos[i]).map(([i, p]) => `${modulos[i].nombre} (${modulos[i].id.slice(0, 4)}-${p})`);
   return {n:o.n || 'Armoniza', t:o.t || '', s:o.s === 99 ? '__todo' : 'e' + (o.s || 0), m:o.m !== 0, b:o.b !== 0, f:o.f || 'sketchup', p:{...x, espacios, modulos, lucesOff3D}};
 }
-async function enlaceCliente(){
+const opEnlace = () => ({s:$('#v3dEsp').value, m:$('#v3dMeson').checked, b:$('#v3dBordes').checked, f:$('#v3dFondo').value});
+function datosCliente(pr, o){
   // Solo lo que se dibuja: ni cliente, ni precios, ni notas, ni fotos
   const limpio = (o, fuera) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !k.startsWith('_') && !fuera.includes(k) && v !== undefined && v !== null && v !== ''));
   const p = {espacios:pr.espacios.map(e => limpio(e, ['foto', 'instr', 'abierto', 'notas', 'obra', 'auto', 'dz', 'dzF', 'dzPide', 'formTexto', 'guias', 'ref', 'refNo'])).map((o, i) => { const b = pr.espacios[i].obra; if (b && ((b.it || []).length || Object.keys(b.par || {}).length)) o.obra = {it:clone(b.it || []), par:clone(b.par || {})}; return o; }),   // con sus muros, puertas y ventanas
     modulos:pr.modulos.map(m => limpio(m, ['notas']))};
   ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'lucesOff3D'].forEach(k => { if (pr[k] !== undefined) p[k] = pr[k]; });
   if (pr.cobros && pr.cobros.luzLed) p.cobros = {luzLed:true};   // solo si lleva luz, sin valores
-  const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', t:pr.proyecto || '', s:$('#v3dEsp').value, m:$('#v3dMeson').checked, b:$('#v3dBordes').checked, f:$('#v3dFondo').value, p};
+  const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', t:pr.proyecto || '', ...o, p};
+  return d;
+}
+async function enlaceCliente(){
+  const d = datosCliente(pr, opEnlace());
   try { return URL_3D + '#' + await cortar3D(d) + 'E'; } catch(err){ console.error(err); }   // si algo no se puede acortar, sale el enlace largo de antes
   return URL_VER + '#c3d=' + aB64u(await pasarPor(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream('deflate-raw'))) + 'E';   // la E del final evita que WhatsApp corte un guion
 }
+/* Enlace corto en tiempo real (pedido del usuario 19-12-2026). El diseño, sin costos ni cliente, se guarda en Firebase (Realtime Database) en d/CÓDIGO = {u: quién lo creó, v: el mismo texto del enlace}.
+   Solo el navegador que lo creó puede cambiarlo (cuenta anónima); cualquiera con el código lo ve. Sin VIVO.url todo sigue con el enlace de antes. Detalle en docs/vista-3d.md */
+const VIVO = {url:'', llave:''};
+let vivoTok = null, vivoT = 0, vivoCola = Promise.resolve(); const vivoIdo = {};
+const vivosG = () => store.get('cotizador.vivos', {}) || {}, vivoDe = id => vivosG()[id] || null, ponVivo = (id, o) => { const v = vivosG(); v[id] = o; store.set('cotizador.vivos', v); };
+const pideVivo = async (u, o) => { const r = await fetch(u, o); if (!r.ok){ const e = new Error('vivo ' + r.status); e.st = r.status; throw e; } return r.status === 204 ? null : r.json(); };
+async function llaveVivo(){
+  if (vivoTok && vivoTok.vence > Date.now()) return vivoTok; const g = store.get('cotizador.vivoTok', null), J = {'Content-Type':'application/json'}; let x;
+  if (g) x = await pideVivo('https://securetoken.googleapis.com/v1/token?key=' + VIVO.llave, {method:'POST', headers:J, body:JSON.stringify({grant_type:'refresh_token', refresh_token:g})}).then(q => ({id:q.id_token, u:q.user_id, r:q.refresh_token, s:+q.expires_in}));
+  else x = await pideVivo('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + VIVO.llave, {method:'POST', headers:J, body:'{"returnSecureToken":true}'}).then(q => ({id:q.idToken, u:q.localId, r:q.refreshToken, s:+q.expiresIn}));
+  store.set('cotizador.vivoTok', x.r); return vivoTok = {id:x.id, u:x.u, vence:Date.now() + (x.s - 120) * 1000};
+}
+async function textoVivo(p, o){ const d = datosCliente(p, o); try { return await cortar3D(d); } catch(e){ return '{' + aB64u(await pasarPor(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream('deflate-raw'))); } }
+function subirVivo(p){   // una subida a la vez
+  return vivoCola = vivoCola.catch(() => 0).then(async () => { const w = vivoDe(p.id); if (!w || !w.on) return; const v = await textoVivo(p, w.o); if (vivoIdo[w.c] === v) return;
+    const k = await llaveVivo(); await pideVivo(`${VIVO.url}/d/${w.c}.json?print=silent&auth=${k.id}`, {method:'PUT', body:JSON.stringify({u:k.u, v})}); vivoIdo[w.c] = v; estadoVivo('Al día'); });
+}
+function programarVivo(ms = 900){ if (!VIVO.url || SOLO3D || !pr) return; const p = pr, w = vivoDe(p.id); if (!w || !w.on) return; clearTimeout(vivoT);
+  vivoT = setTimeout(() => subirVivo(p).catch(e => { console.error(e); if (e.st === 401 || e.st === 403) return estadoVivo('Este enlace se creó en otro computador: no se puede actualizar desde aquí.'); estadoVivo('Sin internet: se pone al día apenas vuelva.'); if (pr === p) programarVivo(15000); }), ms); }
+function estadoVivo(t){ const w = vivoDe(pr.id), b = $('#c3dVivo'); b.hidden = !VIVO.url || !w; $('#c3dNota').textContent = b.hidden ? 'Si cambias el diseño, envía un enlace nuevo.' : 'Lo que cambies en el diseño les aparece en unos segundos.'; if (b.hidden) return; const s = $('#c3dVivoB'); s.classList.toggle('on', !!w.on); s.setAttribute('aria-checked', !!w.on); if (t) $('#c3dVivoT').textContent = t; }
+async function enlaceVivo(){   // el mismo código siempre para la misma cotización
+  let w = vivoDe(pr.id); const A = 'abcdefghjkmnpqrstuvwxyz23456789'; w = {c:w ? w.c : [...crypto.getRandomValues(new Uint8Array(10))].map(n => A[n % A.length]).join(''), on:true, o:opEnlace()}; ponVivo(pr.id, w);
+  try { await subirVivo(pr); } catch(e){ if (e.st !== 401 && e.st !== 403) throw e; const v = vivosG(); delete v[pr.id]; store.set('cotizador.vivos', v); throw e; }
+  return URL_3D + '#' + w.c;
+}
 $('#v3dEnviar').onclick = async () => {
   if (!$('#v3dEsp').options.length) return;
-  try { $('#c3dUrl').value = await enlaceCliente(); } catch(err){ console.error(err); $('#c3dUrl').value = 'Este navegador es muy viejo para crear el enlace: usa Chrome o Edge al día.'; }
+  const w0 = VIVO.url && vivoDe(pr.id); $('#c3dEnv').hidden = false; $('#c3dUrl').value = 'Creando el enlace…'; let corto = '';
+  if (VIVO.url) try { corto = w0 && !w0.on ? URL_3D + '#' + w0.c : await enlaceVivo(); } catch(err){ console.error(err); avisoDeshacer('No se pudo crear el enlace corto: revisa el internet. Te dejo el largo.'); }
+  estadoVivo(w0 && !w0.on ? 'Pausado: ven la última versión que enviaste.' : 'Al día'); if (!corto) $('#c3dVivo').hidden = true;
+  if (corto) $('#c3dUrl').value = corto; else try { $('#c3dUrl').value = await enlaceCliente(); } catch(err){ console.error(err); $('#c3dUrl').value = 'Este navegador es muy viejo para crear el enlace: usa Chrome o Edge al día.'; }
   $('#c3dEnv').hidden = false; $('#c3dCopiar').textContent = 'Copiar enlace'; $('#c3dEnv').scrollIntoView({behavior:'smooth', block:'nearest'});
 };
 $('#c3dCopiar').onclick = async () => { const i = $('#c3dUrl'); try { await navigator.clipboard.writeText(i.value); } catch(err){ i.select(); document.execCommand('copy'); } $('#c3dCopiar').textContent = 'Copiado'; };
 $('#c3dWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`Hola, te comparto tu diseño en 3D de ${cfg.empresa.nombre || 'Armoniza'}. Puedes girarlo y tocar las puertas y gavetas para abrirlas:\n\n${$('#c3dUrl').value}`), '_blank');
 $('#c3dVer').onclick = () => window.open(location.href.split('#')[0] + $('#c3dUrl').value.replace(/^[^#]*#(c3d=)?/, (t, l) => l ? '#c3d=' : '#3d='), '_blank');   // con esta misma versión del cotizador
+$('#c3dVivoB').onclick = () => { const w = vivoDe(pr.id); if (!w) return; w.on = !w.on; ponVivo(pr.id, w); estadoVivo(w.on ? 'Poniéndolo al día…' : 'Pausado: ven la última versión que enviaste.'); programarVivo(50); };
 $('#c3dCerrar').onclick = () => { $('#c3dEnv').hidden = true; };
 async function iniciarCliente(){
   const no = t => { $('#t-v3d').classList.add('on'); $('#c3dEmp').textContent = 'Armoniza'; $('#v3dMsg').style.display = 'flex'; $('#v3dMsg').textContent = t; };
+  const vv = /^#3d=([a-z2-9]{10})$/.exec(location.hash); if (vv && VIVO.url) return verVivo(vv[1], no);
   const h = /^#(c3d|3d)=([\w-]+)E/.exec(location.hash); if (!h) return no('El enlace está incompleto. Pide que te lo envíen de nuevo.');
   let d; try { d = h[1] === '3d' ? await alargar3D(h[2]) : JSON.parse(new TextDecoder().decode(await pasarPor(deB64u(h[2]), new DecompressionStream('deflate-raw')))); }
   catch(err){ console.error(err); return no('No se pudo abrir el diseño. Ábrelo en Chrome o Safari al día, o pide que te envíen el enlace de nuevo.'); }
-  pr = Object.assign(nuevoProyecto(), d.p, {abiertos3D:[]}); migrar(pr); calcular(pr);
+  ponerCliente(d);
+}
+function ponerCliente(d, otra){
+  pr = Object.assign(nuevoProyecto(), d.p, {abiertos3D:otra ? pr.abiertos3D || [] : []}); migrar(pr); calcular(pr);
   document.title = `${d.t || 'Tu diseño'} · ${d.n}`; $('#c3dEmp').textContent = d.n; $('#c3dTit').textContent = d.t || 'Tu diseño en 3D';
   $('#v3dMeson').checked = d.m !== false; $('#v3dBordes').checked = d.b !== false; if (AMBIENTES[d.f]) $('#v3dFondo').value = d.f;
   llenarSelector3D(); if ([...$('#v3dEsp').options].some(o => o.value === d.s)) $('#v3dEsp').value = d.s;
+  if (otra) return;
   const e0 = pr.espacios.find(e => e.id === $('#v3dEsp').value);   // en L se mira desde el lado contrario a la esquina
   V3.vista = esL(e0) ? (e0.esquina === 'izq' ? 'der' : 'izq') : 'frente'; mostrarTab('v3d');
+}
+// Enlace en tiempo real: cada cambio llega solo; se conserva desde dónde mira y lo que tiene abierto
+function verVivo(c, no){
+  let ult = null, listo = false, va = false; const es = new EventSource(`${VIVO.url}/d/${c}/v.json`);
+  const pinta = async () => { if (va) return; va = true;
+    try { while (ult){ const t = ult; ult = null; const d = t[0] === '{' ? JSON.parse(new TextDecoder().decode(await pasarPor(deB64u(t.slice(1)), new DecompressionStream('deflate-raw')))) : await alargar3D(t);
+      if (!listo){ listo = true; ponerCliente(d); continue; }
+      ponerCliente(d, true); const cam = V3.camera && [V3.camera.position.clone(), V3.controls.target.clone()]; if (!$('#v3dEsp').options.length) continue; await escenaCliente(); $('#v3dMsg').style.display = 'none'; ajustarVisor(); if (cam){ V3.camera.position.copy(cam[0]); V3.controls.target.copy(cam[1]); V3.controls.update(); } } }
+    catch(e){ console.error(e); if (!listo) no('No se pudo abrir el diseño. Ábrelo en Chrome o Safari al día.'); }
+    va = false; if (ult) pinta(); };
+  es.addEventListener('put', ev => { const x = JSON.parse(ev.data); if (typeof x.data === 'string'){ ult = x.data; pinta(); } else if (!listo) no('Este enlace ya no está activo. Pide que te lo envíen de nuevo.'); });
+  es.onerror = () => { if (!listo) no('No se pudo abrir el diseño: revisa tu conexión a internet.'); };
 }
 $('#c3dBar').addEventListener('click', ev => { const b = ev.target.closest('[data-c3d]'); if (!b) return; const k = b.dataset.c3d;
   if (k === 'vista'){ const vs = ['frente', 'izq', 'arriba', 'der']; ponerVista(vs[(vs.indexOf(V3.vista) + 1) % vs.length]); }
