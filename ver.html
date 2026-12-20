@@ -2187,7 +2187,7 @@ let pr = proyectos.find(p => p.id === store.get('cotizador.actualId', null)) || 
    Se guarda una copia de la cotización cada vez que cambia (los cambios seguidos, como escribir en un campo, cuentan
    como uno solo). Los últimos 25 pasos quedan en sessionStorage: al recargar la página se puede seguir deshaciendo. No incluye la pestaña Precios. */
 const HIST = {pila:[], rehacer:[], ultimo:null, pid:null, t:0, restaurando:false};
-const textoHist = () => JSON.stringify(pr, (k, v) => k === 'resCostos' || k === '_nr' || k === '_nh' ? undefined : v);   // los precios especiales del resumen no entran en el deshacer del diseño
+const textoHist = () => JSON.stringify(pr, (k, v) => k === 'resCostos' || k === 'vivo' || k === '_nr' || k === '_nh' ? undefined : v);   // los precios especiales del resumen no entran en el deshacer del diseño
 const sinFecha = t => String(t).replace(/"actualizado":"[^"]*",?/, '');
 function histGuardado(){ try { const g = JSON.parse(sessionStorage.getItem('cotizador.hist') || 'null'); return g && g.pid === pr.id && Array.isArray(g.pila) ? {...g, n:g.pila.length} : null; } catch(e){ return null; } }
 // Al recargar la página no se pierde la flecha de deshacer (pedido del usuario 18-12-2026)
@@ -2209,7 +2209,7 @@ function deshacerCambio(rehacer){
   a.push(HIST.ultimo);
   const s = de.pop(), nuevo = JSON.parse(s);
   HIST.restaurando = true;
-  try { const rc = pr.resCostos, {_nr, _nh} = pr; Object.keys(pr).forEach(k => delete pr[k]); Object.assign(pr, nuevo); if (rc) pr.resCostos = rc; if (_nr) Object.assign(pr, {_nr, _nh}); renderTodo(); }   // el mismo objeto: sigue en la lista de proyectos
+  try { const rc = pr.resCostos, {_nr, _nh, vivo} = pr; Object.keys(pr).forEach(k => delete pr[k]); Object.assign(pr, nuevo); if (rc) pr.resCostos = rc; if (vivo) pr.vivo = vivo; if (_nr) Object.assign(pr, {_nr, _nh}); renderTodo(); }   // el mismo objeto: sigue en la lista de proyectos
   finally { HIST.restaurando = false; }
   HIST.ultimo = textoHist(); HIST.t = 0; guardar();
   avisoDeshacer(rehacer ? 'Cambio rehecho.' : 'Cambio deshecho. Ctrl+Y para rehacerlo.');
@@ -7466,7 +7466,7 @@ $('#listaProy').addEventListener('click', e => {
   if (a === 'abrir') abrir(p);
   if (a === 'dup'){
     const c = clone(p), sn = siguienteNumero(); delete c.resCostos;   // los precios especiales son de ese cliente
-    sinMarcaN(c); c.id = uid(); c._n = sn.n; c.numero = sn.txt; c.fecha = new Date().toISOString().slice(0,10);
+    sinMarcaN(c); delete c.vivo; c.id = uid(); c._n = sn.n; c.numero = sn.txt; c.fecha = new Date().toISOString().slice(0,10);
     const mapa = {}; c.espacios.forEach(es => { const n = uid(); mapa[es.id] = n; es.id = n; });
     c.modulos.forEach(m => { m.id = uid(); if (m.espacio) m.espacio = mapa[m.espacio] || ''; });
     pr = c; guardar(); abrir(c);
@@ -7501,7 +7501,7 @@ $('#importar').onchange = e => {
       const d = JSON.parse(rd.result);
       if (d.cotizacion && !d.proyectos){   // archivo con UNA cotización: se suma a las que hay (no borra nada)
         Object.entries(d.fotos || {}).forEach(([k, v]) => fotosDB.set(k, v).catch(() => {}));
-        const c = sinMarcaN(migrar(clone(d.cotizacion))), sn = siguienteNumero(); c.id = uid(); c._n = sn.n; c.numero = sn.txt;
+        const c = sinMarcaN(migrar(clone(d.cotizacion))), sn = siguienteNumero(); delete c.vivo; c.id = uid(); c._n = sn.n; c.numero = sn.txt;
         const mapa = {}; (c.espacios || []).forEach(es => { const n = uid(); mapa[es.id] = n; es.id = n; });
         (c.modulos || []).forEach(m => { m.id = uid(); if (m.espacio) m.espacio = mapa[m.espacio] || ''; });
         const antes = pr; pr = c; guardar(); abrir(c); renderProyectos();
@@ -11949,7 +11949,22 @@ async function enlaceCliente(){
    Solo el navegador que lo creó puede cambiarlo (cuenta anónima); cualquiera con el código lo ve. Sin VIVO.url todo sigue con el enlace de antes. Detalle en docs/vista-3d.md */
 const VIVO = {url:'https://armoniza-disenos-default-rtdb.firebaseio.com', llave:''};
 let vivoTok = null, vivoT = 0, vivoCola = Promise.resolve(); const vivoIdo = {};
-const vivosG = () => store.get('cotizador.vivos', {}) || {}, vivoDe = id => vivosG()[id] || null, ponVivo = (id, o) => { const v = vivosG(); v[id] = o; store.set('cotizador.vivos', v); };
+// El enlace va con la cotización (p.vivo = {c: código, on, o, m: otros códigos ya enviados}) y, si hay cuenta, lo actualiza cualquier equipo donde haya entrado (20-12-2026: antes solo el navegador que lo creó). 'cotizador.vivos' = los de antes
+const vivosG = () => store.get('cotizador.vivos', {}) || {}, vivoDe = p => p.vivo || vivosG()[p.id] || null, ponVivo = (p, o) => { p.vivo = o; const v = vivosG(); if (v[p.id] && v[p.id].c === o.c){ delete v[p.id]; store.set('cotizador.vivos', v); } };
+const cuentaVivo = () => NU.n.on && NU.n.rt && NU.n.u, sinPermiso = e => e.st === 401 || e.st === 403;
+const permisoVivo = async () => cuentaVivo() ? {id:await tokenN(), u:NU.n.u} : llaveVivo();
+async function escribirVivo(c, v){
+  const pon = async k => pideVivo(`${VIVO.url}/d/${c}.json?print=silent&auth=${k.id}`, {method:'PUT', body:JSON.stringify({u:k.u, v})}), k = await permisoVivo();
+  try { await pon(k); } catch(e){ if (!sinPermiso(e) || !cuentaVivo() || !store.get('cotizador.vivoTok', null)) throw e;   // lo creó este navegador antes de tener cuenta: pasa a la cuenta con el mismo código
+    const a = await llaveVivo(); await pideVivo(`${VIVO.url}/d/${c}.json?print=silent&auth=${a.id}`, {method:'DELETE'}); await pon(k); }
+}
+async function pasarVivos(){   // los enlaces de antes quedan en la cotización y en la cuenta; se llama con todo ya sincronizado
+  const v = vivosG(); if (!cuentaVivo()) return;
+  for (const id of Object.keys(v)){ const p = proyectos.find(x => x.id === id), w = v[id]; if (!p) continue;
+    try { await escribirVivo(w.c, await textoVivo(p, w.o)); } catch(e){ if (!sinPermiso(e)) return; w.malo = 1; }
+    if (!w.malo){ if (!p.vivo) p.vivo = w; else if (p.vivo.c !== w.c && !(p.vivo.m || []).includes(w.c)) p.vivo.m = [...(p.vivo.m || []), w.c]; }
+    const q = vivosG(); delete q[id]; store.set('cotizador.vivos', q); store.set('cotizador.proyectos', proyectos); }
+}
 const pideVivo = async (u, o) => { const r = await fetch(u, o); if (!r.ok){ const e = new Error('vivo ' + r.status); e.st = r.status; throw e; } return r.status === 204 ? null : r.json(); };
 async function llaveVivo(){
   if (vivoTok && vivoTok.vence > Date.now()) return vivoTok; const g = store.get('cotizador.vivoTok', null), J = {'Content-Type':'application/json'}; let x;
@@ -11959,20 +11974,21 @@ async function llaveVivo(){
 }
 async function textoVivo(p, o){ const d = datosCliente(p, o); try { return await cortar3D(d); } catch(e){ return '{' + aB64u(await pasarPor(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream('deflate-raw'))); } }
 function subirVivo(p){   // una subida a la vez
-  return vivoCola = vivoCola.catch(() => 0).then(async () => { const w = vivoDe(p.id); if (!w || !w.on) return; const v = await textoVivo(p, w.o); if (vivoIdo[w.c] === v) return;
-    const k = await llaveVivo(); await pideVivo(`${VIVO.url}/d/${w.c}.json?print=silent&auth=${k.id}`, {method:'PUT', body:JSON.stringify({u:k.u, v})}); vivoIdo[w.c] = v; estadoVivo('Al día'); });
+  return vivoCola = vivoCola.catch(() => 0).then(async () => { const w = vivoDe(p); if (!w || !w.on) return; const v = await textoVivo(p, w.o);
+    for (const c of [w.c, ...(w.m || [])]) if (vivoIdo[c] !== v){ try { await escribirVivo(c, v); } catch(e){ if (c === w.c || !sinPermiso(e)) throw e; } vivoIdo[c] = v; } if (p === pr) estadoVivo('Al día'); });
 }
-function programarVivo(ms = 900){ if (!VIVO.url || SOLO3D || !pr) return; const p = pr, w = vivoDe(p.id); if (!w || !w.on) return; clearTimeout(vivoT);
-  vivoT = setTimeout(() => subirVivo(p).catch(e => { console.error(e); if (e.st === 401 || e.st === 403) return estadoVivo('Este enlace se creó en otro computador: no se puede actualizar desde aquí.'); estadoVivo('Sin internet: se pone al día apenas vuelva.'); if (pr === p) programarVivo(15000); }), ms); }
-function estadoVivo(t){ const w = vivoDe(pr.id), b = $('#c3dVivo'); b.hidden = !VIVO.url || !w; $('#c3dNota').textContent = b.hidden ? 'Si cambias el diseño, envía un enlace nuevo.' : 'Lo que cambies en el diseño les aparece en unos segundos.'; if (b.hidden) return; const s = $('#c3dVivoB'); s.classList.toggle('on', !!w.on); s.setAttribute('aria-checked', !!w.on); if (t) $('#c3dVivoT').textContent = t; }
+function programarVivo(ms = 900){ if (!VIVO.url || SOLO3D || !pr) return; const p = pr, w = vivoDe(p); if (!w || !w.on) return; clearTimeout(vivoT);
+  vivoT = setTimeout(() => subirVivo(p).catch(e => { console.error(e); if (e.st === 401 || e.st === 403) return estadoVivo(cuentaVivo() ? 'Este enlace se creó en otro equipo: abre el cotizador allá una vez, o envía uno nuevo.' : 'Para actualizarlo desde aquí, entra a tu cuenta en Proyectos.'); estadoVivo('Sin internet: se pone al día apenas vuelva.'); if (pr === p) programarVivo(15000); }), ms); }
+function estadoVivo(t){ const w = vivoDe(pr), b = $('#c3dVivo'); b.hidden = !VIVO.url || !w; $('#c3dNota').textContent = b.hidden ? 'Si cambias el diseño, envía un enlace nuevo.' : 'Lo que cambies en el diseño les aparece en unos segundos.'; if (b.hidden) return; const s = $('#c3dVivoB'); s.classList.toggle('on', !!w.on); s.setAttribute('aria-checked', !!w.on); if (t) $('#c3dVivoT').textContent = t; }
 async function enlaceVivo(){   // el mismo código siempre para la misma cotización
-  let w = vivoDe(pr.id); const A = 'abcdefghjkmnpqrstuvwxyz23456789'; w = {c:w ? w.c : [...crypto.getRandomValues(new Uint8Array(10))].map(n => A[n % A.length]).join(''), on:true, o:opEnlace()}; ponVivo(pr.id, w);
-  try { await subirVivo(pr); } catch(e){ if (e.st !== 401 && e.st !== 403) throw e; const v = vivosG(); delete v[pr.id]; store.set('cotizador.vivos', v); throw e; }
+  const p = pr, A = 'abcdefghjkmnpqrstuvwxyz23456789', nuevo = () => [...crypto.getRandomValues(new Uint8Array(10))].map(n => A[n % A.length]).join(''), w0 = vivoDe(p); let w = {...w0, c:w0 ? w0.c : nuevo(), on:true, o:opEnlace()}; ponVivo(p, w);
+  try { await subirVivo(p); } catch(e){ if (!sinPermiso(e)){ if (!w0) delete p.vivo; throw e; } w = {c:nuevo(), on:true, o:w.o}; ponVivo(p, w); try { await subirVivo(p); } catch(x){ delete p.vivo; throw x; } }   // el de antes es de otro equipo: se crea uno que sí se pueda actualizar
+  if (p === pr) guardar();
   return URL_3D + '#' + w.c;
 }
 $('#v3dEnviar').onclick = async () => {
   if (!$('#v3dEsp').options.length) return;
-  const w0 = VIVO.url && vivoDe(pr.id); $('#c3dEnv').hidden = false; $('#c3dUrl').value = 'Creando el enlace…'; let corto = '';
+  const w0 = VIVO.url && vivoDe(pr); $('#c3dEnv').hidden = false; $('#c3dUrl').value = 'Creando el enlace…'; let corto = '';
   if (VIVO.url) try { corto = w0 && !w0.on ? URL_3D + '#' + w0.c : await enlaceVivo(); } catch(err){ console.error(err); avisoDeshacer('No se pudo crear el enlace corto: revisa el internet. Te dejo el largo.'); }
   estadoVivo(w0 && !w0.on ? 'Pausado: ven la última versión que enviaste.' : 'Al día'); if (!corto) $('#c3dVivo').hidden = true;
   if (corto) $('#c3dUrl').value = corto; else try { $('#c3dUrl').value = await enlaceCliente(); } catch(err){ console.error(err); $('#c3dUrl').value = 'Este navegador es muy viejo para crear el enlace: usa Chrome o Edge al día.'; }
@@ -11981,7 +11997,7 @@ $('#v3dEnviar').onclick = async () => {
 $('#c3dCopiar').onclick = async () => { const i = $('#c3dUrl'); try { await navigator.clipboard.writeText(i.value); } catch(err){ i.select(); document.execCommand('copy'); } $('#c3dCopiar').textContent = 'Copiado'; };
 $('#c3dWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`Hola, te comparto tu diseño en 3D de ${cfg.empresa.nombre || 'Armoniza'}. Puedes girarlo y tocar las puertas y gavetas para abrirlas:\n\n${$('#c3dUrl').value}`), '_blank');
 $('#c3dVer').onclick = () => window.open(location.href.split('#')[0] + $('#c3dUrl').value.replace(/^[^#]*#(c3d=)?/, (t, l) => l ? '#c3d=' : '#3d='), '_blank');   // con esta misma versión del cotizador
-$('#c3dVivoB').onclick = () => { const w = vivoDe(pr.id); if (!w) return; w.on = !w.on; ponVivo(pr.id, w); estadoVivo(w.on ? 'Poniéndolo al día…' : 'Pausado: ven la última versión que enviaste.'); programarVivo(50); };
+$('#c3dVivoB').onclick = () => { const w0 = vivoDe(pr); if (!w0) return; const w = {...w0, on:!w0.on}; ponVivo(pr, w); guardar(); estadoVivo(w.on ? 'Poniéndolo al día…' : 'Pausado: ven la última versión que enviaste.'); programarVivo(50); };
 $('#c3dCerrar').onclick = () => { $('#c3dEnv').hidden = true; };
 async function iniciarCliente(){
   const no = t => { $('#t-v3d').classList.add('on'); $('#c3dEmp').textContent = 'Armoniza'; $('#v3dMsg').style.display = 'flex'; $('#v3dMsg').textContent = t; };
@@ -12230,7 +12246,7 @@ async function bajarN(){
     if (!p){ delete NU.del[id]; proyectos.push(n); nuevos++; }
     else if (limpioN(p) || huellaN(p) === n._nh) cambiarN(p, n);
     else {   // cambió en los dos equipos: quedan las dos versiones
-      sinMarcaN(p); p.id = uid(); p.proyecto = `${p.proyecto || 'Sin nombre'} (versión ${enTel() ? 'del teléfono' : 'del PC'})`; proyectos.push(n); nuevos++;
+      sinMarcaN(p); delete p.vivo; p.id = uid(); p.proyecto = `${p.proyecto || 'Sin nombre'} (versión ${enTel() ? 'del teléfono' : 'del PC'})`; proyectos.push(n); nuevos++;
       if (p === pr){ store.set('cotizador.actualId', p.id); renderDatos(); }
       avisoDeshacer(`${p.numero} cambió en dos equipos a la vez: quedaron las dos versiones en Proyectos.`); }
   }
@@ -12257,7 +12273,7 @@ async function subirN(){
 }
 async function cicloN(){
   if (!NU.n.on || !NU.listo || !NU.k) return; if (NU.va){ NU.mas = true; return; } NU.va = true; let otra = 0;
-  try { do { NU.mas = false; await bajarN(); await subirN(); } while (NU.mas);
+  try { do { NU.mas = false; await bajarN(); await subirN(); } while (NU.mas); if (!NU.espera){ await pasarVivos(); programarVivo(); }
     NU.fallos = 0; if (NU.espera) otra = 2000; estadoN(NU.conf ? 'Falta escoger los precios' : 'Al día'); }
   catch(e){ console.error(e); otra = 15000;
     if (e.salir){ NU.n.on = false; store.set('cotizador.nube', NU.n); cerrarN(); otra = 0; estadoN('Vuelve a entrar con tu contraseña.'); }
@@ -12281,7 +12297,7 @@ async function escucharN(){
   es.onerror = () => { if (NU.es !== es) return; estadoN('Sin internet: se pone al día apenas vuelva.'); if (es.readyState === 2){ NU.tok = null; otra(10000); } };
 }
 async function arrancarN(){
-  const ya = new Set(); proyectos.forEach(p => { if (ya.has(p.id)){ sinMarcaN(p); p.id = uid(); } ya.add(p.id); });   // las copias hechas antes del 19-12-2026 quedaban con la misma id
+  const ya = new Set(); proyectos.forEach(p => { if (ya.has(p.id)){ sinMarcaN(p); delete p.vivo; p.id = uid(); } ya.add(p.id); });   // las copias hechas antes del 19-12-2026 quedaban con la misma id
   if (!NU.n.on) return pintarN(); if (!NU.k) try { NU.k = await fotosDB.get('nube.k'); } catch(e){}
   if (!NU.k){ NU.n.on = false; return estadoN('Vuelve a entrar con tu contraseña.'); }
   if (NU.candado) return escucharN(); estadoN('Conectando…');
