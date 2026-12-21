@@ -7012,6 +7012,7 @@ async function sxBajar(L){
     if (!t){ if (p){ p._sr = rr; if (p.socio){ const limpio = p._sh && huellaN(p) === p._sh; p.socio = false; if (limpio) p._sh = huellaN(p); lista = true; avisoDeshacer(`${p.numero} ya no está compartido: tu copia queda como está.`); } } continue; }
     let q; try { q = await abrZ(L, t); } catch (x) { console.warn('socio abrir', x); continue; }
     const n = migrar(q.v); n._sr = rr; if (p && p.vivo) n.vivo = p.vivo;
+    if (NU.n.on && (q.u ? q.u === NU.n.u : q.de === miNombreS())){ if (p){ p._sr = rr; p._sh = huellaN(n); lista = true; } continue; }   // lo subí yo mismo desde otro equipo: el contenido me llega por mi nube, aquí solo se anota la marca
     await sxFotosBajar(L, n); lista = true;
     if (!p){ proyectos.push(n); n._sh = huellaN(n); avisoDeshacer(`${q.de || 'Tu socio'} compartió contigo ${n.numero}${n.proyecto ? ' · ' + n.proyecto : ''}: está en Proyectos.`); continue; }
     if (!p._sh || huellaN(p) === p._sh || huellaN(p) === huellaN(n)){ cambiarS(p, n); continue; }
@@ -7026,9 +7027,10 @@ async function sxSubir(L){
   let hubo = false;
   for (const p of proyectos){
     if (!compartido(p) || (p._sh && huellaN(p) === p._sh)) continue; const rr = SX.R[p.id] || 0; if (rr > (p._sr || 0)) continue;   // primero hay que bajar
-    if (!p.socioDe) p.socioDe = miNombreS(); const r = rr + 1; sxEst('Compartiendo…');
-    await pideVivo(await rutaG(L, ''), {method:'PATCH', body:JSON.stringify({['xr/' + p.id]:r, ['x/' + p.id]:await cifZ(L, {r, v:cuerpoS(p), de:miNombreS()})})});
-    SX.R[p.id] = r; SX.vis[p.id] = r; p._sr = r; p._sh = huellaN(p); hubo = true; await sxFotosSubir(L, p); }
+    if (NU.n.on && (!limpioN(p) || (NU.R['p_' + p.id] || 0) > (p._nr || 0))){ SX.espera = true; continue; }   // primero queda al día en mi nube y después se comparte: así ningún equipo mío comparte una versión vieja
+    if (!p.socioDe) p.socioDe = miNombreS(); const h = huellaN(p), r = rr + 1; sxEst('Compartiendo…');
+    await pideVivo(await rutaG(L, ''), {method:'PATCH', body:JSON.stringify({['xr/' + p.id]:r, ['x/' + p.id]:await cifZ(L, {r, v:cuerpoS(p), de:miNombreS(), u:NU.n.on ? NU.n.u : undefined})})});
+    SX.R[p.id] = r; SX.vis[p.id] = r; p._sr = r; p._sh = h; hubo = true; await sxFotosSubir(L, p); }
   if (hubo){ sxGuarda(); guardar(); }
 }
 async function sxQuitar(L, p){   // deja de compartir: se borra en línea, el socio conserva su copia
@@ -7055,7 +7057,7 @@ async function sxPrecios(L){
   avisoDeshacer(`Llegaron los precios${Array.isArray(q.dis) && q.dis.length ? ' y los diseños' : ''} de ${q.de || 'tu socio'}.`);
 }
 async function sxCiclo(){
-  clearTimeout(SX.t); if (!cfg.socios || !VIVO.url) return; if (SX.va){ SX.mas = true; return; } SX.va = true; let otra = 2e4;
+  clearTimeout(SX.t); if (!cfg.socios || !VIVO.url) return; if (NU.n.on && !(NU.candado && NU.listo)){ SX.t = setTimeout(sxCiclo, 3000); return; } if (SX.va){ SX.mas = true; return; } SX.va = true; let otra = 2e4;
   try { const L = await llaveSocio(); SX.espera = false;
     do { SX.mas = false; SX.R = await pideVivo(await rutaS(L, 'xr')) || {}; await sxBajar(L); await sxSubir(L); } while (SX.mas);
     await sxPrecios(L); if (SX.espera) otra = 3000; sxEst(proyectos.some(compartido) ? 'Compartido · al día' : ''); }
@@ -12955,9 +12957,9 @@ function verCambioN(){   // vuelve a pintar lo que está a la vista
   renderTodo(); const t = (document.querySelector('.tab.on') || {}).id;
   if (t === 't-dis') escenaDis(); else if (t === 't-desp') renderDespiece(); else if (t === 't-plano') renderPlano(); else if (t === 't-proy') renderProyectos();
 }
-function cambiarN(p, n){   // mismo objeto: sigue abierto donde estaba
-  const act = p === pr; HIST.restaurando = true;
-  try { Object.keys(p).forEach(k => delete p[k]); Object.assign(p, n); if (act) verCambioN(); } finally { HIST.restaurando = false; }
+function cambiarN(p, n){   // mismo objeto: sigue abierto donde estaba. La marca de lo compartido con el socio (_sr, _sh) no se pierde (21-12-2026: por eso salían copias repetidas)
+  const act = p === pr, sr = n._sr || p._sr, sh = n._sh || p._sh; HIST.restaurando = true;
+  try { Object.keys(p).forEach(k => delete p[k]); Object.assign(p, n); if (sr) p._sr = sr; if (sh) p._sh = sh; if (act) verCambioN(); } finally { HIST.restaurando = false; }
   if (act) Object.assign(HIST, {pila:[], rehacer:[], pid:pr.id, ultimo:textoHist(), t:0});
   p._nr = n._nr; p._nh = huellaN(p);   // lo que se acomoda solo al pintar no cuenta como un cambio de la persona
 }
@@ -12980,10 +12982,12 @@ async function bajarN(){
       NU.vistos[k] = rr; if (!p) continue;
       if (limpioN(p)){ proyectos.splice(proyectos.indexOf(p), 1); lista = true; if (p === pr){ pr = proyectos[0] || nuevoProyecto(); verCambioN(); } } else { p._nr = rr; p._nh = ''; }
       continue; }
-    const n = migrar(q.v); n._nr = q.r; n._nh = huellaN(n); lista = true;
+    const n = migrar(q.v); n._nr = q.r; n._nh = huellaN(n); if (q.sr) n._sr = q.sr; if (q.sh) n._sh = q.sh; lista = true;   // sr y sh: hasta qué versión compartida con el socio va
+
     if (!p){ delete NU.del[id]; proyectos.push(n); nuevos++; }
-    else if (limpioN(p) || huellaN(p) === n._nh) cambiarN(p, n);
+    else if (limpioN(p) || huellaN(p) === n._nh || (q.sr && p._sh && huellaN(p) === p._sh)) cambiarN(p, n);   // lo que solo llegó del socio no es un cambio hecho aquí
     else {   // cambió en los dos equipos: quedan las dos versiones
+      if (!n._sr && p._sr){ n._sr = p._sr; n._sh = p._sh; } delete p._sr; delete p._sh; if (p.socio) p.socio = false;   // la copia no se comparte
       sinMarcaN(p); delete p.vivo; p.id = uid(); p.proyecto = `${p.proyecto || 'Sin nombre'} (versión ${enTel() ? 'del teléfono' : 'del PC'})`; proyectos.push(n); nuevos++;
       if (p === pr){ store.set('cotizador.actualId', p.id); renderDatos(); }
       avisoDeshacer(`${p.numero} cambió en dos equipos a la vez: quedaron las dos versiones en Proyectos.`); }
@@ -13001,7 +13005,7 @@ async function subirN(){
   for (const p of [...proyectos]){
     if (limpioN(p)) continue; const k = 'p_' + p.id, rr = NU.R[k] || 0; if (rr > (p._nr || 0)) continue;   // primero hay que bajar
     const v = cuerpoN(p), h = huellaN(p), r = rr + 1; estadoN('Guardando…');
-    await ponerN({['r/' + k]:r, ['d/' + k]:await cifrarN(k, {r, v})}); NU.R[k] = Math.max(NU.R[k] || 0, r); p._nr = r; p._nh = h; hubo = true; }
+    await ponerN({['r/' + k]:r, ['d/' + k]:await cifrarN(k, {r, v, sr:p._sr, sh:p._sh})}); NU.R[k] = Math.max(NU.R[k] || 0, r); p._nr = r; p._nh = h; hubo = true; }
   for (const id of Object.keys(NU.del)){ const k = 'p_' + id, rr = NU.R[k];
     if (!rr || proyectos.some(p => p.id === id)){ delete NU.del[id]; hubo = true; continue; } if (NU.vistos[k] === rr || rr > NU.del[id]) continue;
     await ponerN({['r/' + k]:rr + 1, ['d/' + k]:null}); NU.R[k] = Math.max(NU.R[k], rr + 1); NU.vistos[k] = NU.del[id] = rr + 1; hubo = true; }
