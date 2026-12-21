@@ -192,6 +192,7 @@ button.danger{color:var(--danger)}
 table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .sop-m{width:34px;height:34px;object-fit:cover;border-radius:8px;vertical-align:middle;cursor:zoom-in;border:1px solid var(--line)}.sop-e{margin-top:6px;font-size:13px;display:flex;gap:8px;align-items:center}
 #sopVer{position:fixed;inset:0;z-index:9999;background:rgba(20,18,15,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out}#sopVer img{max-width:94vw;max-height:86vh;border-radius:10px}#sopVer span{color:#eee;font-size:13px}
+.soc{background:#f6f0e6;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13px}
 .pg-cat .pill.on{background:#1d1d1b;color:#fff;border-color:#1d1d1b}.pg-cat .pill{margin:3px 2px}
 .pg-t{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pg-t div{background:#f6f0e6;border-radius:14px;padding:10px 12px}.pg-t small{display:block;color:var(--muted);font-size:12px}.pg-t b{font-size:17px}@media(max-width:560px){.pg-t{grid-template-columns:minmax(0,1fr)}}
 table.tb th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);padding:6px}
@@ -6849,7 +6850,7 @@ async function traerCompras(auto){
   if (!pr.listaEq || (auto && pr.compras && Date.now() - pr.compras.leido < 60000)) return; const p = pr, c = p.listaEq;
   try { const k = await permisoVivo(), d = await pideVivo(`${VIVO.url}/l/${c}.json?auth=${k.id}`); if (!d || !d.h || p !== pr) return;
     const H = JSON.parse(d.h.v), its = {...(H.items || {})}; Object.entries(d.m || {}).forEach(([id, v]) => { try { its[id] = {...(its[id] || {}), ...JSON.parse(v)}; } catch (x) {} });
-    const it = Object.entries(its).filter(([, x]) => +x.pago > 0).map(([id, x]) => ({id, cc:x.cc || concDe(x.g, x.t || ''), t:x.t, q:x.q || '', pago:+x.pago, lugar:x.lugar || '', por:x.pagoPor || x.por || '', en:+x.en || 0}));
+    const it = Object.entries(its).filter(([, x]) => +x.pago > 0).map(([id, x]) => ({id, cc:x.cc || concDe(x.g, x.t || ''), t:x.t, q:x.q || '', pago:+x.pago, lugar:x.lugar || '', por:x.pagoPor || x.por || '', en:+x.en || 0, ...(x.fac ? {foto:'lf:' + c + '/' + x.fac} : {})}));
     const fal = Object.values(its).filter(x => !x.ok).length, nuevo = JSON.stringify({it, fal});
     if (JSON.stringify({it:(p.compras || {}).it, fal:(p.compras || {}).fal}) !== nuevo){ p.compras = {it, fal, leido:Date.now()}; guardar(); } else p.compras.leido = Date.now();
     renderPagos();
@@ -6865,6 +6866,7 @@ async function subirSopN(){
 }
 async function fotoSop(k){
   let v = await fotosDB.get(k).catch(() => null); if (v) return v;
+  if (k.startsWith('lf:')){ try { const a = await permisoVivo(); v = await pideVivo(`${VIVO.url}/lf/${k.slice(3)}.json?auth=${a.id}`); if (v){ await fotosDB.set(k, v); return v; } } catch (x) {} return null; }   // factura que subió el equipo en su lista
   if (NU.n.on && NU.k){ try { const q = await traerN('s_' + k.slice(4)); if (q && q.v){ await fotosDB.set(k, q.v); return q.v; } } catch (x) {} }
   return null;
 }
@@ -6904,6 +6906,61 @@ async function guardarSop(pre){   // la foto elegida va con el pago o abono que 
   try { await fotosDB.set(k, v); } catch (x) { return undefined; }
   SOP.pendN.push(k); store.set('cotizador.sopPend', SOP.pendN); subirSopN().catch(e => console.warn('sop nube', e)); return k;
 }
+// Cuentas compartidas con el socio (pedido del usuario 21-12-2026). Clave de socios (no es la de la nube) → PBKDF2 → id del grupo + llave AES-GCM.
+// Firebase s/GRUPO: p/PROYECTO = resumen de cuentas cifrado (lo escribe este cotizador); q/ID = pagos o abonos que anota el socio (o tú desde cuentas.html), se pasan al proyecto y se borran;
+// f/ID = fotos de soporte cifradas. Sin la clave nadie lo lee. Va solo lo de los proyectos marcados "Compartir con mi socio"
+const URL_CUENTAS = 'https://serginho1807-droid.github.io/cotizador/cuentas.html';
+const SOC = {k:null, clave:null, t:0, va:false};
+async function llaveSocio(){
+  const clave = cfg.socios || ''; if (!clave) return null; if (SOC.k && SOC.clave === clave) return SOC.k;
+  const b = await crypto.subtle.importKey('raw', bytesN(clave.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']), m = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', iterations:3e5, salt:bytesN('armoniza-socios')}, b, 256);
+  const h = await crypto.subtle.importKey('raw', m, 'HKDF', false, ['deriveBits', 'deriveKey']), o = i => ({name:'HKDF', hash:'SHA-256', salt:new Uint8Array(0), info:bytesN(i)});
+  SOC.clave = clave; return SOC.k = {g:aB64u(new Uint8Array(await crypto.subtle.deriveBits(o('grupo'), h, 128))), k:await crypto.subtle.deriveKey(o('cifrar'), h, {name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt'])};
+}
+const cifS = async (L, x) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return aB64u(iv) + '.' + aB64u(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, L.k, bytesN(JSON.stringify(x))))); };
+const abrS = async (L, s) => { const [iv, c] = s.split('.').map(deB64u); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv}, L.k, c))); };
+const compartido = p => !!cfg.socios && p.socio === true;   // cada uno trabaja lo suyo: solo se comparte el proyecto que el dueño marque (pedido del usuario)
+const ponerClaveS = c => { cfg.socios = c; store.set('cotizador.config', cfg); SOC.k = null; };
+const rutaS = async (L, q) => `${VIVO.url}/s/${L.g}/${q}.json?auth=${(await permisoVivo()).id}`;
+async function socioSync(){
+  if (SOC.va || !compartido(pr) || !R || R.costo === undefined) return; const L = await llaveSocio().catch(() => null); if (!L) return; SOC.va = true; const p = pr;
+  try {
+    const cu = p.cuentas = p.cuentas || {abonos:[]}, fs = cu.fs = cu.fs || {}; let cambio = false;
+    // 1. lo que anotó el socio
+    const Q = await pideVivo(await rutaS(L, 'q')) || {};
+    for (const [id, s] of Object.entries(Q)){ let e; try { e = await abrS(L, s); } catch (x) { continue; } if (e.pid !== p.id) continue;
+      if (e.f){ try { const fv = await pideVivo(await rutaS(L, 'f/' + id)); if (fv){ await fotosDB.set('sop_' + id, await abrS(L, fv)); fs[id] = 1; } } catch (x) {} }
+      const o = {id, ...e.o, ...(e.f ? {foto:'sop_' + id} : {}), anoto:e.quien || ''};
+      if (e.tipo === 'abono'){ if (!(cu.abonos = cu.abonos || []).some(x => x.id === id)) cu.abonos.push(o); } else if (!(p.pagos = p.pagos || []).some(x => x.id === id)) p.pagos.push(o);
+      await pideVivo(await rutaS(L, 'q/' + id), {method:'DELETE'}); cambio = true; }
+    // 2. fotos tuyas que el socio aún no tiene
+    for (const x of [...(p.pagos || []), ...(cu.abonos || [])]){ const fk = x.foto && x.foto.startsWith('sop_') && x.foto.slice(4); if (!fk || fs[fk]) continue;
+      const v = await fotosDB.get(x.foto).catch(() => null); if (!v) continue; await pideVivo((await rutaS(L, 'f/' + fk)).replace('.json?', '.json?print=silent&'), {method:'PUT', body:JSON.stringify(await cifS(L, v))}); fs[fk] = 1; cambio = true; }
+    // 3. el resumen del proyecto
+    const eq = ((p.compras || {}).it || []).map(x => ({id:x.id, cc:ccDe(x.cc), t:(x.q ? x.q + ' ' : '') + x.t, v:x.pago, lugar:x.lugar, por:x.por, en:x.en, foto:x.foto, eq:1}));
+    const res = {id:p.id, cliente:p.cliente || '', proyecto:p.proyecto || '', numero:p.numero || '', valor:+cu.valor || Math.round(R.total || 0), plan:R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0,
+      C:concProy().map(c => ({k:c.k, t:c.t, v:c.v})), pagos:[...(p.pagos || []).map(x => ({...x, cc:ccDe(x.cc)})), ...eq], abonos:cu.abonos || [], fal:(p.compras || {}).fal || 0};
+    const h = huellaN(res); if (h !== cu.sh){ await pideVivo((await rutaS(L, 'p/' + p.id)).replace('.json?', '.json?print=silent&'), {method:'PUT', body:JSON.stringify(await cifS(L, {...res, t:Date.now()}))}); cu.sh = h; cambio = true; }
+    if (cambio){ guardar(); if (p === pr) renderPagos(); }
+    const e = $('#socEst'); if (e) e.textContent = 'Compartido · al día';
+  } catch (x) { console.warn('socio', x); const e = $('#socEst'); if (e) e.textContent = 'No se pudo compartir: revisa internet.'; }
+  finally { SOC.va = false; }
+}
+function socioHTML(){
+  const clave = cfg.socios;
+  if (!clave) return `<div class="soc"><b>Compartir con mi socio</b><p class="muted" style="margin:2px 0 8px">Pon una clave que acuerden los dos (no es tu contraseña). Se pone una sola vez. Después, en cada proyecto que hagan juntos, marcas "Compartir" y los dos ven y anotan sus cuentas en la página de cuentas.</p><div class="bar"><input id="socClave" type="password" placeholder="Clave de socios (mínimo 8)" autocomplete="new-password" style="max-width:16em"><button type="button" data-socclave>Guardar clave</button></div></div>`;
+  return `<div class="soc"><label class="chk"><input type="checkbox" data-socon ${compartido(pr) ? 'checked' : ''}> <b>Compartir las cuentas de este proyecto con mi socio</b></label>
+    <p class="muted" style="margin:4px 0 0">Página para tu socio (y para ti desde el teléfono): <a href="${URL_CUENTAS}" target="_blank" rel="noopener">${URL_CUENTAS.replace('https://', '')}</a> · con la clave de socios. <span id="socEst">${compartido(pr) ? 'Compartido' : 'No compartido'}</span> · <a href="#" data-socquitar>Cambiar clave</a></p></div>`;
+}
+document.addEventListener('click', async ev => {
+  const a = ev.target.closest('[data-socclave]'), q = ev.target.closest('[data-socquitar]'), on = ev.target.closest('[data-socon]');
+  if (a){ const c = $('#socClave').value; if (c.length < 8){ $('#socClave').focus(); $('#socClave').placeholder = 'Mínimo 8 letras o números'; $('#socClave').value = ''; return; } ponerClaveS(c); renderPagos(); return; }
+  if (q){ ev.preventDefault(); const antes = cfg.socios || ''; ponerClaveS(''); proyectos.forEach(p => { if (p.cuentas){ delete p.cuentas.sh; delete p.cuentas.fs; } }); guardar(); renderPagos();
+    avisoDeshacer('Clave de socios quitada. Pon la nueva y se vuelve a compartir.', () => { ponerClaveS(antes); renderPagos(); }); return; }
+  if (on){ pr.socio = on.checked; const cu = pr.cuentas = pr.cuentas || {abonos:[]}; delete cu.sh;
+    if (!on.checked){ const L = await llaveSocio().catch(() => null); if (L) pideVivo(await rutaS(L, 'p/' + pr.id), {method:'DELETE'}).catch(() => {}); delete cu.fs; }
+    guardar(); renderPagos(); }
+});
 // Categoría automática por lo que se escribe (el usuario puede tocar otra)
 const CAT_PAL = [['mel', /melamin|l[aá]mina|tablero|corte|canto|madecentro|primadera|duratex|tablemac|fondo|mdf/i], ['mo', /carpinter|mano de obra|fabricaci|armad|oficial|ayudante/i], ['co_instalacion', /instala/i],
   ['co_gasolina', /gasolin|combustible|peaje|parqueader/i], ['co_transporte', /transport|flete|acarreo|camion/i], ['luz', /led|luz|cinta|apagador|cable|el[eé]ctric/i], ['meson', /mes[oó]n|granito|cuarzo|sinterizad/i],
@@ -6918,8 +6975,8 @@ function renderPagos(){
   const pres = sum(filas, c => c.v), pag = sum(filas, c => c.pg), falta = sum(filas, c => Math.max(0, c.v - c.pg));
   const tot = +cu.valor || Math.round(R.total || 0), ab = sum(cu.abonos || [], x => x.v), debe = tot - ab, ut = tot - pag - falta, pct = tot ? Math.round(100 * ut / tot) : 0, plan = R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0;
   if (!catElegida || !C.some(c => c.k === catElegida)) catElegida = 'mo';
-  const lin = x => `<div class="muted" style="font-size:12px">${fmt(x.v)} · ${esc(x.d)}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.por || x.src)}${x.en ? ' · ' + esc(f(x.en)) : ''}${sopHTML(x.foto)}${x.src === 'Tú' ? ` <a href="#" data-pgdel="${esc(x.id)}">Quitar</a>` : ''}</div>`;
-  box.innerHTML = `<p class="muted" style="margin-top:-6px">Lo contable del proyecto ya cerrado. Solo para ti: no sale en el PDF del cliente.</p>
+  const lin = x => `<div class="muted" style="font-size:12px">${fmt(x.v)} · ${esc(x.d)}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.por || x.src)}${x.en ? ' · ' + esc(f(x.en)) : ''}${x.anoto && x.anoto !== x.por ? ' · anotó ' + esc(x.anoto) : ''}${sopHTML(x.foto)}${x.src === 'Tú' ? ` <a href="#" data-pgdel="${esc(x.id)}">Quitar</a>` : ''}</div>`;
+  box.innerHTML = `<p class="muted" style="margin-top:-6px">Lo contable del proyecto ya cerrado. Solo para ti (y tu socio, si lo compartes): no sale en el PDF del cliente.</p>${socioHTML()}
     <h3>Cliente</h3>
     <div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" type="number" min="0" value="${cu.valor || ''}" placeholder="${Math.round(R.total || 0)} (el de la cotización)"></label></div>
     <div class="pg-t" style="margin-top:8px"><div><small>Valor del proyecto</small><b>${fmt(tot)}</b></div><div><small>Ha abonado</small><b>${fmt(ab)}</b></div><div><small>Debe el cliente</small><b style="color:${debe > 0 ? '#b3261e' : 'inherit'}">${fmt(debe)}</b></div></div>
@@ -6936,7 +6993,7 @@ function renderPagos(){
     <div class="bar" style="margin-top:8px"><button type="button" data-sopsel="pg">Foto de soporte</button><button type="button" data-pgadd>+ Agregar pago</button>${pr.listaEq ? '<button type="button" data-pgtraer>Traer compras del equipo</button>' : ''}<span class="muted" id="pgEst">${pr.compras ? 'Lista del equipo leída: ' + esc(f(pr.compras.leido)) : ''}</span></div><div class="sop-e muted" id="pgSop">${SOP.pend && SOP.pend.q === 'pg' ? `<img src="${SOP.pend.v}" class="sop-m" alt="Soporte"> Foto lista: se guarda con el pago` : ''}</div>
     <div class="scroll" style="margin-top:12px"><table class="tb"><tr><th>Categoría</th><th class="n">Presupuestado</th><th class="n">Pagado</th><th class="n">Se pasó</th></tr>${filas.map(c => { const df = c.pg - c.v;
       return `<tr><td><b>${esc(c.t)}</b>${c.ps.map(lin).join('')}</td><td class="n">${fmt(c.v)}</td><td class="n">${c.pg ? fmt(c.pg) + (c.ps.length > 1 ? `<div class="muted" style="font-size:12px">${c.ps.length} pagos</div>` : '') + (c.v > c.pg ? `<div class="muted" style="font-size:12px">falta ${fmt(c.v - c.pg)}</div>` : '') : '—'}</td><td class="n" style="${df > 0 ? 'color:#b3261e;font-weight:600' : ''}">${df > 0 ? '+' + fmt(df) : c.pg ? '<span class="muted">Va bien</span>' : ''}</td></tr>`; }).join('')}</table></div><input type="file" id="sopFile" accept="image/*" hidden>`;
-  pintarSop();
+  pintarSop(); clearTimeout(SOC.t); SOC.t = setTimeout(socioSync, 1500);
 }
 document.addEventListener('input', ev => {
   if (ev.target.id === 'pgT'){ const C = concProy(); catElegida = catDe(ev.target.value, C); $$('[data-pgcat]').forEach(b => b.classList.toggle('on', b.dataset.pgcat === catElegida)); }
@@ -7619,7 +7676,7 @@ $('#cfgForm').addEventListener('input', e => {
 });
 $('#resetCfg').onclick = () => {
   const antes = clone(cfg);
-  cfg = ponerMC(clone(DEFAULT_CONFIG)); cfg.preciosVersion = PRECIOS_VERSION; store.set('cotizador.config', cfg); renderCfg(); renderGrupos();
+  cfg = ponerMC(clone(DEFAULT_CONFIG)); cfg.preciosVersion = PRECIOS_VERSION; if (antes.socios) cfg.socios = antes.socios; store.set('cotizador.config', cfg); renderCfg(); renderGrupos();
   avisoDeshacer('Se restauraron los precios del Excel.', () => { cfg = antes; store.set('cotizador.config', cfg); renderCfg(); renderGrupos(); });
 };
 

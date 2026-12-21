@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuentas · Armoniza</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4efe7;--card:#fff;--ink:#1d1b18;--mut:#857d70;--lin:#ebe4d8;--oro:#b08a5a;--rj:#b3261e;--suave:#f6f0e6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+.marca{font-weight:600;color:var(--oro);font-size:14px;letter-spacing:.02em}
+h1{font-size:32px;line-height:1.05;margin:6px 0 4px;font-weight:700;letter-spacing:-.02em}
+h2{font-size:17px;margin:0 0 8px}
+h3{font-size:15px;margin:16px 0 6px}
+.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border-radius:22px;padding:16px;margin-bottom:12px}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.tot div{background:var(--suave);border-radius:16px;padding:10px 12px}
+.tot small{display:block;color:var(--mut);font-size:13px}
+.tot b{font-size:18px}
+.rj{color:var(--rj)}
+@media(max-width:560px){.tot b{font-size:15px}}
+label{display:block;font-size:14px;color:var(--mut)}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--lin);border-radius:99px;padding:10px 16px;min-height:44px;width:100%;margin-top:4px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(max-width:560px){.g2{grid-template-columns:minmax(0,1fr)}}
+.btn{font:inherit;font-weight:600;border:0;border-radius:99px;background:var(--ink);color:#fff;padding:0 20px;min-height:44px;cursor:pointer}
+.btn2{font:inherit;border:1px solid var(--lin);border-radius:99px;background:transparent;color:var(--ink);padding:0 18px;min-height:44px;cursor:pointer}
+.acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pills button{font:inherit;font-size:14px;border:1px solid var(--lin);background:transparent;color:var(--ink);border-radius:99px;padding:6px 14px;min-height:40px;cursor:pointer}
+.pills button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.proy{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:0;border-radius:22px;padding:16px;margin-bottom:10px;cursor:pointer}
+.proy small{color:var(--mut)}
+.cat{border-top:1px solid var(--lin);padding:10px 2px}
+.cat .h{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.cat .h span{font-weight:500;color:var(--mut);font-size:14px;text-align:right}
+.ln{font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.ln img{width:34px;height:34px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--lin)}
+.pend{color:var(--oro)}
+.volver{font:inherit;background:none;border:0;color:var(--oro);cursor:pointer;padding:0;margin-bottom:8px;min-height:40px}
+#ver{position:fixed;inset:0;z-index:9;background:rgba(20,18,15,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out}
+#ver img{max-width:94vw;max-height:86vh;border-radius:10px}#ver span{color:#eee;font-size:13px}
+#err{color:var(--rj);font-size:14px;margin:0 0 10px}
+.fe{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut);margin-top:8px}
+.fe img{width:48px;height:48px;object-fit:cover;border-radius:8px}
+.nota{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">ARMONIZA · DISEÑO INTERIOR</div>
+  <h1>Cuentas</h1>
+  <p class="sub" id="sub">Pagos y abonos de los proyectos compartidos.</p>
+  <p id="err" role="status"></p>
+  <div id="app"></div>
+</main>
+<script>
+{
+// Cuentas compartidas con el socio (pedido del usuario 21-12-2026). Todo cifrado con la clave de socios (PBKDF2 + HKDF, igual que en el cotizador): Firebase no la ve.
+// s/GRUPO/p = resumen de cada proyecto (lo escribe el cotizador); q = lo que se anota aquí (el cotizador lo pasa al proyecto y lo borra); f = fotos
+const DB = 'https://armoniza-disenos-default-rtdb.firebaseio.com', KEY = 'AIzaSyCpQlwhyDX2OYYpqMXXusrVDENbRtOtauY';
+const $ = i => document.getElementById(i), app = $('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plata = v => '$' + Math.round(v || 0).toLocaleString('es-CO');
+const fe = ms => ms ? new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'2-digit'}) : '';
+const hoy = () => new Date().toLocaleDateString('en-CA');
+const err = t => { $('err').textContent = t || ''; };
+const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+const by = t => new TextEncoder().encode(t);
+const b64 = b => { let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const deb = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+let L = null, TOK = null, P = [], Q = {}, abierto = null, modo = null, foto = null, cat = null;
+async function llave(clave){
+  const b = await crypto.subtle.importKey('raw', by(clave.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']), m = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', iterations:3e5, salt:by('armoniza-socios')}, b, 256);
+  const h = await crypto.subtle.importKey('raw', m, 'HKDF', false, ['deriveBits', 'deriveKey']), o = i => ({name:'HKDF', hash:'SHA-256', salt:new Uint8Array(0), info:by(i)});
+  return {g:b64(new Uint8Array(await crypto.subtle.deriveBits(o('grupo'), h, 128))), k:await crypto.subtle.deriveKey(o('cifrar'), h, {name:'AES-GCM', length:256}, false, ['encrypt', 'decrypt'])};
+}
+const cif = async x => { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + '.' + b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, L.k, by(JSON.stringify(x))))); };
+const abr = async s => { const [iv, c] = s.split('.').map(deb); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv}, L.k, c))); };
+async function token(){
+  if (TOK && TOK.vence > Date.now()) return TOK.id; const r = ls('cuentas.tok'), J = {'Content-Type':'application/json'};
+  const q = r ? await fetch('https://securetoken.googleapis.com/v1/token?key=' + KEY, {method:'POST', headers:J, body:JSON.stringify({grant_type:'refresh_token', refresh_token:r})}).then(x => x.ok ? x.json() : null).then(x => x && {id:x.id_token, r:x.refresh_token, s:+x.expires_in}) : null;
+  const z = q || await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + KEY, {method:'POST', headers:J, body:'{"returnSecureToken":true}'}).then(x => x.json()).then(x => ({id:x.idToken, r:x.refreshToken, s:+x.expiresIn}));
+  ls('cuentas.tok', z.r); TOK = {id:z.id, vence:Date.now() + (z.s - 120) * 1000}; return TOK.id;
+}
+const ruta = async q => `${DB}/s/${L.g}/${q}.json?auth=${await token()}`;
+const pide = async (q, o) => { const r = await fetch(await ruta(q), o); if (!r.ok) throw new Error('fb ' + r.status); return r.json(); };
+// Categoría automática (las mismas palabras que el cotizador)
+const CAT_PAL = [['mel', /melamin|l[aá]mina|tablero|corte|canto|madecentro|primadera|duratex|tablemac|fondo|mdf/i], ['mo', /carpinter|mano de obra|fabricaci|armad|oficial|ayudante/i], ['co_instalacion', /instala/i],
+  ['co_gasolina', /gasolin|combustible|peaje|parqueader/i], ['co_transporte', /transport|flete|acarreo|camion/i], ['luz', /led|luz|cinta|apagador|cable|el[eé]ctric/i], ['meson', /mes[oó]n|granito|cuarzo|sinterizad/i],
+  ['esp', /vidrio|espejo|aluminio/i], ['herr', /riel|bisagra|herraje|tirador|manija|pist[oó]n|soporte|corredera|gato/i], ['otros', /./]];
+const catDe = (s, C) => { const m = CAT_PAL.find(([k, re]) => C.some(c => c.k === k) && re.test(s)); return m ? m[0] : 'otros'; };
+
+function pantallaClave(){
+  $('sub').textContent = 'Escribe la clave de socios. Se guarda en este teléfono.';
+  app.innerHTML = `<div class="card"><label>Clave de socios<input id="cl" type="password" autocomplete="current-password"></label><label style="margin-top:8px">Tu nombre (sale en lo que anotes)<input id="nom" value="${esc(ls('cuentas.nombre') || '')}" placeholder="Ej: Sergio"></label><div class="acc"><button class="btn" id="entrar">Entrar</button></div></div>`;
+  $('entrar').onclick = async () => { const c = $('cl').value; if (!c){ $('cl').focus(); return; } ls('cuentas.nombre', $('nom').value.trim()); $('entrar').disabled = true; $('entrar').textContent = 'Abriendo…';
+    try { L = await llave(c); await cargar(true); ls('cuentas.clave', c); } catch (e) { L = null; $('entrar').disabled = false; $('entrar').textContent = 'Entrar'; err(e.message === 'vacio' ? 'Esa clave no tiene proyectos compartidos. Revísala con tu socio.' : 'No se pudo abrir. Revisa el internet.'); } };
+}
+async function cargar(primera){
+  const d = await pide('') || {}; const p = [], q = {};
+  for (const s of Object.values(d.p || {})){ try { p.push(await abr(s)); } catch (e) {} }
+  for (const [id, s] of Object.entries(d.q || {})){ try { q[id] = await abr(s); } catch (e) {} }
+  if (primera && !p.length) throw new Error('vacio');
+  P = p.sort((a, b) => (b.t || 0) - (a.t || 0)); Q = q; err(''); pintar();
+}
+function cuentas(x){   // resumen + lo anotado aquí que el cotizador todavía no ha recogido
+  const pend = Object.entries(Q).filter(([, e]) => e.pid === x.id).map(([id, e]) => ({id, ...e.o, tipo:e.tipo, pend:1, f:e.f ? id : null, anoto:e.quien}));
+  const pagos = [...x.pagos, ...pend.filter(e => e.tipo !== 'abono')], abonos = [...x.abonos, ...pend.filter(e => e.tipo === 'abono')];
+  const filas = x.C.map(c => { const ps = pagos.filter(p => (p.cc || 'otros') === c.k).sort((a, b) => b.en - a.en); return {...c, ps, pg:ps.reduce((s, p) => s + (+p.v || 0), 0)}; }).filter(c => c.v > 0 || c.ps.length);
+  const ab = abonos.reduce((s, a) => s + (+a.v || 0), 0), pag = filas.reduce((s, c) => s + c.pg, 0), pres = filas.reduce((s, c) => s + c.v, 0), falta = filas.reduce((s, c) => s + Math.max(0, c.v - c.pg), 0), ut = x.valor - pag - falta;
+  return {filas, abonos:abonos.sort((a, b) => b.en - a.en), ab, debe:x.valor - ab, pag, pres, ut, pct:x.valor ? Math.round(100 * ut / x.valor) : 0};
+}
+const fotoHTML = o => o.f ? `<img data-f="${esc(o.f)}" alt="Soporte">` : o.foto && o.foto.startsWith('lf:') ? `<img data-lf="${esc(o.foto.slice(3))}" alt="Factura">` : o.foto && o.foto.startsWith('sop_') ? `<img data-f="${esc(o.foto.slice(4))}" alt="Soporte">` : '';
+const linea = o => `<div class="ln${o.pend ? ' pend' : ''}">${plata(o.v)} · ${esc(o.t || 'Abono')}${o.lugar ? ' · ' + esc(o.lugar) : ''}${o.por ? ' · ' + esc(o.por) : ''}${o.en ? ' · ' + esc(fe(o.en)) : ''}${o.eq ? ' · lista del equipo' : ''}${o.anoto && o.anoto !== o.por ? ' · anotó ' + esc(o.anoto) : ''}${o.pend ? ' · (llega al cotizador cuando se abra)' : ''} ${fotoHTML(o)}</div>`;
+function pintar(){
+  if (!abierto){ $('sub').textContent = 'Toca un proyecto para ver sus cuentas o anotar un pago.';
+    app.innerHTML = P.map((x, i) => { const c = cuentas(x); return `<button class="proy" data-i="${i}"><b>${esc(x.cliente || 'Sin cliente')}</b>${x.proyecto ? ' · ' + esc(x.proyecto) : ''} <small>${esc(x.numero)}</small>
+      <div class="tot"><div><small>Valor</small><b>${plata(x.valor)}</b></div><div><small>Debe el cliente</small><b class="${c.debe > 0 ? 'rj' : ''}">${plata(c.debe)}</b></div><div><small>Utilidad estimada</small><b>${c.pct} %</b></div></div></button>`; }).join('') + `<p class="nota">¿Otra clave? <a href="#" id="salir">Salir</a></p>`;
+    $('salir').onclick = e => { e.preventDefault(); ls('cuentas.clave', ''); L = null; P = []; pantallaClave(); }; return; }
+  const x = P.find(p => p.id === abierto); if (!x){ abierto = null; return pintar(); } const c = cuentas(x);
+  if (!cat || !x.C.some(q => q.k === cat)) cat = 'mo';
+  $('sub').textContent = `${x.cliente || 'Sin cliente'}${x.proyecto ? ' · ' + x.proyecto : ''}`;
+  app.innerHTML = `<button class="volver" id="volver">← Todos los proyectos</button>
+  <div class="card"><h2>Cliente</h2><div class="tot"><div><small>Valor del proyecto</small><b>${plata(x.valor)}</b></div><div><small>Ha abonado</small><b>${plata(c.ab)}</b></div><div><small>Debe el cliente</small><b class="${c.debe > 0 ? 'rj' : ''}">${plata(c.debe)}</b></div></div>
+    ${c.abonos.map(linea).join('')}<div class="acc"><button class="btn2" data-modo="abono">+ Abono del cliente</button></div>${modo === 'abono' ? form('abono', x) : ''}</div>
+  <div class="card"><h2>Gastos</h2><div class="tot"><div><small>Presupuestado</small><b>${plata(c.pres)}</b></div><div><small>Pagado</small><b>${plata(c.pag)}</b></div><div><small>Utilidad estimada</small><b class="${c.pct < x.plan - 3 ? 'rj' : ''}">${plata(c.ut)} · ${c.pct} %</b></div></div>
+    <p class="nota">En la cotización era ${x.plan} %.${x.fal ? ` En la lista del equipo faltan ${x.fal} renglones por comprar.` : ''}</p>
+    <div class="acc"><button class="btn2" data-modo="pago">+ Pago</button></div>${modo === 'pago' ? form('pago', x) : ''}
+    ${c.filas.map(f => `<div class="cat"><div class="h">${esc(f.t)}<span>${f.pg ? plata(f.pg) + ' de ' : ''}${plata(f.v)}${f.pg > f.v ? ` <b class="rj">se pasó ${plata(f.pg - f.v)}</b>` : f.pg ? ` · falta ${plata(f.v - f.pg)}` : ''}</span></div>${f.ps.map(linea).join('')}</div>`).join('')}</div>`;
+  $('volver').onclick = () => { abierto = null; modo = null; pintar(); };
+  cargarFotos();
+}
+function form(tipo, x){
+  const p = tipo === 'pago';
+  return `<div style="margin-top:10px"><div class="g2"><label>Valor<input id="fV" inputmode="numeric" placeholder="0"></label><label>Descripción<input id="fT" placeholder="${p ? 'Ej: Abono al carpintero' : 'Ej: Anticipo 50 %'}"></label>
+    ${p ? '<label>Dónde o a quién<input id="fL" placeholder="Ej: Carpintero Luis"></label>' : ''}<label>${p ? 'Quién pagó' : 'Quién recibió'}<input id="fP" value="${esc(ls('cuentas.nombre') || '')}"></label><label>Fecha<input id="fF" type="date" value="${hoy()}"></label></div>
+    ${p ? `<div class="pills" id="cats">${x.C.map(c => `<button type="button" data-cat="${c.k}" aria-pressed="${c.k === cat}">${esc(c.t.replace(/:.*$/, ''))}</button>`).join('')}</div>` : ''}
+    <div class="fe" id="fEst">${foto ? `<img src="${foto}" alt="Soporte"> Foto lista` : ''}</div>
+    <div class="acc"><button class="btn2" id="fFoto">Foto de soporte</button><button class="btn" id="fG">Guardar</button><button class="btn2" id="fC">Cancelar</button></div><input type="file" id="fFile" accept="image/*" hidden></div>`;
+}
+async function cargarFotos(){
+  for (const im of document.querySelectorAll('img[data-f]:not([src]),img[data-lf]:not([src])')){
+    try { const k = im.dataset.f ? 'cuentas.f.' + im.dataset.f : null; let v = k && sessionStorage.getItem(k);
+      if (!v){ if (im.dataset.f){ const s = await pide('f/' + im.dataset.f); v = s ? await abr(s) : null; } else { v = await fetch(`${DB}/lf/${im.dataset.lf}.json?auth=${await token()}`).then(r => r.json()); } }
+      if (v){ im.src = v; if (k) try { sessionStorage.setItem(k, v); } catch (e) {} } else im.remove(); } catch (e) { im.remove(); } }
+}
+const reducir = file => new Promise((ok, no) => { const img = new Image(), u = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .8)); }; img.onerror = () => no(new Error('imagen')); img.src = u; });
+const cargarJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+async function leer(img){
+  if (!window.Tesseract) await cargarJS('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  const {data} = await Tesseract.recognize(img, 'spa'), Ln = data.text.split('\n').map(s => s.trim()).filter(Boolean);
+  const pl = s => (s.match(/\$?\s?\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d{2})?(?!\d)|\$\s?\d{4,9}/g) || []).map(x => +x.replace(/[$\s]/g, '').replace(/[.,]\d{2}$/, '').replace(/[.,]/g, '')).filter(n => n >= 1000 && n < 1e9);
+  let total = 0; for (const s of Ln) if (/total|valor|pagar|transferi|enviaste/i.test(s) && !/sub\s?total/i.test(s)){ const n = pl(s); if (n.length) total = Math.max(total, ...n); }
+  if (!total){ const n = Ln.flatMap(pl); if (n.length) total = Math.max(...n); }
+  const lugar = (Ln.find(s => /[a-záéíóúñ]{4}/i.test(s) && !/factura|nit|fecha|régimen|regimen|tel|dirección|direccion|cliente/i.test(s)) || '').replace(/[^\wáéíóúñÁÉÍÓÚÑ .&-]/g, '').trim().slice(0, 40);
+  const fm = data.text.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/); let fecha = '';
+  if (fm){ let [, d, m, y] = fm; y = y.length === 2 ? '20' + y : y; if (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31) fecha = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+  return {total, lugar, fecha};
+}
+app.addEventListener('click', async ev => {
+  const pi = ev.target.closest('[data-i]'); if (pi){ abierto = P[+pi.dataset.i].id; modo = null; foto = null; pintar(); scrollTo(0, 0); return; }
+  const mo = ev.target.closest('[data-modo]'); if (mo){ modo = modo === mo.dataset.modo ? null : mo.dataset.modo; foto = null; pintar(); return; }
+  const ca = ev.target.closest('[data-cat]'); if (ca){ cat = ca.dataset.cat; document.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b === ca)); return; }
+  const im = ev.target.closest('img'); if (im && im.src && !ev.target.closest('.fe')){ const d = document.createElement('div'); d.id = 'ver'; d.innerHTML = `<img src="${im.src}" alt="Soporte"><span>Tocar para cerrar</span>`; d.onclick = () => d.remove(); document.body.appendChild(d); return; }
+  if (ev.target.id === 'fC'){ modo = null; foto = null; pintar(); return; }
+  if (ev.target.id === 'fFoto'){ $('fFile').click(); return; }
+  if (ev.target.id === 'fG'){
+    const v = +$('fV').value.replace(/\D/g, '') || 0; if (!v){ $('fV').focus(); return; } const b = ev.target; b.disabled = true; b.textContent = 'Guardando…';
+    const id = 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), fF = $('fF').value, en = fF ? new Date(fF + 'T12:00').getTime() : Date.now();
+    const o = modo === 'pago' ? {cc:cat, t:$('fT').value.trim() || 'Pago', v, lugar:$('fL').value.trim(), por:$('fP').value.trim(), en} : {t:$('fT').value.trim() || 'Abono', v, por:$('fP').value.trim(), en};
+    try { if (foto) await pide('f/' + id, {method:'PUT', body:JSON.stringify(await cif(foto))});
+      const e = {pid:abierto, tipo:modo, o, f:!!foto, quien:ls('cuentas.nombre') || ''}; await pide('q/' + id, {method:'PUT', body:JSON.stringify(await cif(e))});
+      if (foto) try { sessionStorage.setItem('cuentas.f.' + id, foto); } catch (x) {}
+      Q[id] = e; modo = null; foto = null; pintar(); }
+    catch (x) { b.disabled = false; b.textContent = 'Guardar'; err('No se pudo guardar. Revisa el internet y toca otra vez.'); }
+  }
+});
+app.addEventListener('input', ev => { if (ev.target.id === 'fT' && modo === 'pago'){ const x = P.find(p => p.id === abierto); cat = catDe(ev.target.value, x.C); document.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === cat)); } });
+app.addEventListener('change', async ev => {
+  if (ev.target.id !== 'fFile' || !ev.target.files[0]) return; const f = ev.target.files[0]; ev.target.value = '';
+  try { foto = await reducir(f); } catch (e) { err('No se pudo abrir esa imagen.'); return; }
+  $('fEst').innerHTML = `<img src="${foto}" alt="Soporte"> Leyendo…`;
+  try { const r = await leer(foto); if (r.total && !$('fV').value) $('fV').value = r.total.toLocaleString('es-CO'); if (r.fecha) $('fF').value = r.fecha;
+    if ($('fL') && r.lugar && !$('fL').value) $('fL').value = r.lugar; if (modo === 'pago' && r.lugar && !$('fT').value){ $('fT').value = 'Factura ' + r.lugar; $('fT').dispatchEvent(new Event('input', {bubbles:true})); }
+    $('fEst').innerHTML = `<img src="${foto}" alt="Soporte"> ${r.total ? `Leí ${plata(r.total)}${r.lugar ? ' · ' + esc(r.lugar) : ''}. Revisa antes de guardar.` : 'No pude leer el valor: escríbelo tú.'}`; }
+  catch (e) { $('fEst').innerHTML = `<img src="${foto}" alt="Soporte"> No pude leerla. Escribe el valor; la foto se guarda igual.`; }
+});
+(async () => { const c = ls('cuentas.clave'); if (!c) return pantallaClave(); $('sub').textContent = 'Abriendo…';
+  try { L = await llave(c); await cargar(false); } catch (e) { err('No se pudo abrir. Revisa el internet y recarga.'); } setInterval(() => { if (L && !modo) cargar(false).catch(() => {}); }, 60000); })();
+}
+</script>
+</body>
+</html>

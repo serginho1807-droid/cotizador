@@ -61,6 +61,22 @@ h2 span{color:var(--mut);font-weight:500}
 .est{color:var(--mut);text-align:center;padding:30px 10px}
 .nota{font-size:13px;color:var(--mut);margin:0 4px}
 #err{color:var(--rj);font-size:14px;margin:0 0 10px;min-height:0}
+.fac-b{font:inherit;font-weight:600;border:0;border-radius:99px;background:var(--ink);color:#fff;padding:0 20px;min-height:44px;cursor:pointer;margin-top:12px;width:100%}
+#fac{background:var(--card);border-radius:22px;padding:14px;margin-bottom:12px}
+#fac h2{margin:0 4px 8px}
+#fac .ft{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mut);margin-bottom:8px}
+#fac .ft img,.verf img{width:56px;height:56px;object-fit:cover;border-radius:10px;cursor:zoom-in}
+.fr{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,8em);gap:8px;align-items:center;padding:8px 4px;border-top:1px solid var(--lin);font-size:14px}
+.fr input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--oro)}
+.fr input[data-fv]{margin:0;padding:6px 12px;min-height:38px;text-align:right}
+.fr small{display:block;color:var(--mut);font-size:12px}
+.fr.nv small{color:var(--rj)}
+.fac-a{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.fac-a button{font:inherit;border-radius:99px;min-height:44px;padding:0 18px;cursor:pointer;border:1px solid var(--lin);background:transparent}
+.fac-a button.si{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+.vf{font:inherit;font-size:13px;color:var(--oro);background:none;border:0;text-decoration:underline;cursor:pointer;padding:0 12px 6px 48px}
+#ver{position:fixed;inset:0;z-index:9;background:rgba(20,18,15,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out}
+#ver img{max-width:94vw;max-height:86vh;border-radius:10px}#ver span{color:#eee;font-size:13px}
 </style>
 </head>
 <body>
@@ -83,7 +99,9 @@ h2 span{color:var(--mut);font-weight:500}
       <button type="button" data-f="falta" aria-pressed="false">Lo que falta</button>
       <button type="button" data-f="listo" aria-pressed="false">Ya listo</button>
     </div>
+    <button type="button" class="fac-b" id="facB">Leer factura (foto)</button><input type="file" id="facF" accept="image/*" hidden>
   </div>
+  <div id="fac" hidden></div>
   <div id="lista"><p class="est">Cargando la lista…</p></div>
   <section style="padding:14px">
     <h2 style="margin:0 4px 6px">Agregar algo que falte</h2>
@@ -165,15 +183,78 @@ function pintar(){
     return `<section><h2>${esc(g)}<span>${de.filter(x => x.ok).length} de ${de.length}</span></h2>${v.map(x => { const caro = +x.pago > 0 && +x.sug > 0 && +x.pago > +x.sug;
       return `<div class="fila${x.ok ? ' on' : ''}${caro ? ' caro' : ''}"><button type="button" class="it" data-id="${esc(x.id)}" aria-pressed="${!!x.ok}"><i></i><span class="tx">${x.q ? `<b>${esc(x.q)}</b>` : ''}${esc(x.t)}${x.ok ? `<span class="qn">${esc(x.por || 'Alguien')} · ${esc(fecha(x.en))}</span>` : ''}</span></button>
       ${conP ? `<div class="pr"><span class="su">${+x.sug ? `${+x.pu ? `Unitario <b>${plata(x.pu)}</b>${x.un ? ' ' + esc(x.un) : ''} · ` : ''}Total <b>${plata(x.sug)}</b>${x.ref ? ` · Madecentro ${esc(x.ref)}` : ''}` : 'Sin precio sugerido'}</span><span class="cam"><label><span>Costó</span><input inputmode="numeric" data-pago="${esc(x.id)}" value="${+x.pago ? Math.round(x.pago).toLocaleString('es-CO') : ''}" placeholder="$0" aria-label="Lo que costó"></label><label><span>Dónde</span><input data-lugar="${esc(x.id)}" list="lugares" value="${esc(x.lugar || '')}" placeholder="Ej: Madecentro" autocomplete="off" aria-label="Dónde se compró" style="text-align:left"></label></span>${caro ? `<span class="dif">${plata(x.pago - x.sug)} más que lo sugerido</span>` : ''}</div>` : ''}
-      ${x.nuevo && !x.ok ? `<button type="button" class="del" data-del="${esc(x.id)}">Quitar</button>` : ''}</div>`; }).join('')}</section>`; }).join('') || '<p class="est">Nada por aquí.</p>';
+      ${x.fac ? `<button type="button" class="vf" data-vf="${esc(x.fac)}">Ver factura</button>` : ''}${x.nuevo && !x.ok ? `<button type="button" class="del" data-del="${esc(x.id)}">Quitar</button>` : ''}</div>`; }).join('')}</section>`; }).join('') || '<p class="est">Nada por aquí.</p>';
 }
 $('filtro').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; $('filtro').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); pintar(); });
 $('lista').addEventListener('click', ev => {
+  const vf = ev.target.closest('[data-vf]'); if (vf){ verFactura(vf.dataset.vf); return; }
   const d = ev.target.closest('[data-del]'); if (d){ quitar(d.dataset.del); return; }
   const b = ev.target.closest('[data-id]'); if (!b || !H) return; const id = b.dataset.id, x = M[id] || {}, ok = !x.ok, por = $('nombre').value.trim();
   if (ok && !por){ $('nombre').focus(); $('nombre').placeholder = 'Escribe tu nombre primero'; return; } guardar(id, {ok, por:ok ? por : '', en:Date.now()}); });
 $('lista').addEventListener('change', ev => { const w = ev.target.closest('[data-lugar]'); if (w){ w.blur(); guardar(w.dataset.lugar, {lugar:w.value.trim().slice(0, 60)}); return; } const i = ev.target.closest('[data-pago]'); if (!i) return; const v = +i.value.replace(/\D/g, '') || 0; i.blur(); guardar(i.dataset.pago, {pago:v, pagoPor:$('nombre').value.trim()}); });
 $('form').addEventListener('submit', ev => { ev.preventDefault(); const t = $('nuevo').value.trim(); if (!t || !H) return; guardar('n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {g:$('grupo').value, q:'', t, ok:false, nuevo:true}); $('nuevo').value = ''; });
+// Leer factura (pedido del usuario 21-12-2026): Tesseract gratis en el navegador; empareja cada renglón de la factura con la lista (referencia Madecentro o palabras);
+// la persona revisa y guarda. Foto en lf/CÓDIGO/FOTO (aparte, para que la lista no la descargue al abrir)
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const NO_RENG = /sub\s?total|\btotal\b|\biva\b|\bnit\b|fecha|cambio|efectivo|tarjeta|recibid|descuento|factura|resoluci|cufe|cajer|vendedor|direcci|tel[eé]fono/i;
+const STOP = new Set(['para', 'puerta', 'hacia', 'arriba', 'normal', 'unidad', 'pares', 'rollo', 'tramo', 'cajon']);
+let FAC = null;
+const reducir = file => new Promise((ok, no) => { const img = new Image(), u = URL.createObjectURL(file); img.onload = () => { const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .8)); }; img.onerror = () => no(new Error('imagen')); img.src = u; });
+const cargarJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+const valores = s => (s.match(/\$?\s?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?(?!\d)|\$\s?\d{4,9}/g) || []).map(x => +x.replace(/[$\s]/g, '').replace(/[.,]\d{2}$/, '').replace(/[.,]/g, '')).filter(n => n >= 100 && n < 1e9);
+function emparejar(texto){
+  const L = texto.split('\n').map(s => s.trim()).filter(Boolean), its = Object.entries(H.items || {}).map(([id, x]) => ({id, ...x, ...(M[id] || {})})).filter(x => !SIN_PLATA.test(x.g));
+  const pal = x => [...new Set(norm(x.t).split(' ').filter(w => (w.length >= 4 && !STOP.has(w)) || /^\d{2,3}$/.test(w)))];
+  const res = {}, sueltos = []; let total = 0;
+  for (const s of L){ const v = valores(s); if (/total|pagar/i.test(s) && !/sub\s?total/i.test(s) && v.length) total = Math.max(total, ...v);
+    if (!v.length || NO_RENG.test(s)) continue; const n = norm(s), ws = n.split(' '), pegado = n.replace(/ /g, ''), val = v[v.length - 1];
+    let mejor = null, pm = 0;
+    for (const x of its){ let p = x.ref && pegado.includes(norm(x.ref).replace(/ /g, '')) ? 10 : 0;
+      if (!p) p = pal(x).filter(w => ws.some(q => /^\d+$/.test(w) ? q === w : q.slice(0, 5) === w.slice(0, 5))).length;
+      if (p > pm){ pm = p; mejor = x; } }
+    if (mejor && pm >= 1){ const r = res[mejor.id] = res[mejor.id] || {x:mejor, v:0, ls:[]}; r.v += val; r.ls.push(s); }
+    else if (/[a-z]{3}/i.test(s)) sueltos.push({t:s.replace(/\$?\s?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?/g, '').replace(/\s{2,}/g, ' ').trim().slice(0, 60), v:val}); }
+  const lugar = (L.find(s => /[a-záéíóúñ]{4}/i.test(s) && !NO_RENG.test(s)) || '').replace(/[^\wáéíóúñÁÉÍÓÚÑ .&-]/g, '').trim().slice(0, 40);
+  return {ok:Object.values(res), sueltos:sueltos.filter(x => x.t.length > 2).slice(0, 8), total, lugar};
+}
+function pintarFac(){
+  const f = $('fac'); if (!FAC){ f.hidden = true; return; } f.hidden = false;
+  if (FAC.leyendo){ f.innerHTML = `<h2>Leer factura</h2><div class="ft"><img src="${FAC.img}" alt="Factura"><span>Leyendo la factura… (la primera vez tarda un poco más)</span></div>`; return; }
+  const r = FAC.r, suma = r.ok.reduce((s, x) => s + x.v, 0);
+  f.innerHTML = `<h2>Lo que encontré en la factura</h2><div class="ft"><img src="${FAC.img}" alt="Factura" data-big><span>${r.total ? `Total de la factura: <b>${plata(r.total)}</b>. ` : ''}Revisa: desmarca lo que no sea y corrige los valores.</span></div>
+    <label class="yo">Dónde se compró<input id="facL" list="lugares" value="${esc(FAC.lugar ?? r.lugar)}" autocomplete="off"></label>
+    ${r.ok.map((o, i) => `<div class="fr"><input type="checkbox" data-fo="${i}" checked aria-label="Usar"><span>${o.x.q ? `<b>${esc(o.x.q)}</b> ` : ''}${esc(o.x.t)}<small>Leí: ${esc(o.ls.join(' / ').slice(0, 90))}</small></span><input inputmode="numeric" data-fv="o${i}" value="${Math.round(o.v).toLocaleString('es-CO')}" aria-label="Valor"></div>`).join('')}
+    ${r.sueltos.map((o, i) => `<div class="fr nv"><input type="checkbox" data-fs="${i}" aria-label="Agregar"><span>${esc(o.t)}<small>No está en la lista: márcalo para agregarlo</small></span><input inputmode="numeric" data-fv="s${i}" value="${Math.round(o.v).toLocaleString('es-CO')}" aria-label="Valor"></div>`).join('')}
+    ${!r.ok.length && !r.sueltos.length ? '<p class="nota">No pude leer renglones en esta foto. Toma otra con más luz y derecha, o marca a mano en la lista.</p>' : ''}
+    <div class="fac-a">${r.ok.length || r.sueltos.length ? '<button type="button" class="si" data-fg>Guardar como comprado</button>' : ''}<button type="button" data-fc>Cancelar</button></div>`;
+}
+async function verFactura(k){
+  const d = document.createElement('div'); d.id = 'ver'; d.innerHTML = '<span>Cargando la factura…</span>'; document.body.appendChild(d); d.onclick = () => d.remove();
+  try { const tk = await token(), v = await fetch(`${DB}/lf/${C}/${encodeURIComponent(k)}.json?auth=${tk.id}`).then(x => x.json()); d.innerHTML = v ? `<img src="${v}" alt="Factura"><span>Tocar para cerrar</span>` : '<span>No se encontró la foto.</span>'; }
+  catch (e) { d.innerHTML = '<span>No se pudo cargar: revisa el internet.</span>'; }
+}
+$('facB').addEventListener('click', () => { if (!H) return; if (!$('nombre').value.trim()){ $('nombre').focus(); $('nombre').placeholder = 'Escribe tu nombre primero'; return; } $('facF').click(); });
+$('facF').addEventListener('change', async ev => {
+  const file = ev.target.files[0]; ev.target.value = ''; if (!file) return;
+  let img; try { img = await reducir(file); } catch (e) { err('No se pudo abrir esa imagen.'); return; }
+  FAC = {img, leyendo:true}; pintarFac(); $('fac').scrollIntoView({behavior:'smooth', block:'start'});
+  try { if (!window.Tesseract) await cargarJS('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'); const {data} = await Tesseract.recognize(img, 'spa'); FAC = {img, r:emparejar(data.text)}; }
+  catch (e) { FAC = {img, r:{ok:[], sueltos:[], total:0, lugar:''}}; err('No se pudo leer la factura (¿sin internet?).'); }
+  pintarFac();
+});
+$('fac').addEventListener('input', ev => { if (ev.target.id === 'facL') FAC.lugar = ev.target.value; });
+$('fac').addEventListener('click', async ev => {
+  if (ev.target.closest('[data-big]')){ const d = document.createElement('div'); d.id = 'ver'; d.innerHTML = `<img src="${FAC.img}" alt="Factura"><span>Tocar para cerrar</span>`; d.onclick = () => d.remove(); document.body.appendChild(d); return; }
+  if (ev.target.closest('[data-fc]')){ FAC = null; pintarFac(); return; }
+  const g = ev.target.closest('[data-fg]'); if (!g) return; g.disabled = true; g.textContent = 'Guardando…';
+  const por = $('nombre').value.trim(), lugar = ($('facL').value || '').trim().slice(0, 60), en = Date.now(), fac = 'f' + en.toString(36) + Math.random().toString(36).slice(2, 6), val = k => +($(`fac`).querySelector(`[data-fv="${k}"]`).value.replace(/\D/g, '')) || 0;
+  try { const tk = await token(), r = await fetch(`${DB}/lf/${C}/${fac}.json?print=silent&auth=${tk.id}`, {method:'PUT', body:JSON.stringify(FAC.img)}); if (!r.ok) throw r; }
+  catch (e) { g.disabled = false; g.textContent = 'Guardar como comprado'; err('No se pudo guardar la foto. Revisa el internet y toca otra vez.'); return; }
+  const tareas = [];
+  FAC.r.ok.forEach((o, i) => { if ($('fac').querySelector(`[data-fo="${i}"]`).checked) tareas.push(guardar(o.x.id, {ok:true, por, en, pago:val('o' + i), pagoPor:por, lugar, fac})); });
+  FAC.r.sueltos.forEach((o, i) => { if ($('fac').querySelector(`[data-fs="${i}"]`).checked) tareas.push(guardar('n' + en.toString(36) + i + Math.random().toString(36).slice(2, 5), {g:'Otros', q:'', t:o.t, ok:true, nuevo:true, por, en, pago:val('s' + i), pagoPor:por, lugar, fac})); });
+  await Promise.all(tareas); FAC = null; pintarFac(); err('');
+});
 if (!/^[a-z0-9]{16}$/.test(C)) $('lista').innerHTML = '<p class="est">Este enlace está incompleto. Pide el enlace otra vez.</p>'; else conectar();
 }
 </script>
