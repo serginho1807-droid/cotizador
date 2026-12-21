@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compras e instalación · Armoniza</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4efe7;--card:#fff;--ink:#1d1b18;--mut:#857d70;--lin:#ebe4d8;--oro:#b08a5a;--rj:#b3261e;--suave:#f6f0e6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+.marca{font-weight:600;color:var(--oro);font-size:14px;letter-spacing:.02em}
+h1{font-size:32px;line-height:1.05;margin:6px 0 4px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--mut);margin:0 0 16px}
+.top{background:var(--card);border-radius:22px;padding:18px;margin-bottom:14px}
+.av{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.av b{font-size:26px}
+.bar{height:10px;border-radius:99px;background:var(--lin);margin:10px 0 14px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--oro);border-radius:99px;transition:width .3s}
+.plata{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.plata div{background:var(--suave);border-radius:16px;padding:10px 12px}
+.plata small{display:block;color:var(--mut);font-size:13px}
+.plata b{font-size:19px}
+.plata .rj b{color:var(--rj)}
+label.yo{display:block;font-size:14px;color:var(--mut)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--lin);border-radius:99px;padding:10px 16px;min-height:44px;width:100%;margin-top:4px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pills button{font:inherit;font-size:15px;border:1px solid var(--lin);background:transparent;color:var(--ink);border-radius:99px;padding:8px 16px;min-height:44px;cursor:pointer}
+.pills button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+section{background:var(--card);border-radius:22px;padding:8px 8px 10px;margin-bottom:12px}
+h2{font-size:15px;margin:10px 12px 4px;display:flex;justify-content:space-between;gap:8px}
+h2 span{color:var(--mut);font-weight:500}
+.fila{border-radius:14px;padding:4px 0}
+.fila+.fila{border-top:1px solid var(--lin)}
+.it{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:14px;padding:8px 12px;min-height:44px;cursor:pointer}
+.it:hover{background:var(--suave)}
+.it i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--oro);margin-top:1px;display:grid;place-items:center}
+.on .it i{background:var(--oro)}
+.on .it i::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.on .tx{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--oro)}
+.tx b{margin-right:6px}
+.qn{display:inline-block;width:100%;font-size:13px;color:var(--oro)}
+.pr{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:0 12px 8px 48px;font-size:14px;color:var(--mut)}
+.pr .su{flex:1 1 12em}
+.pr .su b{color:var(--ink);font-weight:600}
+.cam{display:flex;flex-direction:column;gap:6px;flex:1 1 17em;max-width:22em}
+.pr label{display:flex;align-items:center;gap:6px}
+.pr label>span{flex:none;width:3.4em;text-align:right}
+.pr input{margin:0;padding:6px 12px;min-height:38px;text-align:right}
+.fila.caro .pr input[data-pago]{border-color:var(--rj);color:var(--rj)}
+.fila.caro .dif{color:var(--rj);font-weight:600}
+.dif{font-size:13px;width:100%}
+.del{font:inherit;font-size:13px;color:var(--mut);background:none;border:0;text-decoration:underline;cursor:pointer;padding:0 12px 6px 48px;min-height:32px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,10em) auto;gap:8px;margin-top:6px}
+.add button{font:inherit;font-weight:600;border:0;border-radius:99px;background:var(--ink);color:#fff;padding:0 20px;min-height:44px;cursor:pointer}
+@media(max-width:560px){.add{grid-template-columns:minmax(0,1fr)}.plata b{font-size:16px}}
+.est{color:var(--mut);text-align:center;padding:30px 10px}
+.nota{font-size:13px;color:var(--mut);margin:0 4px}
+#err{color:var(--rj);font-size:14px;margin:0 0 10px;min-height:0}
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">ARMONIZA · DISEÑO INTERIOR</div>
+  <h1>Compras e instalación</h1>
+  <p class="sub" id="quien">Cargando…</p>
+  <p id="err" role="status"></p>
+  <div class="top">
+    <div class="av"><b id="cuenta">—</b><span id="falta" class="sub" style="margin:0"></span></div>
+    <div class="bar"><i id="barra" style="width:0"></i></div>
+    <div class="plata">
+      <div><small>Sugerido</small><b id="tSug">—</b></div>
+      <div><small>Comprado</small><b id="tCom">—</b></div>
+      <div id="cDif"><small>Diferencia</small><b id="tDif">—</b></div>
+    </div>
+    <label class="yo" for="nombre">Tu nombre (sale al marcar)<input id="nombre" placeholder="Ej: Carlos" autocomplete="off"></label>
+    <div class="pills" id="filtro">
+      <button type="button" data-f="todo" aria-pressed="true">Todo</button>
+      <button type="button" data-f="falta" aria-pressed="false">Lo que falta</button>
+      <button type="button" data-f="listo" aria-pressed="false">Ya listo</button>
+    </div>
+  </div>
+  <div id="lista"><p class="est">Cargando la lista…</p></div>
+  <section style="padding:14px">
+    <h2 style="margin:0 4px 6px">Agregar algo que falte</h2>
+    <form class="add" id="form">
+      <input id="nuevo" placeholder="Ej: 2 cajas de tornillos de 1½" autocomplete="off" aria-label="Qué falta">
+      <select id="grupo" aria-label="Grupo"></select>
+      <button type="submit">Agregar</button>
+    </form>
+  </section>
+  <p class="nota" id="fuente"></p>
+  <datalist id="lugares"></datalist>
+</main>
+<script>
+{
+// Lista de compras del equipo (pedido del usuario 21-12-2026): sin cuenta y sin clave; quien tenga el enlace marca, escribe lo que costó y agrega renglones.
+// Firebase l/CÓDIGO: h = {u, v} lo escribe el cotizador (renglones y precios sugeridos de Madecentro); m/RENGLÓN = lo que marca el equipo
+const DB = 'https://armoniza-disenos-default-rtdb.firebaseio.com', KEY = 'AIzaSyCpQlwhyDX2OYYpqMXXusrVDENbRtOtauY', C = location.hash.slice(1);
+const $ = i => document.getElementById(i);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const plata = v => '$' + Math.round(v).toLocaleString('es-CO');
+const GRUPOS = ['Herrajes','Vidrios','Luces','Tomas e interruptores','Por confirmar: quién lo pone','Llevar cargado','Consumibles','Herramienta','Revisar antes de empezar','Antes de irse','Otros'];
+const SIN_PLATA = /^(Por confirmar|Llevar cargado|Herramienta|Revisar|Antes de irse)/;
+$('grupo').innerHTML = GRUPOS.map(g => `<option>${esc(g)}</option>`).join(''); $('grupo').value = 'Otros';
+let RAW = {}, H = null, M = {}, filtro = 'todo', TOK = null, es = null;
+try { $('nombre').value = localStorage.getItem('lista.nombre') || ''; } catch (e) {}
+$('nombre').addEventListener('change', () => { try { localStorage.setItem('lista.nombre', $('nombre').value.trim()); } catch (e) {} });
+const err = t => { $('err').textContent = t || ''; };
+async function token(){
+  if (TOK && TOK.vence > Date.now()) return TOK;
+  let r = null; try { r = localStorage.getItem('lista.tok'); } catch (e) {}
+  const J = {'Content-Type':'application/json'}, q = r
+    ? await fetch('https://securetoken.googleapis.com/v1/token?key=' + KEY, {method:'POST', headers:J, body:JSON.stringify({grant_type:'refresh_token', refresh_token:r})}).then(x => x.ok ? x.json() : null).then(x => x && {id:x.id_token, r:x.refresh_token, s:+x.expires_in})
+    : null;
+  const z = q || await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + KEY, {method:'POST', headers:J, body:'{"returnSecureToken":true}'}).then(x => x.json()).then(x => ({id:x.idToken, r:x.refreshToken, s:+x.expiresIn}));
+  try { localStorage.setItem('lista.tok', z.r); } catch (e) {}
+  return TOK = {id:z.id, vence:Date.now() + (z.s - 120) * 1000};
+}
+function aplicar(d, parche){
+  const s = d.path.split('/').filter(Boolean);
+  if (!s.length) RAW = parche ? {...RAW, ...d.data} : (d.data || {});
+  else { let o = RAW; s.slice(0, -1).forEach(k => { o = o[k] = o[k] && typeof o[k] === 'object' ? o[k] : {}; }); const k = s[s.length - 1]; if (d.data === null) delete o[k]; else o[k] = parche ? {...(o[k] || {}), ...d.data} : d.data; }
+  try { H = RAW.h && RAW.h.v ? JSON.parse(RAW.h.v) : null; } catch (e) { H = null; }
+  M = {}; Object.entries(RAW.m || {}).forEach(([k, v]) => { try { M[k] = JSON.parse(v); } catch (e) {} });
+  pintar();
+}
+async function conectar(){
+  try { const t = await token(); if (es) es.close();
+    es = new EventSource(`${DB}/l/${C}.json?auth=${t.id}`);
+    es.addEventListener('put', ev => aplicar(JSON.parse(ev.data), false));
+    es.addEventListener('patch', ev => aplicar(JSON.parse(ev.data), true));
+    es.addEventListener('auth_revoked', () => { TOK = null; conectar(); });
+    es.addEventListener('cancel', () => { es.close(); $('lista').innerHTML = '<p class="est">No se pudo abrir la lista. Pide el enlace otra vez.</p>'; });
+    es.onopen = () => err('');
+    es.onerror = () => err('Sin conexión: los cambios se ven cuando vuelva el internet.');
+    setTimeout(() => { TOK = null; conectar(); }, 50 * 60 * 1000);
+  } catch (e) { err('Sin conexión. Revisa el internet y recarga.'); setTimeout(conectar, 15000); }
+}
+async function guardar(id, cambios){
+  const nv = {...(M[id] || {}), ...cambios}; M[id] = nv; pintar();
+  try { const t = await token(); const r = await fetch(`${DB}/l/${C}/m/${encodeURIComponent(id)}.json?print=silent&auth=${t.id}`, {method:'PUT', body:JSON.stringify(JSON.stringify(nv))}); if (!r.ok) throw r; }
+  catch (e) { err('No se pudo guardar. Revisa el internet y vuelve a marcar.'); }
+}
+async function quitar(id){ delete M[id]; pintar(); try { const t = await token(); await fetch(`${DB}/l/${C}/m/${encodeURIComponent(id)}.json?auth=${t.id}`, {method:'DELETE'}); } catch (e) { err('No se pudo quitar.'); } }
+const fecha = ms => { const d = new Date(ms); return d.toLocaleDateString('es-CO', {day:'numeric', month:'short'}) + ' ' + d.toLocaleTimeString('es-CO', {hour:'numeric', minute:'2-digit'}); };
+function pintar(){
+  if (!H){ $('lista').innerHTML = '<p class="est">Cargando la lista…</p>'; return; }
+  $('quien').textContent = `${H.cliente || 'Proyecto'}${H.proyecto ? ' · ' + H.proyecto : ''}. Toca cada renglón cuando ya esté comprado o hecho: todos lo ven.`;
+  const its = [...Object.entries(H.items || {}).map(([id, x]) => ({id, ...x, ...(M[id] || {})})), ...Object.entries(M).filter(([id, x]) => x.nuevo && !(H.items || {})[id]).map(([id, x]) => ({id, o:900, ...x}))];
+  const n = its.length, ok = its.filter(x => x.ok).length;
+  $('cuenta').textContent = `${ok} de ${n} listos`; $('falta').textContent = n - ok ? `Faltan ${n - ok}` : 'Todo listo'; $('barra').style.width = (n ? 100 * ok / n : 0) + '%';
+  const sug = its.reduce((s, x) => s + (+x.sug || 0), 0), com = its.reduce((s, x) => s + (+x.pago || 0), 0), con = its.filter(x => +x.pago > 0 && +x.sug > 0), df = con.reduce((s, x) => s + x.pago - x.sug, 0);
+  $('tSug').textContent = plata(sug); $('tCom').textContent = plata(com); $('tDif').textContent = con.length ? (df > 0 ? '+' : '') + plata(df) : '—'; $('cDif').className = df > 0 ? 'rj' : '';
+  $('fuente').textContent = H.fecha ? `Precios sugeridos del catálogo de Madecentro (${H.fecha}). La diferencia compara solo lo que tiene precio sugerido y precio escrito.` : '';
+  const ver = its.filter(x => filtro === 'todo' || (filtro === 'listo') === !!x.ok), gs = [...new Set([...GRUPOS, ...its.map(x => x.g)])];
+  const lu = [...new Set(['Madecentro', ...its.map(x => (x.lugar || '').trim()).filter(Boolean)])]; $('lugares').innerHTML = lu.map(t => `<option value="${esc(t)}">`).join('');
+  const fa = document.activeElement, foco = fa && (fa.dataset.pago || fa.dataset.lugar); if (foco) return;   // no se repinta mientras alguien escribe un precio
+  $('lista').innerHTML = gs.map(g => { const de = its.filter(x => x.g === g), v = ver.filter(x => x.g === g).sort((a, b) => (a.o ?? 999) - (b.o ?? 999)); if (!v.length) return '';
+    const conP = !SIN_PLATA.test(g);
+    return `<section><h2>${esc(g)}<span>${de.filter(x => x.ok).length} de ${de.length}</span></h2>${v.map(x => { const caro = +x.pago > 0 && +x.sug > 0 && +x.pago > +x.sug;
+      return `<div class="fila${x.ok ? ' on' : ''}${caro ? ' caro' : ''}"><button type="button" class="it" data-id="${esc(x.id)}" aria-pressed="${!!x.ok}"><i></i><span class="tx">${x.q ? `<b>${esc(x.q)}</b>` : ''}${esc(x.t)}${x.ok ? `<span class="qn">${esc(x.por || 'Alguien')} · ${esc(fecha(x.en))}</span>` : ''}</span></button>
+      ${conP ? `<div class="pr"><span class="su">${+x.sug ? `${+x.pu ? `Unitario <b>${plata(x.pu)}</b>${x.un ? ' ' + esc(x.un) : ''} · ` : ''}Total <b>${plata(x.sug)}</b>${x.ref ? ` · Madecentro ${esc(x.ref)}` : ''}` : 'Sin precio sugerido'}</span><span class="cam"><label><span>Costó</span><input inputmode="numeric" data-pago="${esc(x.id)}" value="${+x.pago ? Math.round(x.pago).toLocaleString('es-CO') : ''}" placeholder="$0" aria-label="Lo que costó"></label><label><span>Dónde</span><input data-lugar="${esc(x.id)}" list="lugares" value="${esc(x.lugar || '')}" placeholder="Ej: Madecentro" autocomplete="off" aria-label="Dónde se compró" style="text-align:left"></label></span>${caro ? `<span class="dif">${plata(x.pago - x.sug)} más que lo sugerido</span>` : ''}</div>` : ''}
+      ${x.nuevo && !x.ok ? `<button type="button" class="del" data-del="${esc(x.id)}">Quitar</button>` : ''}</div>`; }).join('')}</section>`; }).join('') || '<p class="est">Nada por aquí.</p>';
+}
+$('filtro').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; $('filtro').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); pintar(); });
+$('lista').addEventListener('click', ev => {
+  const d = ev.target.closest('[data-del]'); if (d){ quitar(d.dataset.del); return; }
+  const b = ev.target.closest('[data-id]'); if (!b || !H) return; const id = b.dataset.id, x = M[id] || {}, ok = !x.ok, por = $('nombre').value.trim();
+  if (ok && !por){ $('nombre').focus(); $('nombre').placeholder = 'Escribe tu nombre primero'; return; } guardar(id, {ok, por:ok ? por : '', en:Date.now()}); });
+$('lista').addEventListener('change', ev => { const w = ev.target.closest('[data-lugar]'); if (w){ w.blur(); guardar(w.dataset.lugar, {lugar:w.value.trim().slice(0, 60)}); return; } const i = ev.target.closest('[data-pago]'); if (!i) return; const v = +i.value.replace(/\D/g, '') || 0; i.blur(); guardar(i.dataset.pago, {pago:v, pagoPor:$('nombre').value.trim()}); });
+$('form').addEventListener('submit', ev => { ev.preventDefault(); const t = $('nuevo').value.trim(); if (!t || !H) return; guardar('n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {g:$('grupo').value, q:'', t, ok:false, nuevo:true}); $('nuevo').value = ''; });
+if (!/^[a-z0-9]{16}$/.test(C)) $('lista').innerHTML = '<p class="est">Este enlace está incompleto. Pide el enlace otra vez.</p>'; else conectar();
+}
+</script>
+</body>
+</html>

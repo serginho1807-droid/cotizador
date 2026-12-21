@@ -190,6 +190,10 @@ button.danger{color:var(--danger)}
 .pz-nc:hover{background:#fff6f4}
 .muted{color:var(--muted);font-size:12px}
 table.tb{width:100%;border-collapse:collapse;font-size:13px}
+.sop-m{width:34px;height:34px;object-fit:cover;border-radius:8px;vertical-align:middle;cursor:zoom-in;border:1px solid var(--line)}.sop-e{margin-top:6px;font-size:13px;display:flex;gap:8px;align-items:center}
+#sopVer{position:fixed;inset:0;z-index:9999;background:rgba(20,18,15,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out}#sopVer img{max-width:94vw;max-height:86vh;border-radius:10px}#sopVer span{color:#eee;font-size:13px}
+.pg-cat .pill.on{background:#1d1d1b;color:#fff;border-color:#1d1d1b}.pg-cat .pill{margin:3px 2px}
+.pg-t{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pg-t div{background:#f6f0e6;border-radius:14px;padding:10px 12px}.pg-t small{display:block;color:var(--muted);font-size:12px}.pg-t b{font-size:17px}@media(max-width:560px){.pg-t{grid-template-columns:minmax(0,1fr)}}
 table.tb th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);padding:6px}
 table.tb td{border-bottom:1px solid #f0eee9;padding:5px 6px}
 table.tb td.n,table.tb th.n{text-align:right}
@@ -847,6 +851,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
     <button data-t="cot" class="on">Cotización</button>
     <button data-t="desp">Despiece y corte</button>
     <button data-t="plano">Plano taller</button>
+    <button data-t="cuentas">Cuentas</button>
     <button data-t="precios">Precios</button>
     <button data-t="v3d" hidden>Vista 3D</button>
     <button data-t="proy">Proyectos</button>
@@ -1197,6 +1202,11 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
   <div class="card"><h2>Tableros (distribución estimada)</h2><div id="hojas"></div></div>
   <div class="card"><h2>Herrajes</h2><div class="scroll" id="herrajes"></div></div>
   <div class="card"><h2>Piezas por módulo</h2><div class="scroll" id="piezas"></div></div>
+</section>
+
+<!-- CUENTAS: lo contable, después de cerrar el negocio (pedido del usuario 21-12-2026) -->
+<section class="tab" id="t-cuentas">
+  <div class="card" id="pagosCard"><h2>Pagos del proyecto</h2><div id="pagosBox"></div></div>
 </section>
 
 <!-- PRECIOS -->
@@ -2650,6 +2660,8 @@ function zocaloMarco(pz, W, D, z){
 const largoRiel = D => Math.min(550, Math.max(250, Math.floor((D - 30) / 50) * 50));
 // Riel (y caja) del cubiertero: va detrás de su tapa, dentro de la caja de prof − 2,6 → con fondo 58,5 queda de 50 (el de 55 se salía por atrás)
 const largoCub = D => largoRiel(D - 26 - T);
+// Largo del riel que se compra, como lo da el diseño (pedido del usuario 21-12-2026: la lista de compras dice la medida): costado del cajón + 1 cm; cubiertero, su costado
+const largoRielDe = (b, m, pz) => { const lg = re => ((pz || []).find(q => re.test(q.nombre)) || {}).largo || 0; return b === 'corredera' ? lg(/^Costado cubiertero/) || largoCub(+m.prof || 0) : (lg(/^Costado (cajón|gaveta)/) || largoRiel(+m.prof || 0) - 10) + 10; };
 
 // Anclaje francés (pedido del usuario 19-12-2026): todos los superiores se cuelgan así. Dos listones de melamina de 8 cm × 15 mm con un borde a 45°:
 // uno en la pared (bisel hacia arriba) y otro en la espalda del mueble (bisel hacia abajo) que encaja encima; los dos de (ancho − 3 cm). Sirve también para el plano del taller.
@@ -6822,6 +6834,126 @@ function moverModulo(id, eid, lado, dx, dy = 0){
 }
 
 /* ---------- Render: otros ítems ---------- */
+// Pagos del proyecto (pedido del usuario 21-12-2026: "que todo lo que se pague quede ahí"): presupuesto por concepto (costo de la cotización) contra lo pagado.
+// Lo pagado sale de la lista del equipo (pr.compras = copia guardada en la cotización, se pone al día al abrirla) y de los pagos que escribe el usuario aquí (pr.pagos: mano de obra, transporte…). No cambia precios
+const CONC_LUZ = ['luzLed', 'apagador', 'ledCable', 'rielLed'];
+function concProy(){
+  const co = R.cobros || [];
+  return [['mel', 'Melamina: láminas, fondo, corte y canto', (+R.c15 || 0) + (+R.cF || 0) + (+R.cCorte || 0) + (+R.cCanto || 0)], ['herr', 'Herrajes', R.herr], ['esp', 'Herrajes especiales y vidrios', R.cEsp], ['meson', 'Mesón', R.cMeson], ['wp', 'Wallpanel', R.cWP],
+    ['mo', 'Mano de obra (fabricación)', R.mo], ['luz', 'Luz LED', sum(co.filter(x => CONC_LUZ.includes(x.k)), x => +x.costo || 0)], ...co.filter(x => !CONC_LUZ.includes(x.k)).map(x => ['co_' + x.k, x.n, x.costo]),
+    ['otros', 'Otros (consumibles, lo que agregó el equipo…)', sum(pr.otros || [], o => (+o.costo || 0) * (+o.cant || 1))]].map(([k, t, v]) => ({k, t, v:Math.round(+v || 0)}));
+}
+const CC_VIEJO = {lam:'mel', fondo:'mel', corte:'mel'}, ccDe = k => CC_VIEJO[k] || k;
+const concDe = (g, x) => g === 'Láminas y corte' ? 'mel' : ({Herrajes:'herr', Vidrios:'esp', Luces:'luz', 'Mesón':'meson', Wallpanel:'wp'})[g] || 'otros';
+async function traerCompras(auto){
+  if (!pr.listaEq || (auto && pr.compras && Date.now() - pr.compras.leido < 60000)) return; const p = pr, c = p.listaEq;
+  try { const k = await permisoVivo(), d = await pideVivo(`${VIVO.url}/l/${c}.json?auth=${k.id}`); if (!d || !d.h || p !== pr) return;
+    const H = JSON.parse(d.h.v), its = {...(H.items || {})}; Object.entries(d.m || {}).forEach(([id, v]) => { try { its[id] = {...(its[id] || {}), ...JSON.parse(v)}; } catch (x) {} });
+    const it = Object.entries(its).filter(([, x]) => +x.pago > 0).map(([id, x]) => ({id, cc:x.cc || concDe(x.g, x.t || ''), t:x.t, q:x.q || '', pago:+x.pago, lugar:x.lugar || '', por:x.pagoPor || x.por || '', en:+x.en || 0}));
+    const fal = Object.values(its).filter(x => !x.ok).length, nuevo = JSON.stringify({it, fal});
+    if (JSON.stringify({it:(p.compras || {}).it, fal:(p.compras || {}).fal}) !== nuevo){ p.compras = {it, fal, leido:Date.now()}; guardar(); } else p.compras.leido = Date.now();
+    renderPagos();
+  } catch (x) { console.warn('compras', x); if (!auto) $('#pgEst').textContent = 'No se pudo traer la lista: revisa internet.'; }
+}
+// Fotos de soporte de pagos y abonos (pedido del usuario 21-12-2026). Local: fotosDB 'sop_ID'. Nube: c/UID/d/s_ID cifrada (r = 1, no cambia), se sube al agregarla o en el ciclo si estaba sin internet
+const SOP = {pend:null, quien:null, pendN:store.get('cotizador.sopPend', []) || []};
+async function subirSopN(){
+  if (!NU.n.on || !NU.k || !SOP.pendN.length) return;
+  for (const k of [...SOP.pendN]){ const v = await fotosDB.get(k); const nk = 's_' + k.slice(4);
+    if (v && !NU.R[nk]) await ponerN({['r/' + nk]:1, ['d/' + nk]:await cifrarN(nk, {r:1, v})}); NU.R[nk] = 1;
+    SOP.pendN = SOP.pendN.filter(x => x !== k); store.set('cotizador.sopPend', SOP.pendN); }
+}
+async function fotoSop(k){
+  let v = await fotosDB.get(k).catch(() => null); if (v) return v;
+  if (NU.n.on && NU.k){ try { const q = await traerN('s_' + k.slice(4)); if (q && q.v){ await fotosDB.set(k, q.v); return q.v; } } catch (x) {} }
+  return null;
+}
+function pintarSop(){ $$('img[data-sop]:not([src])').forEach(async im => { const v = await fotoSop(im.dataset.sop); if (v) im.src = v; else im.replaceWith(Object.assign(document.createElement('span'), {className:'muted', textContent:'(foto en otro equipo)'})); }); }
+const sopHTML = k => k ? ` <img data-sop="${esc(k)}" class="sop-m" alt="Soporte" title="Ver soporte">` : '';
+// Leer la factura: Tesseract (gratis, corre en el navegador; se descarga la primera vez). Busca total, almacén y fecha; la persona revisa antes de agregar
+async function leerFactura(img){
+  if (!window.Tesseract) await cargarScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  const {data} = await Tesseract.recognize(img, 'spa'), L = data.text.split('\n').map(s => s.trim()).filter(Boolean);
+  const plata = s => (s.match(/\$?\s?\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d{2})?(?!\d)|\$\s?\d{4,9}/g) || []).map(x => { x = x.replace(/[$\s]/g, '').replace(/[.,]\d{2}$/, ''); return +x.replace(/[.,]/g, ''); }).filter(n => n >= 1000 && n < 1e9);
+  let total = 0; for (const s of L) if (/total|valor|pagar|transferi|enviaste/i.test(s) && !/sub\s?total/i.test(s)){ const n = plata(s); if (n.length) total = Math.max(total, ...n); }
+  if (!total){ const n = L.flatMap(plata); if (n.length) total = Math.max(...n); }
+  const lugar = (L.find(s => /[a-záéíóúñ]{4}/i.test(s) && !/factura|nit|fecha|régimen|regimen|tel|dirección|direccion|cliente/i.test(s)) || '').replace(/[^\wáéíóúñÁÉÍÓÚÑ .&-]/g, '').trim().slice(0, 40);
+  const fm = data.text.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/); let fecha = '';
+  if (fm){ let [, d, m, y] = fm; y = y.length === 2 ? '20' + y : y; if (+m >= 1 && +m <= 12 && +d >= 1 && +d <= 31) fecha = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+  return {total, lugar, fecha};
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-sopsel]'), im = ev.target.closest('img[data-sop]'), cv = ev.target.closest('#sopVer');
+  if (b){ SOP.quien = b.dataset.sopsel; $('#sopFile').click(); return; }
+  if (cv){ cv.remove(); return; }
+  if (im && im.src){ const d = document.createElement('div'); d.id = 'sopVer'; d.innerHTML = `<img src="${im.src}" alt="Soporte"><span>Tocar para cerrar</span>`; document.body.appendChild(d); }
+});
+document.addEventListener('change', async ev => {
+  if (ev.target.id !== 'sopFile' || !ev.target.files[0]) return; const file = ev.target.files[0], q = SOP.quien, pre = q === 'ab' ? 'ab' : 'pg'; ev.target.value = '';
+  const est = $('#' + pre + 'Sop'); est.textContent = 'Guardando la foto…';
+  let v; try { v = await reducirFoto(file, 1400); } catch (x) { est.textContent = 'No se pudo abrir esa imagen.'; return; }
+  SOP.pend = {q, v}; est.innerHTML = `<img src="${v}" class="sop-m" alt="Soporte"> <span>Leyendo la factura…</span>`;
+  try { const r = await leerFactura(v), pon = (id, x) => { const e = $('#' + id); if (e && x && !e.value) e.value = x; };
+    if (pre === 'pg'){ pon('pgV', r.total || ''); pon('pgL', r.lugar); if (r.fecha) $('#pgF').value = r.fecha; if (!$('#pgT').value && r.lugar){ $('#pgT').value = 'Factura ' + r.lugar; $('#pgT').dispatchEvent(new Event('input', {bubbles:true})); } }
+    else { pon('abV', r.total || ''); if (r.fecha) $('#abF').value = r.fecha; }
+    est.innerHTML = `<img src="${v}" class="sop-m" alt="Soporte"> <span>${r.total ? `Leí ${fmt(r.total)}${r.lugar ? ' · ' + esc(r.lugar) : ''}. Revisa antes de agregar.` : 'No pude leer el valor: escríbelo tú.'}</span>`;
+  } catch (x) { console.warn('leer', x); est.innerHTML = `<img src="${v}" class="sop-m" alt="Soporte"> <span>No pude leerla (¿sin internet?). Escribe el valor; la foto queda guardada.</span>`; }
+});
+async function guardarSop(pre){   // la foto elegida va con el pago o abono que se agrega
+  if (!SOP.pend || (SOP.pend.q === 'ab') !== (pre === 'ab')) return undefined; const k = 'sop_' + uid(), v = SOP.pend.v; SOP.pend = null;
+  try { await fotosDB.set(k, v); } catch (x) { return undefined; }
+  SOP.pendN.push(k); store.set('cotizador.sopPend', SOP.pendN); subirSopN().catch(e => console.warn('sop nube', e)); return k;
+}
+// Categoría automática por lo que se escribe (el usuario puede tocar otra)
+const CAT_PAL = [['mel', /melamin|l[aá]mina|tablero|corte|canto|madecentro|primadera|duratex|tablemac|fondo|mdf/i], ['mo', /carpinter|mano de obra|fabricaci|armad|oficial|ayudante/i], ['co_instalacion', /instala/i],
+  ['co_gasolina', /gasolin|combustible|peaje|parqueader/i], ['co_transporte', /transport|flete|acarreo|camion/i], ['luz', /led|luz|cinta|apagador|cable|el[eé]ctric/i], ['meson', /mes[oó]n|granito|cuarzo|sinterizad/i],
+  ['esp', /vidrio|espejo|aluminio/i], ['herr', /riel|bisagra|herraje|tirador|manija|pist[oó]n|soporte|corredera|gato/i], ['otros', /./]];
+const catDe = (s, C) => { const m = CAT_PAL.find(([k, re]) => C.some(c => c.k === k) && re.test(s)); return m ? m[0] : 'otros'; };
+let catElegida = null;
+function renderPagos(){
+  const box = $('#pagosBox'); if (!box || !R || R.costo === undefined) return;
+  const C = concProy(), eq = (pr.compras || {}).it || [], tu = pr.pagos || [], cu = pr.cuentas = pr.cuentas || {abonos:[]}, f = ms => ms ? new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'2-digit'}) : '';
+  const de = k => [...eq.filter(x => ccDe(x.cc) === k).map(x => ({...x, v:x.pago, d:(x.q ? x.q + ' ' : '') + x.t, src:'Equipo'})), ...tu.filter(x => ccDe(x.cc) === k).map(x => ({...x, d:x.t, src:'Tú'}))].sort((a, b) => b.en - a.en);
+  const filas = C.map(c => ({...c, ps:de(c.k)})).map(c => ({...c, pg:sum(c.ps, x => x.v)})).filter(c => c.v > 0 || c.ps.length);
+  const pres = sum(filas, c => c.v), pag = sum(filas, c => c.pg), falta = sum(filas, c => Math.max(0, c.v - c.pg));
+  const tot = +cu.valor || Math.round(R.total || 0), ab = sum(cu.abonos || [], x => x.v), debe = tot - ab, ut = tot - pag - falta, pct = tot ? Math.round(100 * ut / tot) : 0, plan = R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0;
+  if (!catElegida || !C.some(c => c.k === catElegida)) catElegida = 'mo';
+  const lin = x => `<div class="muted" style="font-size:12px">${fmt(x.v)} · ${esc(x.d)}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.por || x.src)}${x.en ? ' · ' + esc(f(x.en)) : ''}${sopHTML(x.foto)}${x.src === 'Tú' ? ` <a href="#" data-pgdel="${esc(x.id)}">Quitar</a>` : ''}</div>`;
+  box.innerHTML = `<p class="muted" style="margin-top:-6px">Lo contable del proyecto ya cerrado. Solo para ti: no sale en el PDF del cliente.</p>
+    <h3>Cliente</h3>
+    <div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" type="number" min="0" value="${cu.valor || ''}" placeholder="${Math.round(R.total || 0)} (el de la cotización)"></label></div>
+    <div class="pg-t" style="margin-top:8px"><div><small>Valor del proyecto</small><b>${fmt(tot)}</b></div><div><small>Ha abonado</small><b>${fmt(ab)}</b></div><div><small>Debe el cliente</small><b style="color:${debe > 0 ? '#b3261e' : 'inherit'}">${fmt(debe)}</b></div></div>
+    ${(cu.abonos || []).length ? `<div style="margin-top:8px">${cu.abonos.slice().sort((a, b) => b.en - a.en).map(x => `<div class="muted" style="font-size:13px">${fmt(x.v)} · ${esc(x.t || 'Abono')}${x.por ? ' · ' + esc(x.por) : ''} · ${esc(f(x.en))}${sopHTML(x.foto)} <a href="#" data-abdel="${esc(x.id)}">Quitar</a></div>`).join('')}</div>` : ''}
+    <div class="grid" style="margin-top:8px"><label class="f"><span>Valor del abono</span><input id="abV" type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="abT" type="text" placeholder="Ej: Anticipo 50 %, transferencia"></label><label class="f"><span>Quién recibió</span><input id="abP" type="text" placeholder="Ej: Sergio"></label><label class="f"><span>Fecha</span><input id="abF" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>
+    <div class="bar" style="margin-top:8px"><button type="button" data-sopsel="ab">Foto de soporte</button><button type="button" data-abadd>+ Agregar abono del cliente</button></div><div class="sop-e muted" id="abSop">${SOP.pend && SOP.pend.q === 'ab' ? `<img src="${SOP.pend.v}" class="sop-m" alt="Soporte"> Foto lista: se guarda con el abono` : ''}</div>
+    <h3 style="margin-top:18px">Gastos</h3>
+    <div class="pg-t"><div><small>Presupuestado</small><b>${fmt(pres)}</b></div><div><small>Pagado</small><b>${fmt(pag)}</b></div><div><small>Utilidad estimada</small><b style="color:${pct < plan - 3 ? '#b3261e' : 'inherit'}">${fmt(ut)} · ${pct} %</b></div></div>
+    <p class="muted" style="margin:4px 0 10px">Utilidad estimada = valor del proyecto − lo pagado − lo que falta según el presupuesto. En la cotización era ${plan} %. Las compras del equipo (lista de compras${pr.listaEq ? '' : ', se crea en Plano taller → Compras'}) llegan solas a su categoría.${(pr.compras || {}).fal ? ` En la lista faltan ${pr.compras.fal} renglones por marcar.` : ''}</p>
+    <h3>Agregar un pago</h3>
+    <div class="grid"><label class="f"><span>Valor</span><input id="pgV" type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="pgT" type="text" placeholder="Ej: Abono al carpintero"></label>
+      <label class="f"><span>Dónde o a quién</span><input id="pgL" type="text" placeholder="Ej: Carpintero Luis"></label><label class="f"><span>Quién pagó</span><input id="pgP" type="text" placeholder="Ej: Sergio"></label><label class="f"><span>Fecha</span><input id="pgF" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>
+    <div class="pg-cat" style="margin-top:8px"><span class="muted" style="font-size:12px">Categoría (se elige sola según la descripción):</span> ${C.map(c => `<button type="button" class="pill${c.k === catElegida ? ' on' : ''}" data-pgcat="${c.k}">${esc(c.t.replace(/:.*$/, ''))}</button>`).join(' ')}</div>
+    <div class="bar" style="margin-top:8px"><button type="button" data-sopsel="pg">Foto de soporte</button><button type="button" data-pgadd>+ Agregar pago</button>${pr.listaEq ? '<button type="button" data-pgtraer>Traer compras del equipo</button>' : ''}<span class="muted" id="pgEst">${pr.compras ? 'Lista del equipo leída: ' + esc(f(pr.compras.leido)) : ''}</span></div><div class="sop-e muted" id="pgSop">${SOP.pend && SOP.pend.q === 'pg' ? `<img src="${SOP.pend.v}" class="sop-m" alt="Soporte"> Foto lista: se guarda con el pago` : ''}</div>
+    <div class="scroll" style="margin-top:12px"><table class="tb"><tr><th>Categoría</th><th class="n">Presupuestado</th><th class="n">Pagado</th><th class="n">Se pasó</th></tr>${filas.map(c => { const df = c.pg - c.v;
+      return `<tr><td><b>${esc(c.t)}</b>${c.ps.map(lin).join('')}</td><td class="n">${fmt(c.v)}</td><td class="n">${c.pg ? fmt(c.pg) + (c.ps.length > 1 ? `<div class="muted" style="font-size:12px">${c.ps.length} pagos</div>` : '') + (c.v > c.pg ? `<div class="muted" style="font-size:12px">falta ${fmt(c.v - c.pg)}</div>` : '') : '—'}</td><td class="n" style="${df > 0 ? 'color:#b3261e;font-weight:600' : ''}">${df > 0 ? '+' + fmt(df) : c.pg ? '<span class="muted">Va bien</span>' : ''}</td></tr>`; }).join('')}</table></div><input type="file" id="sopFile" accept="image/*" hidden>`;
+  pintarSop();
+}
+document.addEventListener('input', ev => {
+  if (ev.target.id === 'pgT'){ const C = concProy(); catElegida = catDe(ev.target.value, C); $$('[data-pgcat]').forEach(b => b.classList.toggle('on', b.dataset.pgcat === catElegida)); }
+});
+document.addEventListener('change', ev => { if (ev.target.id === 'cuValor'){ (pr.cuentas = pr.cuentas || {abonos:[]}).valor = +ev.target.value || 0; guardar(); renderPagos(); } });
+document.addEventListener('click', ev => {
+  const a = ev.target.closest('[data-pgadd]'), q = ev.target.closest('[data-pgdel]'), tr = ev.target.closest('[data-pgtraer]'), ct = ev.target.closest('[data-pgcat]'), aa = ev.target.closest('[data-abadd]'), ad = ev.target.closest('[data-abdel]');
+  const fecha = id => $(id).value ? new Date($(id).value + 'T12:00').getTime() : Date.now();
+  if (ct){ catElegida = ct.dataset.pgcat; $$('[data-pgcat]').forEach(b => b.classList.toggle('on', b === ct)); return; }
+  if (tr){ $('#pgEst').textContent = 'Trayendo…'; traerCompras(false); return; }
+  if (a){ const v = +$('#pgV').value || 0; if (!v){ $('#pgV').focus(); return; } const o = {id:uid(), cc:catElegida, t:$('#pgT').value.trim() || 'Pago', v, por:$('#pgP').value.trim(), en:fecha('#pgF'), lugar:$('#pgL').value.trim()};
+    guardarSop('pg').then(k => { if (k) o.foto = k; (pr.pagos = pr.pagos || []).push(o); guardar(); renderPagos(); }); return; }
+  if (aa){ const v = +$('#abV').value || 0; if (!v){ $('#abV').focus(); return; } const cu = pr.cuentas = pr.cuentas || {abonos:[]};
+    const o = {id:uid(), v, t:$('#abT').value.trim(), por:$('#abP').value.trim(), en:fecha('#abF')}; guardarSop('ab').then(k => { if (k) o.foto = k; (cu.abonos = cu.abonos || []).push(o); guardar(); renderPagos(); }); return; }
+  if (q || ad){ ev.preventDefault(); const L = q ? (pr.pagos || []) : (pr.cuentas.abonos || []), i = L.findIndex(x => x.id === (q || ad).dataset[q ? 'pgdel' : 'abdel']); if (i < 0) return; const [x] = L.splice(i, 1); guardar(); renderPagos();
+    avisoDeshacer(`Quitado: ${x.t || 'Abono'} · ${fmt(x.v)}`, () => { L.splice(i, 0, x); guardar(); renderPagos(); }); }
+});
 function renderOtros(){
   $('#otros').innerHTML = pr.otros.length ? `<tr><th>Descripción</th><th class="n">Cant.</th><th class="n">Costo unit.</th><th>Margen</th><th></th></tr>` +
     pr.otros.map(o => `<tr data-id="${o.id}">
@@ -7350,6 +7482,31 @@ $('#csvMod').onclick = () => {
 /* ---------- Precios ---------- */
 const getPath = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
 const setPath = (o, p, v) => { const ks = p.split('.'); const last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; };
+// Registro de lo pagado (pedido del usuario 21-12-2026): junta lo que el equipo escribió en "Costó" en todas las listas (Firebase l/CÓDIGO) y lo compara con Precios. NUNCA cambia un precio solo: "Usar este precio" lo hace el usuario, con Deshacer
+let PAGADO = null;
+async function cargarPagado(){
+  const cs = [...new Set(proyectos.map(p => p.listaEq).concat(pr.listaEq).filter(Boolean))], k = await permisoVivo(), G = {}, otros = [];
+  for (const c of cs){ let d; try { d = await pideVivo(`${VIVO.url}/l/${c}.json?auth=${k.id}`); } catch (x) { continue; } if (!d || !d.h) continue;
+    let H; try { H = JSON.parse(d.h.v); } catch (x) { continue; }
+    const its = {...(H.items || {})}; Object.entries(d.m || {}).forEach(([id, v]) => { try { its[id] = {...(its[id] || {}), ...JSON.parse(v)}; } catch (x) {} });
+    Object.values(its).forEach(x => { if (!(+x.pago > 0)) return; const r = {pago:+x.pago, n:+x.n || 0, lugar:x.lugar || '', en:+x.en || 0, cli:H.cliente || '', t:x.t, q:x.q || ''};
+      if (x.hk && r.n > 0 && cfg.herrajes[x.hk]){ const g = x.hk + '|' + (x.lr || ''); (G[g] = G[g] || {hk:x.hk, lr:+x.lr || 0, un:x.un || '', cs:[]}).cs.push(r); } else otros.push(r); }); }
+  return PAGADO = {G:Object.values(G), otros:otros.sort((a, b) => b.en - a.en), n:cs.length};
+}
+function pagadoHTML(){
+  if (!PAGADO) return ''; const {G, otros, n} = PAGADO, f = ms => ms ? new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short'}) : '';
+  if (!G.length && !otros.length) return `<p class="muted">Todavía no hay precios escritos en ${n ? `las ${n} listas del equipo` : 'ninguna lista del equipo'}. Aparecen cuando alguien llena "Costó".</p>`;
+  const fil = G.map(g => { const cs = g.cs.sort((a, b) => b.en - a.en), u = cs.map(c => c.pago / c.n), ul = u[0], pro = u.reduce((s, v) => s + v, 0) / u.length, p = +cfg.herrajes[g.hk].p || 0, lejos = p > 0 && Math.abs(ul - p) / p > .1;
+    return `<tr><td>${esc(nomTaller(g.hk))}${g.lr ? ` de ${cm(g.lr)} cm` : ''}${g.un ? ` <span class="muted">(${esc(g.un)})</span>` : ''}</td><td>${fmt(p)}</td><td style="${lejos ? 'color:#b3261e;font-weight:600' : ''}">${fmt(Math.round(ul))}</td><td>${fmt(Math.round(pro))}</td><td>${cs.length}</td><td>${esc(cs[0].lugar || '—')}<br><span class="muted">${esc(f(cs[0].en))}</span></td><td>${Math.round(ul) !== p ? `<button type="button" class="pill" data-usarp="${esc(g.hk)}" data-v="${Math.round(ul)}">Usar este precio</button>` : ''}</td></tr>`; }).join('');
+  return `${fil ? `<div class="scroll"><table class="tb"><thead><tr><th>Producto</th><th>En tu cotizador</th><th>Último pagado</th><th>Promedio</th><th>Compras</th><th>Dónde</th><th></th></tr></thead><tbody>${fil}</tbody></table></div><p class="muted">En rojo: lo último pagado se aleja más del 10 % de tu precio. Tus precios no cambian si no tocas "Usar este precio".</p>` : ''}
+    ${otros.length ? `<h3>Otras compras</h3><div class="scroll"><table class="tb"><thead><tr><th>Qué</th><th>Pagado</th><th>Dónde</th><th>Proyecto</th></tr></thead><tbody>${otros.map(o => `<tr><td>${esc((o.q ? o.q + ' ' : '') + o.t)}</td><td>${fmt(o.pago)}</td><td>${esc(o.lugar || '—')}<br><span class="muted">${esc(f(o.en))}</span></td><td>${esc(o.cli)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-pagado]'), u = ev.target.closest('[data-usarp]');
+  if (b){ const box = $('#pagadoT'); b.disabled = true; b.textContent = 'Trayendo…'; try { await cargarPagado(); box.innerHTML = pagadoHTML(); b.textContent = 'Actualizar'; } catch (x) { console.warn('pagado', x); b.textContent = 'No se pudo: revisa internet'; } b.disabled = false; return; }
+  if (u){ const k = u.dataset.usarp, antes = cfg.herrajes[k].p, v = +u.dataset.v; cfg.herrajes[k].p = v; store.set('cotizador.config', cfg); recalc(); renderCfg();
+    avisoDeshacer(`${nomTaller(k)}: ahora ${fmt(v)} (antes ${fmt(antes)})`, () => { cfg.herrajes[k].p = antes; store.set('cotizador.config', cfg); recalc(); renderCfg(); }); }
+});
 function renderCfg(){
   const inp = (path, label, type = 'number') => {
     const v = getPath(cfg, path);
@@ -7362,6 +7519,7 @@ function renderCfg(){
     .filter(id => CATALOGO.some(c => c.id === id));
   const mesonesUsados = [...new Set([...pr.espacios.map(e => e.meson), ...Object.keys(cfg.preciosMeson || {})])].filter(id => mesonInfo(id));
   $('#cfgForm').innerHTML = `
+  <div class="card" id="pagado"><h2>Lo que se ha pagado</h2><p class="muted" style="margin-top:-6px">Lo que el equipo escribió en las listas de compras, comparado con tus precios. Solo para revisar: nada cambia solo.</p><div id="pagadoT">${pagadoHTML()}</div><button type="button" class="pill" data-pagado>${PAGADO ? 'Actualizar' : 'Traer lo pagado'}</button></div>
   <div class="card"><h2>Tu empresa (sale en la cotización)</h2><div class="grid">
     <label class="f wide"><span>Nombre</span><input type="text" data-c="empresa.nombre" value="${esc(cfg.empresa.nombre)}"></label>
     ${inp('empresa.nit','NIT','text')}${inp('empresa.telefono','Teléfono','text')}${inp('empresa.correo','Correo','text')}${inp('empresa.ciudad','Ciudad','text')}
@@ -8060,7 +8218,7 @@ function appResumen(){
       <section class="card"><h2>Qué falta poner o revisar <span class="pl">${falt ? falt + ' por revisar' : 'todo revisado'}</span></h2>
         ${D.pend.map((x, i) => `<div class="pe ${x.ok ? 'ok' : ''}" data-p="${i}"><input type="checkbox" data-k="pok" ${x.ok ? 'checked' : ''} aria-label="Revisado"><textarea data-k="pt" rows="1">${E(x.t)}</textarea><button class="x" data-a="quitarP" title="Quitar">×</button></div>`).join('')}
         <button class="mas" data-a="masP">+ Agregar pendiente</button></section>
-      ${D.bloques.map((b, n) => { const c = costoB(b), u = b.venta - c; return `<section class="card" data-b="${n}"><h2>${E(b.n)}</h2>${n ? '' : (D.hol || []).map(h => `<p class="${h.j ? 'av' : 'g'}">${E(h.t)}</p>`).join('')}<div class="tw"><table><thead><tr><th title="Revisado">✓</th><th>Concepto</th><th class="n">Cantidad</th><th>Unidad</th><th class="n">Valor c/u</th><th class="n">Costo</th><th class="n">En el cotizador</th><th class="n">Diferencia</th><th>Nota</th><th></th></tr></thead><tbody>
+      ${D.bloques.map((b, n) => { const c = costoB(b), u = b.venta - c; return `<section class="card" data-b="${n}"><h2>${E(b.n)}</h2>${n ? '' : (D.hol || []).map(h => `<p class="${h.j ? 'av' : 'g'}">${E(h.t)}</p>`).join('')}<div class="tw"><table><thead><tr><th title="Revisado">✓</th><th>Concepto</th><th class="n">Cantidad</th><th>Unidad</th><th class="n">Valor c/u</th><th class="n">Costo</th><th class="n">En el cotizador</th><th class="n">Se pasó</th><th>Nota</th><th></th></tr></thead><tbody>
         ${b.items.map((it, i) => { const k = costo(it), d = k - it.antes; return `<tr data-i="${i}" class="${it.ok ? 'ok' : ''}${k ? '' : ' cero'}"><td><input type="checkbox" data-k="ok" ${it.ok ? 'checked' : ''} aria-label="Revisado"></td><td class="co"><span class="pr">${E(it.n)}</span>${inp('n', it.n, 'cn', 'Concepto')}${notaCanto(it)}</td><td class="n">${inp('q', txtCant(it.q), 'n q')}</td><td>${inp('und', it.und, 'un')}</td><td class="n">${inp('u', pesos(it.u), 'n' + (bajoU(it) ? ' baj' : ''))}</td><td class="n">${inp('c', pesos(k), 'n f')}</td><td class="n g">${it.nuevo ? 'nuevo' : pesos(it.antes)}</td><td class="n ${d > 0 ? 'mal' : d < 0 ? 'bien' : 'g'}">${d ? (d > 0 ? '+' : '') + pesos(d) : '—'}</td><td class="no"><div>${avisoDis(it)}</div><div class="avl">${avisoFila(it)}</div>${inp('nota', it.nota)}</td><td><button class="x" data-a="quitar" title="Quitar">×</button></td></tr>`; }).join('')}
         </tbody></table></div><button class="mas" data-a="mas">+ Agregar costo</button>
         <div class="pie"><span>Costo <b>${pesos(c)}</b></span><label>Valor para el cliente ${inp('venta', pesos(b.venta), 'n f' + (bajoV(b) ? ' baj' : ''))}${bajoV(b) ? `<small class="bj">era ${pesos(b.venta0)}</small>` : ''}</label><label>Utilidad ${inp('utilB', pctB(b.venta, c), 'n q f')}</label>${inp('utilP', pesos(u), 'n f')}</div>${n ? '' : conMas()}</section>`; }).join('')}
@@ -8108,7 +8266,7 @@ function appResumen(){
     const fila = i => { const k = costo(i), d = k - i.antes, no = [D.flex && i.qx !== undefined && (i.qx ? 'Se sumaron los metros del canto rígido' : 'Desactivado: sus metros van en el flexible'), /^\$\s*[\d.]+ (c\/u|por )|^por proyecto$|^\d+ (rollo )?por proyecto$|^[\d.,]+ ml ×/.test(i.nota || '') ? '' : i.nota].filter(Boolean).join(' · ');
       return `<tr class="${k ? '' : 'ce'}"><td>${E(limpio(i.n))}${no ? `<small>${E(no)}</small>` : ''}</td><td class="n">${txtCant(i.q)} ${E(i.quien === 'instalador' && i.q !== 1 ? 'ml' : i.q === 1 ? i.und.replace(/s$/, '') : i.und)}</td><td class="n">${pesos(i.u)}${porConf(i) ? '<small class="ro2">por confirmar</small>' : ''}</td><td class="n"><b>${pesos(k)}</b></td><td class="n g">${i.nuevo ? 'nuevo' : d ? pesos(i.antes) : ''}</td><td class="n">${d ? (d > 0 ? '+' : '') + pesos(d) : ''}</td></tr>`; };
     const tabla = (b, n) => { const gs = n ? [['', b.items]] : ['Láminas, corte y canto', 'Herrajes', 'Mano de obra e instalación', 'Transporte, luz y otros'].map(g => [g, b.items.filter(i => grupo(i) === g)]).filter(g => g[1].length), c = costoB(b);
-      return `<section class="${n ? 'un' : 'sal'}"><h2>${E(b.n)}</h2><table class="ct fx"><colgroup><col><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup><thead><tr><th>Concepto</th><th class="n">Cantidad</th><th class="n">Valor c/u</th><th class="n">Costo</th><th class="n">Antes</th><th class="n">Diferencia</th></tr></thead>${gs.map(([g, a]) => `<tbody>${g && gs.length > 1 ? `<tr class="gr"><td colspan="3">${g}</td><td class="n">${pesos(suma(a, costo))}</td><td></td><td></td></tr>` : ''}${a.map(fila).join('')}</tbody>`).join('')}</table>
+      return `<section class="${n ? 'un' : 'sal'}"><h2>${E(b.n)}</h2><table class="ct fx"><colgroup><col><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup><thead><tr><th>Concepto</th><th class="n">Cantidad</th><th class="n">Valor c/u</th><th class="n">Costo</th><th class="n">Antes</th><th class="n">Se pasó</th></tr></thead>${gs.map(([g, a]) => `<tbody>${g && gs.length > 1 ? `<tr class="gr"><td colspan="3">${g}</td><td class="n">${pesos(suma(a, costo))}</td><td></td><td></td></tr>` : ''}${a.map(fila).join('')}</tbody>`).join('')}</table>
         <div class="pt"><span>Costo <b>${pesos(c)}</b></span><span>Valor para el cliente <b>${pesos(b.venta)}</b></span><span>Utilidad <b>${pesos(b.venta - c)}</b> (${pctB(b.venta, c)})</span></div></section>`; };
     const metros = M ? `<div><h2>Metros para pagar</h2><div class="m2">${M.c ? `<div><small>Carpintero</small><b>${n2(M.c.ml)} ml${M.c.u ? ' + ' + M.c.u + ' por mueble' : ''}</b></div>` : ''}${M.i ? `<div><small>Instaladores</small><b>${n2(M.i.ml)} ml${M.i.u ? ' + ' + M.i.u + ' por mueble' : ''}</b></div>` : ''}</div>${M.g.map(g => `<table class="mm"><thead><tr><th>${E(g.n)}</th><th class="n">cm</th><th class="n">ml</th></tr></thead><tbody>${g.f.map(x => `<tr><td>${E(x.n)}${x.q > 1 ? ' × ' + x.q : ''}</td><td class="n">${x.w}</td><td class="n">${x.t ? 'mueble' : n2(x.ml)}</td></tr>`).join('')}<tr class="su"><td>Total</td><td></td><td class="n">${n2(g.f.reduce((t, x) => t + (x.t ? 0 : x.ml), 0))}</td></tr></tbody></table>`).join('')}</div>` : '';
     return `<table class="hj"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>
@@ -8718,6 +8876,57 @@ function planoCable(e, ls, hoja, nh){
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Superiores${varios(e) ? ` · pared ${ls.join(' y ')}` : ''}</div><div><b>Para</b>Salida del cable de la luz</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>Por detrás</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
+// Hoja de cables de la luz (pedido del usuario 20-12-2026): la pared de frente con los muebles como vidrio (apagador A, punto S donde el electricista deja el cable, tubo por el muro) y los superiores en 3D por detrás con el cable. Luz de 110 V: sin transformador. Va antes de la lista de compras
+function planoCables(e, l, hoja, nh){
+  const L = largoLado(e, l), H = altoLado(e, l) || techoEsp(e) || 2400, esp = paredDe(e, l) === 'izq', mx = (x, w = 0) => esp ? L - x - w : x, r = v => +v.toFixed(1), ds = disposicion(pr, e, l);
+  const sup = ds.filter(o => o.f === 'arriba' && llevaLuzSup(o.m) && !esDilat(o.m)).sort((a, b) => a.x - b.x), inf = ds.filter(o => o.f !== 'arriba' && !esDilat(o.m)); if (!sup.length) return '';
+  const nro = new Map([...sup].sort((a, b) => mx(a.x, +a.m.ancho) - mx(b.x, +b.m.ancho)).map((o, i) => [o, i + 1]));
+  const tr = []; sup.forEach(o => { const p = tr[tr.length - 1], a = o.x, b = o.x + +o.m.ancho; if (p && a - p.b < 30 && Math.abs(o.z0 - p.z) < 5){ p.b = b; p.ms.push(o); } else tr.push({a, b, z:o.z0, ms:[o]}); });
+  const K = ejesPared(e, l), m0 = aMundo(e, l, {x:0, y:0, z:0, dx:0, dy:0}, null), O = new THREE.Vector3((m0.x + (V3.corr || 0)) / 1000, 0, m0.y / 1000);
+  const el = (DIS.deco || []).filter(d => d.tipo === 'pared' && /^(toma|tomas3|inter\d?)$/.test(d.k || '') && d.G && d.G.visible).map(d => { const p = d.G.position.clone().sub(O); return Math.abs(p.dot(K.out)) > .2 ? null : {ap:/^inter/.test(d.k), x:p.dot(K.dir) * 1000, z:p.y * 1000 + (d.h || .12) * 500}; }).filter(Boolean);
+  const A = el.find(d => d.ap), yl = luzY(e, l), T = 15;
+  tr.forEach((t, i) => { const ref = A ? A.x : t.a; t.izq = Math.abs(ref - t.a) <= Math.abs(ref - t.b); t.sx = t.izq ? t.a + 25 : t.b - 25; t.sz = t.z + 100; t.n = tr.length > 1 ? 'S' + (i + 1) : 'S'; t.mh = t.izq ? t.ms[0] : t.ms[t.ms.length - 1]; });
+  let s = ''; const tx = (x, y, q, c, ex = '', a = 'start') => { s += `<text x="${r(x)}" y="${r(y)}" class="${c}" style="text-anchor:${a};${ex}">${q}</text>`; };
+  const k = Math.min(520 / L, 330 / H), OX = 70, OY = 80, X = x => OX + mx(x) * k, Y = z => OY + (H - z) * k;
+  const rect = (a, b, c, d, st) => { const u = Math.min(X(a), X(c)); s += `<rect x="${r(u)}" y="${r(Y(d))}" width="${r(Math.abs(c - a) * k)}" height="${r((d - b) * k)}" style="${st}"/>`; };
+  const lin = (a, b, c, d, st) => { s += `<line x1="${r(X(a))}" y1="${r(Y(b))}" x2="${r(X(c))}" y2="${r(Y(d))}" style="${st}"/>`; };
+  const bola = (x, y, q, c, rr = 12) => { s += `<circle cx="${r(x)}" cy="${r(y)}" r="${rr}" fill="${c}"/><text x="${r(x)}" y="${r(y + 5)}" style="text-anchor:middle;font-size:${rr + 2}px;font-weight:700;fill:#fff">${q}</text>`; };
+  const ROJO = 'stroke:#b3261e;stroke-width:3', MURO = ROJO + ';stroke-dasharray:8 5', VID = 'fill:#f1ece4;stroke:#b9b2a7;stroke-width:1';
+  tx(14, 30, `CABLE DE LA LUZ${varios(e) ? ', PARED ' + l : ''}`, 'pl-nmf', 'font-size:22px'); tx(14, 54, 'Luz de 110 V: no lleva transformador.', 'pl-ns', 'font-size:15px');
+  tx(OX, OY - 10, 'DE FRENTE (los muebles como vidrio)', 'pl-nmf', 'font-size:15px'); rect(0, 0, L, H, 'fill:#fff;stroke:#1d1b18;stroke-width:2');
+  inf.forEach(o => rect(o.x, o.z0, o.x + +o.m.ancho, o.z0 + +o.m.alto, VID));
+  sup.forEach(o => { rect(o.x, o.z0, o.x + +o.m.ancho, o.z0 + +o.m.alto, VID); bola((X(o.x) + X(o.x + +o.m.ancho)) / 2, Y(o.z0 + +o.m.alto) + 20, nro.get(o), '#8a8378', 10); });
+  tr.forEach(t => { lin(t.a + 15, t.z + 5, t.b - 15, t.z + 5, 'stroke:#e8b400;stroke-width:5;stroke-linecap:round'); if (A){ lin(A.x, A.z + 30, A.x, t.sz, MURO); lin(A.x, t.sz, t.sx, t.sz, MURO); } lin(t.sx, t.sz, t.sx, t.z + 5, ROJO); });
+  el.filter(d => !d.ap).forEach(d => { s += `<rect x="${r(X(d.x) - 5)}" y="${r(Y(d.z) - 7)}" width="10" height="14" rx="2" fill="#fff" stroke="#b3261e" stroke-width="2"/>`; });
+  if (A) bola(X(A.x), Y(A.z), 'A', '#1d1b18'); tr.forEach(t => bola(X(t.sx), Y(t.sz), t.n, '#b3261e'));
+  const x0d = OX + (esp ? L : 0) * k; let cy = Y(0) + 30;
+  [...tr.map(t => [t.sx, t.sz, t.n]), ...(A ? [[A.x, A.z]] : [])].forEach(([x, z]) => { s += `<line x1="${r(x0d)}" y1="${r(cy)}" x2="${r(X(x))}" y2="${r(cy)}" stroke="#1d1b18" stroke-width="1.5"/><line x1="${r(X(x))}" y1="${r(Y(z) + 12)}" x2="${r(X(x))}" y2="${r(cy + 5)}" stroke="#1d1b18" stroke-width=".8" stroke-dasharray="3 3"/>`; tx((x0d + X(x)) / 2, cy - 6, cm(Math.round(mx(x) - (esp ? 0 : 0))) + ' cm', 'pl-nmf', 'font-size:17px', 'middle'); cy += 30; });
+  const t0 = tr[0], cx = OX - 22; s += `<line x1="${r(cx)}" y1="${r(Y(0))}" x2="${r(cx)}" y2="${r(Y(t0.sz))}" stroke="#1d1b18" stroke-width="1.5"/><line x1="${r(cx - 5)}" y1="${r(Y(t0.sz))}" x2="${r(X(t0.sx) - 12)}" y2="${r(Y(t0.sz))}" stroke="#1d1b18" stroke-width=".8" stroke-dasharray="3 3"/>`; tx(cx - 6, (Y(0) + Y(t0.sz)) / 2, cm(t0.sz) + ' cm', 'pl-nmf', 'font-size:17px', 'end');
+  // los superiores en 3D por detrás, con el cable
+  const mc = matCache[materialesDe(pr, sup[0].m).est] || {}, mel = () => new THREE.MeshLambertMaterial({color:mc.color ? mc.color.clone() : 0xd9c9ab, map:mc.map || null, side:THREE.DoubleSide});
+  const caja = (G, a, b, c) => tablaVx(G, a, b, c, () => 1, mel()), V = p => new THREE.Vector3(p[0] / 1000, p[2] / 1000, p[1] / 1000);
+  const ruta = t => { const sg = t.izq ? 1 : -1, x = t.sx; return [[x, yl, t.z + 4], [x, 9, t.z + 12], [x, 6, t.z + 40], [x + 20 * sg, 6, t.sz + 60], [x + 90 * sg, -30, t.sz + 180], [x + 200 * sg, -90, t.sz + 230]]; };
+  const F = fotoPieza(G => { sup.forEach(o => { const a = o.x, b = o.x + +o.m.ancho, D = +o.m.prof || 350, z0 = o.z0, z1 = o.z0 + +o.m.alto; caja(G, [a, b], [0, D], [z0, z0 + T]); caja(G, [a, b], [0, D], [z1 - T, z1]); caja(G, [a, a + T], [0, D], [z0 + T, z1 - T]); caja(G, [b - T, b], [0, D], [z0 + T, z1 - T]); caja(G, [a + T, b - T], [15, 18], [z0 + T, z1 - T]); });
+    tr.forEach(t => { const mr = new THREE.Mesh(new THREE.BoxGeometry((t.b - t.a - 30) / 1000, .004, .014), new THREE.MeshLambertMaterial({color:0xf2c200, emissive:0xf2c200, emissiveIntensity:.6})); mr.position.copy(V([(t.a + t.b) / 2, yl, t.z - 1])); G.add(mr);
+      G.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ruta(t).map(V), false, 'catmullrom', .1), 160, .008, 10), new THREE.MeshLambertMaterial({color:0xb00c06, emissive:0xb00c06, emissiveIntensity:.4}))); }); }, t0.izq ? .45 : -.45, -.25, 1500);
+  const IX = 640, IY = 70, IW = 550, IH = 360, ke = Math.min(IW / F.w, IH / F.h), wi = F.w * ke, xi = IX + (IW - wi) / 2, yi = IY + 20 + (IH - F.h * ke) / 2, Q = p => { const [a, b] = F.P(...p); return [xi + a * ke, yi + b * ke]; };
+  tx(IX, IY - 10, 'POR DETRÁS, EN 3D', 'pl-nmf', 'font-size:15px'); s += `<image href="${F.url}" x="${r(xi)}" y="${r(yi)}" width="${r(wi)}" height="${r(F.h * ke)}"/>`;
+  sup.forEach(o => { const [a, b] = Q([o.x + o.m.ancho / 2, 0, o.z0 + +o.m.alto - 120]); bola(a, b, nro.get(o), '#8a8378', 13); });
+  const nota = (p, q, ya) => { const [a, b] = Q(p), iz = a > xi + wi / 2, xe = a + (iz ? -120 : 120), yb = b + ya; s += `<polyline points="${r(a)},${r(b)} ${r(a + (iz ? -20 : 20))},${r(yb)} ${r(xe)},${r(yb)}" fill="none" class="pl-nl"/><circle cx="${r(a)}" cy="${r(b)}" r="3.5" fill="#111"/><text x="${r(xe + (iz ? -5 : 5))}" y="${r(yb + 6)}" class="pl-nmf pl-halo" style="text-anchor:${iz ? 'end' : 'start'};font-size:16px">${q}</text>`; };
+  tr.forEach(t => { const [a, b] = Q(ruta(t)[5]); bola(a + (t.izq ? 14 : -14), b - 10, t.n, '#b3261e'); });
+  nota([t0.sx + (t0.izq ? 10 : -10), 6, t0.z + 300], 'Cable detrás del fondo', -40); nota([t0.sx, 9, t0.z + 12], 'Hueco inclinado', 20); nota([(t0.a + t0.b) / 2, yl, t0.z], 'Luz', 30);
+  // pasos
+  const y0 = Math.max(cy + 40, yi + F.h * ke + 40), uno = tr.length === 1, mh = t0.mh, nS = uno ? 'el punto S' : 'cada punto S'; s += `<line x1="14" y1="${r(y0 - 22)}" x2="1190" y2="${r(y0 - 22)}" class="pl-nl"/>`;
+  const P = [['Electricista, antes de colgar', A ? ['Tubo por dentro del muro, del', `apagador A hasta ${nS}.`, 'Dejar 50 cm de cable sueltos.'] : ['Falta el apagador: ponerlo en', 'Diseño. Tubo por el muro hasta', `${nS}, con 50 cm sueltos.`]],
+    [uno ? 'Punto S, escondido' : 'Puntos S, escondidos', uno ? [`${cm(Math.round(mx(t0.sx)))} cm de la izquierda,`, `${cm(t0.sz)} cm del piso: detrás del`, `superior ${nro.get(mh)}, en los 1,5 cm de atrás.`] : ['Medidas en el dibujo de frente.', 'Quedan detrás de los superiores,', 'en los 1,5 cm de atrás.']],
+    ['Carpintero', [`Hueco inclinado en la base del`, uno ? `superior ${nro.get(mh)}, a 2,5 cm del final` : `superior ${tr.map(t => nro.get(t.mh)).join(' y ')}, a 2,5 cm del final`, '(hoja de la salida del cable).']],
+    ['Al colgar', ['Pasar el cable por el hueco.', uno ? `Una sola cinta de ${cm(t0.b - t0.a - 30)} cm` : `Una cinta por tramo: ${tr.map(t => cm(t.b - t.a - 30)).join(' y ')} cm`, 'en el riel.']]];
+  P.forEach(([q, d], i) => { const x = 14 + i * 296; bola(x + 16, y0 - 7, i + 1, '#1d1b18', 16); tx(x + 40, y0, q, 'pl-nmf', 'font-size:18px'); d.forEach((z, j) => tx(x + 40, y0 + 22 + j * 20, z, 'pl-ns', 'font-size:15px')); });
+  return `<div class="pl-hoja"><svg class="pl-svg" viewBox="-20 0 1220 ${r(y0 + 85)}" style="--fs:20px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
+    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+      <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Superiores${varios(e) ? ` · pared ${l}` : ''}</div><div><b>Para</b>Electricista e instaladores</div>
+        <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>De frente y por detrás</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
+}
 function planoLado(e, hoja, nh){
   const ps = perfilesPlano(e); if (!ps.length) return ''; const nfr = [...new Map(ps.filter(g => g.b).flatMap(g => notasFr(e, g.l)).map(x => [x[1], x])).values()], top = c => c ? c.it.z0 + (+c.m.alto || 0) : 0, Hd = Math.max(...ps.map(g => altoLado(e, g.l) || techoEsp(e) || Math.max(top(g.a), top(g.b)) + 200)), Dm = Math.max(...ps.map(g => Math.max(+(g.a && g.a.m.prof) || 0, +(g.b && g.b.m.prof) || 0))) + 120;
   const fs = Math.max(52, Hd / 36), M = fs * 1.1, paso = Dm + fs * 13, MT = fs * 5.4, MB = fs * (8 + obraDeMax(e) * 1.2 + nfr.length * 1.2 + 1.2 + ladosDe(e).filter(l => avisoLuz(pr, e, l)).length * 1.2), VW = Math.max(ps.length * paso + fs * 2, Hd * 1.25), x00 = (VW - ps.length * paso) / 2 + fs * 3, VH = Hd + MT + MB, r = v => +v.toFixed(1), Y = z => MT + Hd - z;
@@ -8856,18 +9065,44 @@ function planoProyecto(e, hoja, nh){
 }
 /* --- Lista de compras e instalación (pedido del usuario 20-12-2026): última hoja del plano, sin precios. Las cantidades salen de lo mismo que se cobra (R.hjTot, R.cobros);
    lo que el cotizador no cuenta va en "Por confirmar", sin inventar cantidad. Lo marcado queda en pr.lista --- */
+// Precio sugerido de Madecentro para la lista del equipo (pedido del usuario 21-12-2026): el mismo producto y la misma cuenta que usa la cotización (precio × cantidad). Sin precio en el catálogo = null, nunca inventado
+function sugMC(k, q, Lr, u){
+  const b = baseH(k), rs = MADECENTRO.h[b === 'rielTel' ? 'corredera' : b] || [], ok = rs.filter(x => x.a); let r = null;
+  if (/^mc_/.test(k)) r = Object.values(MADECENTRO.h).flat().find(x => 'mc_' + x.s === k) || null;
+  else if (ok.length){ if (Lr) r = ok.filter(x => x.l && x.l[0] <= Lr + 5).pop(); else { const x = R.mods.find(x => (x.hj || {})[k]); r = x ? mcAuto(b, x.m, x.pz || []) : null; } r = r || ok[0]; }
+  if (!r || !(+r.p > 0) || !(q > 0)) return null;
+  return {pu:+r.p, sug:Math.round(+r.p * q), ref:r.s, un:/^par/.test(u) || r.u === 'par' ? 'el par' : u === 'm' || r.u === 'metro' ? 'el metro' : /^juego/.test(u) ? 'el juego' : 'c/u'};
+}
+// Enlace de la lista para el equipo: Firebase l/CÓDIGO (h = renglones y precios, lo escribe el cotizador; m = lo que marca el equipo, sin cuenta). Se actualiza con el mismo botón y conserva lo marcado
+const URL_LISTA = 'https://serginho1807-droid.github.io/cotizador/lista.html';
+const claveLi = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 58) || 'x';
+const enlLista = c => `<input readonly value="${URL_LISTA}#${c}" aria-label="Enlace de la lista" style="flex:1 1 16em;min-width:0;font:inherit;font-size:14px;padding:8px 14px;border:1px solid #e3dbcd;border-radius:99px;background:#fff"><button type="button" class="pill" data-licop>Copiar</button>`;
+async function subirLista(e){
+  const it = {}; let o = 0;
+  datosLista(e).forEach(g => g.ls.forEach(([q, x, s]) => { if (!x) return; let k = claveLi(g.t + ' ' + x); while (it[k]) k += '2'; it[k] = {g:g.t, q, t:x, o:o++, cc:concDe(g.t, x), ...(s || {})}; }));
+  const c = pr.listaEq || [...crypto.getRandomValues(new Uint8Array(16))].map(v => 'abcdefghijkmnpqrstuvwxyz23456789'[v % 32]).join(''), k = await permisoVivo();
+  await pideVivo(`${VIVO.url}/l/${c}/h.json?print=silent&auth=${k.id}`, {method:'PUT', body:JSON.stringify({u:k.u, v:JSON.stringify({cliente:pr.cliente || '', proyecto:pr.proyecto || '', fecha:MADECENTRO.fecha, items:it})})});
+  if (pr.listaEq !== c){ pr.listaEq = c; guardar(); }
+}
+$('#plHojas').addEventListener('click', async ev => { const b = ev.target.closest('[data-lienl],[data-licop]'); if (!b) return; const box = b.closest('.li-enl');
+  if ('licop' in b.dataset){ const i = box.querySelector('input'); try { await navigator.clipboard.writeText(i.value); b.textContent = 'Copiado'; } catch (x) { i.select(); } return; }
+  b.disabled = true; b.textContent = 'Guardando…';
+  try { await subirLista(espDis()); box.innerHTML = enlLista(pr.listaEq) + '<button type="button" class="pill" data-lienl>Actualizar la lista</button>'; }
+  catch (x) { console.warn('lista', x); b.disabled = false; b.textContent = 'No se pudo: revisa internet y toca otra vez'; } });
 function datosLista(e){
   const ms = (pr.modulos || []).filter(m => qty(m) > 0), hay = f => ms.filter(f), nq = f => sum(hay(f), qty), G = [], g = (t, ls) => { ls = ls.filter(Boolean); if (ls.length) G.push({t, ls}); }, co = pr.cobros || {}, n1 = v => num(v, Math.abs(v - Math.round(v)) > .04 ? 1 : 0);
   const pl = (n, a, b) => `${n} ${n === 1 ? a : b}`, may = t => t.charAt(0).toUpperCase() + t.slice(1);
   const VID = /^(vidrioPuerta|vidrioAhumado|puertaAluVidrio)$/, NO = /^(reengruese|ledRiel|unionRepisa|instBaseTV|envioWallpanel|tuboHierro|wallpanel)$/, hj = Object.entries(R.hjTot).filter(([k, q]) => q > 0 && !VID.test(baseH(k)) && !NO.test(baseH(k)) && !WALLPANELES.some(w => w.k === k));
-  g('Herrajes', hj.map(([k, q]) => { let t = (cfg.herrajes[k] || {}).n || k, u = ''; const b = baseH(k); if (/^par de /i.test(t)){ t = may(t.slice(7)); u = q === 1 ? 'par' : 'pares'; } else if (/\(par\)/i.test(t)){ t = t.replace(/\s*\(par\)/i, ''); u = q === 1 ? 'par' : 'pares'; } else if (/por metro/i.test(t)){ t = t.replace(/\s*\(por metro[^)]*\)/i, ''); u = 'm'; } else if (b === 'kit'){ t = 'Tornillería y minifix'; u = q === 1 ? 'juego' : 'juegos'; }
-    return [n1(q) + (u ? ' ' + u : ''), t]; }));
+  g('Láminas y corte', [...(R.mats || []).map(m => { const n = ((m.o || {}).hojas || []).length; return n && [pl(n, 'lámina', 'láminas'), `RH 15 mm ${m.info.nombre} · ${m.info.marca}`]; }), R.nF > 0 && [pl(R.nF, 'lámina', 'láminas'), 'Fondo MDF 3 mm'], ['', 'Corte y canto en fábrica']]);
+  const RL = /^(corredera|rielTel|correderaOculta|rielPesado|rielExtraible)$/, porLargo = (k, q) => { if (!RL.test(baseH(k))) return [[q, 0]]; const c = {}; R.mods.forEach(x => { const n = (+(x.hj || {})[k] || 0) * (x.q || 1); if (n){ const L = largoRielDe(baseH(k), x.m, x.pz); c[L] = (c[L] || 0) + n; } }); return Math.abs(sum(Object.values(c), v => v) - q) > .01 ? [[q, 0]] : Object.entries(c).sort((a, b) => b[0] - a[0]).map(([L, n]) => [n, +L]); };
+  g('Herrajes', hj.flatMap(([k, q0]) => porLargo(k, q0).map(([q, Lr]) => { let t = (cfg.herrajes[k] || {}).n || k, u = ''; const b = baseH(k); if (/^par de /i.test(t)){ t = may(t.slice(7)); u = q === 1 ? 'par' : 'pares'; } else if (/\(par\)/i.test(t)){ t = t.replace(/\s*\(par\)/i, ''); u = q === 1 ? 'par' : 'pares'; } else if (/por metro/i.test(t)){ t = t.replace(/\s*\(por metro[^)]*\)/i, ''); u = 'm'; } else if (b === 'kit'){ t = 'Tornillería y minifix'; u = q === 1 ? 'juego' : 'juegos'; }
+    return [n1(q) + (u ? ' ' + u : ''), t + (Lr ? ` de ${cm(Lr)} cm` : ''), {n:q, hk:k, lr:Lr, ...(sugMC(k, q, Lr, u) || {})}]; })));
   // vidrios con su medida
   const vs = {}; R.mods.forEach(x => (tipoVid(x.m) ? generarPiezas(x.m).pz.vid || [] : []).forEach(v => { const k = [v.t, v.humo ? 1 : 0, Math.round(v.w), Math.round(v.h)].join('|'); vs[k] = (vs[k] || 0) + v.n * x.q; }));
   g('Vidrios', [...Object.entries(vs).map(([k, n]) => { const [t, hu, w, h] = k.split('|'); return [String(n), `${t === 'alu' ? 'Puerta de aluminio y vidrio' : 'Vidrio'} ${+hu ? 'ahumado' : 'claro'} de ${cm(+w)} × ${cm(+h)} cm`]; }), Object.keys(vs).length && ['', 'Medir el hueco ya cortado antes de pedirlos']]);
   // luz
   const rie = tipoCotizacion() === 'tv' ? [] : [...(co.luzLed ? rielesCorridos(pr, llevaLuzSup) : []), ...R.mods.flatMap(x => x.luz || [])], mL = sum(rie, x => +x || 0) / 1000, luz = !!(co.luzLed || rie.length || R.hjTot.ledRiel > 0), cob = k => (R.cobros || []).some(x => x.k === k);
-  g('Luces', luz ? [[mL ? n1(mL) + ' m' : R.hjTot.ledRiel ? n1(R.hjTot.ledRiel) + ' m' : '', `Cinta LED cálida${mL ? ` (${pl(Math.ceil(mL / 10), 'rollo', 'rollos')} de 10 m)` : ''}`], R.tramosLed > 0 && [pl(R.tramosLed, 'tramo', 'tramos'), `Riel de 3 m${rie.length ? ': ' + listaRiel(rie) : ''}`], cob('ledCable') && [`${num(+co.cable || CABLE_M, 1)} m`, 'Cable para la luz'], cob('apagador') && ['1', 'Apagador de la luz LED'], ['?', 'Transformador para la cinta: confirmar potencia con el vendedor']] : []);
+  g('Luces', luz ? [[mL ? n1(mL) + ' m' : R.hjTot.ledRiel ? n1(R.hjTot.ledRiel) + ' m' : '', `Cinta LED cálida${mL ? ` (${pl(Math.ceil(mL / 10), 'rollo', 'rollos')} de 10 m)` : ''}`, {n:mL || R.hjTot.ledRiel || 0, hk:'ledRiel', ...(sugMC('ledRiel', mL || R.hjTot.ledRiel || 0, 0, 'm') || {})}], R.tramosLed > 0 && [pl(R.tramosLed, 'tramo', 'tramos'), `Riel de 3 m${rie.length ? ': ' + listaRiel(rie) : ''}`], cob('ledCable') && [`${num(+co.cable || CABLE_M, 1)} m`, 'Cable para la luz'], cob('apagador') && ['1', 'Apagador de la luz LED']] : []);
   // tomas e interruptores: solo los que puso el usuario en Diseño
   const el = {}; (pr.espacios || []).forEach(x => Object.values((pr.decoDis || {})[x.id] || {}).forEach(v => { if (!v || v.no || !v.nuevo) return; const n = v.n || (v.k === 'inter2' ? 2 : 1), t = v.k === 'toma' ? 'Tomacorriente doble' : v.k === 'tomas3' ? 'Juego de tres tomas' : /^inter/.test(v.k || '') ? `Interruptor ${['', 'sencillo', 'doble', 'triple'][n] || ''}` : ''; if (t) el[t] = (el[t] || 0) + 1; }));
   if (tipoCotizacion() === 'cocina' || Object.keys(el).length) g('Tomas e interruptores', Object.keys(el).length ? Object.entries(el).map(([t, n]) => [String(n), t.replace('Tomacorriente doble', 'Tomacorriente')]) : [['?', 'No hay tomas puestas en Diseño: contarlas en obra']]);
@@ -8886,7 +9121,7 @@ function datosLista(e){
 }
 function planoLista(e, hoja, nh){
   const L = pr.lista || {}, s = datosLista(e).map(b => `<section><h4>${b.t}</h4>${b.ls.map(([q, t]) => { const k = b.t + '|' + t; return `<button type="button" class="li-r${L[k] ? ' on' : ''}" data-li="${esc(k)}" aria-pressed="${!!L[k]}"><i></i>${q ? `<b>${q}</b>` : ''}<span>${t}</span></button>`; }).join('')}</section>`).join('');
-  return `<div class="pl-hoja pl-li"><h3>Compras e instalación</h3><p>Marca lo que ya está listo. Las cantidades salen de este proyecto; lo que dice “?” hay que confirmarlo.</p><div class="li-c">${s}<section><h4>Otros</h4>${'<div class="li-v"><i></i></div>'.repeat(4)}</section></div>
+  return `<div class="pl-hoja pl-li"><h3>Compras e instalación</h3><div class="li-enl" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px"><style>@media print{.li-enl{display:none!important}}</style>${pr.listaEq ? enlLista(pr.listaEq) : ''}<button type="button" class="pill" data-lienl>${pr.listaEq ? 'Actualizar la lista' : 'Enlace para el equipo'}</button></div><p>Marca lo que ya está listo. Las cantidades salen de este proyecto; lo que dice “?” hay que confirmarlo.</p><div class="li-c">${s}<section><h4>Otros</h4>${'<div class="li-v"><i></i></div>'.repeat(4)}</section></div>
     <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Dirección</b>${esc(pr.direccion || '—')}</div><div><b>Para</b>Compras e instalación</div><div><b>Día</b>____ / ____ / ______</div><div><b>Responsable</b>________________</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
@@ -8901,7 +9136,7 @@ function renderPlano(){
   // cada pared seguida de sus muebles en 3D (pedido del usuario 20-12-2026): en la misma hoja si caben; si no, en las hojas que siguen
   const paredes = ls.flatMap(l => { let h = ''; try { h = planoPared(e, l, '@H@', '@N@'); } catch (x) { console.warn('pared', l, x); } const p = h && [n => h.replace('@H@', n).replace('@N@', N)];
     return !h ? [] : h.includes('>EN 3D<') ? p : [...p, ...[true, false].filter(a => { try { return hayAngulo(e, a).includes(l); } catch (x) { return false; } }).map(a => n => planoAngulo(e, a, l, n, N))]; });
-  const hojas = [n => planoProyecto(e, n, N), n => planoPlanta(e, n, N, true), n => planoPlanta(e, n, N), ...paredes, nl && (n => planoLado(e, n, N)), ...tabCorte(e).map(q => n => planoTablero(e, q, n, N)), ...gruposCable(e).map(q => n => planoCable(e, q, n, N)), n => planoLista(e, n, N)].filter(Boolean), N = hojas.length;
+  const hojas = [n => planoProyecto(e, n, N), n => planoPlanta(e, n, N, true), n => planoPlanta(e, n, N), ...paredes, nl && (n => planoLado(e, n, N)), ...tabCorte(e).map(q => n => planoTablero(e, q, n, N)), ...gruposCable(e).map(q => n => planoCable(e, q, n, N)), ...ladosDe(e).filter(l => conLuzInf(pr, e, l)).map(l => n => planoCables(e, l, n, N)), n => planoLista(e, n, N)].filter(Boolean), N = hojas.length;
   const htmlH = hojas.map((f, i) => { try { return f(i + 1); } catch (x) { console.warn('hoja', i + 1, x); return ''; } }).join(''); mvP.forEach((q, i) => { q.t = tP[i]; aplicarMov(q); });
   box.innerHTML = htmlH || '<div class="card"><p class="muted">Esta cocina todavía no tiene muebles.</p></div>';
 }
@@ -8918,6 +9153,7 @@ function mostrarTab(t){
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   $$('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
   if (t === 'desp') renderDespiece();
+  if (t === 'cuentas'){ renderPagos(); traerCompras(true); }
   if (t === 'plano') renderPlano();
   if (t === 'proy') renderProyectos();
   ubicarLienzo(t);
@@ -12505,7 +12741,7 @@ async function subirN(){
 }
 async function cicloN(){
   if (!NU.n.on || !NU.listo || !NU.k) return; if (NU.va){ NU.mas = true; return; } NU.va = true; let otra = 0;
-  try { do { NU.mas = false; await bajarN(); await subirN(); } while (NU.mas); if (!NU.espera){ await pasarVivos(); programarVivo(); }
+  try { do { NU.mas = false; await bajarN(); await subirN(); } while (NU.mas); await subirSopN().catch(e => console.warn('sop nube', e)); if (!NU.espera){ await pasarVivos(); programarVivo(); }
     NU.fallos = 0; if (NU.espera) otra = 2000; estadoN(NU.conf ? 'Falta escoger los precios' : 'Al día'); }
   catch(e){ console.error(e); otra = 15000;
     if (e.salir){ NU.n.on = false; store.set('cotizador.nube', NU.n); cerrarN(); otra = 0; estadoN('Vuelve a entrar con tu contraseña.'); }
@@ -12576,7 +12812,7 @@ if (hayNube()){
 }
 pintarN();
 
-function renderTodo(){ migrar(pr); renderDatos(); renderOtros(); renderGrupos(); renderCfg(); limpiarPrevia(); }
+function renderTodo(){ migrar(pr); renderDatos(); renderOtros(); renderGrupos(); renderCfg(); limpiarPrevia(); renderPagos(); traerCompras(true); }
 renderTodo();
 /*CASA>*/
 /* ========== CASA: plano y 3D de una casa para remodelar (pedido del usuario 16-12-2026) ==========
