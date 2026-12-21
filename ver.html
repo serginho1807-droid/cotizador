@@ -193,7 +193,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .sop-m{width:34px;height:34px;object-fit:cover;border-radius:8px;vertical-align:middle;cursor:zoom-in;border:1px solid var(--line)}.sop-e{margin-top:6px;font-size:13px;display:flex;gap:8px;align-items:center}
 #sopVer{position:fixed;inset:0;z-index:9999;background:rgba(20,18,15,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out}#sopVer img{max-width:94vw;max-height:86vh;border-radius:10px}#sopVer span{color:#eee;font-size:13px}
 .soc{background:#f6f0e6;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13px}
-.pg-cat .pill.on{background:#1d1d1b;color:#fff;border-color:#1d1d1b}.pg-cat .pill{margin:3px 2px}
+.pg-cat .pill.on,.soc .pill.on{background:#1d1d1b;color:#fff;border-color:#1d1d1b}.pg-cat .pill{margin:3px 2px}
 .pg-t{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pg-t div{background:#f6f0e6;border-radius:14px;padding:10px 12px}.pg-t small{display:block;color:var(--muted);font-size:12px}.pg-t b{font-size:17px}@media(max-width:560px){.pg-t{grid-template-columns:minmax(0,1fr)}}
 table.tb th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);padding:6px}
 table.tb td{border-bottom:1px solid #f0eee9;padding:5px 6px}
@@ -6949,18 +6949,109 @@ async function socioSync(){
 function socioHTML(){
   const clave = cfg.socios;
   if (!clave) return `<div class="soc"><b>Compartir con mi socio</b><p class="muted" style="margin:2px 0 8px">Pon una clave que acuerden los dos (no es tu contraseña). Se pone una sola vez. Después, en cada proyecto que hagan juntos, marcas "Compartir" y los dos ven y anotan sus cuentas en la página de cuentas.</p><div class="bar"><input id="socClave" type="password" placeholder="Clave de socios (mínimo 8)" autocomplete="new-password" style="max-width:16em"><button type="button" data-socclave>Guardar clave</button></div></div>`;
-  return `<div class="soc"><label class="chk"><input type="checkbox" data-socon ${compartido(pr) ? 'checked' : ''}> <b>Compartir las cuentas de este proyecto con mi socio</b></label>
-    <p class="muted" style="margin:4px 0 0">Página para tu socio (y para ti desde el teléfono): <a href="${URL_CUENTAS}" target="_blank" rel="noopener">${URL_CUENTAS.replace('https://', '')}</a> · con la clave de socios. <span id="socEst">${compartido(pr) ? 'Compartido' : 'No compartido'}</span> · <a href="#" data-socquitar>Cambiar clave</a></p></div>`;
+  const pp = cfg.socPre || '', op = (v, t) => `<button type="button" class="pill${pp === v ? ' on' : ''}" data-socpre="${v}">${t}</button>`;
+  return `<div class="soc"><label class="chk"><input type="checkbox" data-socon ${compartido(pr) ? 'checked' : ''}> <b>Compartir este proyecto con mi socio</b></label>
+    <p class="muted" style="margin:2px 0 6px">${delSocio(pr) ? `Te lo compartió ${esc(pr.socioDe)}. ` : ''}Los dos lo ven y lo cambian todo: diseño, cotización, cuentas y fotos de los espacios. Los cambios pasan solos en unos segundos. Si los dos cambian lo mismo a la vez, quedan las dos versiones en Proyectos.</p>
+    <div class="grid"><label class="f"><span>Tu nombre</span><input id="socNom" type="text" value="${esc(cfg.socNombre || '')}" placeholder="${esc(miNombreS())}"><small class="muted">Así le aparece a tu socio</small></label></div>
+    <div style="margin:8px 0 4px"><span class="muted" style="font-size:12px">Precios:</span> ${op('mando', 'Mis precios van a mi socio')}${op('recibo', 'Uso los precios de mi socio')}${op('', 'Cada uno los suyos')} <span class="muted" id="sxEst" style="font-size:12px">${esc(SX.txt)}</span></div>
+    <p class="muted" style="margin:4px 0 0">Página de cuentas para tu socio (y para ti desde el teléfono): <a href="${URL_CUENTAS}" target="_blank" rel="noopener">${URL_CUENTAS.replace('https://', '')}</a> · con la clave de socios. <span id="socEst">${compartido(pr) ? 'Compartido' : 'No compartido'}</span> · <a href="#" data-socquitar>Cambiar clave</a></p></div>`;
 }
 document.addEventListener('click', async ev => {
   const a = ev.target.closest('[data-socclave]'), q = ev.target.closest('[data-socquitar]'), on = ev.target.closest('[data-socon]');
   if (a){ const c = $('#socClave').value; if (c.length < 8){ $('#socClave').focus(); $('#socClave').placeholder = 'Mínimo 8 letras o números'; $('#socClave').value = ''; return; } ponerClaveS(c); renderPagos(); return; }
   if (q){ ev.preventDefault(); const antes = cfg.socios || ''; ponerClaveS(''); proyectos.forEach(p => { if (p.cuentas){ delete p.cuentas.sh; delete p.cuentas.fs; } }); guardar(); renderPagos();
     avisoDeshacer('Clave de socios quitada. Pon la nueva y se vuelve a compartir.', () => { ponerClaveS(antes); renderPagos(); }); return; }
-  if (on){ pr.socio = on.checked; const cu = pr.cuentas = pr.cuentas || {abonos:[]}; delete cu.sh;
-    if (!on.checked){ const L = await llaveSocio().catch(() => null); if (L) pideVivo(await rutaS(L, 'p/' + pr.id), {method:'DELETE'}).catch(() => {}); delete cu.fs; }
-    guardar(); renderPagos(); }
+  if (on){ const p = pr; p.socio = on.checked; const cu = p.cuentas = p.cuentas || {abonos:[]}; delete cu.sh; delete p._sh;
+    if (on.checked && !p.socioDe) p.socioDe = miNombreS();
+    if (!on.checked){ delete cu.fs; const L = await llaveSocio().catch(() => null); if (L){ pideVivo(await rutaS(L, 'p/' + p.id), {method:'DELETE'}).catch(() => {}); sxQuitar(L, p).catch(e => console.warn('socio quitar', e)); } }
+    guardar(); renderPagos(); renderProyectos(); }
+  const sp = ev.target.closest('[data-socpre]');
+  if (sp){ cfg.socPre = sp.dataset.socpre; delete cfg.socCt; store.set('cotizador.config', cfg); localStorage.removeItem('cotizador.socPh'); renderPagos(); sxToca(); }
 });
+document.addEventListener('change', ev => { if (ev.target.id === 'socNom'){ cfg.socNombre = ev.target.value.trim(); store.set('cotizador.config', cfg); } });
+// PROYECTO COMPLETO compartido con el socio (pedido del usuario 21-12-2026): diseño, cotización, cuentas y fotos, de ida y vuelta, como entre PC y teléfono.
+// s/GRUPO/x/ID = proyecto cifrado {r, v, de}; xr/ID = versión (sube de 1 en 1); f/k_FOTO = fotos de los espacios; c + ct = Precios del que los manda (cfg.socPre 'mando' / 'recibo').
+// Cada proyecto lleva _sr (versión compartida) y _sh (huella de lo ya compartido), fuera de la huella de la nube. Choque = dos versiones. No viaja el enlace 3D (vivo): es de quien lo creó.
+const SX = {va:false, mas:false, t:0, R:{}, txt:'', fotos:store.get('cotizador.socFotos', {}) || {}, vis:store.get('cotizador.socVistos', {}) || {}};
+const miNombreS = () => { if (cfg.socNombre) return cfg.socNombre; try { return (NU.n.correo || '').split('@')[0] || 'Yo'; } catch (x) { return 'Yo'; } };
+const delSocio = p => !!(p.socio && p.socioDe && p.socioDe !== miNombreS());
+const fueraS = new Set(['_nr', '_nh', '_sr', '_sh', 'vivo']), cuerpoS = p => JSON.parse(JSON.stringify(p, (k, v) => fueraS.has(k) ? undefined : v));
+const fotosS = p => [...[...(p.espacios || []).flatMap(e => [e.foto, e.guia, e.ref]), (p.imgsProp || {}).hero, ...((p.imgsProp || {}).g || [])].filter(Boolean).map(k => [k, 'k_' + k.replace(/[.#$\[\]\/]/g, '_')]),
+  ...[...(p.pagos || []), ...((p.cuentas || {}).abonos || [])].map(x => x.foto).filter(k => k && k.startsWith('sop_')).map(k => [k, k.slice(4)])];
+const cifZ = async (L, x) => { const iv = crypto.getRandomValues(new Uint8Array(12)), z = await pasarPor(bytesN(JSON.stringify(x)), new CompressionStream('deflate-raw')); return aB64u(iv) + '.' + aB64u(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, L.k, z))); };
+const abrZ = async (L, s) => { const [iv, c] = s.split('.').map(deB64u); return JSON.parse(new TextDecoder().decode(await pasarPor(new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM', iv}, L.k, c)), new DecompressionStream('deflate-raw')))); };
+const rutaG = async (L, q) => `${VIVO.url}/s/${L.g}${q}.json?print=silent&auth=${(await permisoVivo()).id}`;
+const sxGuarda = () => { localStorage.setItem('cotizador.socFotos', JSON.stringify(SX.fotos)); localStorage.setItem('cotizador.socVistos', JSON.stringify(SX.vis)); };
+const sxEst = t => { SX.txt = t; const e = $('#sxEst'); if (e) e.textContent = t; };
+function sxToca(){ clearTimeout(SX.t); SX.t = setTimeout(sxCiclo, 2500); }
+function cambiarS(p, n){   // como cambiarN, pero deja la marca de tu nube para que también se suba allá
+  const nr = p._nr, nh = p._nh, act = p === pr; HIST.restaurando = true;
+  try { Object.keys(p).forEach(k => delete p[k]); Object.assign(p, n); if (nr) p._nr = nr; if (nh) p._nh = nh; if (act) verCambioN(); } finally { HIST.restaurando = false; }
+  if (act) Object.assign(HIST, {pila:[], rehacer:[], pid:pr.id, ultimo:textoHist(), t:0});
+  p._sh = huellaN(p);
+}
+async function sxFotosBajar(L, p){
+  for (const [k, rk] of fotosS(p)){ if (await fotosDB.get(k).catch(() => null)) continue;
+    try { const t = await pideVivo((await rutaS(L, 'f/' + rk))); if (t){ await fotosDB.set(k, await abrS(L, t)); SX.fotos[rk] = 1; } } catch (x) {} }
+}
+async function sxFotosSubir(L, p){
+  const fs = (p.cuentas || {}).fs || {};
+  for (const [k, rk] of fotosS(p)){ if (SX.fotos[rk] || fs[rk]) continue; const v = await fotosDB.get(k).catch(() => null); if (!v) continue;
+    try { await pideVivo(await rutaG(L, '/f/' + rk), {method:'PUT', body:JSON.stringify(await cifS(L, v))}); SX.fotos[rk] = 1; } catch (x) { console.warn('foto socio', k, x); } }
+}
+async function sxBajar(L){
+  let lista = false;
+  for (const [id, rr] of Object.entries(SX.R)){
+    let p = proyectos.find(x => x.id === id); if (p ? rr <= (p._sr || 0) : (SX.vis[id] || 0) >= rr) continue;
+    if (p && p === pr && ocupadoN()){ SX.espera = true; continue; }
+    const t = await pideVivo(await rutaS(L, 'x/' + id)); p = proyectos.find(x => x.id === id); if (p && p === pr && ocupadoN()){ SX.espera = true; continue; }
+    SX.vis[id] = rr;
+    if (!t){ if (p){ p._sr = rr; if (p.socio){ const limpio = p._sh && huellaN(p) === p._sh; p.socio = false; if (limpio) p._sh = huellaN(p); lista = true; avisoDeshacer(`${p.numero} ya no está compartido: tu copia queda como está.`); } } continue; }
+    let q; try { q = await abrZ(L, t); } catch (x) { console.warn('socio abrir', x); continue; }
+    const n = migrar(q.v); n._sr = rr; if (p && p.vivo) n.vivo = p.vivo;
+    await sxFotosBajar(L, n); lista = true;
+    if (!p){ proyectos.push(n); n._sh = huellaN(n); avisoDeshacer(`${q.de || 'Tu socio'} compartió contigo ${n.numero}${n.proyecto ? ' · ' + n.proyecto : ''}: está en Proyectos.`); continue; }
+    if (!p._sh || huellaN(p) === p._sh || huellaN(p) === huellaN(n)){ cambiarS(p, n); continue; }
+    // los dos lo cambiaron a la vez: quedan las dos versiones (la tuya, sin compartir)
+    const c = clone(p); sinMarcaN(c); delete c._sr; delete c._sh; delete c.vivo; c.socio = false; c.id = uid();
+    c.proyecto = `${p.proyecto || 'Sin nombre'} (versión de ${miNombreS()})`; proyectos.splice(proyectos.indexOf(p) + 1, 0, c); cambiarS(p, n);
+    avisoDeshacer(`${p.numero} cambió donde ${q.de || 'tu socio'} y aquí a la vez: quedaron las dos versiones en Proyectos.`);
+  }
+  if (lista){ sxGuarda(); guardar(); renderProyectos(); }
+}
+async function sxSubir(L){
+  let hubo = false;
+  for (const p of proyectos){
+    if (!compartido(p) || (p._sh && huellaN(p) === p._sh)) continue; const rr = SX.R[p.id] || 0; if (rr > (p._sr || 0)) continue;   // primero hay que bajar
+    if (!p.socioDe) p.socioDe = miNombreS(); const r = rr + 1; sxEst('Compartiendo…');
+    await pideVivo(await rutaG(L, ''), {method:'PATCH', body:JSON.stringify({['xr/' + p.id]:r, ['x/' + p.id]:await cifZ(L, {r, v:cuerpoS(p), de:miNombreS()})})});
+    SX.R[p.id] = r; SX.vis[p.id] = r; p._sr = r; p._sh = huellaN(p); hubo = true; await sxFotosSubir(L, p); }
+  if (hubo){ sxGuarda(); guardar(); }
+}
+async function sxQuitar(L, p){   // deja de compartir: se borra en línea, el socio conserva su copia
+  const rr = await pideVivo(await rutaS(L, 'xr/' + p.id)); if (!rr) return;
+  await pideVivo(await rutaG(L, ''), {method:'PATCH', body:JSON.stringify({['xr/' + p.id]:rr + 1, ['x/' + p.id]:null})}); p._sr = SX.vis[p.id] = rr + 1; sxGuarda(); guardar();
+}
+const fueraP = new Set(['socios', 'socPre', 'socNombre', 'socCt']), cfgS = () => JSON.parse(JSON.stringify(cfg, (k, v) => fueraP.has(k) ? undefined : v));
+async function sxPrecios(L){
+  if (cfg.socPre === 'mando'){ const v = cfgS(), h = huellaN(v); if (h === localStorage.getItem('cotizador.socPh')) return;
+    const ct = Date.now(); await pideVivo(await rutaG(L, ''), {method:'PATCH', body:JSON.stringify({c:await cifZ(L, {v, de:miNombreS()}), ct})}); localStorage.setItem('cotizador.socPh', h); return; }
+  if (cfg.socPre !== 'recibo') return;
+  const ct = await pideVivo(await rutaS(L, 'ct')); if (!ct || ct <= (+cfg.socCt || 0)) return;
+  const t = await pideVivo(await rutaS(L, 'c')); if (!t) return; const q = await abrZ(L, t), mio = {socios:cfg.socios, socPre:cfg.socPre, socNombre:cfg.socNombre};
+  cfg = ponerMC(migrarCfg(mergeDeep(clone(DEFAULT_CONFIG), q.v))); Object.assign(cfg, mio, {socCt:ct}); store.set('cotizador.config', cfg); renderCfg(); renderGrupos(); renderTodo();
+  avisoDeshacer(`Llegaron los precios de ${q.de || 'tu socio'}.`);
+}
+async function sxCiclo(){
+  clearTimeout(SX.t); if (!cfg.socios || !VIVO.url) return; if (SX.va){ SX.mas = true; return; } SX.va = true; let otra = 2e4;
+  try { const L = await llaveSocio(); SX.espera = false;
+    do { SX.mas = false; SX.R = await pideVivo(await rutaS(L, 'xr')) || {}; await sxBajar(L); await sxSubir(L); } while (SX.mas);
+    await sxPrecios(L); if (SX.espera) otra = 3000; sxEst(proyectos.some(compartido) ? 'Compartido · al día' : ''); }
+  catch (e){ console.warn('socio proyectos', e); otra = e.st === 401 || e.st === 403 ? 1500 : 3e4; sxEst(e.st ? 'No se pudo compartir: se vuelve a intentar.' : 'Sin internet: se comparte apenas vuelva.'); }
+  finally { SX.va = false; clearTimeout(SX.t); SX.t = setTimeout(sxCiclo, otra); }
+}
+window.SX_LISTA = true; setTimeout(sxCiclo, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && window.SX_LISTA) sxToca(); });
 // Categoría automática por lo que se escribe (el usuario puede tocar otra)
 const CAT_PAL = [['mel', /melamin|l[aá]mina|tablero|corte|canto|madecentro|primadera|duratex|tablemac|fondo|mdf/i], ['mo', /carpinter|mano de obra|fabricaci|armad|oficial|ayudante/i], ['co_instalacion', /instala/i],
   ['co_gasolina', /gasolin|combustible|peaje|parqueader/i], ['co_transporte', /transport|flete|acarreo|camion/i], ['luz', /led|luz|cinta|apagador|cable|el[eé]ctric/i], ['meson', /mes[oó]n|granito|cuarzo|sinterizad/i],
@@ -7685,7 +7776,7 @@ function renderProyectos(){
   if (!proyectos.length){ $('#listaProy').innerHTML = '<p class="muted">Aún no hay proyectos guardados.</p>'; return; }
   $('#listaProy').innerHTML = `<table class="tb"><tr><th>N.º</th><th>Cliente</th><th>Proyecto</th><th>Fecha</th><th class="n">Módulos</th><th class="n">Total</th><th></th></tr>
     ${proyectos.map(p => `<tr data-id="${p.id}" ${p === pr ? 'style="background:#f2f8f5"' : ''}>
-      <td>${esc(p.numero)}</td><td>${esc(p.cliente) || '<span class="muted">—</span>'}</td><td>${esc(p.proyecto)}</td><td>${esc(p.fecha)}</td>
+      <td>${esc(p.numero)}</td><td>${esc(p.cliente) || '<span class="muted">—</span>'}</td><td>${esc(p.proyecto)}${compartido(p) ? `<div class="muted" style="font-size:12px">${delSocio(p) ? 'Compartido por ' + esc(p.socioDe) : 'Compartido con mi socio'}</div>` : ''}</td><td>${esc(p.fecha)}</td>
       <td class="n">${p.modulos.length + sum(itemsMob(p), x => qty(x.it))}</td><td class="n">${fmt(calcular(p).total)}</td>
       <td class="bar" style="justify-content:flex-end"><button data-pa="abrir">Abrir</button><button data-pa="dup">Duplicar</button><button data-pa="del" class="danger">Eliminar</button></td></tr>`).join('')}</table>`;
 }
@@ -12703,7 +12794,7 @@ function avisoDeshacer(msg, deshacer){
 const NU = {n:store.get('cotizador.nube', {}) || {}, del:store.get('cotizador.nubeDel', {}) || {}, R:{}, vistos:{}, k:null, tok:null, es:null, va:false, mas:false, listo:false, conf:null, t:0, toque:0, abajo:false, fallos:0, txt:'', candado:false};
 const hayNube = () => !!(VIVO.url && VIVO.llave && !SOLO3D && window.crypto && crypto.subtle);
 const enTel = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
-const fueraN = new Set(['_nr', '_nh']);
+const fueraN = new Set(['_nr', '_nh', '_sr', '_sh']);
 const cuerpoN = x => JSON.parse(JSON.stringify(x, (k, v) => fueraN.has(k) ? undefined : v));
 function huellaN(x){   // no cambia con el orden de los datos ni con la fecha de guardado
   const t = JSON.stringify(x, (k, v) => fueraN.has(k) || k === 'actualizado' ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(q => [q, v[q]])) : v);
@@ -12777,7 +12868,7 @@ async function bajarN(){
   }
   if (nuevos) proyectos.sort((a, b) => (+b._n || 0) - (+a._n || 0));
   if (lista){
-    const max = Math.max(store.get('cotizador.consecutivo', 0) || 0, ...proyectos.map(p => +p._n || 0)); store.set('cotizador.consecutivo', max);
+    const max = Math.max(store.get('cotizador.consecutivo', 0) || 0, ...proyectos.filter(p => !delSocio(p)).map(p => +p._n || 0)); store.set('cotizador.consecutivo', max);
     if (!proyectos.includes(pr)){   // hoja en blanco: abre la última cotización, o toma el número que sigue
       if (nuevos && !pr.espacios.length && !pr.modulos.length && !pr.otros.length && !pr.cliente && !pr.proyecto){ pr = proyectos[0]; store.set('cotizador.actualId', pr.id); verCambioN(); }
       else { const sn = siguienteNumero(); pr._n = sn.n; pr.numero = sn.txt; renderDatos(); } }
@@ -12810,7 +12901,7 @@ async function cicloN(){
   NU.va = false; if (otra || NU.mas) programarN(otra || 300);
 }
 function programarN(ms){ clearTimeout(NU.t); NU.t = setTimeout(cicloN, ms); }
-function tocoNube(){ if (window.NUBE_LISTA && NU.n.on) programarN(1500); }   // la llama store.set
+function tocoNube(){ if (window.NUBE_LISTA && NU.n.on) programarN(1500); if (window.SX_LISTA) sxToca(); }   // la llama store.set
 function cerrarN(){ if (NU.es) NU.es.close(); NU.es = null; NU.listo = false; clearTimeout(NU.tEs); }
 async function escucharN(){
   cerrarN(); if (!NU.n.on || !NU.k || !NU.candado) return; const otra = ms => { clearTimeout(NU.tEs); NU.tEs = setTimeout(escucharN, ms); };
