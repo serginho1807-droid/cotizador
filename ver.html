@@ -11753,8 +11753,8 @@ function arrastrarDeco(a, ev){
     for (const [X, Z] of [[x1, z1], [x1, de.z], [de.x, z1]]){ const y = lugarDeco(d, X, Z); if (y !== null){ G.position.set(X, y, Z); break; } } }   // si choca, resbala por el borde
   if (DIS.marca) DIS.marca.position.add(G.position.clone().sub(de));
 }
-function marco3D(box, color, relleno){
-  const t = box.getSize(new THREE.Vector3()).addScalar(0.012), g = new THREE.BoxGeometry(t.x, t.y, t.z), G = new THREE.Group();
+function marco3D(box, color, relleno, pad){
+  const t = box.getSize(new THREE.Vector3()).addScalar(pad === undefined ? 0.012 : pad), g = new THREE.BoxGeometry(t.x, t.y, t.z), G = new THREE.Group();
   G.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({color, depthTest:!relleno})));
   if (relleno) G.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.1, depthWrite:false})));
   box.getCenter(G.position); return G;
@@ -11816,7 +11816,11 @@ function marcarDis(){
   const b = c[0].box.clone(); c.forEach(x => b.union(x.box)); V3.scene.add(DIS.marca = c.length === 1 ? marcoMod(c[0]) : marco3D(b, 0xc98a2b, true)); if (DIS.esc && !DIS.hoy && !(c[0].g && c[0].g.a)) ponerTiradores(c[0]);
   DIS.gis = null; if (DIS.tool === 'mover' && !DIS.hoy && c.length === 1 && giraMod(espDis(), c[0].m)) ponerGiros(c[0]);
 }
-function marcoMod(c){ const G = marco3D(c.g ? c.g.box : c.box, 0xc98a2b, true); if (c.g) G.rotation.y = c.g.a; return G; }
+// El recuadro de un mueble escogido va pegado a sus piezas reales, como en SketchUp (pedido del usuario 21-12-2026): la caja de Diseño mide 2 cm de más al frente; azul y solo el contorno
+function cajaReal(c){ const e = espDis(); if (!e || c.g || c.l > 3) return null; if (DIS.pzDe !== DIS.cajas){ DIS.pzDe = DIS.cajas; try { DIS.pz = cajas3D(pr, e, false).cajas; } catch(x){ DIS.pz = []; } }
+  const id = c.m.id.slice(0, 4), k = V3.corr || 0, b = new THREE.Box3(); DIS.pz.forEach(q => { const t = /\((.{1,4})-/.exec(q.grupo || ''); if (!t || t[1] !== id || /^(LED|CROMO)$/.test(q.mat)) return; b.union(new THREE.Box3(new THREE.Vector3((q.x + k) / 1000, q.z / 1000, q.y / 1000), new THREE.Vector3((q.x + q.dx + k) / 1000, (q.z + q.dz) / 1000, (q.y + q.dy) / 1000))); });
+  return b.isEmpty() ? null : b; }
+function marcoMod(c){ const r = cajaReal(c), G = r ? marco3D(r, 0x1f4fff, true, 0) : marco3D(c.g ? c.g.box : c.box, 0xc98a2b, true); if (r) G.remove(G.children[1]); if (c.g) G.rotation.y = c.g.a; return G; }
 /* --- Girar, como en SketchUp (pedido del usuario 18-12-2026): con Mover y un solo mueble escogido, las esquinas de arriba muestran una flecha redonda;
    al arrastrarla el mueble gira sobre su centro, de 15 en 15 grados (con Alt, de 1 en 1). Queda en m.giro. --- */
 function texGiro(){ if (DIS.texG) return DIS.texG; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#b3261e'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill();
