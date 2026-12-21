@@ -7033,14 +7033,23 @@ async function sxQuitar(L, p){   // deja de compartir: se borra en línea, el so
   await pideVivo(await rutaG(L, ''), {method:'PATCH', body:JSON.stringify({['xr/' + p.id]:rr + 1, ['x/' + p.id]:null})}); p._sr = SX.vis[p.id] = rr + 1; sxGuarda(); guardar();
 }
 const fueraP = new Set(['socios', 'socPre', 'socNombre', 'socCt']), cfgS = () => JSON.parse(JSON.stringify(cfg, (k, v) => fueraP.has(k) ? undefined : v));
+// Con los precios van también "Mis diseños" y las fotos de herrajes, para que al socio el cotizador se le vea igual (pedido del usuario 21-12-2026)
+const rkS = k => 'k_' + k.replace(/[.#$\[\]\/]/g, '_');
+const fotosExtraS = (dis, fh) => [...(dis || []).flatMap(d => [d.e && d.e.foto, d.e && d.e.guia]), ...Object.values(fh || {}).filter(k => k && k !== 'no')].filter(Boolean);
 async function sxPrecios(L){
-  if (cfg.socPre === 'mando'){ const v = cfgS(), h = huellaN(v); if (h === localStorage.getItem('cotizador.socPh')) return;
-    const ct = Date.now(); await pideVivo(await rutaG(L, ''), {method:'PATCH', body:JSON.stringify({c:await cifZ(L, {v, de:miNombreS()}), ct})}); localStorage.setItem('cotizador.socPh', h); return; }
+  if (cfg.socPre === 'mando'){ const v = cfgS(), x = {v, dis:DISENOS, fh:FOTOS_H}, h = huellaN(x); if (h === localStorage.getItem('cotizador.socPh')) return;
+    for (const k of fotosExtraS(DISENOS, FOTOS_H)){ const rk = rkS(k); if (SX.fotos[rk]) continue; const fv = await fotosDB.get(k).catch(() => null); if (!fv) continue;
+      try { await pideVivo(await rutaG(L, '/f/' + rk), {method:'PUT', body:JSON.stringify(await cifS(L, fv))}); SX.fotos[rk] = 1; } catch (e) { console.warn('foto socio', k, e); } }
+    sxGuarda(); const ct = Date.now(); await pideVivo(await rutaG(L, ''), {method:'PATCH', body:JSON.stringify({c:await cifZ(L, {...x, de:miNombreS()}), ct})}); localStorage.setItem('cotizador.socPh', h); return; }
   if (cfg.socPre !== 'recibo') return;
   const ct = await pideVivo(await rutaS(L, 'ct')); if (!ct || ct <= (+cfg.socCt || 0)) return;
   const t = await pideVivo(await rutaS(L, 'c')); if (!t) return; const q = await abrZ(L, t), mio = {socios:cfg.socios, socPre:cfg.socPre, socNombre:cfg.socNombre};
+  for (const k of fotosExtraS(q.dis, q.fh)){ if (await fotosDB.get(k).catch(() => null)) continue;
+    try { const fv = await pideVivo(await rutaS(L, 'f/' + rkS(k))); if (fv){ await fotosDB.set(k, await abrS(L, fv)); SX.fotos[rkS(k)] = 1; } } catch (x) {} }
+  if (Array.isArray(q.dis)){ q.dis.forEach(d => { const i = DISENOS.findIndex(y => y.id === d.id); if (i >= 0) DISENOS[i] = d; else DISENOS.push(d); }); guardarDisenos(); }   // los suyos se quedan
+  if (q.fh && typeof q.fh === 'object'){ Object.assign(FOTOS_H, q.fh); guardarFotosH(); }
   cfg = ponerMC(migrarCfg(mergeDeep(clone(DEFAULT_CONFIG), q.v))); Object.assign(cfg, mio, {socCt:ct}); store.set('cotizador.config', cfg); renderCfg(); renderGrupos(); renderTodo();
-  avisoDeshacer(`Llegaron los precios de ${q.de || 'tu socio'}.`);
+  avisoDeshacer(`Llegaron los precios${Array.isArray(q.dis) && q.dis.length ? ' y los diseños' : ''} de ${q.de || 'tu socio'}.`);
 }
 async function sxCiclo(){
   clearTimeout(SX.t); if (!cfg.socios || !VIVO.url) return; if (SX.va){ SX.mas = true; return; } SX.va = true; let otra = 2e4;
