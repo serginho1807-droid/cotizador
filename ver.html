@@ -11187,7 +11187,7 @@ function pintarBarrasDis(){
   if (!escribe(med)) med.innerHTML = (cocs.length > 1 ? `<select data-despacio aria-label="Cocina">${cocs.map(x => `<option value="${x.id}" ${x.id === e.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>` : '') + [['recta', 'Recta'], ['L', 'L'], ['U', 'U']].map(([v, t]) => `<button type="button" data-dsf="${v}" class="${(varios(e) ? e.forma : 'recta') === v ? 'pri' : ''}">${t}</button>`).join('')
     + ladosDe(e).map(l => `<label>${varios(e) ? 'Pared ' + l : 'Pared'} <input type="number" step="0.1" min="30" data-dse="${l === 1 ? 'ancho' : 'ancho' + l}" value="${cmVal(largoLado(e, l))}"></label>`).join('')
     + `<label>Techo <input type="number" step="0.1" min="0" data-dse="altoPared" value="${+e.altoPared ? cmVal(e.altoPared) : ''}" placeholder="—"></label>`
-    + (esL(e) ? `<button type="button" data-dis="esquina">Esquina a la ${e.esquina === 'izq' ? 'izquierda' : 'derecha'}</button>` : '') + `<button type="button" data-dis="isla" class="${tieneIsla(e) ? 'pri' : ''}" title="${tieneIsla(e) ? 'Ver o cambiar la isla' : 'Poner una isla en el centro'}">Isla</button>` + `<button type="button" data-dis="verMuros" class="${DIS.sinMuros ? '' : 'pri'}" title="Prender o apagar los muros; las puertas siguen a la vista">Mostrar muros</button><button type="button" data-dis="paredes" class="${DIS.par && DIS.parM !== 'p' ? 'pri' : ''}" title="Poner, correr o tumbar muros, vanos y ventanas">Editar muros</button><button type="button" data-dis="puertasOb" class="${DIS.par && DIS.parM === 'p' ? 'pri' : ''}" title="Poner o cambiar las puertas corredizas y plegables de los vanos">Editar puertas</button>`;
+    + (esL(e) ? `<button type="button" data-dis="esquina">Esquina a la ${e.esquina === 'izq' ? 'izquierda' : 'derecha'}</button>` : '') + `<button type="button" data-dis="isla" class="${tieneIsla(e) ? 'pri' : ''}" title="${tieneIsla(e) ? 'Ver o cambiar la isla' : 'Poner una isla en el centro'}">Isla</button>` + `<button type="button" data-dis="verMuros" class="${DIS.murosC ? 'pri' : ''}" title="Ver los muros completos hasta arriba, sin bajarlos">Mostrar muros</button><button type="button" data-dis="paredes" class="${DIS.par && DIS.parM !== 'p' ? 'pri' : ''}" title="Poner, correr o tumbar muros, vanos y ventanas">Editar muros</button><button type="button" data-dis="puertasOb" class="${DIS.par && DIS.parM === 'p' ? 'pri' : ''}" title="Poner o cambiar las puertas corredizas y plegables de los vanos">Editar puertas</button>`;
   const visto = o => !o ? '' : o.mismoFrente === false && o.matFrente || o.matEstructura || '';
   const col = (f, t) => { const a = f ? (e.filaMat || {})[f] : e, id = f && !(a && a.activo) ? '' : visto(a); return `<button type="button" data-dcol="${f}" title="${id ? esc(matLabel(matInfo(id))) : f ? 'Igual al de abajo' : 'Sin elegir'}">${muestraMat(id || (f ? visto(e) : ''))}${t}</button>`; };
   const colM = (k, t) => { const id = colorMel(pr, e, k); return `<button type="button" data-dmel="${k}" title="${esc(matLabel(matInfo(id)))}">${muestraMat(id)}${t}</button>`; };
@@ -11896,7 +11896,6 @@ function bajarMuros(){
   Object.entries(V3.paredes || {}).forEach(([p, m]) => { m.visible = ve[p] !== false; });
   (DIS.obFijo || []).forEach(({p, dd}) => { dd.visible = ve[p] !== false; });
   (DIS.deco || []).forEach(d => { if (d.tipo === 'pared') d.G.visible = ve[d.p] !== false; }); const s = decoSel(); if (s && DIS.marca) DIS.marca.visible = s.G.visible;
-  if (DIS.obG){ const pu = new Set(); (DIS.obPu || []).forEach(g => g.traverse(o => pu.add(o))); DIS.obG.traverse(o => { if (o.isMesh || o.isLineSegments){ if (pu.has(o) || (o.userData.ob && o.userData.ob.t === 'ab')) return; if (DIS.sinMuros){ if (o.userData.vm == null) o.userData.vm = 1; o.visible = false; } else if (o.userData.vm){ o.userData.vm = null; o.visible = true; } } }); }   // Mostrar muros apagado
 }
 // Decoración automática que estorba: la que queda encima de un muro, o la ventana de adorno cuando ya hay una de verdad
 function estorbaOb(d, e){
@@ -12797,12 +12796,12 @@ function accionDis(a, e){
   if (a === 'deshacer' || a === 'rehacer') return deshacerCambio(a === 'rehacer');
   if (a === 'paredes'){ const on = !(DIS.par && DIS.parM !== 'p'); DIS.parM = 'm'; return modoParedes(on); }
   if (a === 'puertasOb'){ const on = !(DIS.par && DIS.parM === 'p'); DIS.parM = 'p'; return modoParedes(on); }   // o se editan muros o se editan puertas (pedido del usuario 21-12-2026)
-  if (a === 'verMuros'){ DIS.sinMuros = !DIS.sinMuros; $$('[data-dis="verMuros"]').forEach(x => x.classList.toggle('pri', !DIS.sinMuros)); return bajarMuros(); }   // mostrar u ocultar los muros, las puertas quedan (pedido del usuario 21-12-2026)
+  if (a === 'verMuros') a = 'muros';   // "Mostrar muros" de arriba = muros completos hasta arriba (aclaracion del usuario 21-12-2026)
   if (a === 'vcerrar') return ponerSel([]); if (a === 'vquitar') return quitarVarios();
   if (a === 'metro') return metro(!DIS.met);
   if (a === 'foto'){ if (!e.ref) return $('#disRefIn').click(); e.refNo = !e.refNo; guardar(); return pintarRef(); }
   if (a === 'v-ang' || a === 'v-fre') return vistaDis(a.slice(2));
-  if (a === 'muros'){ DIS.murosC = !DIS.murosC; document.querySelector('[data-dis="muros"]').classList.toggle('pri', DIS.murosC); return bajarMuros(); }   // paredes completas (pedido del usuario 21-12-2026)
+  if (a === 'muros'){ DIS.murosC = !DIS.murosC; $$('[data-dis="muros"],[data-dis="verMuros"]').forEach(x => x.classList.toggle('pri', DIS.murosC)); return bajarMuros(); }   // paredes completas (pedido del usuario 21-12-2026)
   if (a === 'puertas'){ DIS.puertas = !DIS.puertas; document.querySelector('[data-dis="puertas"]').textContent = DIS.puertas ? 'Cerrar' : 'Puertas'; return marcarAbiertos(Object.keys(V3.movs || {}), DIS.puertas); }
   if (a === 'mas'){ const b = $('#disMas'); b.hidden = !b.hidden; if (!b.hidden) pintarDeco3D(); return; }
   if (a === 'enviar' || a === 'skp'){ llenarSelector3D(); $('#v3dEsp').value = e.id; $('#v3dMeson').checked = true;
