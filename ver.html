@@ -6876,12 +6876,13 @@ function concProy(){
 }
 const CC_VIEJO = {lam:'mel', fondo:'mel', corte:'mel'}, ccDe = k => CC_VIEJO[k] || k;
 const concDe = (g, x) => g === 'Láminas y corte' ? 'mel' : ({Herrajes:'herr', Vidrios:'esp', Luces:'luz', 'Mesón':'meson', Wallpanel:'wp'})[g] || 'otros';
+const marcasLi = m => { const M = {}; Object.entries(m || {}).forEach(([id, v]) => { try { M[id] = JSON.parse(v); } catch (x) {} }); return M; };
 async function traerCompras(auto){
   if (!pr.listaEq || (auto && pr.compras && Date.now() - pr.compras.leido < 60000)) return; const p = pr, c = p.listaEq;
   try { const k = await permisoVivo(), d = await pideVivo(`${VIVO.url}/l/${c}.json?auth=${k.id}`); if (!d || !d.h || p !== pr) return;
-    const H = JSON.parse(d.h.v), its = {...(H.items || {})}; Object.entries(d.m || {}).forEach(([id, v]) => { try { its[id] = {...(its[id] || {}), ...JSON.parse(v)}; } catch (x) {} });
-    const it = Object.entries(its).filter(([, x]) => +x.pago > 0).map(([id, x]) => ({id, cc:x.cc || concDe(x.g, x.t || ''), t:x.t, q:x.q || '', pago:+x.pago, lugar:x.lugar || '', por:x.pagoPor || x.por || '', en:+x.en || 0, ...(x.fac ? {foto:'lf:' + c + '/' + x.fac} : {})}));
-    const fal = Object.values(its).filter(x => !x.ok).length, nuevo = JSON.stringify({it, fal});
+    const H = JSON.parse(d.h.v), its = partesLista(H.items, marcasLi(d.m));
+    const it = its.filter(x => +x.pago > 0).map(x => ({id:x.id, cc:x.cc || concDe(x.g, x.t || ''), t:x.t, q:x.q || '', pago:+x.pago, lugar:x.lugar || '', por:x.pagoPor || x.por || '', en:+x.en || 0, ...(x.fac ? {foto:'lf:' + c + '/' + x.fac} : {})}));
+    const fal = its.filter(x => !x.ok).length, nuevo = JSON.stringify({it, fal});
     if (JSON.stringify({it:(p.compras || {}).it, fal:(p.compras || {}).fal}) !== nuevo){ p.compras = {it, fal, leido:Date.now()}; guardar(); } else p.compras.leido = Date.now();
     renderPagos();
   } catch (x) { console.warn('compras', x); if (!auto) $('#pgEst').textContent = 'No se pudo traer la lista: revisa internet.'; }
@@ -7315,6 +7316,7 @@ $('#utilRango').addEventListener('input', ev => ponerUtil(ev.target.value));
 $('#utilBox').addEventListener('click', ev => { const b = ev.target.closest('[data-util]'); if (b) ponerUtil(Math.round(+$('#utilNum').value || 0) + +b.dataset.util); });
 $('#utilNor').onclick = () => ponerUtil(R.mob ? null : +cfg.utilMeta || null);
 function recalc(){
+  tocaLista();   // la lista del equipo se pone al día sola
   R = calcular(pr); pintarUtil(); pintarAntes(); if (!SOLO3D) pintarNav3D(); if (document.body.classList.contains('en-dis')) refrescarDis();
   $$('[data-hsp]').forEach(d => { const e = pr.espacios.find(x => x.id === d.dataset.hsp), h = e ? herrajesEsp(e) : ''; if (d._h !== h){ d._h = h; d.innerHTML = h; } });   // precios según la medida de los muebles
   R.mods.forEach(x => {
@@ -7677,8 +7679,7 @@ async function cargarPagado(){
   const cs = [...new Set(proyectos.map(p => p.listaEq).concat(pr.listaEq).filter(Boolean))], k = await permisoVivo(), G = {}, otros = [];
   for (const c of cs){ let d; try { d = await pideVivo(`${VIVO.url}/l/${c}.json?auth=${k.id}`); } catch (x) { continue; } if (!d || !d.h) continue;
     let H; try { H = JSON.parse(d.h.v); } catch (x) { continue; }
-    const its = {...(H.items || {})}; Object.entries(d.m || {}).forEach(([id, v]) => { try { its[id] = {...(its[id] || {}), ...JSON.parse(v)}; } catch (x) {} });
-    Object.values(its).forEach(x => { if (!(+x.pago > 0)) return; const r = {pago:+x.pago, n:+x.n || 0, lugar:x.lugar || '', en:+x.en || 0, cli:H.cliente || '', t:x.t, q:x.q || ''};
+    partesLista(H.items, marcasLi(d.m)).forEach(x => { if (!(+x.pago > 0)) return; const r = {pago:+x.pago, n:+x.n || 0, lugar:x.lugar || '', en:+x.en || 0, cli:H.cliente || '', t:x.t, q:x.q || ''};
       if (x.hk && r.n > 0 && cfg.herrajes[x.hk]){ const g = x.hk + '|' + (x.lr || ''); (G[g] = G[g] || {hk:x.hk, lr:+x.lr || 0, un:x.un || '', cs:[]}).cs.push(r); } else otros.push(r); }); }
   return PAGADO = {G:Object.values(G), otros:otros.sort((a, b) => b.en - a.en), n:cs.length};
 }
@@ -9266,12 +9267,53 @@ function sugMC(k, q, Lr, u){
 const URL_LISTA = 'https://serginho1807-droid.github.io/cotizador/lista.html';
 const claveLi = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 58) || 'x';
 const enlLista = c => `<input readonly value="${URL_LISTA}#${c}" aria-label="Enlace de la lista" style="flex:1 1 16em;min-width:0;font:inherit;font-size:14px;padding:8px 14px;border:1px solid #e3dbcd;border-radius:99px;background:#fff"><button type="button" class="pill" data-licop>Copiar</button>`;
-async function subirLista(e){
-  const it = {}; let o = 0;
-  datosLista(e).forEach(g => g.ls.forEach(([q, x, s]) => { if (!x) return; let k = claveLi(g.t + ' ' + x); while (it[k]) k += '2'; it[k] = {g:g.t, q, t:x, o:o++, cc:concDe(g.t, x), ...(s || {})}; }));
+// Renglones de la lista ya partidos (pedido del usuario 21-12-2026): lo que se compró queda con su cantidad y debajo sale, como "Modificaciones de diseño", lo que cambió después.
+// hi = [[cantidad, desde cuándo]…]; d1 = entró después de enviada la lista; baja = ya no está en el diseño. Las modificaciones compradas se guardan en m/RENGLÓN~1, ~2… IGUAL en cotizador.html y lista.html
+const cantLi = q => { const r = /^\s*(\d+(?:,\d+)?)\s*(.*)$/.exec(q || ''); return r ? {n:+r[1].replace(',', '.'), u:r[2]} : null; };
+const textoLi = (n, u) => { n = Math.round(n * 10) / 10; const U = {par:'pares', juego:'juegos', tramo:'tramos', 'lámina':'láminas'}, s = Object.keys(U).find(k => k === u || U[k] === u); return String(n).replace('.', ',') + (u ? ' ' + (s ? n === 1 ? s : U[s] : u) : ''); };
+function partesLista(items, M){
+  const L = [], CON = /^(Llevar cargado|Herramienta|Revisar|Antes de irse)/;
+  Object.entries(items || {}).forEach(([id, h]) => {
+    const m = M[id] || {}, x = {id, ...h, ...m}, hi = h.hi || [], ya = !!m.ok; if (h.baja && !ya && !(+m.pago > 0)) return;   // salió del diseño y nadie lo compró: no se muestra
+    const aq = t => { let q = hi.length ? hi[0][0] : h.q; hi.forEach(([v, en]) => { if (en <= t) q = v; }); return q; }, hoy = h.baja ? {n:0, u:''} : cantLi(h.q);
+    if (!ya){ L.push(x); if (hi.length && hi[0][0] !== h.q && !h.baja) x.antes = hi[0][0]; return; }
+    const q0 = aq(+m.en || 0), c0 = cantLi(q0); if (!hoy || !c0){ L.push(x); return; }
+    const parte = (n, y) => { if (+h.n > 0 && +h.sug) y.sug = Math.round(h.sug * n / h.n); else if (h.baja && +h.pu) y.sug = Math.round(h.pu * n); y.n = n; return y; };
+    if (q0 !== h.q || h.baja) parte(c0.n, x); x.q = q0; L.push(x); let hay = c0.n, i = 1;
+    for (; M[id + '~' + i]; i++){ const y = M[id + '~' + i]; if (!y.ok || !((+y.en || 0) > (+m.en || 0))) break; hay += +y.d || 0; L.push({...y, id:id + '~' + i, o:(h.o || 0) + i / 100, mod:true}); }
+    const df = Math.round((hoy.n - hay) * 10) / 10, u = hoy.u || c0.u, en = hi.length ? hi[hi.length - 1][1] : 0;
+    if (df > 0){ const y = M[id + '~' + i] || {}, q = textoLi(df, u); L.push(parte(df, {pago:y.pago, lugar:y.lugar, pagoPor:y.pagoPor, id:id + '~' + i, g:h.g, t:h.t, cc:h.cc, hk:h.hk, lr:h.lr, un:h.un, pu:h.pu, ref:h.ref, q, d:df, ok:false, o:(h.o || 0) + i / 100, mod:true, dice:`${/^(Por confirmar|Llevar)/.test(h.g) ? 'Falta' : 'Falta comprar'}: ahora son ${textoLi(hoy.n, u)}`, men:en})); }
+    else if (df < 0 && !CON.test(h.g)) L.push({id:id + '~x', g:h.g, o:(h.o || 0) + .99, sobra:true, mod:true, ok:true, men:en, dice:hoy.n ? `Sobran ${textoLi(-df, u)}: ahora son ${textoLi(hoy.n, u)}` : 'Ya no se necesita: salió del diseño'}); });
+  Object.entries(M).forEach(([id, x]) => { if (!(items || {})[id] && !id.includes('~') && (x.nuevo || +x.pago > 0)) L.push({o:900, ...x, id}); });
+  return L;
+}
+// Junta lo nuevo con lo que ya se envió: anota desde cuándo cambió cada cantidad, qué entró y qué salió. ca = cuántos renglones cambiaron
+function fusionarLista(prev, it, en){
+  let ca = 0; if (!prev) return {it, ca}; const mod = !!Object.keys(prev).length;
+  Object.entries(it).forEach(([k, x]) => { const p = prev[k]; if (!p){ if (mod){ x.d1 = en; ca++; } return; }
+    if (p.d1) x.d1 = p.d1; const hi = (p.hi || [[p.q, 0]]).slice(); if (p.baja || hi[hi.length - 1][0] !== x.q){ hi.push([x.q, en]); ca++; } if (hi.length > 1) x.hi = hi; });
+  Object.entries(prev).forEach(([k, p]) => { if (it[k]) return; if (p.baja){ it[k] = p; return; } if (!/^(Láminas|Herrajes|Vidrios|Luces|Mesón|Wallpanel|Tomas|Por confirmar|Puertas)/.test(p.g) || !cantLi(p.q)) return; ca++;
+    it[k] = {...p, hi:[...(p.hi || [[p.q, 0]]), ['0', en]], baja:en, sug:0, n:0}; });
+  return {it, ca};
+}
+// La lista ya enviada se pone al día sola (pedido del usuario 21-12-2026): 30 s después del último cambio, sin tocar lo marcado. Solo desde el equipo que la creó y el proyecto que la usa (pid): una copia del proyecto no la cambia
+const LI = {t:0, f:store.get('cotizador.listaFirma', {}) || {}};
+const firmaLi = it => pr.id + JSON.stringify(Object.entries(it).map(([k, x]) => [k, x.q]));
+function itemsLista(e){ const it = {}; let o = 0;
+  datosLista(e).forEach(g => g.ls.forEach(([q, x, s]) => { if (!x) return; let k = claveLi(g.t + ' ' + x); while (it[k]) k += '2'; it[k] = {g:g.t, q, t:x, o:o++, cc:concDe(g.t, x), ...(s || {})}; })); return it; }
+function tocaLista(){ if (SOLO3D || !pr.listaEq || !VIVO.url) return; clearTimeout(LI.t); LI.t = setTimeout(async () => {
+  const e = espDis(), p = pr; if (!e || !p.listaEq) return; if (document.hidden === false && ocupadoN()) return tocaLista();
+  try { if (LI.f[p.listaEq] === firmaLi(itemsLista(e))) return; const n = await subirLista(e, true); if (n) avisoDeshacer(`La lista del equipo quedó al día: ${n === 1 ? '1 modificación' : n + ' modificaciones'} de diseño.`); } catch (x) { console.warn('lista sola', x); } }, 30 * 1000); }
+async function subirLista(e, sola){
+  const nue = itemsLista(e), firma = firmaLi(nue), p = pr, cli = pr.cliente || '', pry = pr.proyecto || '';
   const c = pr.listaEq || [...crypto.getRandomValues(new Uint8Array(16))].map(v => 'abcdefghijkmnpqrstuvwxyz23456789'[v % 32]).join(''), k = await permisoVivo();
-  await pideVivo(`${VIVO.url}/l/${c}/h.json?print=silent&auth=${k.id}`, {method:'PUT', body:JSON.stringify({u:k.u, v:JSON.stringify({cliente:pr.cliente || '', proyecto:pr.proyecto || '', fecha:MADECENTRO.fecha, items:it})})});
-  if (pr.listaEq !== c){ pr.listaEq = c; guardar(); }
+  let H0 = null; if (p.listaEq){ const h = await pideVivo(`${VIVO.url}/l/${c}/h.json?auth=${k.id}`); if (h && h.v) try { H0 = {u:h.u, ...JSON.parse(h.v)}; } catch (x) {} }
+  if (sola && (!H0 || H0.u !== k.u || (H0.pid ? H0.pid !== p.id : proyectos.filter(x => x.listaEq === c).length > 1))) return 0;
+  const {it, ca} = fusionarLista(H0 && H0.items, nue, Date.now()); if (sola && !ca){ LI.f[c] = firma; store.set('cotizador.listaFirma', LI.f); return 0; }
+  await pideVivo(`${VIVO.url}/l/${c}/h.json?print=silent&auth=${k.id}`, {method:'PUT', body:JSON.stringify({u:k.u, v:JSON.stringify({cliente:cli, proyecto:pry, fecha:MADECENTRO.fecha, pid:p.id, items:it})})});
+  LI.f[c] = firma; store.set('cotizador.listaFirma', LI.f);
+  if (p.listaEq !== c){ p.listaEq = c; guardar(); }
+  return ca;
 }
 $('#plHojas').addEventListener('click', async ev => { const b = ev.target.closest('[data-lienl],[data-licop]'); if (!b) return; const box = b.closest('.li-enl');
   if ('licop' in b.dataset){ const i = box.querySelector('input'); try { await navigator.clipboard.writeText(i.value); b.textContent = 'Copiado'; } catch (x) { i.select(); } return; }
@@ -9297,7 +9339,7 @@ function datosLista(e){
   if (tipoCotizacion() === 'cocina' || Object.keys(el).length) g('Tomas e interruptores', Object.keys(el).length ? Object.entries(el).map(([t, n]) => [String(n), t.replace('Tomacorriente doble', 'Tomacorriente')]) : [['?', 'No hay tomas puestas en Diseño: contarlas en obra']]);
   if ((R.mesones || []).length) g('Mesón', R.mesones.map(x => [`${num(x.ml + (x.mlSalp || 0), 2)} m`, `${x.info.tipo} ${x.info.nombre}${x.mlSalp ? ' + salpicadero' : ''}`]));
   if ((R.wallpanel || []).length) g('Wallpanel', R.wallpanel.map(x => [String(x.q), x.n]));
-  const po = nq(m => m.tipo === 'poceta'), cu = nq(esCubierta), ca = nq(m => m.tipo === 'campana'), ho = nq(m => /horno/i.test(m.tipo)), otros = hay(m => m.tipo === 'electro').map(m => [String(qty(m)), esc(m.nombre || 'Electrodoméstico')]);
+  const po = nq(m => m.tipo === 'poceta'), cu = nq(esCubierta), ca = nq(m => m.tipo === 'campana'), ho = nq(m => /horno/i.test(m.tipo)), otros = Object.entries(hay(m => m.tipo === 'electro').reduce((c, m) => { const t = esc(m.nombre || 'Electrodoméstico'); c[t] = (c[t] || 0) + qty(m); return c; }, {})).map(([t, n]) => [String(n), t]);   // los iguales van juntos: 2 Horno
   g('Por confirmar: quién lo pone', [po && [String(po), 'Poceta con canastilla y sifón'], po && [String(po), 'Grifería con mangueras y llaves'], cu && [String(cu), 'Cubierta con su conexión'], ho && [String(ho), 'Horno con su toma o gas'], ca && [String(ca), 'Campana con ducto'], ...otros, ...(R.otros || []).filter(x => x.q).map(x => [n1(x.q), esc(x.o.desc || 'Ítem')])]);
   const sup = hay(m => !esForro(m) && !esDilat(m) && !esHueco(m) && !esElectro(m) && !esVacio(m) && filaDe(m) === 'arriba'), inf = hay(m => !esForro(m) && !esDilat(m) && !esHueco(m) && !esElectro(m) && !esVacio(m) && filaDe(m) !== 'arriba'), dil = nq(esDilat), q = l => sum(l, qty);
   g('Llevar cargado', [q(inf) && [String(q(inf)), q(inf) === 1 ? 'Mueble inferior o torre' : 'Muebles inferiores y torres'], q(sup) && [String(q(sup)), q(sup) === 1 ? 'Mueble superior' : 'Muebles superiores'], dil && [String(dil), dil === 1 ? 'Dilatación' : 'Dilataciones'], sup.some(llevaFr) && [String(sum(sup.filter(llevaFr), qty)), 'Anclajes franceses (listón de pared)'], ['', 'Puertas, tapas, zócalos y entrepaños'], ['', 'Retal y canto del mismo color para remates']]);
@@ -9310,7 +9352,7 @@ function datosLista(e){
 }
 function planoLista(e, hoja, nh){
   const L = pr.lista || {}, s = datosLista(e).map(b => `<section><h4>${b.t}</h4>${b.ls.map(([q, t]) => { const k = b.t + '|' + t; return `<button type="button" class="li-r${L[k] ? ' on' : ''}" data-li="${esc(k)}" aria-pressed="${!!L[k]}"><i></i>${q ? `<b>${q}</b>` : ''}<span>${t}</span></button>`; }).join('')}</section>`).join('');
-  return `<div class="pl-hoja pl-li"><h3>Compras e instalación</h3><div class="li-enl" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px"><style>@media print{.li-enl{display:none!important}}</style>${pr.listaEq ? enlLista(pr.listaEq) : ''}<button type="button" class="pill" data-lienl>${pr.listaEq ? 'Actualizar la lista' : 'Enlace para el equipo'}</button></div><p>Marca lo que ya está listo. Las cantidades salen de este proyecto; lo que dice “?” hay que confirmarlo.</p><div class="li-c">${s}<section><h4>Otros</h4>${'<div class="li-v"><i></i></div>'.repeat(4)}</section></div>
+  return `<div class="pl-hoja pl-li"><h3>Compras e instalación</h3><div class="li-enl" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px"><style>@media print{.li-enl{display:none!important}}</style>${pr.listaEq ? enlLista(pr.listaEq) : ''}<button type="button" class="pill" data-lienl>${pr.listaEq ? 'Actualizar la lista' : 'Enlace para el equipo'}</button>${pr.listaEq ? '<small class="muted" style="flex:1 1 100%">Se actualiza sola cuando cambias el diseño: lo nuevo sale debajo de cada renglón como “Modificaciones de diseño”.</small>' : ''}</div><p>Marca lo que ya está listo. Las cantidades salen de este proyecto; lo que dice “?” hay que confirmarlo.</p><div class="li-c">${s}<section><h4>Otros</h4>${'<div class="li-v"><i></i></div>'.repeat(4)}</section></div>
     <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Dirección</b>${esc(pr.direccion || '—')}</div><div><b>Para</b>Compras e instalación</div><div><b>Día</b>____ / ____ / ______</div><div><b>Responsable</b>________________</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }

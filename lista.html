@@ -77,6 +77,7 @@ h2 span{color:var(--mut);font-weight:500}
 .vf{font:inherit;font-size:13px;color:var(--oro);background:none;border:0;text-decoration:underline;cursor:pointer;padding:0 12px 6px 48px}
 #ver{position:fixed;inset:0;z-index:9;background:rgba(20,18,15,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out}
 #ver img{max-width:94vw;max-height:86vh;border-radius:10px}#ver span{color:#eee;font-size:13px}
+.mod{margin-left:36px;background:var(--suave);border-radius:14px;padding:6px 0}.fila+.fila.mod{border-top:0;margin-top:2px}.mdt{font-size:13px;font-weight:600;color:var(--oro);padding:4px 12px 0}.md{font-weight:600}.sob{margin:0;padding:4px 12px 6px;font-size:15px}.mod .pr,.mod .vf{padding-left:48px}@media(max-width:560px){.mod{margin-left:16px}}
 </style>
 </head>
 <body>
@@ -160,17 +161,39 @@ async function conectar(){
   } catch (e) { err('Sin conexión. Revisa el internet y recarga.'); setTimeout(conectar, 15000); }
 }
 async function guardar(id, cambios){
-  const nv = {...(M[id] || {}), ...cambios}; M[id] = nv; pintar();
+  const pm = id.includes('~') && PARTES.find(x => x.id === id), nv = {...(pm && !pm.ok ? {g:pm.g, t:pm.t, cc:pm.cc, q:pm.q, n:pm.n, d:pm.d, hk:pm.hk, lr:pm.lr, un:pm.un, pu:pm.pu, sug:pm.sug, ref:pm.ref} : {}), ...(M[id] || {}), ...(pm && !pm.ok ? {q:pm.q, n:pm.n, d:pm.d, sug:pm.sug} : {}), ...cambios}; M[id] = nv; pintar();
   try { const t = await token(); const r = await fetch(`${DB}/l/${C}/m/${encodeURIComponent(id)}.json?print=silent&auth=${t.id}`, {method:'PUT', body:JSON.stringify(JSON.stringify(nv))}); if (!r.ok) throw r; }
   catch (e) { err('No se pudo guardar. Revisa el internet y vuelve a marcar.'); }
 }
 async function quitar(id){ delete M[id]; pintar(); try { const t = await token(); await fetch(`${DB}/l/${C}/m/${encodeURIComponent(id)}.json?auth=${t.id}`, {method:'DELETE'}); } catch (e) { err('No se pudo quitar.'); } }
+const dia = ms => new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short'});
 const fecha = ms => { const d = new Date(ms); return d.toLocaleDateString('es-CO', {day:'numeric', month:'short'}) + ' ' + d.toLocaleTimeString('es-CO', {hour:'numeric', minute:'2-digit'}); };
+// Renglones de la lista ya partidos (pedido del usuario 21-12-2026): lo que se compró queda con su cantidad y debajo sale, como "Modificaciones de diseño", lo que cambió después.
+// hi = [[cantidad, desde cuándo]…]; d1 = entró después de enviada la lista; baja = ya no está en el diseño. Las modificaciones compradas se guardan en m/RENGLÓN~1, ~2… IGUAL en cotizador.html y lista.html
+const cantLi = q => { const r = /^\s*(\d+(?:,\d+)?)\s*(.*)$/.exec(q || ''); return r ? {n:+r[1].replace(',', '.'), u:r[2]} : null; };
+const textoLi = (n, u) => { n = Math.round(n * 10) / 10; const U = {par:'pares', juego:'juegos', tramo:'tramos', 'lámina':'láminas'}, s = Object.keys(U).find(k => k === u || U[k] === u); return String(n).replace('.', ',') + (u ? ' ' + (s ? n === 1 ? s : U[s] : u) : ''); };
+function partesLista(items, M){
+  const L = [], CON = /^(Llevar cargado|Herramienta|Revisar|Antes de irse)/;
+  Object.entries(items || {}).forEach(([id, h]) => {
+    const m = M[id] || {}, x = {id, ...h, ...m}, hi = h.hi || [], ya = !!m.ok; if (h.baja && !ya && !(+m.pago > 0)) return;   // salió del diseño y nadie lo compró: no se muestra
+    const aq = t => { let q = hi.length ? hi[0][0] : h.q; hi.forEach(([v, en]) => { if (en <= t) q = v; }); return q; }, hoy = h.baja ? {n:0, u:''} : cantLi(h.q);
+    if (!ya){ L.push(x); if (hi.length && hi[0][0] !== h.q && !h.baja) x.antes = hi[0][0]; return; }
+    const q0 = aq(+m.en || 0), c0 = cantLi(q0); if (!hoy || !c0){ L.push(x); return; }
+    const parte = (n, y) => { if (+h.n > 0 && +h.sug) y.sug = Math.round(h.sug * n / h.n); else if (h.baja && +h.pu) y.sug = Math.round(h.pu * n); y.n = n; return y; };
+    if (q0 !== h.q || h.baja) parte(c0.n, x); x.q = q0; L.push(x); let hay = c0.n, i = 1;
+    for (; M[id + '~' + i]; i++){ const y = M[id + '~' + i]; if (!y.ok || !((+y.en || 0) > (+m.en || 0))) break; hay += +y.d || 0; L.push({...y, id:id + '~' + i, o:(h.o || 0) + i / 100, mod:true}); }
+    const df = Math.round((hoy.n - hay) * 10) / 10, u = hoy.u || c0.u, en = hi.length ? hi[hi.length - 1][1] : 0;
+    if (df > 0){ const y = M[id + '~' + i] || {}, q = textoLi(df, u); L.push(parte(df, {pago:y.pago, lugar:y.lugar, pagoPor:y.pagoPor, id:id + '~' + i, g:h.g, t:h.t, cc:h.cc, hk:h.hk, lr:h.lr, un:h.un, pu:h.pu, ref:h.ref, q, d:df, ok:false, o:(h.o || 0) + i / 100, mod:true, dice:`${/^(Por confirmar|Llevar)/.test(h.g) ? 'Falta' : 'Falta comprar'}: ahora son ${textoLi(hoy.n, u)}`, men:en})); }
+    else if (df < 0 && !CON.test(h.g)) L.push({id:id + '~x', g:h.g, o:(h.o || 0) + .99, sobra:true, mod:true, ok:true, men:en, dice:hoy.n ? `Sobran ${textoLi(-df, u)}: ahora son ${textoLi(hoy.n, u)}` : 'Ya no se necesita: salió del diseño'}); });
+  Object.entries(M).forEach(([id, x]) => { if (!(items || {})[id] && !id.includes('~') && (x.nuevo || +x.pago > 0)) L.push({o:900, ...x, id}); });
+  return L;
+}
+let PARTES = [];
 function pintar(){
   if (!H){ $('lista').innerHTML = '<p class="est">Cargando la lista…</p>'; return; }
   $('quien').textContent = `${H.cliente || 'Proyecto'}${H.proyecto ? ' · ' + H.proyecto : ''}. Toca cada renglón cuando ya esté comprado o hecho: todos lo ven.`;
-  const its = [...Object.entries(H.items || {}).map(([id, x]) => ({id, ...x, ...(M[id] || {})})), ...Object.entries(M).filter(([id, x]) => x.nuevo && !(H.items || {})[id]).map(([id, x]) => ({id, o:900, ...x}))];
-  const n = its.length, ok = its.filter(x => x.ok).length;
+  const its = PARTES = partesLista(H.items, M), cuentan = its.filter(x => !x.sobra);
+  const n = cuentan.length, ok = cuentan.filter(x => x.ok).length;
   $('cuenta').textContent = `${ok} de ${n} listos`; $('falta').textContent = n - ok ? `Faltan ${n - ok}` : 'Todo listo'; $('barra').style.width = (n ? 100 * ok / n : 0) + '%';
   const sug = its.reduce((s, x) => s + (+x.sug || 0), 0), com = its.reduce((s, x) => s + (+x.pago || 0), 0), con = its.filter(x => +x.pago > 0 && +x.sug > 0), df = con.reduce((s, x) => s + x.pago - x.sug, 0);
   $('tSug').textContent = plata(sug); $('tCom').textContent = plata(com); $('tDif').textContent = con.length ? (df > 0 ? '+' : '') + plata(df) : '—'; $('cDif').className = df > 0 ? 'rj' : '';
@@ -178,10 +201,12 @@ function pintar(){
   const ver = its.filter(x => filtro === 'todo' || (filtro === 'listo') === !!x.ok), gs = [...new Set([...GRUPOS, ...its.map(x => x.g)])];
   const lu = [...new Set(['Madecentro', ...its.map(x => (x.lugar || '').trim()).filter(Boolean)])]; $('lugares').innerHTML = lu.map(t => `<option value="${esc(t)}">`).join('');
   const fa = document.activeElement, foco = fa && (fa.dataset.pago || fa.dataset.lugar); if (foco) return;   // no se repinta mientras alguien escribe un precio
-  $('lista').innerHTML = gs.map(g => { const de = its.filter(x => x.g === g), v = ver.filter(x => x.g === g).sort((a, b) => (a.o ?? 999) - (b.o ?? 999)); if (!v.length) return '';
+  $('lista').innerHTML = gs.map(g => { const de = cuentan.filter(x => x.g === g), v = ver.filter(x => x.g === g).sort((a, b) => (a.o ?? 999) - (b.o ?? 999)); if (!v.length) return '';
     const conP = !SIN_PLATA.test(g);
-    return `<section><h2>${esc(g)}<span>${de.filter(x => x.ok).length} de ${de.length}</span></h2>${v.map(x => { const caro = +x.pago > 0 && +x.sug > 0 && +x.pago > +x.sug;
-      return `<div class="fila${x.ok ? ' on' : ''}${caro ? ' caro' : ''}"><button type="button" class="it" data-id="${esc(x.id)}" aria-pressed="${!!x.ok}"><i></i><span class="tx">${x.q ? `<b>${esc(x.q)}</b>` : ''}${esc(x.t)}${x.ok ? `<span class="qn">${esc(x.por || 'Alguien')} · ${esc(fecha(x.en))}</span>` : ''}</span></button>
+    return `<section><h2>${esc(g)}<span>${de.filter(x => x.ok).length} de ${de.length}</span></h2>${v.map((x, i) => { const caro = +x.pago > 0 && +x.sug > 0 && +x.pago > +x.sug;
+      const mt = x.mod && !(v[i - 1] || {}).mod || (x.mod && String(v[i - 1].id).split('~')[0] !== x.id.split('~')[0]) ? `<div class="mdt">Modificaciones de diseño${x.men || x.en ? ' · ' + esc(dia(x.men || x.en)) : ''}</div>` : '';
+      if (x.sobra) return `<div class="fila mod">${mt}<p class="sob">${esc(x.dice)}</p></div>`;
+      return `<div class="fila${x.mod ? ' mod' : ''}${x.ok ? ' on' : ''}${caro ? ' caro' : ''}">${mt}<button type="button" class="it" data-id="${esc(x.id)}" aria-pressed="${!!x.ok}"><i></i><span class="tx">${x.q ? `<b>${esc(x.q)}</b>` : ''}${esc(x.t)}${x.dice ? `<span class="qn">${esc(x.dice)}</span>` : ''}${x.antes ? `<span class="qn md">Modificación de diseño: antes ${esc(x.antes)}</span>` : x.d1 && !x.mod ? `<span class="qn md">Modificación de diseño: nuevo desde el ${esc(dia(x.d1))}</span>` : ''}${x.ok ? `<span class="qn">${esc(x.por || 'Alguien')} · ${esc(fecha(x.en))}</span>` : ''}</span></button>
       ${conP ? `<div class="pr"><span class="su">${+x.sug ? `${+x.pu ? `Unitario <b>${plata(x.pu)}</b>${x.un ? ' ' + esc(x.un) : ''} · ` : ''}Total <b>${plata(x.sug)}</b>${x.ref ? ` · Madecentro ${esc(x.ref)}` : ''}` : 'Sin precio sugerido'}</span><span class="cam"><label><span>Costó</span><input inputmode="numeric" data-pago="${esc(x.id)}" value="${+x.pago ? Math.round(x.pago).toLocaleString('es-CO') : ''}" placeholder="$0" aria-label="Lo que costó"></label><label><span>Dónde</span><input data-lugar="${esc(x.id)}" list="lugares" value="${esc(x.lugar || '')}" placeholder="Ej: Madecentro" autocomplete="off" aria-label="Dónde se compró" style="text-align:left"></label></span>${caro ? `<span class="dif">${plata(x.pago - x.sug)} más que lo sugerido</span>` : ''}</div>` : ''}
       ${x.fac ? `<button type="button" class="vf" data-vf="${esc(x.fac)}">Ver factura</button>` : ''}${x.nuevo && !x.ok ? `<button type="button" class="del" data-del="${esc(x.id)}">Quitar</button>` : ''}</div>`; }).join('')}</section>`; }).join('') || '<p class="est">Nada por aquí.</p>';
 }
@@ -203,7 +228,7 @@ const reducir = file => new Promise((ok, no) => { const img = new Image(), u = U
 const cargarJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
 const valores = s => (s.match(/\$?\s?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?(?!\d)|\$\s?\d{4,9}/g) || []).map(x => +x.replace(/[$\s]/g, '').replace(/[.,]\d{2}$/, '').replace(/[.,]/g, '')).filter(n => n >= 100 && n < 1e9);
 function emparejar(texto){
-  const L = texto.split('\n').map(s => s.trim()).filter(Boolean), its = Object.entries(H.items || {}).map(([id, x]) => ({id, ...x, ...(M[id] || {})})).filter(x => !SIN_PLATA.test(x.g));
+  const L = texto.split('\n').map(s => s.trim()).filter(Boolean), its = partesLista(H.items, M).filter(x => !x.sobra && !SIN_PLATA.test(x.g)).sort((a, b) => !!a.ok - !!b.ok);   // primero lo que falta
   const pal = x => [...new Set(norm(x.t).split(' ').filter(w => (w.length >= 4 && !STOP.has(w)) || /^\d{2,3}$/.test(w)))];
   const res = {}, sueltos = []; let total = 0;
   for (const s of L){ const v = valores(s); if (/total|pagar/i.test(s) && !/sub\s?total/i.test(s) && v.length) total = Math.max(total, ...v);
