@@ -2201,7 +2201,7 @@ let pr = proyectos.find(p => p.id === store.get('cotizador.actualId', null)) || 
    Se guarda una copia de la cotización cada vez que cambia (los cambios seguidos, como escribir en un campo, cuentan
    como uno solo). Los últimos 25 pasos quedan en sessionStorage: al recargar la página se puede seguir deshaciendo. No incluye la pestaña Precios. */
 const HIST = {pila:[], rehacer:[], ultimo:null, pid:null, t:0, restaurando:false};
-const textoHist = () => JSON.stringify(pr, (k, v) => k === 'resCostos' || k === 'vivo' || k === '_nr' || k === '_nh' ? undefined : v);   // los precios especiales del resumen no entran en el deshacer del diseño
+const textoHist = () => JSON.stringify(pr, (k, v) => k === 'resCostos' || k === 'vivo' || k === '_nr' || k === '_nh' || k === '_sr' || k === '_sh' ? undefined : v);   // las marcas de la nube y del socio tampoco (21-12-2026: al deshacer volvían atrás y lo deshecho se bajaba otra vez); los precios especiales del resumen no entran en el deshacer del diseño
 const sinFecha = t => String(t).replace(/"actualizado":"[^"]*",?/, '');
 function histGuardado(){ try { const g = JSON.parse(sessionStorage.getItem('cotizador.hist') || 'null'); return g && g.pid === pr.id && Array.isArray(g.pila) ? {...g, n:g.pila.length} : null; } catch(e){ return null; } }
 // Al recargar la página no se pierde la flecha de deshacer (pedido del usuario 18-12-2026)
@@ -2216,17 +2216,44 @@ function anotarHistorial(){
   if (ahora - HIST.t > 700){ HIST.pila.push(HIST.ultimo); if (HIST.pila.length > 80) HIST.pila.shift(); }
   HIST.rehacer = []; HIST.ultimo = s; HIST.t = ahora;
 }
+// Qué se hizo entre dos copias de la cotización (pedido del usuario 21-12-2026: que el aviso de deshacer y rehacer lo diga), en palabras: "poner Puerta", "Gavetero: ancho 60 → 80 cm"
+const CAMPO_M = {ancho:'ancho', alto:'alto', prof:'fondo', zocalo:'zócalo', piso:'altura del piso', marco:'marco', altoCajon:'alto del cajón', bajaPuerta:'lo que baja la puerta', desde:'sitio', xl:'sitio', xlLado:'sitio', salePared:'sitio', giro:'giro', lado:'pared', fila:'fila', orden:'sitio', cant:'cantidad', nombre:'nombre', puertas:'puertas', cajones:'cajones', gavetas:'gavetas', entrepanos:'entrepaños', tipoPuerta:'tipo de puerta', vidrio:'vidrio', humo:'vidrio', matPropio:'color', matEstructura:'color', matFrente:'color', mismoFrente:'color', led:'luz', luzInt:'luz interna', luzInf:'luz inferior', riel:'riel', _riel:'riel'},
+  CAMPO_E = {nombre:'nombre', ancho:'medida de la pared', ancho2:'medida de la pared 2', ancho3:'medida de la pared 3', altoPared:'alto de la pared', forma:'forma', esquina:'esquina', matEstructura:'color', matFrente:'color', mismoFrente:'color', filaMat:'color', meson:'mesón', gruesoMeson:'grueso del mesón', salpicadero:'salpicadero', isla:'isla', poyo:'poyo', poyoAlto:'poyo', riel:'rieles', items:'lista de muebles', foto:'foto', guia:'foto de guía', ref:'foto de referencia', guias:'guías del metro', alturaAltos:'altura de los superiores', notas:'notas'},
+  CAMPO_P = {cliente:'cliente', proyecto:'nombre del proyecto', direccion:'dirección', fecha:'fecha', notas:'notas', matEstructura:'color', matFrente:'color', mismoFrente:'color', decoDis:'adornos', decor3D:'adornos', instalacion:'instalación', transporte:'transporte', cobros:'cobros', aplicarIva:'IVA', utilObj:'utilidad', pagos:'pagos', cuentas:'cuentas', txtProp:'textos de la propuesta', imgsProp:'fotos de la propuesta', mob:'muebles sueltos'};
+function queCambio(a, b){
+  const l = [], J = JSON.stringify, nada = v => v === undefined || v === null || v === '' || v === false, dif = (x, y) => [...new Set([...Object.keys(x || {}), ...Object.keys(y || {})])].filter(k => !(nada((x || {})[k]) && nada((y || {})[k])) && J((x || {})[k]) !== J((y || {})[k]));
+  const lista = (x, y, otro) => { const X = new Map((x || []).map(q => [q.id, q])), Y = new Map((y || []).map(q => [q.id, q])); Y.forEach((q, k) => { if (!X.has(k)) otro(null, q); else if (J(X.get(k)) !== J(q)) otro(X.get(k), q); }); X.forEach((q, k) => { if (!Y.has(k)) otro(q, null); }); };
+  const nom = m => m.nombre || 'mueble', campos = (ks, T) => [...new Set(ks.map(k => T[k]).filter(Boolean))];
+  const nuevos = [], quit = [], movi = [];
+  lista(a.modulos, b.modulos, (x, y) => { if (!x) return nuevos.push(nom(y)); if (!y) return quit.push(nom(x)); const ks = dif(x, y).filter(k => k !== 'anchoPedido'), med = ks.filter(k => ['ancho', 'alto', 'prof'].includes(k) && +x[k] && +y[k]);
+    if (med.length) l.push(`${nom(y)}: ${med.map(k => `${CAMPO_M[k]} ${cm(+x[k])} → ${cm(+y[k])} cm`).join(', ')}`); else { const c = campos(ks, CAMPO_M); if (c.length && c.every(q => ['sitio', 'pared', 'altura del piso'].includes(q))) movi.push(nom(y)); else l.push(`${nom(y)}: ${c.length ? 'cambiar ' + c.slice(0, 2).join(' y ') : 'un ajuste'}`); } });
+  if (movi.length && !nuevos.length && !quit.length && !l.length) l.push(`mover ${movi.length > 2 ? movi.length + ' muebles' : movi.join(' y ')}`);
+  if (quit.length) l.unshift(`quitar ${quit.length > 2 ? quit.length + ' muebles' : quit.join(' y ')}`); if (nuevos.length) l.unshift(`poner ${nuevos.length > 2 ? nuevos.length + ' muebles' : nuevos.join(' y ')}`);
+  lista(a.espacios, b.espacios, (x, y) => { if (!x) return l.unshift(`crear ${y.nombre || 'un espacio'}`); if (!y) return l.unshift(`eliminar ${x.nombre || 'un espacio'}`);
+    const it = e => (e.obra && e.obra.it) || [], pon = [], qui = [], cam = [], n = (e, o) => nomOb(e, o).toLowerCase().replace(' sin puerta', ''), junta = v => { const c = new Map(); v.forEach(t => c.set(t, (c.get(t) || 0) + 1)); return [...c].map(([t, k]) => k > 1 ? `${k} ${t.replace(/^\S+/, z => z + (/[aeiou]$/.test(z) ? 's' : 'es'))}` : t).join(' y '); };
+    lista(it(x).filter(o => !o.hu), it(y).filter(o => !o.hu), (p, q) => { if (!p) return pon.push([n(y, q), q.t]); if (!q || (p.e !== 'q' && q.e === 'q')) return qui.push([n(x, p), p.t]); if (p.e === 'q' && q.e !== 'q') return cam.push(`dejar ${n(y, q)}`);
+      const ks = dif(p, q), md = (t, u, v) => `${n(y, q)}: ${t} ${cm(Math.round(u * 1000))} → ${cm(Math.round(v * 1000))} cm`;
+      if (!!p.pu !== !!q.pu) cam.push(q.pu ? `poner ${n(y, q)}` : `quitar ${n(x, p)}`); else if (ks.includes('arco')) cam.push(q.arco ? 'vano en arco' : 'vano recto'); else if (q.t === 'muro' && (ks.includes('a') || ks.includes('b'))) cam.push(Math.abs(largoM(p) - largoM(q)) > .004 ? md('largo', largoM(p), largoM(q)) : `mover ${n(y, q)}`);
+      else if (ks.includes('w')) cam.push(md('ancho', p.w, q.w)); else if (ks.includes('h') && p.h && q.h) cam.push(md('alto', p.h, q.h)); else if (ks.includes('ra')) cam.push(md('curva', arcoR(p), arcoR(q))); else if (ks.includes('p') || ks.includes('s')) cam.push(`mover ${n(y, q)}`); else if (ks.includes('pu') && (p.pu || {}).ab !== (q.pu || {}).ab) cam.push(`${q.pu.ab ? 'abrir' : 'cerrar'} ${n(y, q)}`); else cam.push(`cambiar ${n(y, q)}`); });
+    const mv = pon.filter(p => qui.some(q => q[1] === p[1])); if (mv.length && pon.length === qui.length) l.push(`mover o cambiar ${mv[0][0]}`);   // lo que ya existía se marca "se quita" y lo movido queda nuevo
+    else { const sin = v => { const m = v.filter(o => o[1] === 'muro'); return (m.length ? m : v).map(o => o[0]); }; if (pon.length) l.push(`poner ${junta(sin(pon))}`); if (qui.length) l.push(`quitar ${junta(sin(qui))}`); } l.push(...cam);
+    if (J((x.obra || {}).par || {}) !== J((y.obra || {}).par || {})) l.push('cambiar la pared de la cocina');
+    const c = campos(dif(x, y).filter(k => k !== 'isla' || tieneIsla(x) || tieneIsla(y)), CAMPO_E); if (c.length) l.push(`cambiar ${c.slice(0, 2).join(' y ')} de ${y.nombre || 'el espacio'}`); });
+  lista(a.otros, b.otros, (x, y) => l.push(!x ? `agregar ${y.desc || 'un ítem'}` : !y ? `quitar ${x.desc || 'un ítem'}` : `cambiar ${y.desc || 'un ítem'}`));
+  if (!l.length){ const c = campos(dif(a, b), CAMPO_P); if (c.length) l.push(`cambiar ${c.slice(0, 2).join(' y ')}`); }
+  return l.length > 2 ? `${l.slice(0, 2).join('; ')} y ${l.length - 2} cambio${l.length > 3 ? 's' : ''} más` : l.join('; ');
+}
 function deshacerCambio(rehacer){
   if (HIST.pid === null) anotarHistorial();
   const de = rehacer ? HIST.rehacer : HIST.pila, a = rehacer ? HIST.pila : HIST.rehacer;
   if (HIST.pid !== pr.id || !de.length){ avisoDeshacer(rehacer ? 'No hay nada para rehacer.' : 'No hay más cambios para deshacer.'); return; }
   a.push(HIST.ultimo);
-  const s = de.pop(), nuevo = JSON.parse(s);
+  const s = de.pop(), nuevo = JSON.parse(s); let que = ''; try { const o = JSON.parse(HIST.ultimo); que = rehacer ? queCambio(o, nuevo) : queCambio(nuevo, o); } catch (x) { console.warn('queCambio', x); }
   HIST.restaurando = true;
-  try { const rc = pr.resCostos, {_nr, _nh, vivo} = pr; Object.keys(pr).forEach(k => delete pr[k]); Object.assign(pr, nuevo); if (rc) pr.resCostos = rc; if (vivo) pr.vivo = vivo; if (_nr) Object.assign(pr, {_nr, _nh}); renderTodo(); }   // el mismo objeto: sigue en la lista de proyectos
+  try { const rc = pr.resCostos, {_nr, _nh, _sr, _sh, vivo} = pr; Object.keys(pr).forEach(k => delete pr[k]); Object.assign(pr, nuevo); if (rc) pr.resCostos = rc; if (vivo) pr.vivo = vivo; if (_nr) Object.assign(pr, {_nr, _nh}); delete pr._sr; delete pr._sh; if (_sr) pr._sr = _sr; if (_sh) pr._sh = _sh; renderTodo(); }   // el mismo objeto: sigue en la lista de proyectos
   finally { HIST.restaurando = false; }
   HIST.ultimo = textoHist(); HIST.t = 0; guardar();
-  avisoDeshacer(rehacer ? 'Cambio rehecho.' : 'Cambio deshecho. Ctrl+Y para rehacerlo.');
+  avisoDeshacer(rehacer ? `Rehecho: ${que || 'el último cambio'}.` : `Deshecho: ${que || 'el último cambio'}. Ctrl+Y para rehacerlo.`);
 }
 document.addEventListener('keydown', ev => {
   if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
@@ -8625,7 +8652,7 @@ function obraPl(e, l){
 }
 // Muros que puso el usuario en "Paredes" (pedido del 20-12-2026: que en el plano se vean como muro). En cada pared salen los que quedan a menos de 65 cm de ella.
 function murosPl(e){
-  return murosOb(e).filter(w => !w.fijo && obVe(w)).map(w => { const g = OB_T[w.m][1] * 500, H = altoM(e, w) * 1000, xs = [w.a[0], w.b[0]].map(v => v * 1000).sort((a, b) => a - b), zs = [w.a[1], w.b[1]].map(v => v * 1000).sort((a, b) => a - b), rec = [xs[0] - (xs[1] - xs[0] < 2 * g ? g : 0), zs[0] - (zs[1] - zs[0] < 2 * g ? g : 0), xs[1] + (xs[1] - xs[0] < 2 * g ? g : 0), zs[1] + (zs[1] - zs[0] < 2 * g ? g : 0)], A = largoLado(e, 1), en = {};
+  return murosOb(e).filter(w => !w.fijo && !w.hu && obVe(w)).map(w => { const g = OB_T[w.m][1] * 500, H = altoM(e, w) * 1000, xs = [w.a[0], w.b[0]].map(v => v * 1000).sort((a, b) => a - b), zs = [w.a[1], w.b[1]].map(v => v * 1000).sort((a, b) => a - b), rec = [xs[0] - (xs[1] - xs[0] < 2 * g ? g : 0), zs[0] - (zs[1] - zs[0] < 2 * g ? g : 0), xs[1] + (xs[1] - xs[0] < 2 * g ? g : 0), zs[1] + (zs[1] - zs[0] < 2 * g ? g : 0)], A = largoLado(e, 1), en = {};
     ladosDe(e).filter(l => l <= 3).forEach(l => { const p = paredDe(e, l), L = largoLado(e, l), [a0, a1, d0, d1] = l === 1 ? [rec[0], rec[2], rec[1], rec[3]] : p === 'izq' ? [rec[1], rec[3], rec[0], rec[2]] : [rec[1], rec[3], A - rec[2], A - rec[0]]; if (d0 < 650 && d1 > 5 && Math.min(L, a1) - Math.max(0, a0) > 5) en[l] = {a0:Math.max(0, a0), a1:Math.min(L, a1), d0:Math.max(0, d0), p:d1}; });
     const l = +Object.keys(en).sort((a, b) => en[a].d0 - en[b].d0 || a - b)[0] || 0, medio = +w.h && w.h < 1.6, m = {tipo:'muroOb', nombre:medio ? 'Medio muro' : 'Muro', ancho:Math.round(largoM(w) * 1000), prof:Math.round(g * 2), alto:H};
     return {m, l, en, rec, muro:true, z0:0, z1:H, viga:false, poyo:false, mat:OB_T[w.m][0].toLowerCase()}; });
@@ -11501,7 +11528,31 @@ function paredesOb(e){   // las de la cocina, con la misma forma que un muro sue
 }
 const murosOb = e => [...paredesOb(e), ...obraIt(e).filter(x => x.t === 'muro')], muroOb = (e, id) => murosOb(e).find(w => w.id === id), absOb = (e, w) => obraIt(e).filter(x => x.t === 'ab' && x.en === w.id);
 function limAb(e, w){ if (!w.fijo) return [0, largoM(w)]; const hay = p => ladosDe(e).some(l => paredDe(e, l) === p); return w.id === 'fondo' ? [hay('izq') ? 0 : -1.4, largoM(w) + (hay('der') ? 0 : 1.4)] : [0, largoM(w) + .5]; }
-const cabeAb = (e, w, a, p) => { const [i, f] = limAb(e, w), m = a.w / 2 + .03; return r2(Math.max(i + m, Math.min(f - m, p))); };
+const cabeAb = (e, w, a, p) => { const [i, f] = limAb(e, w), m = a.w / 2 + (w.hu ? 0 : .03); return (w.hu ? r3Ob : r2)(Math.max(i + m, Math.min(f - m, p))); };
+/* Hueco entre dos muros (pedido del usuario 21-12-2026: hace los dos muros y la puerta va en la mitad). Se llena con un muro {hu:[id de un muro, id del otro]} de piso a techo que
+   lleva un vano del ancho del hueco: así salen solos el muro de encima, el arco y las puertas. Sigue a los dos muros cuando se corren (ajustarHuecos). a.hw = ancho escrito a mano. */
+function geoHueco(A, B){
+  const k = ejeOb(A.a, A.b); if (k < 0 || ejeOb(B.a, B.b) !== k) return null; const j = 1 - k, iv = w => [Math.min(w.a[j], w.b[j]), Math.max(w.a[j], w.b[j])], C = w => (w.a[k] + w.b[k]) / 2, g = w => OB_T[w.m][1] / 2, pt = (c, v) => k ? [r3Ob(v), r3Ob(c)] : [r3Ob(c), r3Ob(v)];
+  const [P, Q] = iv(A)[0] <= iv(B)[0] ? [A, B] : [B, A], h = iv(Q)[0] - iv(P)[1];
+  if (Math.abs(C(A) - C(B)) < .16) return h >= .4 && h <= 6 ? {P, Q, a:pt(C(P), iv(P)[1]), b:pt(C(P), iv(Q)[0])} : null;   // uno a continuación del otro
+  if (k) return null; const [M, N] = C(A) < C(B) ? [A, B] : [B, A], z = Math.min(iv(M)[1], iv(N)[1]) - g(M), an = C(N) - g(N) - C(M) - g(M);   // enfrentados: la puerta va en la punta de afuera
+  return an >= .4 && an <= 6 && Math.abs(iv(M)[1] - iv(N)[1]) < .16 ? {P:M, Q:N, frente:1, a:[r3Ob(C(M) + g(M)), r3Ob(z)], b:[r3Ob(C(N) - g(N)), r3Ob(z)]} : null;
+}
+function huecosOb(e){
+  const it = obraIt(e), W = it.filter(w => w.t === 'muro' && !w.hu && obVe(w) && altoM(e, w) >= 1.9), l = [];
+  W.forEach((A, i) => W.slice(i + 1).forEach(B => { const q = geoHueco(A, B); if (!q || it.some(w => w.hu && obVe(w) && w.hu.includes(A.id) && w.hu.includes(B.id))) return;
+    const k = q.frente ? 1 : ejeOb(A.a, A.b), j = 1 - k; if (W.some(o => o !== A && o !== B && Math.min(o.a[k], o.b[k]) < q.a[k] + .1 && Math.max(o.a[k], o.b[k]) > q.a[k] - .1 && Math.max(o.a[j], o.b[j]) > q.a[j] + .05 && Math.min(o.a[j], o.b[j]) < q.b[j] - .05)) return; l.push(q); }));
+  return l.some(q => !q.frente) ? l.filter(q => !q.frente) : l;
+}
+function ajustarHuecos(e){
+  const it = obraIt(e); it.filter(w => w.hu).forEach(w => { const [A, B] = w.hu.map(id => it.find(x => x.id === id)), q = A && B && geoHueco(A, B); if (!q) return; w.a = q.a; w.b = q.b; w.hu = [q.P.id, q.Q.id]; w.m = q.P.m; if (+A.h || +B.h) w.h = Math.min(altoM(e, A), altoM(e, B)); else delete w.h;
+    const L = r3Ob(largoM(w)); absOb(e, w).forEach(a => { a.w = a.hw && a.hw < L - .005 ? a.hw : L; a.p = a.hw ? cabeAb(e, w, a, a.p) : r3Ob(L / 2); a.h = Math.min(a.h, altoM(e, w) - a.s); }); });
+}
+function ponerHueco(k, i = 0){
+  const e = espDis(), q = huecosOb(e)[i]; if (!q) return avisoDeshacer('No hay un hueco entre dos muros. Van en la misma línea, con espacio en la mitad.'); if (!['vano', 'puerta', 'corrediza'].includes(k)) return avisoDeshacer('Ahí va una puerta o un vano.');
+  const o = obraDe(e), E = DIS.hoy ? 'h' : 'n', w = {id:uid(), t:'muro', e:E, m:q.P.m, a:q.a, b:q.b, hu:[q.P.id, q.Q.id]}, a = {id:uid(), t:'ab', k, e:E, en:w.id, w:r3Ob(largoM(w)), h:Math.min(OB_AB[k][2], altoM(e, q.P)), s:0, p:r3Ob(largoM(w) / 2), l:1, b:1};
+  o.it.push(w, a); DIS.obTool = null; DIS.ob = a.id; cambioOb(); avisoDeshacer(`Hueco de ${cm(Math.round(a.w * 1000))} cm. Escoge recto o arco, la altura y la puerta.`);
+}
 const puntoM = (w, p, d = 0) => { const L = largoM(w) || 1, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L]; return [w.a[0] + u[0] * p - u[1] * d, w.a[1] + u[1] * p + u[0] * d]; };
 const enMuro = (w, pt) => { const L = largoM(w) || 1; return ((pt.x - (V3.corr || 0) / 1000 - w.a[0]) * (w.b[0] - w.a[0]) + (pt.z - w.a[1]) * (w.b[1] - w.a[1])) / L; };
 const nomOb = (e, x) => x.t === 'ab' ? (x.pu ? (x.pu.t === 'c' ? 'Puerta corrediza' : 'Puerta plegable') : OB_AB[x.k][0]) : x.fijo ? (varios(e) ? 'Pared ' + x.l : 'Pared de la cocina') : +x.h && x.h < 1.6 ? 'Medio muro' : 'Muro';
@@ -11551,11 +11602,12 @@ function puerta3D(G, e, w, a, g, cx, hit, ln){
 // Lo que se le dice al escoger la puerta: si la hoja cabe en la lámina y, en la corrediza, cuánto espacio libre necesita adentro
 function avisoPu(e, w, a){
   const M = medPu(e, w, a), c = v => num(v * 100, 1), ok = cabeLam(M.lw, M.h + M.lz > 0 ? M.h : M.h); let t = `${M.n} hoja${M.n > 1 ? 's' : ''} de ${c(M.lw)} × ${c(M.h)} cm: ${ok ? 'cabe en la lámina de 183 × 244.' : '<b>se pasa de la lámina: lleva pegue y dilatación.</b>'}`;
-  if (a.pu.t === 'c'){ const l = M.n > 1 ? 'm' : a.pu.l === 'i' ? 'i' : 'd', L = largoM(w), [r0, r1] = rielPu(a, M, l, -afueraPu(e, w) * (a.pu.inv ? -1 : 1));
-    t += ` Riel de ${c(2 * M.W)} cm. Adentro necesita ${c(l === 'm' ? M.W / 2 : M.W)} cm libres ${l === 'm' ? 'a cada lado' : l === 'd' ? 'a la derecha' : 'a la izquierda'}${r0 < -.001 || r1 > L + .001 ? ': <b>no caben en esta pared.</b>' : '.'}`; }
+  if (a.pu.t === 'c'){ const l = M.n > 1 ? 'm' : a.pu.l === 'i' ? 'i' : 'd', L = largoM(w), ex = (w.hu || []).map(i => { const o = muroOb(e, i); return o && ejeOb(o.a, o.b) === ejeOb(w.a, w.b) ? largoM(o) : 0; }), [r0, r1] = rielPu(a, M, l, -afueraPu(e, w) * (a.pu.inv ? -1 : 1));
+    t += ` Riel de ${c(2 * M.W)} cm. Adentro necesita ${c(l === 'm' ? M.W / 2 : M.W)} cm libres ${l === 'm' ? 'a cada lado' : l === 'd' ? 'a la derecha' : 'a la izquierda'}${r0 < -.001 - (ex[0] || 0) || r1 > L + .001 + (ex[1] || 0) ? ': <b>no caben en esta pared.</b>' : '.'}`; }
   return t;
 }
 function dibujarObra(sc, e){
+  ajustarHuecos(e);
   if (!sc) return; if (DIS.obG && DIS.obG.parent){ DIS.obG.traverse(o => { if (o.geometry) o.geometry.dispose(); }); DIS.obG.parent.remove(DIS.obG); }
   const G = DIS.obG = new THREE.Group(), cor = (V3.corr || 0) / 1000; sc.add(G); DIS.obHit = []; DIS.obBajo = []; DIS.obFijo = []; DIS.puHit = [];
   const ln = new THREE.LineBasicMaterial({color:0x8d877c}), hit = (m, t, id) => { m.userData.ob = {t, id}; DIS.obHit.push(m); return m; };
@@ -11573,7 +11625,7 @@ function dibujarObra(sc, e){
     } else {
       const mat = q ? matO('#d9523f', .32) : matO(tinte(w) || '#ece8e0', 1), tramos = (gg, tope) => { let x = 0; const y = Math.min(H, tope), z = [];
         abre.forEach(a => { const i = a.p - a.w / 2, f = a.p + a.w / 2; z.push([x, i, 0, y], [i, f, 0, Math.min(a.s, y)], [i, f, a.s + a.h, y]); x = f; }); z.push([x, L, 0, y]);
-        z.forEach(([a, b, c, d]) => { const m = cx(gg, mat, Math.max(0, a), Math.min(L, b), c, d, g); if (m){ hit(m, 'm', w.id); if (!q) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), ln)); } });
+        z.forEach(([a, b, c, d]) => { const m = cx(gg, mat, Math.max(0, a), Math.min(L, b), c, d, g); if (m){ if (w.hu && tod[0]) hit(m, 'ab', tod[0].id); else hit(m, 'm', w.id); if (!q) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), ln)); } });
         if (tope > 4) abre.filter(a => a.arco && a.k === 'vano').forEach(a => { const r = arcoR(a), t = Math.min(a.s + a.h, y), ys = a.s + a.h - r, i = a.p - a.w / 2, f = a.p + a.w / 2; if (t <= ys) return; hit(extOb(gg, mat, [new THREE.Vector2(i, ys), new THREE.Vector2(i, t), new THREE.Vector2(f, t), new THREE.Vector2(f, ys), ...arcoPts(i, f, ys, r, false).slice(1, -1)], g), 'm', w.id); }); };
       tramos(alt, 9); tramos(baj, .22); DIS.obBajo.push({w, alt, baj});
     }
@@ -11599,6 +11651,7 @@ function dibujarObra(sc, e){
       if (!w.fijo && !q) [0, L].forEach((x, i) => { const b = new THREE.Mesh(new THREE.SphereGeometry(.075, 18, 12), new THREE.MeshBasicMaterial({color:0xc98a2b, depthTest:false, transparent:true})); b.position.set(x, .1, 0); b.renderOrder = 10; gr.add(b); const h = new THREE.Mesh(new THREE.SphereGeometry(.17, 8, 6), matO('#ffffff', 0)); h.position.copy(b.position); gr.add(h); hit(h, 'p', i ? 'b' : 'a'); }); }
     const sa = tod.find(a => a.id === sel); if (sa) mar(sa.p - sa.w / 2, sa.p + sa.w / 2, sa.s, sa.s + sa.h, .18);
   });
+  if (DIS.par && ['vano', 'puerta', 'corrediza'].includes(DIS.obTool)) huecosOb(e).forEach((q, i) => { const L = largoM(q), gr = new THREE.Group(); gr.position.set(cor + q.a[0], 0, q.a[1]); gr.rotation.y = -Math.atan2(q.b[1] - q.a[1], q.b[0] - q.a[0]); G.add(gr); const m = cx(gr, matO('#c98a2b', .3), .01, L - .01, .01, altoM(e, q.P), .04); if (m){ hit(m, 'hu', i); gr.updateMatrixWorld(true); } });   // el hueco entre dos muros se toca para poner ahí la puerta
   bajarMuros();
 }
 // Los muros que quedan entre la cámara y la cocina se ven bajitos, para no taparla
@@ -11620,14 +11673,14 @@ function estorbaOb(d, e){
 }
 /* Panel, ficha y acciones */
 function modoParedes(on){ DIS.par = on; DIS.met = null; DIS.hoy = false; DIS.ob = DIS.obTool = null; DIS.sel = DIS.dsel = null; if (on && DIS.med){ DIS.med = false; pintarMedidas(); } abrirDis(); }
-function cambioOb(){ guardar(); pintarPanOb(); pintarEdOb(); escenaDis(); }
-const objOb = () => { const e = espDis(); return e && DIS.ob ? muroOb(e, DIS.ob) || obraIt(e).find(x => x.id === DIS.ob) || null : null; };
+function cambioOb(){ const e = espDis(); if (e) ajustarHuecos(e); guardar(); pintarPanOb(); pintarEdOb(); escenaDis(); }
+const objOb = () => { const e = espDis(), x = e && DIS.ob ? muroOb(e, DIS.ob) || obraIt(e).find(x => x.id === DIS.ob) || null : null, a = x && x.hu && absOb(e, x)[0]; if (a) DIS.ob = a.id; return a || x; };
 function pintarPanOb(){
   const e = espDis(), h = $('#disObra'); if (!e) return; const q = cantOb(e), n = DIS.hoy ? 0 : avisosOb(e).length, bt = (k, t, s) => `<button type="button" data-ob="${k}" class="${DIS.obTool === k ? 'pri' : ''}">${t}<small>${s}</small></button>`, y = h.scrollTop;
   h.innerHTML = `<button type="button" class="ds-vo" data-ob="salir">‹ Volver a los muebles</button><div class="cs-seg">${[[1, 'Cómo está hoy'], [0, 'La propuesta']].map(([v, t]) => `<button type="button" data-ob="fase" data-v="${v}" class="${!!DIS.hoy === !!v ? 'on' : ''}">${t}</button>`).join('')}</div>
     <p class="cs-d">${DIS.hoy ? 'Pon aquí lo que ya existe en el sitio.' : 'Tumba, corre o agrega. Verde es nuevo y rojo se quita.'}</p>
     <div class="cs-gr">${bt('muro', 'Muro', 'Hasta el techo')}${bt('medio', 'Medio muro', '100 cm de alto')}${bt('puerta', 'Puerta', '80 cm')}${bt('vano', 'Vano', 'Sin puerta')}${bt('ventana', 'Ventana', '120 × 110')}${bt('corrediza', 'Corrediza', 'De vidrio')}</div>
-    ${DIS.obTool ? '<p class="ds-to">Ahora toca la pared donde va.</p>' : ''}
+    ${DIS.obTool ? `<p class="ds-to">Ahora toca la pared donde va${DIS.obTool !== 'ventana' && huecosOb(e).length ? ', o el hueco dorado entre los dos muros' : ''}.</p>` : huecosOb(e).map((q, i) => `<button type="button" class="pri" style="width:100%;margin-top:10px" data-ob="hueco" data-v="${i}">Puerta entre los dos muros · ${cm(Math.round(largoM(q) * 1000))} cm</button>`).join('')}
     <div class="ds-op" style="margin-top:10px"><button type="button" data-ob="sup">Desde arriba</button><button type="button" data-ob="ang">En ángulo</button>${n ? `<button type="button" class="ds-av" data-ob="aviso">${n} por revisar</button>` : ''}</div>
     <b class="cs-t">Cantidades de obra</b>${q.length ? q.map(x => `<div class="ds-ca"><span>${esc(x.n)}</span><b>${num(x.c, x.u === 'und' ? 0 : 2)} ${x.u}</b></div>`).join('') + `<button type="button" class="pri" style="width:100%;margin-top:10px" data-ob="pasar">${pr.otros.some(o => String(o.ob || '').startsWith(e.id + '|')) ? 'Actualizar en la cotización' : 'Pasar a la cotización'}</button><p class="cs-d">Queda en "Otros ítems". Allá le pones el costo.</p>` : '<p class="cs-d">Salen solas cuando tumbes o agregues algo.</p>'}`;
   h.scrollTop = y;
@@ -11637,7 +11690,7 @@ function pintarEdOb(){
   const ops = (f, v, l) => `<div class="ds-op">${l.map(([a, t]) => `<button type="button" data-obe="${f}" data-v="${a}" class="${String(v) === String(a) ? 'on' : ''}">${t}</button>`).join('')}</div>`, I = (f, t, v) => `<div class="ds-f"><b>${t}</b><input type="number" step="1" min="0" data-obi="${f}" value="${Math.round(v * 1000) / 10}" aria-label="${t} en cm"></div>`;
   let h = DIS.hoy ? '' : ops('e', x.e, x.fijo ? [['h', 'Ya está'], ['n', 'Nueva']] : [['h', 'Ya está'], ['q', x.t === 'ab' ? 'Se quita' : 'Se tumba'], ['n', 'Nuevo']]);
   if (x.t === 'muro'){ h += I('largo', 'Largo', largoM(x)); if (!x.fijo) h += I('h', 'Alto', altoM(e, x)); const sp = sepOb(e, x); if (sp) h += I('sep', 'Al mueble', Math.max(0, sp.d)); h += ops('m', x.m, Object.entries(OB_T).map(([k, v]) => [k, v[0]])); }
-  else { h += I('w', 'Ancho', x.w) + I('h', 'Alto', x.h) + (x.k === 'ventana' ? I('s', 'Desde el piso', x.s) : '') + I('p', 'Desde la esquina', x.p - x.w / 2); if (x.k === 'puerta') h += ops('gira', '', [['l', 'Abre al otro lado'], ['b', 'Cambiar bisagra']]); if (x.k === 'vano'){ h += ops('forma', x.arco ? 'arco' : '', [['', 'Recto'], ['arco', 'Arco']]); if (x.arco) h += I('ra', 'Curva', arcoR(x)) + ops('ldr', x.ldr ? 1 : 0, [[0, 'Borde liso'], [1, 'Borde en ladrillo']]); const P = x.pu; h += '<b class="cs-t">Puerta</b>' + ops('pu', P ? P.t : '', [['', 'Sin puerta'], ['c', 'Corrediza'], ['p', 'Plegable']]);
+  else { const hu = (muroOb(e, x.en) || {}).hu; h += I('w', 'Ancho', x.w) + I('h', hu ? 'Alto libre' : 'Alto', x.h) + (hu ? I('din', 'Muro de encima', altoM(e, muroOb(e, x.en)) - x.s - x.h) : '') + (x.k === 'ventana' ? I('s', 'Desde el piso', x.s) : '') + (hu && !x.hw ? '' : I('p', 'Desde la esquina', x.p - x.w / 2)); if (x.k === 'puerta') h += ops('gira', '', [['l', 'Abre al otro lado'], ['b', 'Cambiar bisagra']]); if (x.k === 'vano'){ h += ops('forma', x.arco ? 'arco' : '', [['', 'Recto'], ['arco', 'Arco']]); if (x.arco) h += I('ra', 'Curva', arcoR(x)) + ops('ldr', x.ldr ? 1 : 0, [[0, 'Borde liso'], [1, 'Borde en ladrillo']]); const P = x.pu; h += '<b class="cs-t">Puerta</b>' + ops('pu', P ? P.t : '', [['', 'Sin puerta'], ['c', 'Corrediza'], ['p', 'Plegable']]);
       if (P){ h += P.t === 'c' ? ops('puh', P.n || 1, [[1, '1 hoja'], [2, '2 hojas']]) + (+P.n > 1 ? '' : ops('pul', P.l === 'i' ? 'i' : 'd', [['i', 'Abre a la izquierda'], ['d', 'Abre a la derecha']])) + ops('pur', P.riel || 't', [['t', 'Riel a techo'], ['p', 'Riel a pared']])
           : ops('puh', P.n || 4, [[2, '2 hojas'], [4, '4 hojas'], [6, '6 hojas']]) + ops('pul', P.l || 'm', [['i', 'Recoge a la izquierda'], ['m', 'Mitad y mitad'], ['d', 'A la derecha']]) + (x.arco ? '' : ops('pue', P.em ? 1 : 0, [[1, 'Dentro del hueco'], [0, 'Por delante']]));
         h += I('lz', 'Luz al piso', P.lz ?? .01) + (x.arco ? '' : ops('pum', P.mar ? 1 : 0, [[1, 'Con marco'], [0, 'Sin marco']]) + (P.mar ? I('fm', 'Fondo del marco', P.fm || (muroOb(e, x.en).fijo ? .12 : OB_T[muroOb(e, x.en).m][1])) : '')) + ops('pua', P.ab ? 1 : 0, [[0, 'Cerrada'], [1, 'Abierta']]) + ops('pui', '', [['1', 'Cambiar de lado']]);
@@ -11649,6 +11702,7 @@ function pintarEdOb(){
 function editableOb(x){
   if (DIS.hoy || x.fijo || x.e !== 'h') return x; const o = obraDe(espDis()), c = {...clone(x), id:uid(), e:'n'};
   if (x.t === 'muro') [...o.it].filter(a => a.en === x.id && a.e !== 'q').forEach(a => { if (a.e === 'n') a.en = c.id; else o.it.push({...clone(a), id:uid(), en:c.id, e:'n'}); });
+  if (x.t === 'muro') o.it.forEach(w => { if (w.hu) w.hu = w.hu.map(i => i === x.id ? c.id : i); });   // la puerta entre los dos muros sigue al muro corrido
   x.e = 'q'; o.it.push(c); DIS.ob = c.id; return c;
 }
 function ponerOb(k){
@@ -11668,22 +11722,23 @@ function ponerAb(k, g, pt){
 function quitarOb(){
   const e = espDis(), x = objOb(); if (!x) return; if (x.fijo) return avisoDeshacer('En esa pared van los muebles. Para quitarla cambia arriba la forma: Recta, L o U.');
   const antes = clone(e.obra), o = obraDe(e), n = nomOb(e, x); let t = `${n}: queda marcado para quitar.`;
-  if (x.e === 'q'){ x.e = 'h'; t = `${n}: se queda.`; } else if (x.e === 'h' && !DIS.hoy) x.e = 'q'; else { o.it = o.it.filter(a => a !== x && a.en !== x.id); DIS.ob = null; t = `Se quitó: ${n.toLowerCase()}.`; }
+  if (x.e === 'q'){ x.e = 'h'; t = `${n}: se queda.`; } else if (x.e === 'h' && !DIS.hoy) x.e = 'q'; else { const hw = x.t === 'ab' && (muroOb(e, x.en) || {}).hu ? x.en : 0; o.it = o.it.filter(a => a !== x && a.en !== x.id && a.id !== hw && !(a.hu && a.hu.includes(x.id))); o.it = o.it.filter(a => a.t !== 'ab' || !a.en || muroOb(e, a.en)); DIS.ob = null; t = `Se quitó: ${n.toLowerCase()}.`; }
   cambioOb(); avisoDeshacer(t, () => { e.obra = antes; DIS.ob = null; cambioOb(); });
 }
 function separarOb(v){ const e = espDis(), q = sepOb(e, objOb()); if (!q) return; const x = editableOb(objOb()), c = r3Ob(q.c + q.s * v); x.a[q.i] = x.b[q.i] = c; cambioOb(); }
 function campoOb(f, v){
   const e = espDis(); let x = objOb(); if (!x || !(v >= 0)) return; v /= 100;
   if (x.fijo) return f === 'largo' && v >= .3 ? paredDis(x.l === 1 ? 'ancho' : 'ancho' + x.l, r2(v * 100)) : pintarEdOb();
-  if (f === 'sep') return separarOb(v); if ((f === 'lz' || f === 'fm') && x.pu){ x = editableOb(x); x.pu[f] = Math.round(Math.min(v, f === 'lz' ? .05 : .2) * 1000) / 1000; return cambioOb(); } if (f !== 's' && f !== 'p' && v < .2) return pintarEdOb(); x = editableOb(x);
+  if (f === 'sep') return separarOb(v); if ((f === 'lz' || f === 'fm') && x.pu){ x = editableOb(x); x.pu[f] = Math.round(Math.min(v, f === 'lz' ? .05 : .2) * 1000) / 1000; return cambioOb(); } if (f === 'din'){ v = altoM(e, muroOb(e, x.en)) - x.s - v; f = 'h'; } if (f !== 's' && f !== 'p' && v < .2) return pintarEdOb(); x = editableOb(x);
   if (x.t === 'muro'){ if (f === 'h') x.h = r2(Math.min(4, v)); else x.b = puntoM(x, Math.min(12, v)).map(r3Ob); absOb(e, x).forEach(a => { a.p = cabeAb(e, x, a, a.p); }); }
-  else { const w = muroOb(e, x.en), H = altoM(e, w), [i, k] = limAb(e, w), p0 = x.p - x.w / 2; if (f === 'w') x.w = r2(Math.min(v, k - i - .06)); if (f === 'h') x.h = r2(Math.min(v, H - x.s)); if (f === 's') x.s = r2(Math.max(0, Math.min(v, H - x.h))); if (f === 'ra') x.ra = r2(Math.min(v, x.h, x.w / 2)); x.p = cabeAb(e, w, x, (f === 'p' ? v : p0) + x.w / 2); }
+  else { const w = muroOb(e, x.en), H = altoM(e, w), [i, k] = limAb(e, w), p0 = x.p - x.w / 2; if (f === 'w'){ x.w = w.hu ? r3Ob(Math.min(v, k)) : r2(Math.min(v, k - i - .06)); if (w.hu){ if (x.w < k - .005) x.hw = x.w; else delete x.hw; } } if (f === 'h') x.h = r2(Math.min(v, H - x.s)); if (f === 's') x.s = r2(Math.max(0, Math.min(v, H - x.h))); if (f === 'ra') x.ra = r2(Math.min(v, x.h, x.w / 2)); x.p = cabeAb(e, w, x, (f === 'p' ? v : p0) + x.w / 2); }
   cambioOb();
 }
 function accionOb(a, v){
   const e = espDis(); if (a === 'salir') return modoParedes(false);
   if (a === 'fase'){ DIS.hoy = v === '1'; DIS.ob = DIS.obTool = null; return abrirDis(); }
   if (a === 'muro' || a === 'medio') return ponerOb(a);
+  if (a === 'hueco') return ponerHueco('vano', +v || 0);
   if (OB_AB[a]){ DIS.obTool = DIS.obTool === a ? null : a; DIS.ob = null; pintarPanOb(); pintarEdOb(); return dibujarObra(V3.scene, e); }
   if (a === 'sup' || a === 'ang') return vistaDis(a);
   if (a === 'aviso'){ const l = avisosOb(e); if (!l.length) return; DIS.iOb = ((DIS.iOb ?? -1) + 1) % l.length; DIS.ob = l[DIS.iOb].id; pintarEdOb(); return dibujarObra(V3.scene, e); }
@@ -11721,7 +11776,7 @@ function carasOb(e, w, a, b, marg){
 // Separación entre el muro y la cara del mueble más cercano (0 = pegado)
 function sepOb(e, w){ const i = ejeOb(w.a, w.b); if (w.fijo || i < 0) return null; return carasOb(e, w, w.a, w.b, .05).filter(q => q.m).map(q => ({...q, i, d:(w.a[i] - q.c) * q.s})).filter(q => q.d > -.3 && q.d < 2).sort((p, q) => Math.abs(p.d) - Math.abs(q.d))[0] || null; }
 function imanOb(e, w, ps){   // ps = puntas que se mueven juntas: se pegan a las paredes y a las puntas de los otros muros, y si no, van de 5 en 5 cm
-  const L = largoLado(e, 1) / 1000, pts = murosOb(e).filter(o => o.id !== w.id && obVe(o)).flatMap(o => [o.a, o.b]), T = [[0, L, ...pts.map(p => p[0])], [0, ...puntasPar(e).map(q => q.z), ...pts.map(p => p[1])]], lim = [[-4, L + 4], [0, 8]];
+  const L = largoLado(e, 1) / 1000, pts = murosOb(e).filter(o => o.id !== w.id && !o.hu && obVe(o)).flatMap(o => [o.a, o.b]), T = [[0, L, ...pts.map(p => p[0])], [0, ...puntasPar(e).map(q => q.z), ...pts.map(p => p[1])]], lim = [[-4, L + 4], [0, 8]];
   const eje = ps.length > 1 ? ejeOb(...ps) : -1, caras = eje < 0 ? [] : carasOb(e, w, ...ps, .05), B = cajasOb(), otro = ejeOb(w.a, w.b) === 0 ? 1 : 0;
   if (eje !== 1) T[1].push(...B.map(q => q[1][1])); if (eje === 1 || (eje < 0 && otro === 0)) T[0].push(...B.flatMap(q => q[0]));   // las puntas, a ras del frente o del costado de los muebles
   if (eje === 0) T[0] = pts.map(p => p[0]); if (eje === 1) T[1] = pts.map(p => p[1]);   // de lado manda la cara del muro, no su centro
@@ -11752,7 +11807,7 @@ function arribaOb(ev){
   const a = arrOb; arrOb = null; if (V3.controls) V3.controls.enabled = true; const e = espDis(); if (!e || !DIS.par) return;
   if (a.va){ if (ev.type === 'pointercancel') e.obra = a.antes; else if (a.o.t === 'muro') absOb(e, a.o).forEach(b => { b.p = cabeAb(e, a.o, b, b.p); }); return cambioOb(); }
   if (ev.type === 'pointercancel' || Math.hypot(ev.clientX - a.x, ev.clientY - a.y) > (ev.pointerType === 'touch' ? 12 : 5)) return;
-  if (DIS.obTool) return ponerAb(DIS.obTool, a.g, a.pt); if (a.g && a.g.t === 'p') return; DIS.ob = a.g ? a.g.id : null; pintarEdOb(); dibujarObra(V3.scene, e);
+  if (DIS.obTool && a.g && a.g.t === 'hu') return ponerHueco(DIS.obTool, a.g.id); if (DIS.obTool) return ponerAb(DIS.obTool, a.g, a.pt); if (a.g && a.g.t === 'p') return; DIS.ob = a.g ? a.g.id : null; pintarEdOb(); dibujarObra(V3.scene, e);
 }
 /* Avisos: solo lo que se puede comprobar con las medidas. Salen al tocar cada cosa */
 function avisosOb(e){
@@ -11763,7 +11818,7 @@ function avisosOb(e){
     if (w.e === 'q'){ if (pes(w)) av(1, `Tumbar muro de ${OB_T[w.m][0].toLowerCase()} de ${Q(L)} cm`, 'La placa o cubierta puede estar apoyada en él. Un ingeniero debe confirmar si es estructural y, si lo es, diseñar la viga que lo reemplaza. Busca también tubos y cables.', 'NSR-10 E.3.1', w.id); return; }
     if (!w.fijo){ const m = caja(w, 0, L, -g, g, 0, H), c = choca(m); if (c) av(1, `El muro se cruza con ${c.m.nombre}`, 'Corre el muro o el mueble.', 'Medidas', w.id);
       else { let mj = 9; C.filter(c => c.box.min.y < .5 && !esForro(c.m)).forEach(c => { const p = c.l >= 4 ? '' : paredDe(e, c.l), b = c.box, s = p === 'izq' || p === 'der' ? 'x' : 'z', o = s === 'x' ? 'z' : 'x'; if (Math.min(b.max[o], m.max[o]) - Math.max(b.min[o], m.min[o]) < .05) return; const d = p === 'der' ? b.min[s] - m.max[s] : m.min[s] - b.max[s]; if (d > .02) mj = Math.min(mj, d); });
-        if (mj < .9) av(0, `Quedan ${Q(mj)} cm para pasar`, 'Frente a los muebles conviene dejar mínimo 90 cm para abrir gavetas y moverse.', BP, w.id); } }
+        if (mj < .9 && !w.hu) av(0, `Quedan ${Q(mj)} cm para pasar`, 'Frente a los muebles conviene dejar mínimo 90 cm para abrir gavetas y moverse.', BP, w.id); } }
     absOb(e, w).filter(a => a.e !== 'q').forEach(a => { const p0 = a.p - a.w / 2, p1 = a.p + a.w / 2, n = OB_AB[a.k][0].toLowerCase(), f = w.s || 1, k = a.s > .05 ? .12 : .5;
       if (a.e === 'n' && w.e === 'h' && pes(w)) av(1, `Abrir hueco de ${Q(a.w)} cm en muro que ya existe`, 'Lleva dintel o viga encima y refuerzo alrededor. Primero se confirma si el muro carga y se apuntala antes de cortar.', 'NSR-10 E.3.4.3', a.id);
       const c = choca(caja(w, p0, p1, w.fijo ? 0 : -k, k * f, a.s + .03, a.s + a.h)); if (c) return av(1, `${c.m.nombre} tapa ${a.k === 'vano' ? 'el' : 'la'} ${n}`, 'Corre el mueble o cambia el hueco de sitio.', 'Medidas', a.id);
