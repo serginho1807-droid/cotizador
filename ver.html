@@ -1147,7 +1147,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
       <div class="ds-ed" id="disEd" hidden></div><div class="ds-com" id="disCom" hidden></div>
       <div class="ds-b">
         <div class="ds-p"><button class="ds-ic" data-dis="deshacer" title="Deshacer" aria-label="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button class="ds-ic" data-dis="rehacer" title="Rehacer" aria-label="Rehacer"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button>
-          <button data-dis="v-ang">En ángulo</button><button data-dis="v-fre">De frente</button><button data-dis="puertas" title="O clic derecho sobre una puerta o gaveta para abrir solo esa">Puertas</button><button data-dis="medidas" title="Ver cuánto miden los muebles y las paredes">Medidas</button><button data-dis="deco" title="Quitarla toda, o volver a ponerla completa">Decoración</button><button data-dis="metro" title="Medir entre paredes o muebles y dejar líneas de guía">Metro</button><button data-dis="foto" title="Tener a la vista la foto o idea del cliente mientras diseñas">Foto</button></div>
+          <button data-dis="v-ang">En ángulo</button><button data-dis="v-fre">De frente</button><button data-dis="puertas" title="O clic derecho sobre una puerta o gaveta para abrir solo esa">Puertas</button><button data-dis="muros" title="Ver las paredes completas, sin bajarlas">Muros</button><button data-dis="medidas" title="Ver cuánto miden los muebles y las paredes">Medidas</button><button data-dis="deco" title="Quitarla toda, o volver a ponerla completa">Decoración</button><button data-dis="metro" title="Medir entre paredes o muebles y dejar líneas de guía">Metro</button><button data-dis="foto" title="Tener a la vista la foto o idea del cliente mientras diseñas">Foto</button></div>
         <div class="ds-p ds-hr" id="disHr"><button class="ds-ic" data-hr="sel" title="Seleccionar (Espacio). Con Control o Mayúsculas escoges varios, o arrastra un recuadro" aria-label="Seleccionar"><svg viewBox="0 0 24 24"><path d="M6 3l12.5 10.5-6 .8L9 20.500z"/></svg></button><button class="ds-ic" data-hr="mover" title="Mover lo seleccionado (M). Con Control deja una copia" aria-label="Mover"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9.500 5.500L12 3l2.500 2.500M9.500 18.500L12 21l2.500-2.500M5.500 9.500L3 12l2.500 2.500M18.500 9.500L21 12l-2.500 2.500"/></svg></button><button class="ds-ic" data-hr="escala" title="Escala: estirar el mueble a lo ancho, alto y fondo (S)" aria-label="Escala"><svg viewBox="0 0 24 24"><path d="M4 11h9v9H4zM13 11l7-7M14.500 4H20v5.500"/></svg></button></div>
         <div class="ds-p" id="disPie"></div>
       </div>
@@ -10283,12 +10283,13 @@ function iniciarVisor(){
   // Tocar una puerta o gaveta la abre o la cierra (un clic sin arrastrar; arrastrar sigue girando la vista)
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
   const tocado = ev => {
-    if ((V3.dis && ev.button !== 2) || !V3.clicables || !V3.clicables.length) return null;   // en Diseño, tocar escoge el mueble y el clic derecho abre la puerta
+    const pu = typeof DIS !== 'undefined' && V3.dis && !DIS.par ? (DIS.puHit || []).filter(m => m.parent && m.parent.visible) : [], soloPu = V3.dis && ev.button !== 2;   // la puerta del hueco (corrediza o plegable) abre con el clic izquierdo (pedido del usuario 21-12-2026)
+    if (soloPu ? !pu.length : (!V3.clicables || !V3.clicables.length) && !pu.length) return null;   // en Diseño, tocar escoge el mueble y el clic derecho abre la puerta
     const rc = r.domElement.getBoundingClientRect();
     ptr.set(((ev.clientX - rc.left) / rc.width) * 2 - 1, -((ev.clientY - rc.top) / rc.height) * 2 + 1);
     ray.setFromCamera(ptr, V3.camera);
-    const h = ray.intersectObjects(V3.clicables, false)[0];
-    return h ? (h.object.userData.mov || (h.object.userData.luz ? 'luz:' + h.object.userData.luz : null)) : null;
+    const h = ray.intersectObjects(soloPu ? pu : [...(V3.clicables || []), ...pu], false)[0];
+    return h ? (h.object.userData.mov || (h.object.userData.luz ? 'luz:' + h.object.userData.luz : h.object.userData.pu ? 'pu:' + h.object.userData.pu : null)) : null;
   };
   let abajo = null;
   r.domElement.addEventListener('pointerdown', ev => { abajo = {x:ev.clientX, y:ev.clientY}; });
@@ -10297,6 +10298,7 @@ function iniciarVisor(){
     abajo = null;
     const k = tocado(ev), mv = k && V3.movs[k];
     if (mv) marcarAbiertos([k], mv.target < 1);
+    else if (k && k.startsWith('pu:')){ const e = espDis(), a = e && obraIt(e).find(x => x.id === k.slice(3)); if (!a || !a.pu) return; a.pu.ab = a.pu.ab ? 0 : 1; guardar(); dibujarObra(V3.scene, e); }   // puerta corrediza o plegable: abre y cierra con un clic
     else if (k && k.startsWith('luz:')){ const g = k.slice(4), lz = V3.luces[g]; if (!lz) return;
       const off = new Set(pr.lucesOff3D || []), prender = off.has(g); if (prender) off.delete(g); else off.add(g);
       pr.lucesOff3D = [...off]; guardar(); prenderLuz(lz, prender); botonLuz(); }
@@ -11495,12 +11497,60 @@ function limAb(e, w){ if (!w.fijo) return [0, largoM(w)]; const hay = p => lados
 const cabeAb = (e, w, a, p) => { const [i, f] = limAb(e, w), m = a.w / 2 + .03; return r2(Math.max(i + m, Math.min(f - m, p))); };
 const puntoM = (w, p, d = 0) => { const L = largoM(w) || 1, u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L]; return [w.a[0] + u[0] * p - u[1] * d, w.a[1] + u[1] * p + u[0] * d]; };
 const enMuro = (w, pt) => { const L = largoM(w) || 1; return ((pt.x - (V3.corr || 0) / 1000 - w.a[0]) * (w.b[0] - w.a[0]) + (pt.z - w.a[1]) * (w.b[1] - w.a[1])) / L; };
-const nomOb = (e, x) => x.t === 'ab' ? OB_AB[x.k][0] : x.fijo ? (varios(e) ? 'Pared ' + x.l : 'Pared de la cocina') : +x.h && x.h < 1.6 ? 'Medio muro' : 'Muro';
+const nomOb = (e, x) => x.t === 'ab' ? (x.pu ? (x.pu.t === 'c' ? 'Puerta corrediza' : 'Puerta plegable') : OB_AB[x.k][0]) : x.fijo ? (varios(e) ? 'Pared ' + x.l : 'Pared de la cocina') : +x.h && x.h < 1.6 ? 'Medio muro' : 'Muro';
 const matOb = {};
+// Vano en arco (pedido del usuario 21-12-2026: la entrada de la cocina de Sonia es un arco de ladrillo). a.arco = 1, a.ldr = borde en ladrillo a la vista
+const arcoR = a => Math.min(a.w / 2, a.h, +a.ra || 9), arcoPts = (x0, x1, ys, r, ida, n = 28) => { const c = (x0 + x1) / 2, h = (x1 - x0) / 2, p = []; for (let i = 0; i <= n; i++){ const t = Math.PI * (ida ? i / n : 1 - i / n); p.push(new THREE.Vector2(c - h * Math.cos(t), ys + r * Math.sin(t))); } return p; };
+const extOb = (g, mat, pts, d, z = 0) => { const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), {depth:d, bevelEnabled:false}); geo.translate(0, 0, z - d / 2); const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+let LADR = null; const matLadr = () => LADR || (LADR = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 512; const k = cv.getContext('2d'), F = 13, h = 512 / F, w = 128; k.fillStyle = '#d6cdc0'; k.fillRect(0, 0, 512, 512);
+  for (let r = 0; r < F; r++) for (let c = -1; c < 5; c++){ const v = .82 + Math.random() * .3; k.fillStyle = `rgb(${168 * v | 0},${82 * v | 0},${56 * v | 0})`; k.fillRect(c * w + (r % 2 ? w / 2 : 0) + 3, r * h + 3, w - 6, h - 6); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return new THREE.MeshStandardMaterial({map:t, roughness:.92}); })());
 const matO = (c, op) => matOb[c + op] || (matOb[c + op] = new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(), roughness:.95, side:THREE.DoubleSide, ...(op < 1 ? {transparent:true, opacity:op, depthWrite:false} : {})}));
+// Puerta corrediza o plegable en un vano (pedido del usuario 21-12-2026; cómo la arma el carpintero en docs/reglas-taller.md).
+// a.pu = {t:'c' corrediza | 'p' plegable, n hojas, l lado ('i' | 'd' | 'm' mitad), em plegable dentro del hueco, mar marco, fm frente del marco (m), riel 't' techo | 'p' pared, lz luz al piso (m), ab abierta}
+const PU_LAM = [1.83, 2.44], cabeLam = (w, h) => (w <= PU_LAM[0] + 1e-6 && h <= PU_LAM[1] + 1e-6) || (w <= PU_LAM[1] + 1e-6 && h <= PU_LAM[0] + 1e-6);
+function medPu(e, w, a){
+  const P = a.pu, n = +P.n || 1, lz = P.lz ?? .01, H = altoM(e, w), ld = a.arco && a.ldr ? .11 : 0;
+  if (P.t === 'c'){ const W = a.w + .1, sb0 = P.riel === 't' ? H - .1 : a.s + a.h + .03, top = sb0 + .02; return {n, W, lw:W / n, h:top - lz, lz, top, sb0, sb1:sb0 + .1}; }
+  const em = !!P.em && !a.arco, m = em && P.mar ? .03 : 0, W = em ? a.w - 2 * m : a.w + 2 * (ld + .05), top = em ? a.s + a.h - m - .04 : a.s + a.h + ld + .06 - .045;
+  return {n, W, lw:W / n, h:top - lz, lz, top, em, m};
+}
+// Hacia qué lado del muro queda la calle (1 = +z del muro). Derecha e izquierda se dicen como las ve quien está parado frente a la puerta
+const afueraPu = (e, w) => w.fijo ? -(w.s || 1) : (((w.b[0] - w.a[0]) * (.4 - w.a[1]) - (w.b[1] - w.a[1]) * ((+e.ancho || 0) / 2000 - w.a[0])) < 0 ? 1 : -1);
+const rielPu = (a, M, l, der) => { const W = M.W, c = a.p; if (l === 'm') return [c - W, c + W]; const d = (l === 'd' ? 1 : -1) * der, r0 = Math.min(c - W / 2, c - W / 2 + d * W); return [r0, r0 + 2 * W]; };
+function puerta3D(G, e, w, a, g, cx, hit, ln){
+  const P = a.pu, M = medPu(e, w, a), out = afueraPu(e, w) * (P.inv ? -1 : 1), dentro = -out,   // P.inv: el usuario la pasó al otro lado del muro
+  gg = w.fijo ? .06 : g;
+  const mp = matCache[e.matFrente || e.matEstructura] || matDeco('#e3d8c8'), x0 = a.p - a.w / 2, x1 = a.p + a.w / 2, yT = a.s + a.h, alu = matDeco('#9a9ea3');
+  const hoja = (xa, za, xb, zb, y0, h, z0) => { const dx = xb - xa, dz = zb - za, L = Math.hypot(dx, dz), geo = new THREE.BoxGeometry(Math.max(.01, L - .004), h, .015); uvCaja(geo, {x:0, y:0, z:0}, ESCALA_TEX / 1000, {veta:'v'});
+    const m = new THREE.Mesh(geo, mp); m.position.set((xa + xb) / 2, y0 + h / 2, z0 + (za + zb) / 2); m.rotation.y = Math.atan2(-dz, dx); m.castShadow = m.receiveShadow = true; m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), ln)); G.add(m); hit(m, 'ab', a.id); m.userData.pu = a.id; (DIS.puHit = DIS.puHit || []).push(m); };
+  if (P.mar && !a.arco){   // marco dentro del vano (foto del usuario 21-12-2026): laterales y cabezal en melamina del fondo del muro, con listones de 1,5 cm en madera suave contra la pared, en los dos filos, para cepillarlos al ajustar
+    const F = P.fm || gg, d = .015, lw = .04, mk = (mat, ...q) => { const m = cx(G, mat, ...q); if (m){ m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), ln)); hit(m, 'ab', a.id); } }, lis = matDeco('#d9c39a');
+    const V = (x, y) => new THREE.Vector2(x, y), ex = pts => { const m = extOb(G, mp, pts, F, 0); m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), ln)); hit(m, 'ab', a.id); };   // esquinas de arriba cortadas a 45° (usuario 21-12-2026)
+    ex([V(x0 + d, a.s), V(x0 + 2 * d, a.s), V(x0 + 2 * d, yT - 2 * d), V(x0 + d, yT - d)]); ex([V(x1 - 2 * d, a.s), V(x1 - d, a.s), V(x1 - d, yT - d), V(x1 - 2 * d, yT - 2 * d)]); ex([V(x0 + d, yT - d), V(x0 + 2 * d, yT - 2 * d), V(x1 - 2 * d, yT - 2 * d), V(x1 - d, yT - d)]);
+    [1, -1].forEach(sg => { const z = sg * (F / 2 - lw / 2); mk(lis, x0, x0 + d, a.s, yT - d, lw, z); mk(lis, x1 - d, x1, a.s, yT - d, lw, z); mk(lis, x0, x1, yT - d, yT, lw, z); }); }
+  const zMarco = 0;
+  if (P.t === 'c'){   // corrediza: por el lado de adentro; el riel (sobre madera 4 x 4) mide el doble de la puerta y lo tapa el sobremarco
+    const c = a.p, W = M.W, n = M.n, l = n > 1 ? 'm' : (P.l === 'i' ? 'i' : 'd'), [r0, r1] = rielPu(a, M, l, dentro), zh = dentro * (gg / 2 + zMarco + .02);
+    const sb = cx(G, mp, r0 - .02, r1 + .02, M.sb0, M.sb1, .07, dentro * (gg / 2 + zMarco + .035)); if (sb){ sb.add(new THREE.LineSegments(new THREE.EdgesGeometry(sb.geometry), ln)); hit(sb, 'ab', a.id); }
+    for (let k = 0; k < n; k++){ const dir = l === 'm' ? (k ? 1 : -1) : (l === 'd' ? 1 : -1) * dentro, xc = n > 1 ? c + dir * W / 4 : c, mv = P.ab ? dir * M.lw : 0, xa = xc + mv - M.lw / 2; hoja(xa, 0, xa + M.lw, 0, M.lz, M.h, zh); }
+    return; }
+  // plegable: dentro del hueco (empotrada) o por delante, tapando el hueco
+  const th = P.ab ? Math.PI / 3 : 0, sg = M.em ? dentro : out, z0 = M.em ? 0 : out * (gg / 2 + .03), X0 = a.p - M.W / 2, X1 = a.p + M.W / 2;
+  const rl = cx(G, alu, X0 - (M.em ? 0 : .02), X1 + (M.em ? 0 : .02), M.top, M.top + (M.em ? .04 : .045), .05, z0); if (rl) hit(rl, 'ab', a.id);
+  const pack = (px, cnt, s1) => { let x = px, z = 0; for (let k = 0; k < cnt; k++){ const dx = s1 * Math.cos(th) * M.lw, dz = sg * (k % 2 ? -1 : 1) * Math.sin(th) * M.lw; hoja(x, z, x + dx, z + dz, M.lz, M.h, z0); x += dx; z += dz; } };
+  const l0 = P.l || 'm', l = sg < 0 && l0 !== 'm' ? (l0 === 'i' ? 'd' : 'i') : l0, n = M.n; if (l === 'm'){ pack(X0, Math.ceil(n / 2), 1); pack(X1, Math.floor(n / 2), -1); } else if (l === 'i') pack(X0, n, 1); else pack(X1, n, -1);
+}
+// Lo que se le dice al escoger la puerta: si la hoja cabe en la lámina y, en la corrediza, cuánto espacio libre necesita adentro
+function avisoPu(e, w, a){
+  const M = medPu(e, w, a), c = v => num(v * 100, 1), ok = cabeLam(M.lw, M.h + M.lz > 0 ? M.h : M.h); let t = `${M.n} hoja${M.n > 1 ? 's' : ''} de ${c(M.lw)} × ${c(M.h)} cm: ${ok ? 'cabe en la lámina de 183 × 244.' : '<b>se pasa de la lámina: lleva pegue y dilatación.</b>'}`;
+  if (a.pu.t === 'c'){ const l = M.n > 1 ? 'm' : a.pu.l === 'i' ? 'i' : 'd', L = largoM(w), [r0, r1] = rielPu(a, M, l, -afueraPu(e, w) * (a.pu.inv ? -1 : 1));
+    t += ` Riel de ${c(2 * M.W)} cm. Adentro necesita ${c(l === 'm' ? M.W / 2 : M.W)} cm libres ${l === 'm' ? 'a cada lado' : l === 'd' ? 'a la derecha' : 'a la izquierda'}${r0 < -.001 || r1 > L + .001 ? ': <b>no caben en esta pared.</b>' : '.'}`; }
+  return t;
+}
 function dibujarObra(sc, e){
   if (!sc) return; if (DIS.obG && DIS.obG.parent){ DIS.obG.traverse(o => { if (o.geometry) o.geometry.dispose(); }); DIS.obG.parent.remove(DIS.obG); }
-  const G = DIS.obG = new THREE.Group(), cor = (V3.corr || 0) / 1000; sc.add(G); DIS.obHit = []; DIS.obBajo = []; DIS.obFijo = [];
+  const G = DIS.obG = new THREE.Group(), cor = (V3.corr || 0) / 1000; sc.add(G); DIS.obHit = []; DIS.obBajo = []; DIS.obFijo = []; DIS.puHit = [];
   const ln = new THREE.LineBasicMaterial({color:0x8d877c}), hit = (m, t, id) => { m.userData.ob = {t, id}; DIS.obHit.push(m); return m; };
   const cx = (g, mat, x0, x1, y0, y1, d, z = 0) => { if (x1 - x0 < .004 || y1 - y0 < .004) return null; const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, d), mat); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); m.castShadow = mat.opacity === 1; m.receiveShadow = true; g.add(m); return m; };
   const tinte = x => !DIS.par || DIS.hoy || x.e === 'h' ? '' : x.e === 'n' ? '#a9d3a4' : '#d9523f';
@@ -11511,21 +11561,26 @@ function dibujarObra(sc, e){
     if (w.fijo){   // la pared ya está dibujada: se le abren los huecos
       const me = V3.paredes && V3.paredes[w.id];
       if (me){ hit(me, 'm', w.id); me.updateMatrixWorld(true); const o = me.userData.o = me.userData.o || {...me.geometry.parameters, c:me.material.color.clone()}, A = o.width / 2, B = o.height / 2, sh = new THREE.Shape([[-A, -B], [A, -B], [A, B], [-A, B]].map(p => new THREE.Vector2(...p)));
-        abre.forEach(a => { const c = [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([s, v]) => { const [x, z] = puntoM(w, a.p + s * a.w / 2), t = me.worldToLocal(new THREE.Vector3(cor + x, Math.max(.002, a.s + v * a.h), z)); return new THREE.Vector2(Math.max(-A + .002, Math.min(A - .002, t.x)), Math.min(B - .002, t.y)); }); sh.holes.push(new THREE.Path(c)); });
+        abre.forEach(a => { const loc = (p, y) => { const [x, z] = puntoM(w, p), t = me.worldToLocal(new THREE.Vector3(cor + x, Math.max(.002, y), z)); return new THREE.Vector2(Math.max(-A + .002, Math.min(A - .002, t.x)), Math.min(B - .002, t.y)); }; if (a.arco){ const r = arcoR(a), ys = a.s + a.h - r; sh.holes.push(new THREE.Path([loc(a.p + a.w / 2, a.s), ...arcoPts(a.p - a.w / 2, a.p + a.w / 2, ys, r, false).map(q => loc(q.x, q.y)), loc(a.p - a.w / 2, a.s)])); return; } const c = [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([s, v]) => { const [x, z] = puntoM(w, a.p + s * a.w / 2), t = me.worldToLocal(new THREE.Vector3(cor + x, Math.max(.002, a.s + v * a.h), z)); return new THREE.Vector2(Math.max(-A + .002, Math.min(A - .002, t.x)), Math.min(B - .002, t.y)); }); sh.holes.push(new THREE.Path(c)); });
         me.geometry.dispose(); me.geometry = new THREE.ShapeGeometry(sh); me.material.color.copy(tinte(w) ? new THREE.Color('#cfe3c9').convertSRGBToLinear() : o.c); }
     } else {
       const mat = q ? matO('#d9523f', .32) : matO(tinte(w) || '#ece8e0', 1), tramos = (gg, tope) => { let x = 0; const y = Math.min(H, tope), z = [];
         abre.forEach(a => { const i = a.p - a.w / 2, f = a.p + a.w / 2; z.push([x, i, 0, y], [i, f, 0, Math.min(a.s, y)], [i, f, a.s + a.h, y]); x = f; }); z.push([x, L, 0, y]);
-        z.forEach(([a, b, c, d]) => { const m = cx(gg, mat, Math.max(0, a), Math.min(L, b), c, d, g); if (m){ hit(m, 'm', w.id); if (!q) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), ln)); } }); };
+        z.forEach(([a, b, c, d]) => { const m = cx(gg, mat, Math.max(0, a), Math.min(L, b), c, d, g); if (m){ hit(m, 'm', w.id); if (!q) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), ln)); } });
+        if (tope > 4) abre.filter(a => a.arco && a.k === 'vano').forEach(a => { const r = arcoR(a), t = Math.min(a.s + a.h, y), ys = a.s + a.h - r, i = a.p - a.w / 2, f = a.p + a.w / 2; if (t <= ys) return; hit(extOb(gg, mat, [new THREE.Vector2(i, ys), new THREE.Vector2(i, t), new THREE.Vector2(f, t), new THREE.Vector2(f, ys), ...arcoPts(i, f, ys, r, false).slice(1, -1)], g), 'm', w.id); }); };
       tramos(alt, 9); tramos(baj, .22); DIS.obBajo.push({w, alt, baj});
     }
     const z = w.fijo ? -.03 * w.s : 0, prof = w.fijo ? .07 : g + .02;
     tod.forEach(a => { const x0 = a.p - a.w / 2, x1 = a.p + a.w / 2, y0 = a.s, y1 = a.s + a.h, va = q || obVe(a), dd = new THREE.Group(); (w.fijo ? gr : alt).add(dd); if (w.fijo) DIS.obFijo.push({p:w.id, dd});
       if (!va){ if (DIS.par && !DIS.hoy) hit(cx(dd, matO('#d9523f', .45), x0, x1, y0, y1, prof + .02), 'ab', a.id); return; }
       const nv = !q && a.e === 'n' && !!tinte(a), mc = matDeco(nv ? '#5fa35c' : a.k === 'puerta' ? '#8b6a48' : '#2d3436');
-      if (a.k !== 'vano' || nv){ cx(dd, mc, x0, x0 + .04, y0, y1, prof, z); cx(dd, mc, x1 - .04, x1, y0, y1, prof, z); cx(dd, mc, x0, x1, y1 - .04, y1, prof, z); if (a.s > .05) cx(dd, mc, x0, x1, y0, y0 + .04, prof, z); }
+      if (a.arco && a.k === 'vano'){ const r = arcoR(a), ys = y1 - r, b = .11, V = (x, y) => new THREE.Vector2(x, y);
+        if (a.ldr) extOb(dd, nv ? mc : matLadr(), [V(x0 - b, y0), V(x0 - b, ys), ...arcoPts(x0 - b, x1 + b, ys, r + b, true).slice(1, -1), V(x1 + b, ys), V(x1 + b, y0), V(x1, y0), V(x1, ys), ...arcoPts(x0, x1, ys, r, false).slice(1, -1), V(x0, ys), V(x0, y0)], prof, z);
+        hit(cx(dd, matO('#ffffff', 0), x0, x1, y0, y1, .02, z), 'ab', a.id); }
+      if (a.pu && a.k === 'vano') puerta3D(w.fijo ? dd : gr, e, w, a, g, cx, hit, ln);
+      if (a.arco && a.k === 'vano'){} else if (a.k !== 'vano' || nv){ cx(dd, mc, x0, x0 + .04, y0, y1, prof, z); cx(dd, mc, x1 - .04, x1, y0, y1, prof, z); cx(dd, mc, x0, x1, y1 - .04, y1, prof, z); if (a.s > .05) cx(dd, mc, x0, x1, y0, y0 + .04, prof, z); }
       if (a.k === 'puerta'){ const m = cx(dd, matDeco('#b98f66'), x0 + .04, x1 - .04, .01, y1 - .04, .04, z), k = a.p - (a.b || 1) * (a.w / 2 - .12); if (m) hit(m, 'ab', a.id); cx(dd, matDeco('#2d3436'), k - .05, k + .05, .98, 1.005, .13, z); }
-      else if (a.k === 'vano') hit(cx(dd, matO('#ffffff', 0), x0, x1, y0, y1, .02, z), 'ab', a.id);
+      else if (a.k === 'vano'){ if (!a.arco) hit(cx(dd, matO('#ffffff', 0), x0, x1, y0, y1, .02, z), 'ab', a.id); }
       else { hit(cx(dd, matO('#b9d4d1', .42), x0 + .04, x1 - .04, y0 + .02, y1 - .04, .012, z), 'ab', a.id); cx(dd, mc, a.p - .02, a.p + .02, y0, y1, .04, z); }
       if (DIS.par && a.k === 'puerta'){ const l = (a.l || 1) * (w.s || 1), b = a.b || 1, cb = a.p + b * a.w / 2, pts = [new THREE.Vector3(cb, .012, 0)];   // hacia dónde abre
         for (let i = 0; i <= 14; i++){ const t = i / 14 * Math.PI / 2; pts.push(new THREE.Vector3(cb - b * Math.cos(t) * a.w, .012, l * Math.sin(t) * a.w)); } pts.push(pts[0]);
@@ -11542,9 +11597,9 @@ function dibujarObra(sc, e){
 // Los muros que quedan entre la cámara y la cocina se ven bajitos, para no taparla
 function bajarMuros(){
   const l = DIS.obBajo || []; if (!V3.camera) return; const e = espDis(); if (!e) return; const c = [(+e.ancho || 0) / 2000, .4], k = V3.camera.position, cor = (V3.corr || 0) / 1000;
-  l.forEach(({w, alt, baj}) => { const lado = p => (w.b[0] - w.a[0]) * (p[1] - w.a[1]) - (w.b[1] - w.a[1]) * (p[0] - w.a[0]), tapa = lado([k.x - cor, k.z]) * lado(c) < 0; alt.visible = !tapa; baj.visible = tapa; });
+  l.forEach(({w, alt, baj}) => { if (DIS.murosC){ alt.visible = true; baj.visible = false; return; } const lado = p => (w.b[0] - w.a[0]) * (p[1] - w.a[1]) - (w.b[1] - w.a[1]) * (p[0] - w.a[0]), tapa = lado([k.x - cor, k.z]) * lado(c) < 0; alt.visible = !tapa; baj.visible = tapa; });
   // Las paredes de la cocina también se quitan al mirar por detrás (pedido del usuario 17-12-2026), con sus ventanas, puertas y adornos. Los muebles NO se esconden (19-12-2026)
-  const L = (+e.ancho || 0) / 1000, ve = {fondo:k.z > 0, izq:k.x - cor > 0, der:k.x - cor < L};
+  const L = (+e.ancho || 0) / 1000, ve = DIS.murosC ? {} : {fondo:k.z > 0, izq:k.x - cor > 0, der:k.x - cor < L};
   Object.entries(V3.paredes || {}).forEach(([p, m]) => { m.visible = ve[p] !== false; });
   (DIS.obFijo || []).forEach(({p, dd}) => { dd.visible = ve[p] !== false; });
   (DIS.deco || []).forEach(d => { if (d.tipo === 'pared') d.G.visible = ve[d.p] !== false; }); const s = decoSel(); if (s && DIS.marca) DIS.marca.visible = s.G.visible;
@@ -11575,7 +11630,11 @@ function pintarEdOb(){
   const ops = (f, v, l) => `<div class="ds-op">${l.map(([a, t]) => `<button type="button" data-obe="${f}" data-v="${a}" class="${String(v) === String(a) ? 'on' : ''}">${t}</button>`).join('')}</div>`, I = (f, t, v) => `<div class="ds-f"><b>${t}</b><input type="number" step="1" min="0" data-obi="${f}" value="${Math.round(v * 1000) / 10}" aria-label="${t} en cm"></div>`;
   let h = DIS.hoy ? '' : ops('e', x.e, x.fijo ? [['h', 'Ya está'], ['n', 'Nueva']] : [['h', 'Ya está'], ['q', x.t === 'ab' ? 'Se quita' : 'Se tumba'], ['n', 'Nuevo']]);
   if (x.t === 'muro'){ h += I('largo', 'Largo', largoM(x)); if (!x.fijo) h += I('h', 'Alto', altoM(e, x)); const sp = sepOb(e, x); if (sp) h += I('sep', 'Al mueble', Math.max(0, sp.d)); h += ops('m', x.m, Object.entries(OB_T).map(([k, v]) => [k, v[0]])); }
-  else { h += I('w', 'Ancho', x.w) + I('h', 'Alto', x.h) + (x.k === 'ventana' ? I('s', 'Desde el piso', x.s) : '') + I('p', 'Desde la esquina', x.p - x.w / 2); if (x.k === 'puerta') h += ops('gira', '', [['l', 'Abre al otro lado'], ['b', 'Cambiar bisagra']]); }
+  else { h += I('w', 'Ancho', x.w) + I('h', 'Alto', x.h) + (x.k === 'ventana' ? I('s', 'Desde el piso', x.s) : '') + I('p', 'Desde la esquina', x.p - x.w / 2); if (x.k === 'puerta') h += ops('gira', '', [['l', 'Abre al otro lado'], ['b', 'Cambiar bisagra']]); if (x.k === 'vano'){ h += ops('forma', x.arco ? 'arco' : '', [['', 'Recto'], ['arco', 'Arco']]); if (x.arco) h += I('ra', 'Curva', arcoR(x)) + ops('ldr', x.ldr ? 1 : 0, [[0, 'Borde liso'], [1, 'Borde en ladrillo']]); const P = x.pu; h += '<b class="cs-t">Puerta</b>' + ops('pu', P ? P.t : '', [['', 'Sin puerta'], ['c', 'Corrediza'], ['p', 'Plegable']]);
+      if (P){ h += P.t === 'c' ? ops('puh', P.n || 1, [[1, '1 hoja'], [2, '2 hojas']]) + (+P.n > 1 ? '' : ops('pul', P.l === 'i' ? 'i' : 'd', [['i', 'Abre a la izquierda'], ['d', 'Abre a la derecha']])) + ops('pur', P.riel || 't', [['t', 'Riel a techo'], ['p', 'Riel a pared']])
+          : ops('puh', P.n || 4, [[2, '2 hojas'], [4, '4 hojas'], [6, '6 hojas']]) + ops('pul', P.l || 'm', [['i', 'Recoge a la izquierda'], ['m', 'Mitad y mitad'], ['d', 'A la derecha']]) + (x.arco ? '' : ops('pue', P.em ? 1 : 0, [[1, 'Dentro del hueco'], [0, 'Por delante']]));
+        h += I('lz', 'Luz al piso', P.lz ?? .01) + (x.arco ? '' : ops('pum', P.mar ? 1 : 0, [[1, 'Con marco'], [0, 'Sin marco']]) + (P.mar ? I('fm', 'Fondo del marco', P.fm || (muroOb(e, x.en).fijo ? .12 : OB_T[muroOb(e, x.en).m][1])) : '')) + ops('pua', P.ab ? 1 : 0, [[0, 'Cerrada'], [1, 'Abierta']]) + ops('pui', '', [['1', 'Cambiar de lado']]);
+        h += `<p class="cs-d">${avisoPu(e, muroOb(e, x.en), x)}</p>`; } } }
   box.innerHTML = `<h3><span>${nomOb(e, x)}</span><button type="button" class="ds-ic ds-x" data-obe="cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24">${IC_DIS.cerrar}</svg></button></h3><div class="ds-eo">${h}
     ${x.fijo ? '<p class="cs-d">En esta pared van los muebles.</p>' : `<div class="ds-op">${x.t === 'muro' ? (x.e !== 'q' && Math.abs((sepOb(e, x) || {d:0}).d) > .001 ? '<button type="button" data-obe="pegar">Pegar al mueble</button>' : '') + (x.e !== 'q' && bordeOb(e, x) ? '<button type="button" data-obe="borde">Pegar al borde</button>' : '') + '<button type="button" data-obe="girar">Girar</button>' : ''}<button type="button" data-obe="quitar" style="color:#a33b2f">${x.e === 'q' ? 'Que se quede' : x.e === 'h' && !DIS.hoy && x.t === 'muro' ? 'Tumbar' : 'Quitar'}</button></div>`}</div>`;
 }
@@ -11609,9 +11668,9 @@ function separarOb(v){ const e = espDis(), q = sepOb(e, objOb()); if (!q) return
 function campoOb(f, v){
   const e = espDis(); let x = objOb(); if (!x || !(v >= 0)) return; v /= 100;
   if (x.fijo) return f === 'largo' && v >= .3 ? paredDis(x.l === 1 ? 'ancho' : 'ancho' + x.l, r2(v * 100)) : pintarEdOb();
-  if (f === 'sep') return separarOb(v); if (f !== 's' && f !== 'p' && v < .2) return pintarEdOb(); x = editableOb(x);
+  if (f === 'sep') return separarOb(v); if ((f === 'lz' || f === 'fm') && x.pu){ x = editableOb(x); x.pu[f] = Math.round(Math.min(v, f === 'lz' ? .05 : .2) * 1000) / 1000; return cambioOb(); } if (f !== 's' && f !== 'p' && v < .2) return pintarEdOb(); x = editableOb(x);
   if (x.t === 'muro'){ if (f === 'h') x.h = r2(Math.min(4, v)); else x.b = puntoM(x, Math.min(12, v)).map(r3Ob); absOb(e, x).forEach(a => { a.p = cabeAb(e, x, a, a.p); }); }
-  else { const w = muroOb(e, x.en), H = altoM(e, w), [i, k] = limAb(e, w), p0 = x.p - x.w / 2; if (f === 'w') x.w = r2(Math.min(v, k - i - .06)); if (f === 'h') x.h = r2(Math.min(v, H - x.s)); if (f === 's') x.s = r2(Math.max(0, Math.min(v, H - x.h))); x.p = cabeAb(e, w, x, (f === 'p' ? v : p0) + x.w / 2); }
+  else { const w = muroOb(e, x.en), H = altoM(e, w), [i, k] = limAb(e, w), p0 = x.p - x.w / 2; if (f === 'w') x.w = r2(Math.min(v, k - i - .06)); if (f === 'h') x.h = r2(Math.min(v, H - x.s)); if (f === 's') x.s = r2(Math.max(0, Math.min(v, H - x.h))); if (f === 'ra') x.ra = r2(Math.min(v, x.h, x.w / 2)); x.p = cabeAb(e, w, x, (f === 'p' ? v : p0) + x.w / 2); }
   cambioOb();
 }
 function accionOb(a, v){
@@ -11627,7 +11686,7 @@ function edicionOb(a, v){
   const e = espDis(); let x = objOb(); if (a === 'cerrar'){ DIS.ob = null; pintarEdOb(); return dibujarObra(V3.scene, e); } if (!x) return; if (a === 'quitar') return quitarOb();
   if (x.fijo){ obraDe(e).par[x.id] = {e:x.e, m:x.m, [a]:v}; return cambioOb(); }
   if (a === 'borde') return pegarBorde(); if (a === 'pegar') return separarOb(0); const q = a === 'm' && x.t === 'muro' && sepOb(e, x);
-  if (a === 'e') x.e = v; else if (a === 'm'){ x.m = DIS.obMat = v; if (q && Math.abs(q.d) < .002) return separarOb(0); } else { x = editableOb(x); if (a === 'gira') x[v] = -(x[v] || 1);
+  if (a === 'e') x.e = v; else if (a === 'm'){ x.m = DIS.obMat = v; if (q && Math.abs(q.d) < .002) return separarOb(0); } else { x = editableOb(x); if (a === 'gira') x[v] = -(x[v] || 1); if (a === 'forma'){ if (v){ x.arco = 1; x.ldr = 1; } else { delete x.arco; delete x.ldr; } } if (a === 'ldr'){ if (+v) x.ldr = 1; else delete x.ldr; } if (a === 'pu'){ if (v) x.pu = {t:v, n:v === 'c' ? 1 : 4, l:v === 'c' ? 'd' : 'm', em:x.arco ? 0 : 1, mar:x.arco ? 0 : 1, riel:'t', lz:.01, ab:0}; else delete x.pu; } if (x.pu && a === 'pui') x.pu.inv = x.pu.inv ? 0 : 1; if (x.pu){ const k = {puh:'n', pul:'l', pue:'em', pum:'mar', pur:'riel', pua:'ab'}[a]; if (k) x.pu[k] = ['l', 'riel'].includes(k) ? v : +v; }
     if (a === 'girar'){ const c = [(x.a[0] + x.b[0]) / 2, (x.a[1] + x.b[1]) / 2], g = p => [r3Ob(c[0] - (p[1] - c[1])), r3Ob(c[1] + (p[0] - c[0]))]; x.a = g(x.a); x.b = g(x.b); const z = Math.min(x.a[1], x.b[1]); if (z < 0){ x.a[1] = r3Ob(x.a[1] - z); x.b[1] = r3Ob(x.b[1] - z); } } }
   cambioOb();
 }
@@ -12419,6 +12478,7 @@ function accionDis(a, e){
   if (a === 'metro') return metro(!DIS.met);
   if (a === 'foto'){ if (!e.ref) return $('#disRefIn').click(); e.refNo = !e.refNo; guardar(); return pintarRef(); }
   if (a === 'v-ang' || a === 'v-fre') return vistaDis(a.slice(2));
+  if (a === 'muros'){ DIS.murosC = !DIS.murosC; document.querySelector('[data-dis="muros"]').classList.toggle('pri', DIS.murosC); return bajarMuros(); }   // paredes completas (pedido del usuario 21-12-2026)
   if (a === 'puertas'){ DIS.puertas = !DIS.puertas; document.querySelector('[data-dis="puertas"]').textContent = DIS.puertas ? 'Cerrar' : 'Puertas'; return marcarAbiertos(Object.keys(V3.movs || {}), DIS.puertas); }
   if (a === 'mas'){ const b = $('#disMas'); b.hidden = !b.hidden; if (!b.hidden) pintarDeco3D(); return; }
   if (a === 'enviar' || a === 'skp'){ llenarSelector3D(); $('#v3dEsp').value = e.id; $('#v3dMeson').checked = true;
