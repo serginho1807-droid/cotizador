@@ -8255,7 +8255,7 @@ async function fotosPuertas(){
       DIS.eid = eid; DIS.par = false; mostrarTab('dis'); await new Promise(r => setTimeout(r, 300)); await espera(() => window.THREE && V3.dis && !DIS.busy && (DIS.cajas || []).length && DIS.obG); await new Promise(r => setTimeout(r, 400));
       const e = espDis(); if (!e || e.id !== eid) continue; dibujarObra(V3.scene, e);
       for (const q of Q.filter(q => q.e.id === eid)){ const a = q.a, w = q.w, ab = a.pu.ab, t0 = (DIS.puT || {})[a.id];
-        a.pu.ab = 0; if (DIS.puT) DIS.puT[a.id] = 0; dibujarObra(V3.scene, e); V3.scene.updateMatrixWorld(true);
+        a.pu.ab = 1; if (DIS.puT) DIS.puT[a.id] = 1; const mc = DIS.murosC; DIS.murosC = true; dibujarObra(V3.scene, e); bajarMuros(); V3.scene.updateMatrixWorld(true);   // abierta y con los muros completos (pedido del usuario 22-12-2026)
         // paredes completas, sin esconder ninguna (pedido del usuario 21-12-2026)
         const enPu = new Set(); (DIS.obPu || []).forEach(g => g.traverse(o => enPu.add(o))); const rx = [];
         Object.values(V3.paredes || {}).forEach(o => { if (enPu.has(o)) return; if (!o.isMesh || !o.material){ rx.push([o, null, o.visible]); o.visible = true; return; } rx.push([o, o.material, o.visible]); o.visible = true; o.material = o.material.clone(); o.material.transparent = false; o.material.opacity = 1; });   // paredes completas (el usuario las prefirió a los rayos X)
@@ -8264,9 +8264,9 @@ async function fotosPuertas(){
         const ws = [w, ...(w.hu || []).map(id => muroOb(e, id)).filter(Boolean)], pr0 = p => (p[0] - w.a[0]) * ux + (p[1] - w.a[1]) * uz, ps = ws.flatMap(m => [pr0(m.a), pr0(m.b)]), p0 = Math.min(...ps), p1 = Math.max(...ps, a.p + (q.cor ? a.w : 0)), pm = (p0 + p1) / 2;
         const [x, z] = puntoM(w, pm), [x1, z1] = puntoM(w, pm, s), Hm = Math.max(altoM(e, w), a.s + a.h + .3), c = new THREE.Vector3(cor + x, Hm * .48, z), n = new THREE.Vector3(x1 - x, 0, z1 - z).normalize(), cam = new THREE.PerspectiveCamera(38, 1.4, .05, 80);
         const fov = s > 0 ? 38 : 62, tv = Math.tan(fov / 2 * Math.PI / 180), d = Math.min(s > 0 ? 9 : 2.3, Math.max((p1 - p0) * 1.12 / 2 / (tv * 1.4), Hm * 1.15 / 2 / tv)); cam.fov = fov; cam.updateProjectionMatrix();   // del lado de la cocina el espacio es corto: lente más abierto
-        cam.position.copy(c).addScaledVector(n, d); cam.position.y = c.y + d * .12; cam.lookAt(c); cam.updateMatrixWorld();
+        cam.position.copy(c).addScaledVector(n, d * .78).add(new THREE.Vector3(ux, 0, uz).multiplyScalar(d * .62)); cam.position.y = c.y + d * .18; cam.lookAt(c);   // de perfil, en ángulo cam.updateMatrixWorld();
         const r = V3.renderer, prev = new THREE.Vector2(); r.getSize(prev); r.setSize(1120, 800, false); r.render(V3.scene, cam); out[a.id] = r.domElement.toDataURL('image/jpeg', .9); r.setSize(prev.x || 1, prev.y || 1, false);
-        rx.forEach(([o, m, v]) => { if (m){ o.material.dispose(); o.material = m; } o.visible = v; }); a.pu.ab = ab; if (DIS.puT) DIS.puT[a.id] = t0 ?? (ab ? 1 : 0); }
+        rx.forEach(([o, m, v]) => { if (m){ o.material.dispose(); o.material = m; } o.visible = v; }); DIS.murosC = mc; a.pu.ab = ab; if (DIS.puT) DIS.puT[a.id] = t0 ?? (ab ? 1 : 0); }
       dibujarObra(V3.scene, e);
     }
   } finally { DIS.par = par; DIS.eid = eid0; ajustarVisor(); mostrarTab(tab); }
