@@ -292,7 +292,7 @@ table.tb td.n,table.tb th.n{text-align:right}
 #print tr{page-break-inside:avoid}
 /* Propuesta comercial (primera hoja del PDF) */
 #print{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pp-parte{margin-top:8mm;padding-top:8mm;border-top:1px dashed #d8cfc2}@media print{.pp-parte{break-before:page;margin-top:0;padding-top:0;border-top:0}}
+.sub-cot{display:flex;gap:18px;border-bottom:1px solid #e3dccf;margin:0 0 14px;overflow-x:auto}.sub-cot button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 0;color:#8a8175;font-weight:600;white-space:nowrap}.sub-cot button.on{color:#1d1d1b;border-bottom-color:#b08a5a}.partes-bar{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px}.partes-bar button{border:1px solid #e3dccf;background:#fff;border-radius:999px;padding:7px 16px;display:flex;flex-direction:column;align-items:flex-start;white-space:nowrap;line-height:1.25;font-weight:600}.partes-bar button.on{background:#1d1d1b;color:#fff;border-color:#1d1d1b}.partes-bar button small{color:#b08a5a;font-weight:600}.pp-parte{margin-top:8mm;padding-top:8mm;border-top:1px dashed #d8cfc2}@media print{.pp-parte{break-before:page;margin-top:0;padding-top:0;border-top:0}}
 .pp{--oro:#b08a5a;--negro:#1c1c1c;font-family:'Segoe UI',Arial,sans-serif;color:#222;font-size:10.5px;line-height:1.35}
 .pp-i{flex:none;color:#3a3a3a}
 .pp-img{width:100%;background-size:cover;background-position:center;border-radius:4px}
@@ -852,9 +852,9 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
     <button data-t="dis">Diseño</button>
     <button data-t="casa">Casa</button>
     <button data-t="cot" class="on">Cotización</button>
-    <button data-t="desp">Despiece y corte</button>
-    <button data-t="plano">Plano taller</button>
-    <button data-t="cuentas">Cuentas</button>
+    <button data-t="desp" hidden>Despiece y corte</button>
+    <button data-t="plano" hidden>Plano taller</button>
+    <button data-t="cuentas" hidden>Cuentas</button>
     <button data-t="precios">Precios</button>
     <button data-t="v3d" hidden>Vista 3D</button>
     <button data-t="proy">Proyectos</button>
@@ -1105,7 +1105,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         <div class="plg-h"><h2>Resumen</h2><span class="plg-tot" id="resTotal"></span><button class="plg-b" data-plg="resumen"></button></div>
         <details id="antesBox" class="ub ac" hidden><summary>Antes de cotizar <span class="ub-sem" id="antesSem" role="status"></span></summary><div id="antesLista"></div></details>
         <div id="utilBox" class="ub" hidden>
-          <div class="ub-top"><label for="utilNum">Utilidad de esta cotización</label><span class="ub-sem" id="utilSem" role="status"></span></div>
+          <div class="ub-top"><label for="utilNum" id="utilTit">Utilidad de esta cotización</label><span class="ub-sem" id="utilSem" role="status"></span></div>
           <div class="ub-fila"><button type="button" data-util="-1" aria-label="Bajar 1 %">−</button>
             <span class="ub-num"><input id="utilNum" type="number" inputmode="decimal" min="0" max="80" step="0.5"><b>%</b></span>
             <button type="button" data-util="1" aria-label="Subir 1 %">+</button>
@@ -1495,7 +1495,8 @@ const DEFAULT_CONFIG = {
   torres: {
     hornos: {n:'Torre de hornos', p:0, ins:0},
     alacena:{n:'Alacena', p:0, ins:0},
-    nevera: {n:'Mueble de nevera', p:0, ins:0}
+    nevera: {n:'Mueble de nevera', p:0, ins:0},
+    puerta: {n:'Puerta corrediza o plegable', p:0, ins:0}
   },
 
 
@@ -1549,6 +1550,7 @@ const HERRAJES_ESP = ['wallpanel', 'envioWallpanel', 'baseTV', 'instBaseTV', 'pu
 
 function migrarCfg(c){
   if (!c.gatoV2){ const g = (c.herrajes || {}).gatoEspecial; if (g && +g.p === 0) g.p = 0; c.gatoV2 = true; }
+  if (c.torres && !c.torres.puerta) c.torres.puerta = {...DEFAULT_CONFIG.torres.puerta};
   if (!c.metaV2){ if (+c.utilMeta === 40) c.utilMeta = DEFAULT_CONFIG.utilMeta; c.metaV2 = true; }
   if (!c.marcasV2){ ['Duratex', 'Tableros Hispanos'].forEach(k => { const m = (c.marcas || {})[k]; if (m && !+m.precio) m.precio = DEFAULT_CONFIG.marcas[k].precio; }); c.marcasV2 = true; }
   if (!c.vidrio1){ ['vidrioPuerta', 'vidrioAhumado'].forEach(k => { const h = (c.herrajes || {})[k]; if (h && !+h.p) h.p = DEFAULT_CONFIG.herrajes[k].p; }); c.vidrio1 = true; }
@@ -1565,7 +1567,7 @@ function migrarCfg(c){
   c.preciosVersion = PRECIOS_VERSION;
   return c;
 }
-const TORRE_DE = {torreHornos:'hornos', alacena:'alacena', alacenaRiel:'alacena', nevera:'nevera'};
+const TORRE_DE = {torreHornos:'hornos', alacena:'alacena', alacenaRiel:'alacena', nevera:'nevera', puertaObra:'puerta'};
 const torreCob = m => (cfg.torres || {})[TORRE_DE[m.tipo]] || null;
 const nomWP = w => `Wallpanel ${w.ref} · ${w.mat} ${cm(w.ancho)} × ${cm(w.largo)} cm${w.color ? ' · ' + w.color : ''}${w.efecto ? ' (' + w.efecto + ')' : ''}`;
 WALLPANELES.forEach(w => { DEFAULT_CONFIG.herrajes[w.k] = {n:nomWP(w), p:w.p}; HERRAJES_ESP.push(w.k); });
@@ -3559,12 +3561,15 @@ function sincPoyo(p){
    Los sofás, sillas y mesas no lo usan: allí el control cambia pr.mob.margen. */
 const hayUtilObj = p => p.utilObj !== undefined && p.utilObj !== null && p.utilObj !== '';
 function calcular(p){
-  const r = calcular0(p, 1); r.utilNormal = r.subtotal ? r.utilidad / r.subtotal * 100 : 0;
-  if (!hayUtilObj(p) || r.mob || !(r.costo > 0) || !(r.utilidad + r.desc > 0)) return r;
-  const u = Math.min(80, Math.max(0, +p.utilObj || 0)) / 100, k = (r.costo / (1 - u) - r.costo + r.desc) / (r.utilidad + r.desc);
-  const r2 = calcular0(p, k); r2.utilNormal = r.utilNormal; return r2;
+  // cada parte aparte con su propia utilidad (p.utilPartes = {'pu-<espacio>': % de la venta}); sin escribir, la normal de Precios
+  const m0 = (+cfg.margen || 0) / 100, kP = {}; Object.entries(p.utilPartes || {}).forEach(([k, v]) => { const u = Math.min(80, Math.max(0, +v || 0)) / 100; if (m0 > 0) kP[k] = u / ((1 - u) * m0); });
+  const r = calcular0(p, 1, kP), pt = Object.values(r.partes || {}), cP = sum(pt, P => P.costo), uP = sum(pt, P => P.utilidad);
+  r.utilNormal = r.subtotal ? r.utilidad / r.subtotal * 100 : 0;
+  if (!hayUtilObj(p) || r.mob || !(r.costo - cP > 0) || !(r.utilidad - uP + r.desc > 0)) return r;
+  const u = Math.min(80, Math.max(0, +p.utilObj || 0)) / 100, cK = r.costo - cP, k = (cK / (1 - u) - cK + r.desc) / (r.utilidad - uP + r.desc);   // la utilidad de la cocina sin contar las otras partes
+  const r2 = calcular0(p, k, kP); r2.utilNormal = r.utilNormal; return r2;
 }
-function calcular0(p, kU){
+function calcular0(p, kU, kP = {}){
   sincPoyo(p);
   const esp = ajustarEspacios(p); sincCorte(p);
   (p.modulos || []).forEach(m => { if (esEsqTaller(m)) m._ciegoExtra = 0; if (esDilat(m)) m.prof = 20; });   // la dilatación siempre es de 2 cm de fondo   // se vuelve a calcular en revisarEsquinas
@@ -3582,7 +3587,8 @@ function calcular0(p, kU){
     return [ms.length ? {...y, id:'mesonmel-' + e.id, nombre:'Mesón en melamina', tipo:'mesonMel', _mel:ms} : null, tb.length ? {...y, id:'tableromel-' + e.id, nombre:'Tablero frontal en melamina', tipo:'mesonMel', tablero:true, _mel:tb} : null]; }).filter(Boolean);
   // Puertas corredizas y plegables de los vanos (21-12-2026): un mueble más, con sus láminas, canto rígido, riel y soporte
   let puertas = []; try { puertas = puertasTaller(p).map((q, i, l) => ({id:'puerta-' + q.a.id, nombre:q.nom + (l.length > 1 ? ' ' + (i + 1) : ''), tipo:'puertaObra', espacio:q.e.id, fila:'abajo', lado:1, categoria:'otro', cant:1, ancho:q.W, alto:q.H, prof:q.F, _pu:q})); } catch (x) { console.warn('puertas', x); }
-  const mods = [...p.modulos, ...panelesIsla, ...melamina, ...puertas].map(m => {
+  const soloPu = String(p._parte || '').startsWith('pu-'), sinPu = String(p._parte || '').startsWith('esp-');
+  const mods = (soloPu ? puertas.filter(m => 'pu-' + m.espacio === p._parte) : [...p.modulos, ...panelesIsla, ...melamina, ...(sinPu ? [] : puertas)]).map(m => {
     const g = m._pu ? {pz:m._pu.pz.map(z => ({...z, matOtro:z.matId})), hj:{...m._pu.hj}, avisos:[...m._pu.av]} : generar(m), q = qty(m), mm = materialesDe(p, m);
     const pz = g.pz.filter(x => x.largo > 0 && x.ancho > 0).map(x => ({...x, cant:x.cant*q, modulo:m.nombre, mid:m.id, ...(vetaLibre(x.nombre, m) ? {libre:true} : {}),
       matId: x.mat === 'FON' ? 'FON' : x.matOtro || (FRENTES.has(x.nombre) ? mm.fre : mm.est),   // matOtro: pieza en otro material (tapa del rack)
@@ -3604,8 +3610,8 @@ function calcular0(p, kU){
     const herr = sum(Object.keys(hj).filter(k => !HERRAJES_ESP.includes(k)), k => hj[k] * precioHj(k));
     const herrEsp = sum(Object.keys(hj).filter(k => HERRAJES_ESP.includes(k)), k => hj[k] * precioHj(k));
     const ml = flotaTV(m) && m.tipo !== 'nichoTV' ? 0 : (+m.ancho || 0) / 1000 * q;   // panel, repisas y TV no cuentan metros de mueble
-    const tc = torreCob(m), mo = tc ? (+tc.p || 0) * q : esExtra(m) ? 0 : ml * (cfg.manoObra[m.categoria] ? +cfg.manoObra[m.categoria].p : 0);
-    return {m, q, mm, pz, hj, areas, a15, aF, cantoM, cantoR, cantoF, herr, herrEsp, ml, mo, avisos:g.avisos, luz:Array.from({length:q}, () => g.luz || []).flat()};
+    const tc = torreCob(m), mo = tc ? (+tc.p || 0) * q : esExtra(m) ? 0 : ml * (cfg.manoObra[m.categoria] ? +cfg.manoObra[m.categoria].p : 0), ins = m._pu && tc ? (+tc.ins || 0) * q : 0;   // la puerta lleva su instalacion en su propio costo
+    return {m, q, mm, pz, hj, areas, a15, aF, cantoM, cantoR, cantoF, herr, herrEsp, ml, mo, ins, avisos:g.avisos, luz:Array.from({length:q}, () => g.luz || []).flat()};
   });
   const todas = [].concat(...mods.map(x => x.pz));
   // Un optimizador por material: cada diseño tiene su propio tamaño de tablero, precio y veta
@@ -3629,12 +3635,12 @@ function calcular0(p, kU){
     x.cMat = sum(mats, mt => mt.area ? (x.areas[mt.id] || 0) / mt.area * mt.costo : 0) + (AF ? x.aF/AF*cF : 0);
     x.cCorte = (A15 + AF) ? (x.a15 + x.aF)/(A15 + AF)*cCorte : 0;
     x.cCanto = x.cantoR * (+cfg.canto || 0) + x.cantoF * (+cfg.cantoFlex || 0);
-    x.costo = x.cMat + x.cCorte + x.cCanto + x.herr + x.mo;
-    x.unit = redondear(x.costo * (1 + mg) / x.q);
+    x.costo = x.cMat + x.cCorte + x.cCanto + x.herr + x.mo + x.ins;
+    x.unit = redondear(x.costo * (1 + (x.m._pu ? (kP['pu-' + x.m.espacio] ?? 1) * (+cfg.margen || 0) / 100 : mg)) / x.q);   // cada puerta con la utilidad de su pestana
     x.precio = x.unit * x.q;
   });
   // Mesones: por metro lineal de bajos de cocina en cada espacio
-  const mesones = (p.espacios || []).filter(e => e.meson && mesonInfo(e.meson)).map(e => {
+  const mesones = (p.espacios || []).filter(e => !soloPu && e.meson && mesonInfo(e.meson)).map(e => {
     // Salpicadero alto (60 cm): se suman sus metros lineales (los mismos del mesón) al mesón; el normal de 7 cm ya viene incluido
     const info = mesonInfo(e.meson), ml = mlMeson(p, e), mlSalp = e.salpicadero === 'alto' ? ml : 0, costo = (ml + mlSalp) * info.precio;
     const unit = redondear(info.precio * (1 + mgMes));
@@ -3652,7 +3658,7 @@ function calcular0(p, kU){
     const ml = b.largo / 1000 * b.fondo / 600, unit = redondear(info.precio * (1 + mgMes));
     mesones.push({e, info, ml, costo:ml * info.precio, unit, precio:redondear(unit * ml), isla:true, barra:true, largo:b.largo, fondo:b.fondo});
   });
-  const otros = p.otros.map(o => {
+  const otros = (soloPu ? [] : p.otros).map(o => {
     const q = +o.cant || 0, c = +o.costo || 0;
     const unit = redondear(c * (o.margen ? 1 + mg : 1));
     return {o, q, costo:c*q, unit, precio:unit*q};
@@ -3660,9 +3666,9 @@ function calcular0(p, kU){
   const hjTot = {}; mods.forEach(x => { for (const k in x.hj) hjTot[k] = (hjTot[k] || 0) + x.hj[k]; });
   const gatoUso = hjTot.gatoEspecial || 0; if (gatoUso) hjTot.gatoEspecial = Math.ceil(gatoUso - 1e-9);   // el gato especial solo se compra por pares completos
   // Cobros del proyecto (van tal cual, sin margen). Instalación y transporte: si se escribió "otro valor", manda ese.
-  const mob = calcMob(p), co = mob ? {} : p.cobros || {}, pc = k => +((cfg.cobros || {})[k] || {}).p || 0, nc = k => ((cfg.cobros || {})[k] || {}).n || k;
+  const mob = calcMob(p), co = mob || soloPu ? {} : p.cobros || {}, pc = k => +((cfg.cobros || {})[k] || {}).p || 0, nc = k => ((cfg.cobros || {})[k] || {}).n || k;
   const mlMods = sum(mods.filter(x => !esExtra(x.m) && !esForro(x.m) && !esHueco(x.m) && !flotaTV(x.m)), x => x.ml);
-  const modsT = mods.filter(x => torreCob(x.m)), mlInst = mlMods - sum(modsT, x => x.ml), instT = sum(modsT, x => (+torreCob(x.m).ins || 0) * x.q);   // las torres se instalan por mueble
+  const modsT = mods.filter(x => torreCob(x.m) && !x.m._pu), mlInst = mlMods - sum(modsT.filter(x => !esExtra(x.m)), x => x.ml), instT = sum(modsT, x => (+torreCob(x.m).ins || 0) * x.q);   // las torres se instalan por mueble
   const mlSup = sum(mods.filter(x => llevaLuzSup(x.m)), x => x.ml);   // los que llevan luz (la campana no)
   const rielSup = co.luzLed && !cotTV(p) ? rielesCorridos(p, llevaLuzSup) : [], rielInt = mob ? [] : mods.flatMap(x => x.luz), tramosLed = tramosRiel([...rielSup, ...rielInt]);
   const dias = Math.max(0, +co.ayudante || 0);
@@ -3738,10 +3744,11 @@ function calcular0(p, kU){
   r.wallpanel = wallpanel; r.cWP = sum(wallpanel, x => x.costo); r.pWP = sum(wallpanel, x => x.precio);
   r.cCobros = sum(cobros, x => x.costo);
   r.pCobros = sum(cobros, x => x.precio);
-  r.costo = c15 + cF + cCorte + r.cCanto + r.herr + r.mo + r.cMeson + sum(otros, x => x.costo) + r.cCobros + r.cEsp + r.cWP;
+  r.insPu = sum(mods, x => x.ins || 0);
+  r.costo = c15 + cF + cCorte + r.cCanto + r.herr + r.mo + r.insPu + r.cMeson + sum(otros, x => x.costo) + r.cCobros + r.cEsp + r.cWP;
   // La cotización en 3 valores: muebles (con todo lo que incluyen), herrajes especiales y mesón
   r.pMuebles = sum(mods, x => x.precio) + sum(otros, x => x.precio) + r.pCobros - desc;
-  r.cMuebles = c15 + cF + cCorte + r.cCanto + r.herr + r.mo + sum(otros, x => x.costo) + r.cCobros;   // costo de la parte 1
+  r.cMuebles = c15 + cF + cCorte + r.cCanto + r.herr + r.mo + r.insPu + sum(otros, x => x.costo) + r.cCobros;   // costo de la parte 1
   r.pEsp = sum(especiales, x => x.precio);
   r.pMeson = sum(mesones, x => x.precio);
   r.mob = mob;
@@ -3750,6 +3757,9 @@ function calcular0(p, kU){
   r.iva = p.aplicarIva ? r.subtotal * (+cfg.iva || 0) / 100 : 0;
   r.total = r.subtotal + r.iva;
   r.utilidad = r.subtotal - r.costo;
+  // Cada cosa que se cotiza aparte (por ahora las puertas de cada espacio): su costo, su venta y su utilidad (pedido del usuario 21-12-2026)
+  r.partes = {}; mods.filter(x => x.m._pu).forEach(x => { const k = 'pu-' + x.m.espacio, P = r.partes[k] = r.partes[k] || {k, costo:0, venta:0, mods:[]}; P.costo += x.costo; P.venta += x.precio; P.mods.push(x); });
+  Object.values(r.partes).forEach(P => { P.utilidad = P.venta - P.costo; });
   return r;
 }
 
@@ -4372,12 +4382,14 @@ function elevacion(e, lado = 1, p = pr, interactivo = true, rayos = interactivo)
 
 const bisTxt = m => (m._mcSel || {}).bisagra === 'bisagra-de-cazoleta-para-mueble-cierre-lento' && m._calHerr !== 'inox' ? 'bisagras de cierre lento' : m._calHerr === 'inox' ? 'bisagras inoxidables' : 'bisagras sencillas';
 // Puertas corrediza y plegable del espacio, con su precio (pedido del usuario 21-12-2026: no se veía en la cotización)
+// Valor de una puerta para el cliente: su precio mas su parte de la instalacion (pedido del usuario 21-12-2026)
+const valPu = x => x.precio;   // ya incluye su mano de obra y su instalacion
 const puertasCot = e => { const l = ((typeof R !== 'undefined' && R && R.mods) || []).filter(x => x.m._pu && x.m.espacio === e.id); if (!l.length) return '';   // un banner más, como el de los muebles
   const lleva = x => [(n => `${n} pieza${n === 1 ? '' : 's'} de melamina`)(x.pz.reduce((n, z) => n + z.cant, 0)), ...Object.entries(x.hj).filter(([, q]) => q > 0).map(([k, q]) => `${num(q)} ${((cfg.herrajes[k] || {}).n || k).replace(/ \(Madecentro [^)]*\)/, '').toLowerCase()}`)].join(' · ');
-  return `<details class="g-det g-blq lista-mods" data-mas="pu-${e.id}" ${MAS_OP.has('pu-' + e.id) ? 'open' : ''}><summary class="lst-sum"><i class="lst-fl" aria-hidden="true"></i><b>Puertas (${l.length}) · ${fmt(sum(l, x => x.precio))}</b>
+  return `<details class="g-det g-blq lista-mods" data-mas="pu-${e.id}" ${MAS_OP.has('pu-' + e.id) ? 'open' : ''}><summary class="lst-sum"><i class="lst-fl" aria-hidden="true"></i><b>Puertas (${l.length}) · ${fmt(Math.round(sum(l, x => valPu(x))))}</b>
     <small>${l.map(x => `${esc(x.m.nombre)} de ${cm(x.m.ancho)} × ${cm(x.m.alto)} cm`).join(' · ')}</small><small>Toca para ver lo que lleva</small></summary><div style="padding:0 16px 14px">
-    ${l.map(x => `<div class="g-sec" style="border-top:1px solid #eee5d8;padding-top:10px;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(x.m.nombre)}</b><b>${fmt(x.precio)}</b></div><p class="hint" style="margin:4px 0 0">${esc(descripcion0(x.m))}</p><p class="hint" style="margin:4px 0 0">Lleva: ${lleva(x)}</p>${x.avisos.map(t => `<p class="hint" style="margin:4px 0 0;color:#b3261e">${esc(t)}</p>`).join('')}</div>`).join('')}
-    <small class="hint">Se cambian en Diseño → Paredes, tocando la puerta.</small></div></details>`; };
+    ${l.map(x => `<div class="g-sec" style="border-top:1px solid #eee5d8;padding-top:10px;margin-top:10px"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(x.m.nombre)}</b><b>${fmt(Math.round(valPu(x)))}</b></div><p class="hint" style="margin:4px 0 0">${esc(descripcion0(x.m))}</p><p class="hint" style="margin:4px 0 0">Lleva: ${lleva(x)}</p>${x.avisos.map(t => `<p class="hint" style="margin:4px 0 0;color:#b3261e">${esc(t)}</p>`).join('')}</div>`).join('')}
+    <small class="hint">Incluye mano de obra e instalación. Se cambian en Diseño → Editar puertas.</small></div></details>`; };
 function descripcion(m, mm){ return descripcion0(m, mm) + notaColumna(m); }
 function notaColumna(m){   // mueble que pasa por delante de una columna poco profunda: lleva el corte atrás
   const e = (pr.espacios || []).find(x => x.id === m.espacio); if (!e || esForro(m)) return '';
@@ -4927,7 +4939,7 @@ function grupoHTML(e){
           : !suelto && conLados(e) ? ladosTodos(e).map(l => { const ms = mods.filter(m => ladoDe(e, m) === l);   // los muebles de cada lado juntos
               return `<div class="m-lado"><b>${nombreLado(e, l)}</b><span>${cm(largoLado(e, l))} cm · ${ms.length} mueble${ms.length === 1 ? '' : 's'}</span></div>`
                 + (ms.length ? ms.map(filaHTML).join('') : '<div class="vacio">Sin muebles en este lado.</div>'); }).join('')
-          : mods.map(filaHTML).join('')}</div></details>`}${suelto ? '' : `<div data-pucot>${puertasCot(e)}</div>`}</div>
+          : mods.map(filaHTML).join('')}</div></details>`}</div>
         ${pal ? `<div class="pal-wrap">${paletaHTML(e.id, e)}</div>` : ''}
       </div>
       ${suelto ? `<div class="g-sec">${addbarHTML(e.id, e)}
@@ -4942,7 +4954,8 @@ function grupoHTML(e){
 }
 function renderGrupos(){
   sincPoyo(pr); luzDeEntrada(pr);
-  $('#grupos').innerHTML = pr.espacios.map(grupoHTML).join('') + grupoHTML(SUELTOS(pr));
+  $('#grupos').innerHTML = pr.espacios.map(e => grupoHTML(e) + (tipoEsp(e) === 'mob' ? '' : `<div class="card grupo-pu" data-pucard="${e.id}" data-parte="pu-${e.id}"></div>`)).join('') + grupoHTML(SUELTOS(pr));
+  pintarPartes();
   $$('#grupos img[data-foto]').forEach(async img => { try { img.src = await fotosDB.get(img.dataset.foto) || ''; } catch(err){} });
   pildoras($('#grupos')); renderMob();
   ubicarDz(); ubicarDzTV();
@@ -7132,7 +7145,8 @@ const CAT_PAL = [['mel', /melamin|l[aá]mina|tablero|corte|canto|madecentro|prim
   ['esp', /vidrio|espejo|aluminio/i], ['herr', /riel|bisagra|herraje|tirador|manija|pist[oó]n|soporte|corredera|gato/i], ['otros', /./]];
 const catDe = (s, C) => { const m = CAT_PAL.find(([k, re]) => C.some(c => c.k === k) && re.test(s)); return m ? m[0] : 'otros'; };
 let catElegida = null;
-function renderPagos(){
+function renderPagos(){ return conParte(renderPagos0); }
+function renderPagos0(){
   const box = $('#pagosBox'); if (!box || !R || R.costo === undefined) return;
   const C = concProy(), eq = (pr.compras || {}).it || [], tu = pr.pagos || [], cu = pr.cuentas = pr.cuentas || {abonos:[]}, f = ms => ms ? new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'2-digit'}) : '';
   const de = k => [...eq.filter(x => ccDe(x.cc) === k).map(x => ({...x, v:x.pago, d:(x.q ? x.q + ' ' : '') + x.t, src:'Equipo'})), ...tu.filter(x => ccDe(x.cc) === k).map(x => ({...x, d:x.t, src:'Tú'}))].sort((a, b) => b.en - a.en);
@@ -7317,19 +7331,28 @@ $('#antesLista').addEventListener('click', ev => {
 });
 /* Control "Utilidad de esta cotización" (arriba del Resumen; solo pantalla, nunca en el PDF). Porcentaje sobre la venta total. */
 const utilReal = () => R.subtotal ? R.utilidad / R.subtotal * 100 : 0;
+// La parte que se esta viendo en Cotizacion: {k, costo, venta, utilidad, propia} (todo, la cocina sin las otras partes, o una parte)
+function parteVista(){
+  const k = (($('#grupos') || {}).dataset || {}).ver || 'todo', pt = Object.values(R.partes || {});
+  if (R.partes && R.partes[k]){ const P = R.partes[k]; return {k, costo:P.costo, venta:P.venta, utilidad:P.utilidad, propia:(pr.utilPartes || {})[k] != null, P}; }
+  if (k === 'todo' && pt.length) return {k, costo:R.costo, venta:R.subtotal, utilidad:R.utilidad, todo:true};
+  return {k, costo:R.costo - sum(pt, P => P.costo), venta:R.subtotal - sum(pt, P => P.venta), utilidad:R.utilidad - sum(pt, P => P.utilidad), propia:hayUtilObj(pr)};
+}
 const mobNormal = () => Math.abs(margenMob(pr) - (+cfg.mob.margen || 0)) < 0.005;
 function pintarUtil(){
   notaResumen();
   const hay = hayCot(pr) && R.costo > 0; $('#utilBox').hidden = !hay; if (!hay) return;
-  const u = utilReal(), min = +cfg.utilMin || 0, meta = +cfg.utilMeta || 0, propia = R.mob ? !mobNormal() : hayUtilObj(pr);
-  const v = Math.round((!R.mob && propia ? +pr.utilObj : u) * 10) / 10;
+  const V = R.mob ? null : parteVista(), esPu = V && V.P;
+  const u = V ? (V.venta ? V.utilidad / V.venta * 100 : 0) : utilReal(), min = +cfg.utilMin || 0, meta = +cfg.utilMeta || 0, propia = R.mob ? !mobNormal() : V.propia;
+  const v = Math.round((!R.mob && propia ? +(esPu ? pr.utilPartes[V.k] : pr.utilObj) : u) * 10) / 10;
+  $$('#utilBox .ub-fila').forEach(el => { el.hidden = !!(V && V.todo); });   // en "Todo" cada parte tiene la suya
   [$('#utilNum'), $('#utilRango')].forEach(el => { if (document.activeElement !== el || el.type === 'range') el.value = v; });
   const s = u >= meta - 0.15 ? ['ve', 'Buena'] : u >= min - 0.15 ? ['am', 'Ajustada'] : ['ro', 'Por debajo del ' + num(min) + ' %'];
   $('#utilSem').className = 'ub-sem ' + s[0]; $('#utilSem').textContent = s[1];
   // Precio más bajo sin pasar del mínimo (en sofás la retención es un gasto que sube con el precio)
-  const t = R.mob ? R.mob.pct : 0, piso = (R.costo - (R.mob ? R.mob.rete : 0)) / (1 - min / 100 - t);
-  $('#utilInf').innerHTML = `Ganas <b>${fmt(R.utilidad)}</b> de una venta de <b>${fmt(R.subtotal)}</b>.<br>${R.subtotal >= piso - 1000 ? `Para ganar mínimo el ${num(min)} %, no bajes de` : `Para ganar el ${num(min)} % tendrías que cobrar`} <b>${fmt(Math.ceil(piso / 1000) * 1000)}</b>${pr.aplicarIva ? ' más IVA' : ''}.`;
-  $('#utilNor').hidden = R.mob ? !propia : propia && +pr.utilObj === meta; $('#utilNor').textContent = R.mob ? 'Volver a la normal' : `Poner mi meta (${num(meta)} %)`;
+  const t = R.mob ? R.mob.pct : 0, piso = ((V ? V.costo : R.costo) - (R.mob ? R.mob.rete : 0)) / (1 - min / 100 - t), vta = V ? V.venta : R.subtotal;
+  $('#utilInf').innerHTML = `${V && V.todo ? 'Todo el proyecto: ' : esPu ? 'Esta parte: ' : ''}Ganas <b>${fmt(V ? V.utilidad : R.utilidad)}</b> de una venta de <b>${fmt(vta)}</b>.<br>${vta >= piso - 1000 ? `Para ganar mínimo el ${num(min)} %, no bajes de` : `Para ganar el ${num(min)} % tendrías que cobrar`} <b>${fmt(Math.ceil(piso / 1000) * 1000)}</b>${pr.aplicarIva ? ' más IVA' : ''}.`;
+  $('#utilNor').hidden = R.mob ? !propia : (V && V.todo) || (propia && +(esPu ? pr.utilPartes[V.k] : pr.utilObj) === meta); $('#utilNor').textContent = R.mob ? 'Volver a la normal' : `Poner mi meta (${num(meta)} %)`;
 }
 function ponerUtil(v){   // v = % de la venta; null = la de Precios
   if (v !== null) v = Math.min(80, Math.max(0, +v || 0));
@@ -7338,7 +7361,8 @@ function ponerUtil(v){   // v = % de la venta; null = la de Precios
     if (v === null) M.margen = +cfg.mob.margen || 0;
     else if (B.costo > 0){ const q = Math.min(0.9, v / 100 / (1 - B.pct)); M.margen = Math.max(0, Math.round(q * (B.costo + B.pFijos) / (B.costo * (1 - q)) * 1e4) / 100); }
     const el = document.querySelector('[data-mp="margen"]'); if (el) el.value = M.margen;
-  } else if (v === null) delete pr.utilObj; else pr.utilObj = v;
+  } else if (R.partes && R.partes[($('#grupos') || {dataset:{}}).dataset.ver]){ const k = $('#grupos').dataset.ver; pr.utilPartes = pr.utilPartes || {}; if (v === null) delete pr.utilPartes[k]; else pr.utilPartes[k] = v; }   // cada parte con su utilidad
+  else if (v === null) delete pr.utilObj; else pr.utilObj = v;
   recalc();
 }
 $('#utilNum').addEventListener('input', ev => { if (ev.target.value !== '') ponerUtil(ev.target.value); });
@@ -7349,7 +7373,7 @@ $('#utilBox').addEventListener('click', ev => { const b = ev.target.closest('[da
 $('#utilNor').onclick = () => ponerUtil(R.mob ? null : +cfg.utilMeta || null);
 function recalc(){
   tocaLista();   // la lista del equipo se pone al día sola
-  R = calcular(pr); pintarUtil(); pintarAntes(); if (!SOLO3D) pintarNav3D(); if (document.body.classList.contains('en-dis')) refrescarDis();
+  R = calcular(pr); { const b = $('#resumen'); if (b) b._orig = null; } pintarUtil(); pintarAntes(); if (!SOLO3D) pintarNav3D(); if (document.body.classList.contains('en-dis')) refrescarDis();
   $$('[data-hsp]').forEach(d => { const e = pr.espacios.find(x => x.id === d.dataset.hsp), h = e ? herrajesEsp(e) : ''; if (d._h !== h){ d._h = h; d.innerHTML = h; } });   // precios según la medida de los muebles
   R.mods.forEach(x => {
     const row = document.querySelector(`.mrow[data-id="${x.m.id}"]`); if (!row) return;
@@ -7443,7 +7467,7 @@ function recalc(){
     rielLed:rl ? `(${rl.det} · ${fmt(rl.costo)})` : '(se suma solo cuando hay luz LED arriba o por dentro)'};
   $$('[data-cod]').forEach(el => el.textContent = det[el.dataset.cod] || '');
   $('#resTotal').textContent = hayCot(pr) ? 'Total ' + fmt(R.total) : '';   // se ve con el resumen oculto
-  renderHero();
+  renderHero(); pintarResPu();
   if ($('#t-desp').classList.contains('on')) renderDespiece();
   guardar();
 }
@@ -7463,14 +7487,63 @@ function renderHero(){
     ${hay ? `<div class="hero-bars">${partes.map(x => `<div class="hero-bar hb-${x.c}"><div style="height:${Math.max(38, x.v / max * 100)}%"><b>${corto(x.v)}</b><span>${x.n}</span></div></div>`).join('')}</div>`
       : `<p class="hero-vacio">Empieza con <b>+ Nuevo espacio</b> (cocina, closet, escritorio o TV) y agrega los muebles con el botón <b>+</b>.</p>`}`;
 }
+// Pestanas de Cotizacion: Todo y cada cosa que se cotiza (la cocina, sus puertas...) por separado (pedido del usuario 21-12-2026)
+const SUB_COT = ['cot', 'desp', 'plano', 'cuentas'];
+const parteSel = () => (($('#grupos') || {}).dataset || {}).ver || 'todo';
+// Despiece, plano y cuentas de una sola parte: se calcula esa parte sola mientras se dibuja
+function conParte(fn){ const k = parteSel(); if (k === 'todo' || typeof R === 'undefined' || !R || !(R.partes && Object.keys(R.partes).length)) return fn(); const R0 = R; try { R = calcular({...pr, _parte:k}); return fn(); } finally { R = R0; } }
+function ponerParteNav(t){
+  let nv = $('#parteNav'); if (!nv){ nv = document.createElement('div'); nv.id = 'parteNav'; nv.innerHTML = '<div id="partesBar" class="cs-seg partes-bar"></div><div class="sub-cot" id="subCot"></div>'; }
+  const sec = $('#t-' + t); if (sec && nv.parentNode !== sec) sec.prepend(nv);
+  $('#subCot').innerHTML = [['cot', 'Cotización'], ['desp', 'Despiece y corte'], ['plano', 'Plano taller y compras'], ['cuentas', 'Cuentas']].map(([k, n]) => `<button type="button" data-subcot="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('');
+}
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-subcot]'); if (b) mostrarTab(b.dataset.subcot); });
+function pintarPartes(){
+  const g = $('#grupos'); if (!g) return; if (!$('#parteNav')) ponerParteNav('cot'); const bar = $('#partesBar');
+  const R0 = (typeof R !== 'undefined' && R && R.mods) ? R : null, fIva = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1;
+  const ps = []; pr.espacios.filter(e => tipoEsp(e) !== 'mob').forEach(e => { const pus = R0 ? R0.mods.filter(x => x.m._pu && x.m.espacio === e.id) : [];
+    ps.push({k:'esp-' + e.id, n:e.nombre || 'Espacio'}); if (pus.length) ps.push({k:'pu-' + e.id, n:pus.length === 1 ? pus[0].m.nombre : `Puertas (${pus.length})`, v:sum(pus, x => valPu(x)) * fIva}); });
+  const totPu = sum(ps, p => p.v || 0); if (R0 && ps.length){ const esp = ps.filter(p => p.k.startsWith('esp-')); if (esp.length === 1) esp[0].v = R0.total - totPu; }
+  if (ps.length < 2 || !ps.some(p => p.k.startsWith('pu-'))){ bar.hidden = true; g.dataset.ver = 'todo'; return verParte('todo'); }
+  const ver = ps.some(p => p.k === g.dataset.ver) ? g.dataset.ver : 'todo'; bar.hidden = false;
+  bar.innerHTML = [{k:'todo', n:'Todo', v:R0 && R0.total}, ...ps].map(p => `<button type="button" data-parte-ver="${p.k}" class="${ver === p.k ? 'on' : ''}">${esc(p.n)}${p.v != null ? `<small>${fmt(Math.round(p.v))}</small>` : ''}</button>`).join('');
+  verParte(ver);
+}
+// Resumen de la derecha para una parte (puertas): sus costos, su utilidad y su valor, como un proyecto aparte
+function pintarResPu(){
+  const box = $('#resumen'); if (!box || typeof R === 'undefined' || !R || R.mob) return; const V = parteVista();
+  if (!V.P){ if (box._orig != null){ box.innerHTML = box._orig; box._orig = null; } return; }
+  if (box._orig == null) box._orig = box.innerHTML;
+  const f4 = (u, d, vt, cls = '') => `<tr class="${cls}"><td class="u">${u}</td><td>${d}</td><td class="n vu"></td><td class="n">${vt}</td></tr>`, sec = t => `<tr class="sec"><td colspan="4">${t}</td></tr>`;
+  const pct = (u, b) => b ? num(u / b * 100, 1) + ' %' : '—', fIva = pr.aplicarIva ? (+cfg.iva || 0) / 100 : 0;
+  box.innerHTML = `<table class="rs">${V.P.mods.map(x => { const hj = Object.entries(x.hj).filter(([k, q]) => q > 0 && +(cfg.herrajes[k] || {}).p);
+    return sec(esc(x.m.nombre) + ` de ${cm(x.m.ancho)} × ${cm(x.m.alto)} cm`) + f4('', 'Melamina', fmt(x.cMat)) + f4('', 'Corte', fmt(x.cCorte)) + f4(num(x.cantoM, 1) + ' m', 'Canto', fmt(x.cCanto))
+      + hj.map(([k, q]) => f4(num(q), esc((cfg.herrajes[k] || {}).n || k), fmt(q * +cfg.herrajes[k].p))).join('') + f4(x.q, 'Mano de obra', fmt(x.mo)) + f4(x.q, 'Instalación', fmt(x.ins)); }).join('')}
+    <tr class="tot"><td colspan="3"><b>Costo</b></td><td class="n"><b>${fmt(V.costo)}</b></td></tr>
+    <tr class="ut"><td colspan="3"><b>Utilidad</b> <span class="muted">${pct(V.utilidad, V.venta)} de la venta · ${pct(V.utilidad, V.costo)} sobre el costo</span></td><td class="n"><b>${fmt(V.utilidad)}</b></td></tr>
+    ${fIva ? `<tr><td colspan="3">IVA</td><td class="n">${fmt(V.venta * fIva)}</td></tr>` : ''}
+    <tr class="tot"><td colspan="3"><b>Valor para el cliente</b></td><td class="n"><b>${fmt(V.venta * (1 + fIva))}</b></td></tr></table>
+    ${V.P.mods.flatMap(x => x.avisos).map(t => `<p class="err">⚠ ${esc(t)}</p>`).join('')}`;
+}
+function verParte(k){
+  const g = $('#grupos'); if (!g) return; const cambio = g.dataset.ver !== k; g.dataset.ver = k;
+  { const dc = ($('#datos') || {}).closest && $('#datos').closest('.card'); if (dc) dc.style.display = k === 'todo' ? '' : 'none'; }   // los datos del cliente son del proyecto completo: van en "Todo"
+  if (cambio){ const on = (document.querySelector('.tab.on') || {}).id; if (on === 't-desp') renderDespiece(); if (on === 't-plano') renderPlano(); if (on === 't-cuentas') renderPagos(); }
+  const oc = $('#otrosCard'); if (oc) oc.style.display = k.startsWith('pu-') ? 'none' : '';   // otros ítems y cobros son de la cocina
+  { const t = $('#utilTit'); if (t) t.textContent = k === 'todo' ? 'Utilidad de todo el proyecto' : k.startsWith('pu-') ? 'Utilidad de esta parte' : 'Utilidad de esta cotización'; }
+  if (typeof R !== 'undefined' && R){ const b = $('#resumen'); if (b && b._orig != null){ b.innerHTML = b._orig; b._orig = null; } pintarUtil(); pintarResPu(); }
+  [...g.children].forEach(c => { const p = c.dataset.parte || (c.dataset.eid ? 'esp-' + c.dataset.eid : ''); c.style.display = k === 'todo' || p === k ? '' : 'none'; });
+  $$('#partesBar [data-parte-ver]').forEach(b => b.classList.toggle('on', b.dataset.parteVer === k));
+}
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-parte-ver]'); if (b) verParte(b.dataset.parteVer); });
 function actualizarGrupos(){
   actualizarMob();
   [...pr.espacios, SUELTOS(pr)].forEach(e => {
     if (tipoEsp(e) === 'mob') return;
     const box = document.querySelector(`.grupo[data-eid="${e.id}"]`); if (!box) return;
     const mods = e.id ? pr.modulos.filter(m => m.espacio === e.id) : modsDe(pr, e, 1);
-    const sub = sum(R.mods.filter(x => e.id ? x.m.espacio === e.id : mods.includes(x.m)), x => x.precio) + sum(R.mesones.filter(x => x.e === e), x => x.precio);
-    const sm = box.querySelector('[data-gsum]'), pc = box.querySelector('[data-pucot]'); if (pc) pc.innerHTML = puertasCot(e);
+    const sub = sum(R.mods.filter(x => !x.m._pu && (e.id ? x.m.espacio === e.id : mods.includes(x.m))), x => x.precio) + sum(R.mesones.filter(x => x.e === e), x => x.precio);
+    const sm = box.querySelector('[data-gsum]'), pc = e.id && document.querySelector(`[data-pucard="${e.id}"]`); if (pc){ const h = puertasCot(e); pc.innerHTML = h; pc.hidden = !h; }
     if (sm) sm.textContent = `${mods.length} mueble(s)${e.id ? ` · ${ladosDe(e).map(l => cm(largoLado(e, l))).join(' + ')} cm${esU(e) ? ' (U)' : esL(e) ? ' (L)' : ''}` : ''}${e.meson && mesonInfo(e.meson) ? ` · mesón ${num(mlMeson(pr, e), 2)} ml` : ''} · ${fmt(sub)}`;
     const st = R.esp[e.id], est = box.querySelector('[data-est]');
     if (est){
@@ -7502,6 +7575,7 @@ function actualizarGrupos(){
         + (e.id ? `<div class="planta"><p class="elev-t">Plano visto desde arriba (planta)</p>${plantaSVG(e)}</div>` : '') : '';
     }
   });
+  pintarPartes();
 }
 
 /* ---------- Plano de taller de un espacio, en imagen (para mostrarle al cliente o llevar al taller; sin precios) ----------
@@ -7648,7 +7722,8 @@ function svgHoja(h, hoja, r){
   });
   return `<svg viewBox="0 0 ${L} ${A}">${g}</svg>`;
 }
-function renderDespiece(){
+function renderDespiece(){ return conParte(renderDespiece0); }
+function renderDespiece0(){
   if (!R) return;
   if (!pr.modulos.length){ ['#despResumen','#hojas','#herrajes','#piezas'].forEach(s => $(s).innerHTML = '<p class="muted">Aún no hay módulos.</p>'); return; }
   const mods = R.mods, mats = R.mats, cR = R.cantoR, cF = R.cantoF, todas = [].concat(...mods.map(x => x.pz));
@@ -7979,7 +8054,8 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     : `${mods.length} mueble${mods.length === 1 ? '' : 's'} a la medida`;
   const tt = esCocina ? '' : tipos.length === 1 && TEXTOS_TIPO[tipos[0]] ? tipos[0] : 'varios';   // textos del tipo (vacío = cocina)
   const pus = R.mods.filter(x => x.m._pu);   // puertas corrediza y plegable: renglón propio (pedido del usuario 21-12-2026)
-  const fIva = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1, vPu = x => Math.round(x.precio * fIva), totPu = sum(pus, vPu), tot1 = R.total - totPu;   // la puerta va en su propia hoja
+  const fIva = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1, vPu = x => Math.round(x.precio * fIva),   // su instalación va en su hoja
+  totPu = sum(pus, vPu), tot1 = R.total - totPu;   // la puerta va en su propia hoja
   const inv = [{k:'muebles', i:'mueble', t:esCocina ? 'Muebles de cocina' : TEXTOS_TIPO[tt].inv, s:subMuebles, v:R.pMuebles - sum(pus, x => x.precio)},
     ...R.mesones.map((x, j) => ({k:'meson' + j, i:'meson', t:`Mesón en ${x.info.tipo.toLowerCase()}`, s:`${x.info.nombre}${x.barra ? ` · barra de ${cm(x.largo)} × ${cm(x.fondo)} cm` : x.isla ? ' · isla' : ' · ' + salpTxt(x)}${R.mesones.length > 1 && !x.isla ? ' · ' + x.e.nombre : ''}`, v:x.precio})),
     ...R.especiales.map(x => ({k:'esp-' + x.k, i:baseH(x.k) === 'torreAlacena' ? 'canasta' : 'herraje', t:x.n.replace(/\s*\(.*\)\s*$/, ''), s:`${baseH(x.k) === 'gatoEspecial' ? x.q + (x.q > 1 ? ' pares · ' : ' par · ') : x.q > 1 ? x.q + ' unidades · ' : ''}herraje especial`, v:x.precio})),
@@ -8374,6 +8450,7 @@ function datosResumen(){
     ...hjN.map(([k, q]) => [`Herraje: ${cfg.herrajes[k] ? cfg.herrajes[k].n : k}`, q, 'und', q * (cfg.herrajes[k] ? +cfg.herrajes[k].p || 0 : 0), `${fmt(cfg.herrajes[k]?.p)} c/u`]),
     ...Object.entries(moCat).map(([k, v]) => [`Mano de obra: ${cfg.manoObra[k] ? cfg.manoObra[k].n : k}`, +v.ml.toFixed(4), 'ml', v.mo, `${fmt(cfg.manoObra[k]?.p)} por ml`, 'carpintero']),
     ...R.mods.filter(x => x.mo && torreCob(x.m)).map(x => [`Mano de obra: ${x.m.nombre}`, x.q, 'und', x.mo, `${fmt(torreCob(x.m).p)} c/u`, 'carpintero']),
+    ...R.mods.filter(x => x.ins).map(x => [`Instalación: ${x.m.nombre}`, x.q, 'und', x.ins, `${fmt(torreCob(x.m).ins)} c/u`, 'instalador']),
     ...R.otros.filter(x => x.q).map(x => [`Otro: ${x.o.desc || 'ítem'}`, x.q, 'und', x.costo, '']),
     ...R.cobros.map(c => c.k !== 'instalacion' ? [c.n, '', '', c.costo, c.det] : +pr.instalacion > 0 || R.instT || !R.mlInst ? [c.n, '', '', c.costo, c.det, 'instalador'] : [c.n, c.costo / (+((cfg.cobros || {}).instalacion || {}).p || c.costo / R.mlInst), 'ml', c.costo, c.det, 'instalador'])
   ];
@@ -9524,7 +9601,8 @@ function planoLista(e, hoja, nh){
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Dirección</b>${esc(pr.direccion || '—')}</div><div><b>Para</b>Compras e instalación</div><div><b>Día</b>____ / ____ / ______</div><div><b>Responsable</b>________________</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
 $('#plHojas').addEventListener('click', ev => { const b = ev.target.closest('[data-li]'); if (!b) return; const L = pr.lista = pr.lista || {}, k = b.dataset.li; if (L[k]) delete L[k]; else L[k] = 1; b.classList.toggle('on', !!L[k]); b.setAttribute('aria-pressed', !!L[k]); guardar(); });
-function renderPlano(){
+function renderPlano(){ return conParte(renderPlano0); }
+function renderPlano0(){
   const box = $('#plHojas'); if (!box) return; const e = espDis();
   if (!e || !e.id){ box.innerHTML = '<div class="card"><p class="muted">Primero arma la cocina en la pestaña Diseño.</p></div>'; return; }
   if (!V3.scene || !(DIS.cajas || []).length){ box.innerHTML = '<div class="card"><p class="muted">Preparando el dibujo…</p></div>'; mostrarTab('dis'); setTimeout(() => mostrarTab('plano'), 1500); return; }   // la foto sale del Diseño
@@ -9535,7 +9613,7 @@ function renderPlano(){
   (DIS.obPu || []).forEach(g => { g.visible = false; });
   const paredes = ls.flatMap(l => { let h = ''; try { h = planoPared(e, l, '@H@', '@N@'); } catch (x) { console.warn('pared', l, x); } const p = h && [n => h.replace('@H@', n).replace('@N@', N)];
     return !h ? [] : h.includes('>EN 3D<') ? p : [...p, ...[true, false].filter(a => { try { return hayAngulo(e, a).includes(l); } catch (x) { return false; } }).map(a => n => planoAngulo(e, a, l, n, N))]; });
-  const hojas = [n => planoProyecto(e, n, N), n => planoPlanta(e, n, N, true), n => planoPlanta(e, n, N), ...paredes, nl && (n => planoLado(e, n, N)), ...tabCorte(e).map(q => n => planoTablero(e, q, n, N)), ...puertasTaller({espacios:[e]}).map(q => n => planoPuerta(q, n, N)), ...gruposCable(e).map(q => n => planoCable(e, q, n, N)), ...ladosDe(e).filter(l => conLuzInf(pr, e, l)).map(l => n => planoCables(e, l, n, N)), n => planoLista(e, n, N)].filter(Boolean), N = hojas.length;
+  const hojas = [n => planoProyecto(e, n, N), n => planoPlanta(e, n, N, true), n => planoPlanta(e, n, N), ...paredes, nl && (n => planoLado(e, n, N)), ...tabCorte(e).map(q => n => planoTablero(e, q, n, N)), ...(parteSel().startsWith('esp-') ? [] : puertasTaller({espacios:[e]}).map(q => n => planoPuerta(q, n, N))), ...gruposCable(e).map(q => n => planoCable(e, q, n, N)), ...ladosDe(e).filter(l => conLuzInf(pr, e, l)).map(l => n => planoCables(e, l, n, N)), n => planoLista(e, n, N)].filter(Boolean).filter(h => !parteSel().startsWith('pu-') || /planoPuerta|planoLista/.test(String(h))), N = hojas.length;   // la puerta: solo su hoja y su lista de compras
   const obPu = DIS.obPu || []; obPu.forEach(g => { g.visible = false; });   // la puerta entre muros tapaba los muebles en las fotos; tiene su propia hoja
   const htmlH = hojas.map((f, i) => { try { return f(i + 1); } catch (x) { console.warn('hoja', i + 1, x); return ''; } }).join(''); obPu.forEach(g => { g.visible = true; }); mvP.forEach((q, i) => { q.t = tP[i]; aplicarMov(q); });
   box.innerHTML = htmlH || '<div class="card"><p class="muted">Esta cocina todavía no tiene muebles.</p></div>';
@@ -9550,7 +9628,8 @@ async function imprimirPlano(){
 function mostrarTab(t){
   if (!SOLO3D && t !== 'dis' && t !== 'v3d') quitarAuto();
   if (!SOLO3D){ const coc = pintarNav3D(); if (t === 'v3d' && coc) t = 'dis'; }
-  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t || (b.dataset.t === 'cot' && SUB_COT.includes(t))));
+  if (SUB_COT.includes(t)) ponerParteNav(t);
   $$('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
   if (t === 'desp') renderDespiece();
   if (t === 'cuentas'){ renderPagos(); traerCompras(true); }
