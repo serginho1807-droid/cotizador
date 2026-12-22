@@ -3564,13 +3564,17 @@ const hayUtilObj = p => p.utilObj !== undefined && p.utilObj !== null && p.utilO
 function calcular(p){
   // cada parte aparte con su propia utilidad (p.utilPartes = {'pu-<espacio>': % de la venta}); sin escribir, la normal de Precios
   const m0 = (+cfg.margen || 0) / 100, kP = {}; Object.entries(p.utilPartes || {}).forEach(([k, v]) => { const u = Math.min(80, Math.max(0, +v || 0)) / 100; if (m0 > 0) kP[k] = u / ((1 - u) * m0); });
-  const r = calcular0(p, 1, kP), pt = Object.values(r.partes || {}), cP = sum(pt, P => P.costo), uP = sum(pt, P => P.utilidad);
+  let r = calcular0(p, 1, kP); const fP = {};
+  // la puerta se cobra sobre lo que cuesta hacerla sola (sus láminas enteras), no sobre su pedazo de las láminas de la cocina: así su % es el real (22-12-2026)
+  if (!p._parte && r.partes) Object.entries(r.partes).forEach(([k, P]) => { const cSh = sum(P.mods, x => x.costo), cSo = sum(calcular0({...p, _parte:k}, 1, kP).mods, x => x.costo); if (cSh > 0 && cSo > cSh) fP[k] = cSo / cSh; });
+  if (Object.keys(fP).length) r = calcular0(p, 1, kP, fP);
+  const pt = Object.values(r.partes || {}), cP = sum(pt, P => P.costo), uP = sum(pt, P => P.utilidad);
   r.utilNormal = r.subtotal ? r.utilidad / r.subtotal * 100 : 0;
   if (!hayUtilObj(p) || r.mob || !(r.costo - cP > 0) || !(r.utilidad - uP + r.desc > 0)) return r;
   const u = Math.min(80, Math.max(0, +p.utilObj || 0)) / 100, cK = r.costo - cP, k = (cK / (1 - u) - cK + r.desc) / (r.utilidad - uP + r.desc);   // la utilidad de la cocina sin contar las otras partes
-  const r2 = calcular0(p, k, kP); r2.utilNormal = r.utilNormal; return r2;
+  const r2 = calcular0(p, k, kP, fP); r2.utilNormal = r.utilNormal; return r2;
 }
-function calcular0(p, kU, kP = {}){
+function calcular0(p, kU, kP = {}, fP = {}){
   sincPoyo(p);
   const esp = ajustarEspacios(p); sincCorte(p);
   (p.modulos || []).forEach(m => { if (esEsqTaller(m)) m._ciegoExtra = 0; if (esDilat(m)) m.prof = 20; });   // la dilatación siempre es de 2 cm de fondo   // se vuelve a calcular en revisarEsquinas
@@ -3637,7 +3641,7 @@ function calcular0(p, kU, kP = {}){
     x.cCorte = (A15 + AF) ? (x.a15 + x.aF)/(A15 + AF)*cCorte : 0;
     x.cCanto = x.cantoR * (+cfg.canto || 0) + x.cantoF * (+cfg.cantoFlex || 0);
     x.costo = x.cMat + x.cCorte + x.cCanto + x.herr + x.mo + x.ins;
-    x.unit = redondear(x.costo * (1 + (x.m._pu ? (kP['pu-' + x.m.espacio] ?? 1) * (+cfg.margen || 0) / 100 : mg)) / x.q);   // cada puerta con la utilidad de su pestana
+    x.unit = redondear(x.costo * (x.m._pu ? fP['pu-' + x.m.espacio] || 1 : 1) * (1 + (x.m._pu ? (kP['pu-' + x.m.espacio] ?? 1) * (+cfg.margen || 0) / 100 : mg)) / x.q);   // cada puerta con la utilidad de su pestana
     x.precio = x.unit * x.q;
   });
   // Mesones: por metro lineal de bajos de cocina en cada espacio
@@ -7524,7 +7528,8 @@ function pintarResPu(){
   if (box._orig == null) box._orig = box.innerHTML;
   const f4 = (u, d, vt, cls = '') => `<tr class="${cls}"><td class="u">${u}</td><td>${d}</td><td class="n vu"></td><td class="n">${vt}</td></tr>`, sec = t => `<tr class="sec"><td colspan="4">${t}</td></tr>`;
   const pct = (u, b) => b ? num(u / b * 100, 1) + ' %' : '—', fIva = pr.aplicarIva ? (+cfg.iva || 0) / 100 : 0;
-  box.innerHTML = `<table class="rs">${V.P.mods.map(x => { const hj = Object.entries(x.hj).filter(([k, q]) => q > 0 && +(cfg.herrajes[k] || {}).p);
+  const MS = calcular({...pr, _parte:V.k}).mods.filter(x => x.m._pu);   // lo de hacerla sola, igual que el banner de Costos (22-12-2026)
+  box.innerHTML = `<table class="rs">${(MS.length ? MS : V.P.mods).map(x => { const hj = Object.entries(x.hj).filter(([k, q]) => q > 0 && +(cfg.herrajes[k] || {}).p);
     return sec(esc(x.m.nombre) + ` de ${cm(x.m.ancho)} × ${cm(x.m.alto)} cm`) + f4('', 'Melamina', fmt(x.cMat)) + f4('', 'Corte', fmt(x.cCorte)) + f4(num(x.cantoM, 1) + ' m', 'Canto', fmt(x.cCanto))
       + hj.map(([k, q]) => f4(num(q), esc((cfg.herrajes[k] || {}).n || k), fmt(q * +cfg.herrajes[k].p))).join('') + f4(x.q, 'Mano de obra', fmt(x.mo)) + f4(x.q, 'Instalación', fmt(x.ins)); }).join('')}${(V.P.extra || []).length ? sec('Si se hace sola') + V.P.extra.map(e => f4('', esc(e.n), fmt(e.c))).join('') : ''}
     <tr class="tot"><td colspan="3"><b>Costo</b></td><td class="n"><b>${fmt(V.costo)}</b></td></tr>
