@@ -7599,7 +7599,7 @@ function verParte(k){
     if (on === 't-desp') renderDespiece(); if (on === 't-plano') renderPlano(); if (on === 't-cuentas') renderPagos(); }
   const oc = $('#otrosCard'); if (oc) oc.style.display = k.startsWith('pu-') ? 'none' : '';   // otros ítems y cobros son de la cocina
   { const t = $('#utilTit'); if (t) t.textContent = k === 'todo' ? 'Utilidad de todo el proyecto' : k.startsWith('pu-') ? 'Utilidad de esta parte' : 'Utilidad de esta cotización'; }
-  if (typeof R !== 'undefined' && R){ const b = $('#resumen'); if (b && b._orig != null){ b.innerHTML = b._orig; b._orig = null; } pintarUtil(); pintarResPu(); pintarCostos(); }
+  if (typeof R !== 'undefined' && R){ const b = $('#resumen'); if (b && b._orig != null){ b.innerHTML = b._orig; b._orig = null; } pintarUtil(); pintarResPu(); pintarCostos(); notaResumen(); }
   [...g.children].forEach(c => { const p = c.dataset.parte || (c.dataset.eid ? 'esp-' + c.dataset.eid : ''); c.style.display = k === 'todo' || p === k ? '' : 'none'; });
   $$('#partesBar [data-parte-ver]').forEach(b => b.classList.toggle('on', b.dataset.parteVer === k));
 }
@@ -8555,7 +8555,7 @@ function datosResumen(){
 async function excelResumen(){
   if (!hayCot(pr)){ avisoDeshacer('Agrega al menos un mueble para sacar el resumen.'); return; }
   try { await cargarExcelJS(); } catch(err){ avisoDeshacer('Se necesita internet la primera vez para crear el Excel.'); return; }
-  R = calcular(pr);
+  R = calcular(pr); const DV = datosVista(), VV = parteRes() === 'todo' ? null : parteVista();   // cada pestaña saca su propio Excel (22-12-2026)
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Resumen de costos', {views:[{state:'frozen', ySplit:5}], pageSetup:{orientation:'landscape', fitToPage:true, fitToWidth:1, fitToHeight:0}});
   ws.columns = [{width:13}, {width:54}, {width:11}, {width:11}, {width:17}, {width:19}, {width:15}, {width:19}, {width:34}];
   const PESOS = '"$"#,##0;[Red]-"$"#,##0', PCT = '0.0%', fuente = (o = {}) => ({name:'Arial', size:10, ...o});
@@ -8599,7 +8599,7 @@ async function excelResumen(){
     r++;
     return {fc, fv};
   };
-  const bloques = datosResumen().map(b => bloque(b.parte, b.items, b.venta, b.nota));
+  const bloques = DV.map(b => bloque(b.parte, b.items, b.venta, b.nota));
   // Total del proyecto
   titulo('Total del proyecto');
   const sumaDe = (col, k) => bloques.map(b => `${col}${b[k]}`).join('+');
@@ -8608,12 +8608,12 @@ async function excelResumen(){
   const tu = totalFila('Utilidad', {formula:`E${tv}-E${tc}`}, {formula:`H${tv}-H${tc}`}, PESOS, true, 'FF1D6B4F');
   totalFila('% de utilidad sobre la venta', {formula:`IF(E${tv}=0,0,E${tu}/E${tv})`}, {formula:`IF(H${tv}=0,0,H${tu}/H${tv})`}, PCT);
   totalFila('% de utilidad sobre el costo', {formula:`IF(E${tc}=0,0,E${tu}/E${tc})`}, {formula:`IF(H${tc}=0,0,H${tu}/H${tc})`}, PCT, false);
-  if (pr.aplicarIva) totalFila(`Total con IVA ${cfg.iva}% (cotizado)`, Math.round(R.total), Math.round(R.total), PESOS, false);
+  if (pr.aplicarIva){ const tI = VV ? Math.round(VV.venta * (1 + (+cfg.iva || 0) / 100)) : Math.round(R.total); totalFila(`Total con IVA ${cfg.iva}% (cotizado)`, tI, tI, PESOS, false); }
   r++;
   ws.getCell(`B${r}`).value = 'Columna E = lo que dice el cotizador. Columna H = lo real (o lo del cotizador si no escribiste el costo real).';
   ws.getCell(`B${r}`).font = fuente({italic:true, color:{argb:'FF666666'}});
   const buf = await wb.xlsx.writeBuffer();
-  descargar(nombreArchivo('resumen_costos') + '.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  descargar(nombreArchivo('resumen_costos' + (nomParte() ? '_' + nomParte().replace(/\s+/g, '_') : '')) + '.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   avisoDeshacer('Listo: el resumen en Excel quedó en tu carpeta de Descargas.');
 }
 $('#btnXlsResumen').onclick = () => excelResumen().catch(err => avisoDeshacer('No se pudo crear el Excel (' + (err && err.message || err) + ').'));
@@ -8777,6 +8777,8 @@ function pendientesResumen(bs){
 }
 // Foto del proyecto con sus medidas (pedido del usuario 19-12-2026): UNA sola foto en ángulo con ancho, alto y fondo y el ancho de cada mueble; sin las hojas del plano taller (no las quiso aquí). Sale de Diseño (cocinas) o de la vista 3D
 async function fotosResumen(){
+  const kP = parteRes(); if (kP.startsWith('pu-')){ const F = await fotosPuertas().catch(() => ({})), ids = (R.partes[kP].mods || []).map(x => x.m._pu && x.m._pu.a && x.m._pu.a.id).filter(id => F[id]);   // la puerta: su foto 3D (22-12-2026)
+    return ids.map(id => `<figure class="gr"><img src="${F[id]}" alt="Puerta" style="width:100%;border-radius:8px"><figcaption>La puerta abierta, vista desde afuera.</figcaption></figure>`).join(''); }
   const tab = ($('#nav button.on') || {dataset:{}}).dataset.t || 'cot', W8 = ms => new Promise(ok => setTimeout(ok, ms)), y = scrollY, e = espDis(); let h = '';
   try {
     if (e && DIS.hoy !== true){ mostrarTab('dis'); for (let i = 0; i < 80 && (DIS.busy || !V3.scene || V3.sel !== e.id || i < 3); i++) await W8(150); await W8(300);
@@ -8815,11 +8817,22 @@ function fotoCotas(e){
   const X = [0, W, a1[0], a2[0], h1[0], h2[0], f1[0], f2[0]], Y = [0, H, a1[1], a2[1], h1[1], h2[1], f1[1], f2[1]], x0 = Math.min(...X) - fs * 1.5, x1 = Math.max(...X) + fs * 1.5, y0 = Math.min(...Y), y1 = Math.max(...Y) + fs * 1.5;
   return `<figure class="gr"><svg class="pl-svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" style="--fs:${fs}px" xmlns="http://www.w3.org/2000/svg"><image href="${f.url}" width="${W}" height="${H}"/>${s}</svg><figcaption>El proyecto completo. Sobre cada mueble va su ancho en cm</figcaption></figure>`;
 }
+// Cada pestaña de Cotización tiene su propio resumen de costos (pedido del usuario 22-12-2026): "Todo" sigue en pr.resCostos; cada parte en pr.resCostosP[k]
+const parteRes = () => { const k = parteSel(); return k === 'todo' || !(R && R.partes && Object.keys(R.partes).length) ? 'todo' : k; };
+const nomParte = () => { const b = document.querySelector('#partesBar [data-parte-ver].on'); return parteRes() === 'todo' || !b ? '' : b.firstChild.textContent; };
+const resDe = () => { const k = parteRes(); return k === 'todo' ? pr.resCostos : (pr.resCostosP || {})[k]; };
+function resPon(v, p = pr, k = parteRes()){ if (k === 'todo'){ if (v) p.resCostos = v; else delete p.resCostos; } else { p.resCostosP = p.resCostosP || {}; if (v) p.resCostosP[k] = v; else delete p.resCostosP[k]; } }
+// los renglones de la pestaña que se ve; la puerta sola suma su transporte y gasolina
+function datosVista(){ const k = parteRes(), P = k.startsWith('pu-') && R.partes ? R.partes[k] : null, out = conParte(() => datosResumen());
+  if (k !== 'todo'){ const meta = parteVista().venta - ((P && P.extraP) || 0), hoy = sum(out, b => b.venta); if (hoy > 0) out.forEach(b => { b.venta = Math.round(b.venta * meta / hoy); }); }   // el valor para el cliente es el mismo de la propuesta
+  if (P && (P.extra || []).length) out.push({parte:`${out.length + 1}. Si la puerta se hace sola`, items:P.extra.map(e => [e.n, 1, 'und', e.c, fmt(e.c) + ' c/u']), venta:P.extraP || 0, nota:''});
+  return out; }
 // Los datos del resumen con el diseño y los precios de ahora
 function frescoResumen(){
-  R = calcular(pr); const bs = datosResumen();
-  return {id:uid(), t:Date.now(), archivo:nombreArchivo('resumen_costos') + '.html', titulo:[pr.numero, pr.cliente, pr.proyecto].filter(Boolean).join(' · ') + ' · ' + new Date().toLocaleDateString('es-CO'), iva:pr.aplicarIva ? +cfg.iva || 0 : 0, min:+cfg.utilMin || 0, meta:+cfg.utilMeta || 0, notas:'', hol:R.mob ? [] : holguraLam().map(h => ({t:h.t, j:h.justo})), ml:metrosResumen(), pend:pendientesResumen(bs).map(x => ({...x, k:x.t})),
-    bloques:bs.map(b => ({n:b.parte + (b.nota ? ` (${b.nota})` : ''), venta:Math.round(b.venta), venta0:Math.round(b.venta), items:b.items.map(([n, q, und, c, nota, quien]) => { const k = +q || 1; c = Math.round(c || 0); return {n, k:n, q:k, und:und || 'und', u:c / k, u0:c / k, q0:k, quien, antes:c, nota:nota || ''}; })}))};
+  R = calcular(pr); const bs = datosVista();
+  return conParte(() => ({id:uid(), t:Date.now(), archivo:nombreArchivo('resumen_costos' + (nomParte() ? '_' + nomParte().replace(/\s+/g, '_') : '')) + '.html', titulo:[pr.numero, pr.cliente, pr.proyecto, nomParte()].filter(Boolean).join(' · ') + ' · ' + new Date().toLocaleDateString('es-CO'), iva:pr.aplicarIva ? +cfg.iva || 0 : 0, min:+cfg.utilMin || 0, meta:+cfg.utilMeta || 0, notas:'', hol:R.mob ? [] : holguraLam().map(h => ({t:h.t, j:h.justo})), ml:metrosResumen(), pend:pendientesResumen(bs).filter(x => !(parteRes().startsWith('pu-') && /^(Instalación|Transporte|Gasolina): no está incluido/.test(x.t))).map(x => ({...x, k:x.t})),   // la puerta ya trae su instalación, transporte y gasolina
+   
+    bloques:bs.map(b => ({n:b.parte + (b.nota ? ` (${b.nota})` : ''), venta:Math.round(b.venta), venta0:Math.round(b.venta), items:b.items.map(([n, q, und, c, nota, quien]) => { const k = +q || 1; c = Math.round(c || 0); return {n, k:n, q:k, und:und || 'und', u:c / k, u0:c / k, q0:k, quien, antes:c, nota:nota || ''}; })}))}));   // láminas, metros y pendientes de la pestaña que se ve
 }
 /* Precios especiales de una cotización (pedido del usuario 19-12-2026): lo que se cambia en el resumen queda en pr.resCostos. Al volver a abrirlo se junta con el diseño
    de ahora: las cantidades salen del diseño; los valores, textos, costos agregados y confirmaciones del usuario se quedan. G = lo guardado, D = lo de ahora. */
@@ -8855,9 +8868,9 @@ async function htmlResumen(){
   if (!hayCot(pr)){ avisoDeshacer('Agrega al menos un mueble para sacar el resumen.'); return; }
   const q = pr, caja = cajaResumen(); caja.innerHTML = '<p>Preparando el resumen…</p>'; document.documentElement.style.overflow = 'hidden';
   try {
-    const D = pr.resCostos ? unirResumen(clone(pr.resCostos), frescoResumen()) : frescoResumen(), kf = JSON.stringify([pr.id, pr.modulos, pr.espacios]);
+    const G0 = resDe(), D = G0 ? unirResumen(clone(G0), frescoResumen()) : frescoResumen(), kf = JSON.stringify([pr.id, pr.modulos, pr.espacios, parteRes()]); q._resK = parteRes();
     if (fotoRes.k !== kf){ const h = await fotosResumen(); fotoRes = {k:h ? kf : '', h}; } if (pr !== q || !caja.isConnected) return cerrarResumen();
-    if (pr.resCostos){ pr.resCostos = soloDatosRes(D); guardar(); }
+    if (G0){ resPon(soloDatosRes(D)); guardar(); }
     const fin = '<' + '/script>', fotos = fotoRes.h, cssPl = fotos ? [...document.styleSheets].flatMap(h => { try { return [...h.cssRules]; } catch (x) { return []; } }).filter(c => c.selectorText && /^\.pl-/.test(c.selectorText)).map(c => c.cssText).join('') : '', f = document.createElement('iframe'); f.title = 'Resumen de costos';
     f.srcdoc = `<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Resumen de costos ${esc(D.titulo)}</title><style>${cssPl}${CSS_RESUMEN}</style></head><body><main id="app"></main><div id="guarda" hidden><div id="fotos">${fotos}</div></div><script type="application/json" id="datos">${JSON.stringify(D).replace(/</g, '\\u003c')}${fin}<script>(${appResumen.toString()})()${fin}</body></html>`;
     caja.replaceChildren(f);
@@ -8866,15 +8879,15 @@ async function htmlResumen(){
 const soloDatosRes = D => { const o = {...D}; delete o.ml; return o; };
 function cajaResumen(){ let c = $('#resApp'); if (!c){ c = document.createElement('div'); c.id = 'resApp'; document.body.append(c); } return c; }
 // Lo que el resumen abierto le pide al cotizador
-window.recibirResumen = s => { pr.resCostos = soloDatosRes(JSON.parse(s)); guardar(); };
+window.recibirResumen = s => { resPon(soloDatosRes(JSON.parse(s)), pr, pr._resK || parteRes()); guardar(); };
 window.cerrarResumen = () => { const c = $('#resApp'); if (c) c.remove(); document.documentElement.style.overflow = ''; pintarUtil(); renderDespiece(); };
-window.limpiarResumen = () => { const a = pr.resCostos, p = pr; delete pr.resCostos; guardar(); htmlResumen(); avisoDeshacer('Se quitaron tus cambios del resumen.', () => { p.resCostos = a; if (pr === p){ guardar(); htmlResumen(); } }); };
+window.limpiarResumen = () => { const a = resDe(), p = pr, k = parteRes(); resPon(null); guardar(); htmlResumen(); avisoDeshacer('Se quitaron tus cambios del resumen.', () => { resPon(a, p, k); if (pr === p){ guardar(); htmlResumen(); } }); };
 window.cargarResumen = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.html,text/html'; i.onchange = async () => {
   const m = /<script type="application\/json" id="datos">([\s\S]*?)<\/script>/.exec(i.files[0] ? await i.files[0].text() : ''); let G = null; try { G = m && JSON.parse(m[1]); } catch (x) {}
   if (!G || !Array.isArray(G.bloques)) return avisoDeshacer('Ese archivo no es un resumen de costos del cotizador.');
-  const a = pr.resCostos, p = pr, n = String(G.titulo || '').split(' · ')[0]; pr.resCostos = soloDatosRes(G); guardar(); htmlResumen();
-  avisoDeshacer(n && n !== pr.numero ? `Ojo: ese resumen es de ${n} y esta cotización es ${pr.numero}.` : 'Listo: tus cambios quedaron en esta cotización.', () => { if (a) p.resCostos = a; else delete p.resCostos; if (pr === p){ guardar(); htmlResumen(); } }); }; i.click(); };
-function notaResumen(){ const g = pr.resCostos, v = g ? sum(g.bloques, b => b.venta) : 0, el = $('#resNota'); el.hidden = !g; if (g) el.innerHTML = `En el resumen editable tienes precios especiales para este cliente${Math.abs(v - R.subtotal) >= 1 ? `: <b>${fmt(v)}</b>. El PDF del cliente sale con <b>${fmt(R.subtotal)}</b>.` : '.'}`; }
+  const a = resDe(), p = pr, k = parteRes(), n = String(G.titulo || '').split(' · ')[0]; resPon(soloDatosRes(G)); guardar(); htmlResumen();
+  avisoDeshacer(n && n !== pr.numero ? `Ojo: ese resumen es de ${n} y esta cotización es ${pr.numero}.` : 'Listo: tus cambios quedaron en esta cotización.', () => { resPon(a, p, k); if (pr === p){ guardar(); htmlResumen(); } }); }; i.click(); };
+function notaResumen(){ const g = resDe(), v = g ? sum(g.bloques, b => b.venta) : 0, el = $('#resNota'); if (!el) return; el.hidden = !g; if (g){ const vv = parteRes() === 'todo' ? R.subtotal : parteVista().venta; el.innerHTML = `En el resumen editable tienes precios especiales para este cliente${Math.abs(v - vv) >= 1 ? `: <b>${fmt(v)}</b>. El PDF del cliente sale con <b>${fmt(vv)}</b>.` : '.'}`; } }
 $('#btnHtmlResumen').onclick = () => htmlResumen().catch(err => { console.warn(err); avisoDeshacer('No se pudo abrir el resumen (' + (err && err.message || err) + ').'); });
 
 // El PDF del cliente es SOLO la hoja de la propuesta (pedido del usuario: una hoja, práctica; el cliente no debe ver
