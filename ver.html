@@ -372,6 +372,8 @@ header h1 small{font-family:system-ui,"Segoe UI",sans-serif;font-size:12px;color
 nav{gap:6px}
 nav button{color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 16px;background:#fff}
 nav button:hover{color:var(--ink);border-color:#d6cfc3}
+nav{flex:1;align-items:center}.nv-sep{width:1px;height:22px;background:var(--line);margin:0 6px}nav .nv-p i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#b08a5a;color:#fff;font-size:11px;margin:0 7px 0 -6px;vertical-align:1px}nav .nv-p.on i{background:#fff;color:#111}nav .nv-pre{margin-left:auto;border-style:dashed}
+@media (max-width:640px){nav .nv-pre{margin-left:0}.nv-sep{display:none}}
 nav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 main{padding:22px 16px 110px}
 .card{border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 2px #0000000a}
@@ -812,6 +814,8 @@ body.en-casa main{max-width:none}
 #csGuia{position:absolute;left:50%;top:50%;translate:-50% 0;background:#1c1c1c;color:#fff;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;pointer-events:none}
 .cs-top,.cs-bot{position:absolute;left:12px;right:12px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}.cs-top{top:12px}.cs-bot{bottom:12px;justify-content:space-between}.cs-top>*,.cs-bot>*{pointer-events:auto}
 .cs-seg{display:inline-flex;gap:2px;background:#fffffff2;border-radius:999px;padding:4px;box-shadow:0 2px 12px #00000014}.cs-seg:empty{display:none}
+#deCasa{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-radius:999px;padding:6px 6px 6px 16px;margin:0 0 10px;box-shadow:0 2px 12px #00000014;width:fit-content;max-width:100%;font-size:13.5px}#deCasa:empty{display:none}#deCasa button{border-radius:999px;background:#111;color:#fff;border:0;padding:6px 14px;font-size:13px;cursor:pointer}
+.pc-t{margin:6px 0 8px;font-size:15px}.pc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:12px;margin-bottom:18px}.pc{background:#fff;border:1px solid #ece6dc;border-radius:18px;padding:14px 16px}.pc-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}.pc-h small{display:block;color:#8a857c;font-size:12px}.pc-i{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #f1ece4;font-size:13.5px}.pc-i span{flex:1}.pc-i{padding-left:44px}.pc-s{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 2px 30px;font-size:13.5px;font-weight:600}.pc-s small{display:block;font-weight:400;color:#8a857c;font-size:12px}.pc-c{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding:8px 0 4px;border-top:1px solid #e4ddd1;font-weight:600;font-size:14px}.pc-c i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#b08a5a;color:#fff;font-size:12px;margin-right:8px}.pc-f{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:2px solid #111;font-size:15px;font-weight:600}
 .cs-seg button{border:0;background:none;border-radius:999px;padding:7px 13px;font-size:13px;white-space:nowrap}.cs-seg button:hover{background:#f1ede5}.cs-seg button.on{background:var(--ink);color:#fff}.cs-seg button:disabled{opacity:.35}
 .cs-avi{background:#1c1c1c;color:#fff;border-radius:999px;padding:7px 8px 7px 18px;font-size:13.5px;display:flex;gap:12px;align-items:center;margin:0 auto}.cs-avi button{border:0;border-radius:999px;background:#fff;color:#1c1c1c;padding:6px 13px;font-size:13px}
 .cs-ley{position:absolute;left:16px;bottom:66px;z-index:1;display:flex;gap:12px;font-size:12px;background:#ffffffdf;border-radius:999px;padding:5px 12px;pointer-events:none}.cs-ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
@@ -854,15 +858,17 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
 <header>
   <h1 id="hdEmp">Armoniza<small>Cotizador de muebles</small></h1>
   <nav id="nav">
-    <button data-t="dis">Diseño</button>
-    <button data-t="casa">Casa</button>
-    <button data-t="cot" class="on">Cotización</button>
+    <button data-t="proy" title="Todas las casas y cotizaciones guardadas">Proyectos</button>
+    <span class="nv-sep" aria-hidden="true"></span>
+    <button data-t="casa" class="nv-p" title="Paso 1: los muros de la casa y los cambios de obra"><i>1</i>Casa</button>
+    <button data-t="dis" class="nv-p" title="Paso 2: diseñar los muebles"><i>2</i>Diseño</button>
+    <button data-t="cot" class="on nv-p" title="Paso 3: valores, despiece y plano para el taller"><i>3</i>Cotización</button>
     <button data-t="desp" hidden>Despiece y corte</button>
     <button data-t="plano" hidden>Plano taller</button>
     <button data-t="cuentas" hidden>Cuentas</button>
-    <button data-t="precios">Precios</button>
+    <button data-t="precios" class="nv-pre" title="Precios y costos del taller: sirven para todas las cotizaciones">Precios</button>
     <button data-t="v3d" hidden>Vista 3D</button>
-    <button data-t="proy">Proyectos</button>
+
   </nav>
 </header>
 <button id="fab" title="Agregar un mueble" aria-label="Agregar un mueble">+</button>
@@ -1305,12 +1311,12 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
       <h2 style="margin:0">Proyectos guardados</h2>
       <div class="bar">
         <button class="pri" id="nuevo">+ Nueva cotización</button>
-        <button id="exportar">Copia de seguridad (descargar)</button>
-        <button type="button" id="importarBtn">Restaurar copia</button><input type="file" id="importar" accept=".json" hidden>
+        <button type="button" id="importarBtn" title="Abre un proyecto guardado (una casa o una cotización). Si ya estaba aquí, solo lo abre; no borra nada.">Abrir</button><input type="file" id="importar" accept=".json" hidden>
       </div>
     </div>
-    <p class="muted">Todo se guarda automáticamente en este navegador. Haz copias de seguridad de vez en cuando.</p>
+    <p class="muted">Cada proyecto (una casa con sus cotizaciones, o una cotización sola) es un archivo, como en SketchUp: <b>Guardar</b> lo escribe en la carpeta que escojas y <b>Abrir</b> lo trae. En el PC también sirve Ctrl + S.</p>
     <div class="scroll" id="listaProy"></div>
+    <div class="bar" style="margin-top:14px;justify-content:space-between;flex-wrap:wrap"><span class="muted" style="font-size:13px">Copia de seguridad: todo el cotizador junto en un solo archivo, por si se daña el equipo.</span><button id="exportar">Copia de todo</button></div>
   </div>
   <div class="card" id="nube" hidden>
     <h2 style="margin:0 0 4px">Los mismos proyectos en el PC y el teléfono</h2>
@@ -7523,10 +7529,12 @@ const parteSel = () => (($('#grupos') || {}).dataset || {}).ver || 'todo';
 // Despiece, plano y cuentas de una sola parte: se calcula esa parte sola mientras se dibuja
 function conParte(fn){ const k = parteSel(); if (k === 'todo' || typeof R === 'undefined' || !R || !(R.partes && Object.keys(R.partes).length)) return fn(); const R0 = R; try { R = calcular({...pr, _parte:k}); return fn(); } finally { R = R0; } }
 function ponerParteNav(t){
-  let nv = $('#parteNav'); if (!nv){ nv = document.createElement('div'); nv.id = 'parteNav'; nv.innerHTML = '<div id="partesBar" class="cs-seg partes-bar"></div><div class="sub-cot" id="subCot"></div>'; }
+  let nv = $('#parteNav'); if (!nv){ nv = document.createElement('div'); nv.id = 'parteNav'; nv.innerHTML = '<div id="deCasa"></div><div id="partesBar" class="cs-seg partes-bar"></div><div class="sub-cot" id="subCot"></div>'; }
   const sec = $('#t-' + t); if (sec && nv.parentNode !== sec) sec.prepend(nv);
   $('#subCot').innerHTML = [['cot', 'Cotización'], ['desp', 'Despiece y corte'], ['plano', 'Plano taller y compras'], ['cuentas', 'Cuentas']].map(([k, n]) => `<button type="button" data-subcot="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('');
+  const cs = casaDe(pr); $('#deCasa').innerHTML = cs ? `<span>Parte de la casa <b>${esc(cs.nombre)}</b></span><button type="button" data-vcasa="${cs.id}">Volver a la casa</button>` : '';
 }
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-vcasa]'); if (b) abrirCasa(b.dataset.vcasa); });
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-subcot]'); if (b) mostrarTab(b.dataset.subcot); });
 function pintarPartes(){
   const g = $('#grupos'); if (!g) return; if (!$('#parteNav')) ponerParteNav('cot'); const bar = $('#partesBar');
@@ -8020,18 +8028,46 @@ $('#resetCfg').onclick = () => {
 };
 
 /* ---------- Proyectos ---------- */
+// Proyecto casa (pedido del usuario 21-12-2026): la casa reúne sus cotizaciones (cocina, closets, puertas…)
+function casaDe(p){ try { return p && CASA.lista().find(c => CASA.cotsDe(c.id).has(p.id)); } catch (e){ return null; } }
 function renderProyectos(){
-  if (!proyectos.length){ $('#listaProy').innerHTML = '<p class="muted">Aún no hay proyectos guardados.</p>'; return; }
-  $('#listaProy').innerHTML = `<table class="tb"><tr><th>N.º</th><th>Cliente</th><th>Proyecto</th><th>Fecha</th><th class="n">Módulos</th><th class="n">Total</th><th></th></tr>
+  const cs = (() => { try { return CASA.lista(); } catch (e){ return []; } })(), deC = {}; cs.forEach(c => CASA.cotsDe(c.id).forEach(i => { deC[i] = deC[i] || c; }));
+  const ORD = Object.keys(TIPOS_ESP), tipoDe = p => { const e = (p.espacios || []).find(e => p.modulos.some(m => m.espacio === e.id)) || (p.espacios || [])[0]; return e && TIPOS_ESP[tipoEsp(e)] ? tipoEsp(e) : ''; };
+  // Jerarquía de la casa (dibujo del usuario 22-12-2026): Mobiliario (arquitectónico: cocina, closet… / móvil), Obra civil (muros / enchape), Iluminación (directa / indirecta)
+  const OB_SUB = [['Muros', ['Demoliciones', 'Obra nueva', 'Muros y vanos', 'Puertas y ventanas']], ['Enchape', ['Pisos', 'Acabados']], ['Puntos y otros', ['Puntos eléctricos y de agua', 'Muebles y aparatos por comprar']]];
+  const cap = (i, n, v) => `<div class="pc-c"><span><i>${i}</i>${n}</span><b>${v ? fmt(v) : '—'}</b></div>`, sub = (n, v, nota) => `<div class="pc-s"><span>${n}${nota ? `<small>${nota}</small>` : ''}</span><b>${v ? fmt(v) : '—'}</b></div>`;
+  const fila = x => `<div class="pc-i" data-id="${x.p.id}"><span><b>${x.t ? TIPOS_ESP[x.t] : 'Sin escoger'}</b> · ${esc(x.p.numero)}</span><b>${fmt(x.v)}</b><button data-pa="abrir">Abrir</button></div>`;
+  const hc = cs.length ? `<h3 class="pc-t">Casas</h3><div class="pc-g">${cs.map(c => {
+    const ps = proyectos.filter(p => deC[p.id] === c).map(p => ({p, t:tipoDe(p), v:calcular(p).total})).sort((a, b) => (a.t ? ORD.indexOf(a.t) : 99) - (b.t ? ORD.indexOf(b.t) : 99));
+    const arq = ps.filter(x => x.t !== 'mob'), mov = ps.filter(x => x.t === 'mob'), mob = sum(ps, x => x.v), ob = CASA.obraDe(c.id) || {obra:0, falta:0, n:0, g:{}};
+    const obs = OB_SUB.map(([n, gs]) => { const z = gs.map(g => ob.g[g]).filter(Boolean); return {n, v:sum(z, x => x.v), c:sum(z, x => x.n), f:sum(z, x => x.falta)}; }).filter((s, i) => i < 2 || s.c);
+    return `<div class="pc" data-casa="${c.id}"><div class="pc-h"><div><b>${esc(c.nombre)}</b><small>${esc(c.cliente || 'Sin cliente')}</small></div><span class="bar" style="flex-wrap:wrap;justify-content:flex-end"><button data-pa="guardaCasa">Guardar</button><button data-pa="guardaCasaComo">Guardar como</button><button data-pa="casa" class="pri">Abrir casa</button></span></div>
+      ${cap(1, 'Mobiliario', mob)}
+      ${sub('Arquitectónico', sum(arq, x => x.v), 'Cocina, closets, escritorios, mueble de TV')}${arq.map(fila).join('')}
+      ${sub('Móvil', sum(mov, x => x.v), 'Sofás, sillas y mesas')}${mov.map(fila).join('')}
+      <div class="pc-i"><button data-pa="nuevaC">+ Cotización para esta casa</button></div>
+      ${cap(2, 'Obra civil', ob.obra)}
+      ${obs.map(s => sub(s.n, s.v, s.c ? `${s.c} ${s.c === 1 ? 'renglón' : 'renglones'}${s.f ? ` · falta el costo de ${s.f}` : ''}` : 'Sin cambios')).join('')}
+      <div class="pc-i"><button data-pa="casa">Ver cantidades en la casa</button></div>
+      ${cap(3, 'Iluminación', 0)}${sub('Directa', 0, 'Por cotizar')}${sub('Indirecta', 0, 'Por cotizar')}
+      ${cap(4, 'Supervisión de obra', 0)}
+      <div class="pc-f"><span>Total de la casa</span><b>${fmt(mob + ob.obra)}</b></div></div>`; }).join('')}</div><h3 class="pc-t">Cotizaciones</h3>` : '';
+  if (!proyectos.length){ $('#listaProy').innerHTML = hc + '<p class="muted">Aún no hay proyectos guardados.</p>'; return; }
+  $('#listaProy').innerHTML = hc + `<table class="tb"><tr><th>N.º</th><th>Cliente</th><th>Proyecto</th><th>Fecha</th><th class="n">Módulos</th><th class="n">Total</th><th></th></tr>
     ${proyectos.map(p => `<tr data-id="${p.id}" ${p === pr ? 'style="background:#f2f8f5"' : ''}>
-      <td>${esc(p.numero)}</td><td>${esc(p.cliente) || '<span class="muted">—</span>'}</td><td>${esc(p.proyecto)}${compartido(p) ? `<div class="muted" style="font-size:12px">${delSocio(p) ? 'Compartido por ' + esc(p.socioDe) : 'Compartido con mi socio'}</div>` : ''}</td><td>${esc(p.fecha)}</td>
+      <td>${esc(p.numero)}</td><td>${esc(p.cliente) || '<span class="muted">—</span>'}</td><td>${esc(p.proyecto)}${deC[p.id] ? `<div class="muted" style="font-size:12px">Casa: ${esc(deC[p.id].nombre)}</div>` : ''}${compartido(p) ? `<div class="muted" style="font-size:12px">${delSocio(p) ? 'Compartido por ' + esc(p.socioDe) : 'Compartido con mi socio'}</div>` : ''}</td><td>${esc(p.fecha)}</td>
       <td class="n">${p.modulos.length + sum(itemsMob(p), x => qty(x.it))}</td><td class="n">${fmt(calcular(p).total)}</td>
-      <td class="bar" style="justify-content:flex-end"><button data-pa="abrir">Abrir</button><button data-pa="dup">Duplicar</button><button data-pa="del" class="danger">Eliminar</button></td></tr>`).join('')}</table>`;
+      <td class="bar" style="justify-content:flex-end"><button data-pa="abrir">Abrir</button><button data-pa="guardaArch">Guardar</button><button data-pa="guardaArchComo">Guardar como</button><button data-pa="dup">Duplicar</button><button data-pa="del" class="danger">Eliminar</button></td></tr>`).join('')}</table>`;
 }
-function abrir(p){ pr = p; store.set('cotizador.actualId', p.id); renderTodo(); mostrarTab('cot'); }
+function abrir(p){ pr = p; store.set('cotizador.actualId', p.id); store.set('cotizador.abierto', 'cot'); renderTodo(); mostrarTab('cot'); }
 $('#listaProy').addEventListener('click', e => {
   const a = e.target.dataset.pa; if (!a) return;
-  const p = proyectos.find(x => x.id === e.target.closest('tr').dataset.id);
+  const cc = e.target.closest('[data-casa]');
+  if (a === 'casa') return abrirCasa(cc.dataset.casa);
+  if (a === 'guardaCasa' || a === 'guardaCasaComo') return ARCH.guardar('casa', cc.dataset.casa, a === 'guardaCasaComo');
+  if (a === 'nuevaC'){ const c = CASA.lista().find(x => x.id === cc.dataset.casa); pr = nuevoProyecto(); pr.casa = c.id; pr.cliente = c.cliente || ''; pr.proyecto = c.nombre; store.set('cotizador.abierto', 'cot'); guardar(); renderTodo(); mostrarTab('cot'); return; }
+  const p = proyectos.find(x => x.id === e.target.closest('[data-id]').dataset.id);
+  if (a === 'guardaArch' || a === 'guardaArchComo') return ARCH.guardar('cot', p.id, a === 'guardaArchComo');
   if (a === 'abrir') abrir(p);
   if (a === 'dup'){
     const c = clone(p), sn = siguienteNumero(); delete c.resCostos;   // los precios especiales son de ese cliente
@@ -8052,7 +8088,7 @@ $('#listaProy').addEventListener('click', e => {
     });
   }
 });
-$('#nuevo').onclick = () => { pr = nuevoProyecto(); renderTodo(); mostrarTab('cot'); };
+$('#nuevo').onclick = () => { store.set('cotizador.abierto', 'cot'); pr = nuevoProyecto(); renderTodo(); mostrarTab('cot'); };
 $('#exportar').onclick = async () => {
   // La copia lleva también las fotos de los espacios (están guardadas aparte, en IndexedDB)
   const fotos = {};
@@ -8061,27 +8097,72 @@ $('#exportar').onclick = async () => {
   }
   descargar(`cotizador_copia_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({config:cfg, proyectos, consecutivo:store.get('cotizador.consecutivo', 0), fotos, disenos:DISENOS, fotosHerr:FOTOS_H, ...CASA.copia()}, null, 1), 'application/json');
 };
-$('#importarBtn').onclick = () => $('#importar').click();
-$('#importar').onchange = e => {
-  const f = e.target.files[0]; if (!f) return;
+// ---- Proyectos como en SketchUp (pedido del usuario 22-12-2026): un proyecto = un archivo ----
+function casaAbierta(){ const cs = CASA.lista(); if (store.get('cotizador.abierto', 'cot') === 'casa') return cs.find(x => x.id === store.get('cotizador.casaId', null)) || null;
+  return casaDe(pr) || (pr && pr.casa && cs.find(x => x.id === pr.casa)) || null; }
+function abrirCasa(id){ store.set('cotizador.casaId', id); store.set('cotizador.abierto', 'casa'); mostrarTab('casa'); }
+const nomProyC = () => pr && proyectos.includes(pr) && store.get('cotizador.abierto', 'cot') !== 'casa' ? (pr.proyecto || pr.cliente || pr.numero) : '';
+function ligarCasaNueva(c){   // la casa que se dibuja desde un proyecto queda unida a él
+  if (store.get('cotizador.abierto', 'cot') === 'casa' || !pr || !proyectos.includes(pr) || casaDe(pr) || /ejemplo/i.test(c.nombre || '')) return;
+  pr.casa = c.id; guardar(); }
+const TIPO_ARCH = {description:'Proyecto del cotizador', accept:{'application/json':['.json']}};
+const ARCH = {pend:null,   // pend: el archivo que se acaba de abrir, para que "Guardar" escriba encima de él
+  ligar(id){ if (id && this.pend) fotosDB.set('archivo:' + id, this.pend).catch(() => {}); this.pend = null; },
+  datos(tipo, id){
+    if (tipo === 'casa'){ const c = CASA.lista().find(x => x.id === id), ids = CASA.cotsDe(id); return c && {nombre:c.nombre || 'Casa', d:{casa:c, cotizaciones:proyectos.filter(p => ids.has(p.id) || p.casa === id), obra:CASA.copia().obra}}; }
+    const p = proyectos.find(x => x.id === id); return p && {nombre:[p.numero, p.proyecto || p.cliente].filter(Boolean).join(' '), d:{cotizacion:p}}; },
+  async texto(d){ const txt = JSON.stringify(d), fotos = {};
+    const ks = new Set([...proyectos.flatMap(p => [...(p.espacios || []).flatMap(e => [e.foto, e.guia, e.ref]), (p.imgsProp || {}).hero, ...((p.imgsProp || {}).g || [])]), ...CASA.fotos()].filter(Boolean));
+    for (const k of ks) if (txt.includes(k)){ try { const v = await fotosDB.get(k); if (v) fotos[k] = v; } catch(err){} }
+    return JSON.stringify({...d, fotos}, null, 1); },
+  async guardar(tipo, id, como){
+    const x = this.datos(tipo, id); if (!x) return;
+    const nom = String(x.nombre).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Proyecto';
+    if (!window.showSaveFilePicker){ descargar(nom + '.json', await this.texto(x.d), 'application/json'); return avisoDeshacer(`"${nom}" quedó en tu carpeta de Descargas. Para volver a cargarlo: Proyectos → Abrir.`); }
+    let h = como ? null : await fotosDB.get('archivo:' + id).catch(() => null);
+    try { if (h && await h.requestPermission({mode:'readwrite'}) !== 'granted') h = null; } catch(err){ h = null; }
+    if (!h){ try { h = await showSaveFilePicker({suggestedName:nom + '.json', types:[TIPO_ARCH]}); } catch(err){ return; } fotosDB.set('archivo:' + id, h).catch(() => {}); }
+    try { const w = await h.createWritable(); await w.write(await this.texto(x.d)); await w.close(); avisoDeshacer(`Guardado en el archivo "${h.name}".`); }
+    catch(err){ avisoDeshacer('No se pudo guardar el archivo. Prueba con "Guardar como".'); } }};
+document.addEventListener('keydown', ev => {   // Ctrl + S guarda el proyecto abierto
+  if (!(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.altKey || (ev.key || '').toLowerCase() !== 's') return;
+  ev.preventDefault(); const q = casaAbierta();
+  if (q) return ARCH.guardar('casa', q.id); if (proyectos.includes(pr)) return ARCH.guardar('cot', pr.id);
+  avisoDeshacer('Este proyecto todavía está vacío: no hay nada que guardar.'); });
+$('#importarBtn').onclick = async () => { ARCH.pend = null; if (!window.showOpenFilePicker) return $('#importar').click();
+  try { const [h] = await showOpenFilePicker({types:[TIPO_ARCH]}); ARCH.pend = h; leerProyecto(await h.getFile()); } catch(err){} };
+$('#importar').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) leerProyecto(f); };
+function leerProyecto(f){
   const rd = new FileReader();
   rd.onload = () => {
     try {
       const d = JSON.parse(rd.result);
+      const ya = d.cotizacion && !d.proyectos && proyectos.find(p => p.id === d.cotizacion.id);
+      if (ya){ ARCH.ligar(ya.id); abrir(ya); return avisoDeshacer(`${ya.numero}${ya.proyecto ? ' · ' + ya.proyecto : ''} ya estaba aquí: la abrí.`); }
       if (d.cotizacion && !d.proyectos){   // archivo con UNA cotización: se suma a las que hay (no borra nada)
         Object.entries(d.fotos || {}).forEach(([k, v]) => fotosDB.set(k, v).catch(() => {}));
-        const c = sinMarcaN(migrar(clone(d.cotizacion))), sn = siguienteNumero(); delete c.vivo; c.id = uid(); c._n = sn.n; c.numero = sn.txt;
+        const c = sinMarcaN(migrar(clone(d.cotizacion))), sn = siguienteNumero(); delete c.vivo; c.id = c.id || uid(); c._n = sn.n; c.numero = sn.txt;
         const mapa = {}; (c.espacios || []).forEach(es => { const n = uid(); mapa[es.id] = n; es.id = n; });
         (c.modulos || []).forEach(m => { m.id = uid(); if (m.espacio) m.espacio = mapa[m.espacio] || ''; });
-        const antes = pr; pr = c; guardar(); abrir(c); renderProyectos();
+        const antes = pr; pr = c; guardar(); abrir(c); ARCH.ligar(c.id); renderProyectos();
         avisoDeshacer(`Se agregó la cotización ${c.numero}${c.proyecto ? ' · ' + c.proyecto : ''}.`, () => {
           const i = proyectos.indexOf(c); if (i >= 0) proyectos.splice(i, 1); store.set('cotizador.proyectos', proyectos);
           pr = proyectos.includes(antes) ? antes : proyectos[0] || nuevoProyecto(); renderTodo(); renderProyectos(); });
         return;
       }
+      if (d.casa && Array.isArray(d.casa.pisos) && Array.isArray(d.cotizaciones) && !d.proyectos){   // casa con sus cotizaciones: se suma y se abre, no borra nada
+        Object.entries(d.fotos || {}).forEach(([k, v]) => fotosDB.set(k, v).catch(() => {}));
+        const ya = CASA.lista().some(x => x.id === d.casa.id); let n = 0;
+        CASA.sumar({casas:[d.casa], obra:d.obra});
+        d.cotizaciones.forEach(x => { if (!x || proyectos.some(p => p.id === x.id)) return;
+          const c = sinMarcaN(migrar(clone(x))), sn = siguienteNumero(); delete c.vivo; c.casa = d.casa.id; c._n = sn.n; c.numero = sn.txt;
+          proyectos.unshift(c); store.set('cotizador.consecutivo', sn.n); n++; });
+        store.set('cotizador.proyectos', proyectos); ARCH.ligar(d.casa.id); abrirCasa(d.casa.id);
+        return avisoDeshacer(ya && !n ? `"${d.casa.nombre}" ya estaba aquí: la abrí.` : `Se abrió "${d.casa.nombre}" con ${n} ${n === 1 ? 'cotización' : 'cotizaciones'}. No se borró nada.`);
+      }
       if (d.casa && Array.isArray(d.casa.pisos) && !d.proyectos){   // una casa sola: se suma, no toca nada más
-        CASA.sumar({casas:[d.casa]}); mostrarTab('casa'); CASA.abrirId(d.casa.id); return avisoDeshacer(`Se agregó "${d.casa.nombre}" en la pestaña Casa.`); }
-      if (!Array.isArray(d.proyectos)) throw new Error('formato');
+        CASA.sumar({casas:[d.casa]}); ARCH.ligar(d.casa.id); abrirCasa(d.casa.id); return avisoDeshacer(`Se agregó "${d.casa.nombre}" en la pestaña Casa.`); }
+      ARCH.ligar(null); if (!Array.isArray(d.proyectos)) throw new Error('formato');
       Object.entries(d.fotos || {}).forEach(([k, v]) => fotosDB.set(k, v).catch(() => {}));
       if (d.fotosHerr && typeof d.fotosHerr === 'object'){ Object.entries(d.fotosHerr).forEach(([k, v]) => { if (!FOTOS_H[k]) FOTOS_H[k] = v; }); guardarFotosH(); }   // fotos de herrajes: se suman
       if (Array.isArray(d.disenos)){ d.disenos.forEach(x => { if (x && x.id && !DISENOS.some(y => y.id === x.id)) DISENOS.push(x); }); guardarDisenos(); }   // los diseños se suman (no se borran los que ya hay)
@@ -8095,8 +8176,8 @@ $('#importar').onchange = e => {
       avisoDeshacer(`Se restauró la copia con ${d.proyectos.length} proyecto(s).`, () => aplicar(antes.cfg, antes.proyectos, antes.cons, antes.pr));
     } catch(err){ avisoDeshacer('El archivo no es una copia válida del cotizador.'); }
   };
-  rd.readAsText(f); e.target.value = '';
-};
+  rd.readAsText(f);
+}
 
 /* ---------- Propuesta comercial: primera hoja del PDF (formato que pidió el usuario) ---------- */
 const ICO = {   // íconos de línea (24 × 24), toman el color del texto
@@ -13740,7 +13821,7 @@ const pisoNuevo = (n, alto = 2.4, e = 'h') => ({id:uid(), n, alto, e, muros:[], 
 const casaNueva = (n = 'Casa nueva') => ({id:uid(), v:1, nombre:n, cliente:'', fecha:new Date().toISOString().slice(0, 10), pisos:[pisoNuevo('Piso 1')], cub:{t:'no', pend:25, alero:.5}, util:35});
 
 /* ---- Guardar, deshacer ---- */
-function guardarCasas(){ if (ui.cli) return; const i = casas.findIndex(x => x.id === C.id); if (i < 0) casas.unshift(C); else casas[i] = C; store.set('cotizador.casas', casas); store.set('cotizador.casaId', C.id); }
+function guardarCasas(){ if (ui.cli) return; const i = casas.findIndex(x => x.id === C.id); if (i < 0){ casas.unshift(C); ligarCasaNueva(C); } else casas[i] = C; store.set('cotizador.casas', casas); store.set('cotizador.casaId', C.id); }
 let antes = '';
 const marca = () => { antes = JSON.stringify(C); };
 function listo(){ if (ui.cli) return; const h = JSON.stringify(C); if (h !== antes){ hist.push(antes); if (hist.length > 60) hist.shift(); fut = []; antes = h; guardarCasas(); } pintar(); }
@@ -14383,7 +14464,7 @@ function traerSkp(d){
   const otra = C; ui.fase = 'hoy'; ui.vista = 'plano'; usar(r.c); marca(); guardarCasas();
   avisoDeshacer(`Llegaron ${r.n} muros y ${r.ab} puertas, ventanas o huecos.${r.niv.length ? ' Hay muros a otra altura del piso: quedaron al mismo nivel.' : ''}${r.av.curvos ? ` ${r.av.curvos} muro(s) curvos no pasaron.` : ''}${r.av.bordes ? ' Los muros inclinados por encima quedaron rectos.' : ''}`, () => { casas = casas.filter(x => x.id !== r.c.id); store.set('cotizador.casas', casas); if (otra) usar(otra); else { C = null; pintarIni(); pintar(); } });
 }
-function pintarIni(){ const h = $('#csIni'); h.hidden = !!C; if (C) return; h.innerHTML = `<div class="cs-ini"><h2>Casa completa</h2><p>Dibuja la casa como está hoy, marca los cambios y muéstraselos al cliente en 3D.</p><div class="cs-op"><button type="button" data-cs="ini" data-v="ej"><b>Ver una casa de ejemplo</b><small>Dos pisos con varios cambios ya hechos</small></button><button type="button" data-cs="ini" data-v="cero"><b>Empezar desde cero</b><small>Con el ancho y el fondo de abajo</small></button><button type="button" data-cs="ini" data-v="foto"><b>Calcar un plano</b><small>Subes la foto y dibujas encima</small></button><button type="button" data-cs="skp"><b>Traer de SketchUp</b><small>Los muros con sus medidas exactas</small></button></div><div class="cs-2">${aj('Ancho (cm)', '<input id="csAn" inputmode="decimal" value="700">')}${aj('Fondo (cm)', '<input id="csFo" inputmode="decimal" value="1000">')}</div>${casas.length ? `<div class="cs-b">${bt('volverC', 'Volver a mis casas')}</div>` : ''}</div>`; }
+function pintarIni(){ const h = $('#csIni'); h.hidden = !!C; if (C) return; h.innerHTML = `<div class="cs-ini">${nomProyC() ? `<h2>La casa de ${nomProyC().replace(/[<>&]/g, '')}</h2><p>Este proyecto todavía no tiene casa. Dibújala aquí y queda unida a él.</p>` : '<h2>Casa completa</h2><p>Dibuja la casa como está hoy, marca los cambios y muéstraselos al cliente en 3D.</p>'}<div class="cs-op"><button type="button" data-cs="ini" data-v="ej"><b>Ver una casa de ejemplo</b><small>Dos pisos con varios cambios ya hechos</small></button><button type="button" data-cs="ini" data-v="cero"><b>Empezar desde cero</b><small>Con el ancho y el fondo de abajo</small></button><button type="button" data-cs="ini" data-v="foto"><b>Calcar un plano</b><small>Subes la foto y dibujas encima</small></button><button type="button" data-cs="skp"><b>Traer de SketchUp</b><small>Los muros con sus medidas exactas</small></button></div><div class="cs-2">${aj('Ancho (cm)', '<input id="csAn" inputmode="decimal" value="700">')}${aj('Fondo (cm)', '<input id="csFo" inputmode="decimal" value="1000">')}</div>${casas.length ? `<div class="cs-b">${bt('volverC', 'Volver a mis casas')}</div>` : ''}</div>`; }
 async function pintar(){
   pintarIni(); if (!C) return; G = grafo(P(), ui.fase); buscarSel(); try { REV = ui.cli ? [] : revisar(); } catch(e){ console.error(e); REV = []; } pintarBarra(); pintarPanel(); pintarFicha(); if (ui.vista === 'plano') return pintarPlano();
   try { await iniciar3D(); } catch(e){ console.error(e); return avisoDeshacer('No se pudo abrir el 3D en este navegador. El plano sí funciona.'); }
@@ -14393,7 +14474,7 @@ async function pintar(){
 let vuelve = null;   // dónde estaba la casa antes de actualizar la página
 const UI_V = ['fase', 'vista', 'toda', 'color', 'techo', 'med', 'muros', 'panel', 'gr'];
 const libreN = n => { let k = 1, t = n; while (casas.some(c => c.nombre === t)) t = `${n} ${++k}`; return t; };   // sin dos casas con el mismo nombre
-function usar(c){ C = c; C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []; fut = []; ui.sel = null; ui.piso = 0; ui.tool = 'sel'; vb.lista = false; ui.encaja = true; if (vuelve && vuelve.id === c.id){ UI_V.forEach(k => { if (vuelve[k] !== undefined) ui[k] = vuelve[k]; }); ui.piso = Math.min(vuelve.piso || 0, C.pisos.length - 1); if (vuelve.vb) Object.assign(vb, vuelve.vb); } marca(); guardarCasas(); pintar(); }
+function usar(c){ C = c; C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []; fut = []; ui.sel = null; ui.piso = 0; ui.tool = 'sel'; vb.lista = false; ui.encaja = true; if (vuelve && vuelve.id === c.id){ UI_V.forEach(k => { if (vuelve[k] !== undefined) ui[k] = vuelve[k]; }); ui.piso = Math.min(vuelve.piso || 0, C.pisos.length - 1); if (vuelve.vb) Object.assign(vb, vuelve.vb); } marca(); guardarCasas(); store.set('cotizador.abierto', 'casa'); pintar(); }
 
 /* ---- Acciones ---- */
 const AC = {
@@ -14408,7 +14489,7 @@ const AC = {
   lado:() => editar(o => { o.lado = -(o.lado || 1); }), bis:() => editar(o => { o.bis = -(o.bis || 1); }), girar:() => editar(o => { o.r = (Math.round(o.r || 0) + 90) % 360; }), espejo:() => editar(o => { o.esp = !o.esp; }),
   dup:() => { const o = ui.sel.o, n = {...clone(o), id:uid(), e:eNuevo(), x:r3(o.x + medC(o).w + .1)}; delete n.mov; delete n.cot; cambiar(() => P().cosas.push(n)); elegir({t:'cosa', id:n.id}); },
   sinN:() => cambiar(() => { delete ui.sel.c.q.N; }),
-  cotizar:v => { const c = v ? C.pisos.flatMap(p => p.cosas).find(x => x.id === v) : ui.sel.o; let p = cotDe(c); if (!p){ p = nuevoProyecto(); p.cliente = C.cliente || ''; p.proyecto = `${nomDe(c)} · ${C.nombre}`; pr = p; guardar(); c.cot = p.id; marca(); guardarCasas(); } abrir(p); avisoDeshacer(`Cotiza aquí el mueble de ${cm(medC(c).w)} cm de ancho. Al volver a Casa puedes poner el diseño real.`); },
+  cotizar:v => { const c = v ? C.pisos.flatMap(p => p.cosas).find(x => x.id === v) : ui.sel.o; let p = cotDe(c); if (!p){ p = nuevoProyecto(); p.cliente = C.cliente || ''; p.proyecto = `${nomDe(c)} · ${C.nombre}`; p.casa = C.id; pr = p; guardar(); c.cot = p.id; marca(); guardarCasas(); } abrir(p); avisoDeshacer(`Cotiza aquí el mueble de ${cm(medC(c).w)} cm de ancho. Al volver a Casa puedes poner el diseño real.`); },
   ponerCot:() => { const c = ui.sel.o, p = cotDe(c); cambiar(() => { const e = p.espacios.find(q => p.modulos.some(m => m.espacio === q.id)) || p.espacios[0]; Object.assign(c, {k:'cot', pid:p.id, eid:e.id, n:p.proyecto || e.nombre, e:'n'}); ['w', 'd', 'h', 'col', 'hacer', 'cot', 'y'].forEach(k => delete c[k]); }); }, abrirCot:() => { const p = cotP(ui.sel.o); if (p) abrir(p); },
   csv:bajarCsv, foto:() => $('#csFoto').click(), sinFoto:() => cambiar(() => { delete P().fondo; }),
   escOk:() => { const v = num($('#csEsc').value) / 100; if (!(v > 0)) return; const k = v / ui.esc, f = P().fondo, p = ui.escP; ui.esc = 0; cambiar(() => { f.x = r3(p[0] - (p[0] - f.x) * k); f.z = r3(p[1] - (p[1] - f.z) * k); f.w = r3(f.w * k); }); encajarFondo(); avisoDeshacer('Listo, el plano quedó a la medida real. Ya puedes dibujar los espacios encima.'); },
@@ -14521,8 +14602,10 @@ function conectar(){
 }
 conectar();
 return {cliente, estado:() => C && !ui.cli ? {id:C.id, piso:ui.piso, v:ui.vista, ...Object.fromEntries(UI_V.map(k => [k, ui[k]])), vb:vb.lista ? {...vb} : null, ...(T.cam && T.ctl ? {p:T.cam.position.toArray(), t:T.ctl.target.toArray(), r:[T.cam.rotation.x, T.cam.rotation.y]} : {})} : vuelve, volver:v => { vuelve = v; }, com:() => flotantes(), copia:() => ({casas, obra}), costo:(k, v) => { if (v !== undefined){ obra.p[k] = v; store.set('cotizador.obra', obra); } return +obra.p[k] || 0; }, fotos:() => casas.flatMap(c => c.pisos.map(p => p.fondo && p.fondo.k)).filter(Boolean),
-  abrir(){ if (!C){ const id = store.get('cotizador.casaId', null), c = casas.find(x => x.id === id) || casas[0]; return c ? usar(c) : pintarIni(); } pintar(); },
+  abrir(){ const q = casaAbierta(); if (!q){ if (C && ui.vista === 'andar') AC.vista('3d'); C = null; return pintarIni(); } if (!C || C.id !== q.id) return usar(q); pintar(); },   // la casa del proyecto abierto, como en SketchUp (pedido del usuario 22-12-2026)
   nombre(v){ if (v === undefined) return C ? C.nombre : ''; if (v && v !== C.nombre) cambiar(() => { C.nombre = v; }); else pintarPanel(); },
+  lista:() => casas, cotsDe(id){ const c = casas.find(x => x.id === id), s = new Set(); if (!c) return s; c.pisos.forEach(p => (p.cosas || []).forEach(o => { if (o.e === 'q') return; if (o.cot) s.add(o.cot); if (o.k === 'cot' && o.pid) s.add(o.pid); })); proyectos.forEach(p => { if (p.casa === id) s.add(p.id); }); return s; },
+  obraDe(id){ const c = casas.find(x => x.id === id); if (!c) return null; const C0 = C; C = c; try { const q = cuentas(); const g = {}; q.l.forEach(x => { const z = g[x.g] = g[x.g] || {v:0, n:0, falta:0}; z.v += ventaDe(x); z.n++; if (!(+obra.p[x.k] > 0)) z.falta++; }); return {obra:q.obra, falta:q.falta, n:q.l.length, g}; } catch (e){ return null; } finally { C = C0; } },   // Proyecto casa (pedido del usuario 21-12-2026)
   deSketchup, abrirId(id){ const c = casas.find(x => x.id === id); if (c){ ui.fase = 'hoy'; ui.vista = '3d'; ui.piso = 0; usar(c); } },
   sumar(d){ if (Array.isArray(d.casas)){ d.casas.forEach(c => { if (c && c.id && Array.isArray(c.pisos) && !casas.some(x => x.id === c.id)) casas.push(c); }); store.set('cotizador.casas', casas); } if (d.obra && d.obra.p){ obra.p = {...d.obra.p, ...obra.p}; store.set('cotizador.obra', obra); } },
   _:{ui, T, get C(){ return C; }, get G(){ return G; }, cantidades, cuentas, caminarA, rutaPaso, pisoTocado, revisar, get REV(){ return REV; }, AC, grafo, usar, enlaceC, ejemplo, vb}};
