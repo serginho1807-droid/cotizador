@@ -14821,7 +14821,7 @@ document.addEventListener('pointerdown', ev => {
 if (!SOLO3D){
   const LUGAR = 'cotizador.lugar';
   const anotarLugar = () => { try {
-    const t = (document.querySelector('#nav button.on') || {}).dataset, o = {t:t && t.t, pr:pr.id, y:scrollY, casa:CASA.estado()};
+    const t = (document.querySelector('#nav button.on') || {}).dataset, on = (document.querySelector('.tab.on') || {}).id || '', o = {t:on.startsWith('t-') ? on.slice(2) : t && t.t, pr:pr.id, y:scrollY, casa:CASA.estado(), parte:parteSel(), mas:[...MAS_OP]};   // también la pestaña de adentro, la parte elegida y lo abierto (pedido del usuario 22-12-2026)
     if (V3.renderer && DIS.firma && DIS.eid) o.dis = {eid:DIS.eid, f:DIS.firma.slice(DIS.firma.indexOf(',')), p:V3.camera.position.toArray(), t:V3.controls.target.toArray(), campo:DIS.campo, med:!!DIS.med, par:!!DIS.par, hoy:!!DIS.hoy, ob:DIS.ob, sel:DIS.sel, lado:DIS.lado, gr:DIS.gr};
     else if (lugar0) o.dis = lugar0;
     sessionStorage.setItem(LUGAR, JSON.stringify(o)); } catch(e){} };
@@ -14829,10 +14829,13 @@ if (!SOLO3D){
   addEventListener('pagehide', anotarLugar); document.addEventListener('visibilitychange', () => { if (document.hidden) anotarLugar(); });
   try {
     const o = JSON.parse(sessionStorage.getItem(LUGAR) || 'null');
-    if (o && o.t && document.querySelector(`#nav [data-t="${o.t}"]`)){
+    if (o && o.t && (document.querySelector(`#nav [data-t="${o.t}"]`) || document.querySelector('#t-' + o.t))){
       const d = o.dis; CASA.volver(o.casa || null);
       if (d){ lugar0 = d; DIS.vuelve = d; DIS.med = d.med; if (pr.espacios.some(e => e.id === d.eid)){ DIS.eid = d.eid; DIS.par = d.par; DIS.hoy = d.hoy; DIS.ob = d.ob; DIS.sel = d.sel; DIS.lado = d.lado; DIS.gr = d.gr; } }
-      mostrarTab(o.t); if (o.y) [0, 400].forEach(ms => setTimeout(() => scrollTo(0, o.y), ms));
+      (o.mas || []).forEach(k => MAS_OP.add(k)); mostrarTab(o.t);
+      if (o.parte && o.parte !== 'todo' && o.pr === pr.id) setTimeout(() => { if (document.querySelector(`#partesBar [data-parte-ver="${o.parte}"]`)) verParte(o.parte); }, 0);
+      if (o.y){ let n = 0; const fin = () => { clearInterval(iv); ['wheel', 'touchstart', 'keydown'].forEach(e => removeEventListener(e, fin)); };   // el plano y las cuentas tardan en dibujarse: espera a que la página llegue a esa altura
+        const iv = setInterval(() => { if (Math.abs(scrollY - o.y) > 2 && document.documentElement.scrollHeight - innerHeight >= o.y - 2) scrollTo(0, o.y); if (++n > 30) fin(); }, 150); ['wheel', 'touchstart', 'keydown'].forEach(e => addEventListener(e, fin, {passive:true})); }
     }
   } catch(e){ console.warn(e); }
 }
