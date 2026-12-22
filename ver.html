@@ -7673,10 +7673,10 @@ function pintarCostos(){
   if (V.P && (V.P.extra || []).length) D.push({t:'Si la puerta se hace sola', l:V.P.extra.map(e => [e.n, 1, 'und', e.c, fmt(e.c) + ' c/u'])});
   const q = r => r[1] === '' || r[1] == null ? '' : `${num(+r[1], +r[1] % 1 ? 2 : 0)} ${esc(r[2] || '')}`, PC = pr.preciosCambio || {};
   const vu = r => { const p = r[6]; if (!p) return esc(r[4] || ''); if (PP[p]) return vuP(r); const v = precioBase(p), c = PC[p] && PC[p].antes !== v ? PC[p] : null, d = c ? v - c.antes : 0;
-    return `<input class="cc-in${c ? ' cc-cam' : ''}" type="text" inputmode="numeric" value="${fmt(v)}" data-pbase="${esc(p)}" data-pn="${esc(r[0])}" aria-label="Valor unitario de ${esc(r[0])}"><small>${esc(String(r[4] || '').replace(/^\$\s?[\d.]+\s*/, '')) || 'c/u'}</small>`
+    return `<input class="cc-in${c ? ' cc-cam' : ''}" type="text" inputmode="numeric" value="${fmt(v)}" data-pbase="${esc(p)}" data-pn="${esc(r[0])}" aria-label="Valor unitario de ${esc(r[0])}"><small>${esc(String(r[4] || '').replace(/^\$\s?[\d.]+\s*/, '').replace(/\s*×\s*\$\s?[\d.]+/, '')) || 'c/u'}</small>`
       + (c ? `<small class="cc-ant">Antes ${fmt(c.antes)} · ${d > 0 ? 'sube' : 'baja'} ${num(Math.abs(d / (c.antes || 1)) * 100, 0)} % <button type="button" data-pvolver="${esc(p)}">Volver</button></small>` : ''); };
   const vuP = r => { const p = r[6], o = PP[p], v = +o.v || 0, b = precioBase(p), d = v - b, ok = o.conf === v, dif = (B0[r[0] + '|' + p] || 0) - (+r[3] || 0);
-    return `<input class="cc-in cc-cam" type="text" inputmode="numeric" value="${fmt(v)}" data-pbase="${esc(p)}" data-pn="${esc(r[0])}" aria-label="Valor unitario de ${esc(r[0])}"><small>${esc(String(r[4] || '').replace(/^\$\s?[\d.]+\s*/, '')) || 'c/u'} · solo este proyecto</small>`
+    return `<input class="cc-in cc-cam" type="text" inputmode="numeric" value="${fmt(v)}" data-pbase="${esc(p)}" data-pn="${esc(r[0])}" aria-label="Valor unitario de ${esc(r[0])}"><small>${esc(String(r[4] || '').replace(/^\$\s?[\d.]+\s*/, '').replace(/\s*×\s*\$\s?[\d.]+/, '')) || 'c/u'} · solo este proyecto</small>`
       + `<small class="cc-ant">Tu precio: ${fmt(b)} · ${d > 0 ? 'sube' : 'baja'} ${num(Math.abs(d / (b || 1)) * 100, 0)} % <button type="button" data-ppvolver="${esc(p)}">Volver</button></small>`
       + (d ? `<span class="cc-cf${ok ? ' si' : ''}" role="status"><b>${ok ? 'Confirmado' : 'Es distinto a tu precio: confírmalo'}</b>${ok ? '' : `<span>${dif > 0 ? `Si cobran tu precio: ${fmt(dif)} más` : `Con este pagas ${fmt(-dif)} más que con el tuyo`}</span>`}<button type="button" data-ppconf="${esc(p)}">${ok ? 'Quitar' : 'Ya me confirmó'}</button></span>` : ''); };
   const DB = difBase(), PV = Object.values(PP), falt = Object.entries(PP).filter(([p, o]) => +o.v !== precioBase(p) && o.conf !== +o.v).length;
@@ -8762,7 +8762,8 @@ function datosResumen(){
     ...R.mods.filter(x => x.mo && torreCob(x.m)).map(x => [`Mano de obra: ${x.m.nombre}`, x.q, 'und', x.mo, `${fmt(torreCob(x.m).p)} c/u`, 'carpintero', `torres.${TORRE_DE[x.m.tipo]}.p`]),
     ...R.mods.filter(x => x.ins).map(x => [`Instalación: ${x.m.nombre}`, x.q, 'und', x.ins, `${fmt(torreCob(x.m).ins)} c/u`, 'instalador', `torres.${TORRE_DE[x.m.tipo]}.ins`]),
     ...R.otros.filter(x => x.q).map(x => [`Otro: ${x.o.desc || 'ítem'}`, x.q, 'und', x.costo, '']),
-    ...R.cobros.map(c => c.k !== 'instalacion' ? [c.n, '', '', c.costo, c.det] : +pr.instalacion > 0 || R.instT || !R.mlInst ? [c.n, '', '', c.costo, c.det, 'instalador'] : [c.n, c.costo / (+((cfg.cobros || {}).instalacion || {}).p || c.costo / R.mlInst), 'ml', c.costo, c.det, 'instalador'])
+    ...R.cobros.map(c => { const ru = +((cfg.cobros || {})[c.k] || {}).p ? `cobros.${c.k}.p` : '';   // la ruta deja cambiar el precio solo en este proyecto (22-12-2026)
+      return c.k !== 'instalacion' ? [c.n, '', '', c.costo, c.det, '', ru] : +pr.instalacion > 0 || R.instT || !R.mlInst ? [c.n, '', '', c.costo, c.det, 'instalador'] : [c.n, R.mlInst, 'ml', c.costo, c.det, 'instalador', ru]; })
   ];
   const out = [], pon = (parte, items, venta, nota = '') => out.push({parte, items, venta, nota});
   pon('1. Muebles', items1, MB ? MB.precio : R.pMuebles, R.desc ? `ya con el descuento en láminas de ${fmt(R.desc)}` : '');
