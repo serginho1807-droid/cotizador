@@ -3759,7 +3759,8 @@ function calcular0(p, kU, kP = {}){
   r.utilidad = r.subtotal - r.costo;
   // Cada cosa que se cotiza aparte (por ahora las puertas de cada espacio): su costo, su venta y su utilidad (pedido del usuario 21-12-2026)
   r.partes = {}; mods.filter(x => x.m._pu).forEach(x => { const k = 'pu-' + x.m.espacio, P = r.partes[k] = r.partes[k] || {k, costo:0, venta:0, mods:[]}; P.costo += x.costo; P.venta += x.precio; P.mods.push(x); });
-  Object.values(r.partes).forEach(P => { P.utilidad = P.venta - P.costo; });
+  const mgC = (+(cfg.margenCobros ?? cfg.margen) || 0) / 100, tr = co.transporte ? (+p.transporte > 0 ? +p.transporte : pc('transporte')) : 0, gs = co.gasolina ? pc('gasolina') : 0;   // pedido del usuario 22-12-2026
+  Object.values(r.partes).forEach(P => { P.utilidad = P.venta - P.costo; P.extra = [tr && {n:nc('transporte'), c:tr, p:redondear(tr * (1 + mgC))}, gs && {n:nc('gasolina'), c:gs, p:redondear(gs * (1 + mgC))}].filter(Boolean); P.extraC = sum(P.extra, x => x.c); P.extraP = sum(P.extra, x => x.p); });
   return r;
 }
 
@@ -7334,7 +7335,7 @@ const utilReal = () => R.subtotal ? R.utilidad / R.subtotal * 100 : 0;
 // La parte que se esta viendo en Cotizacion: {k, costo, venta, utilidad, propia} (todo, la cocina sin las otras partes, o una parte)
 function parteVista(){
   const k = (($('#grupos') || {}).dataset || {}).ver || 'todo', pt = Object.values(R.partes || {});
-  if (R.partes && R.partes[k]){ const P = R.partes[k]; return {k, costo:P.costo, venta:P.venta, utilidad:P.utilidad, propia:(pr.utilPartes || {})[k] != null, P}; }
+  if (R.partes && R.partes[k]){ const P = R.partes[k], c = P.costo + (P.extraC || 0), v = P.venta + (P.extraP || 0); return {k, costo:c, venta:v, utilidad:v - c, propia:(pr.utilPartes || {})[k] != null, P}; }
   if (k === 'todo' && pt.length) return {k, costo:R.costo, venta:R.subtotal, utilidad:R.utilidad, todo:true};
   return {k, costo:R.costo - sum(pt, P => P.costo), venta:R.subtotal - sum(pt, P => P.venta), utilidad:R.utilidad - sum(pt, P => P.utilidad), propia:hayUtilObj(pr)};
 }
@@ -7502,8 +7503,8 @@ function pintarPartes(){
   const g = $('#grupos'); if (!g) return; if (!$('#parteNav')) ponerParteNav('cot'); const bar = $('#partesBar');
   const R0 = (typeof R !== 'undefined' && R && R.mods) ? R : null, fIva = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1;
   const ps = []; pr.espacios.filter(e => tipoEsp(e) !== 'mob').forEach(e => { const pus = R0 ? R0.mods.filter(x => x.m._pu && x.m.espacio === e.id) : [];
-    ps.push({k:'esp-' + e.id, n:e.nombre || 'Espacio'}); if (pus.length) ps.push({k:'pu-' + e.id, n:pus.length === 1 ? pus[0].m.nombre : `Puertas (${pus.length})`, v:sum(pus, x => valPu(x)) * fIva}); });
-  const totPu = sum(ps, p => p.v || 0); if (R0 && ps.length){ const esp = ps.filter(p => p.k.startsWith('esp-')); if (esp.length === 1) esp[0].v = R0.total - totPu; }
+    const P = R0 && R0.partes['pu-' + e.id]; ps.push({k:'esp-' + e.id, n:e.nombre || 'Espacio'}); if (pus.length) ps.push({k:'pu-' + e.id, n:pus.length === 1 ? pus[0].m.nombre : `Puertas (${pus.length})`, v:(sum(pus, x => valPu(x)) + ((P && P.extraP) || 0)) * fIva, b:sum(pus, x => valPu(x)) * fIva}); });
+  const totPu = sum(ps, p => p.b || 0); if (R0 && ps.length){ const esp = ps.filter(p => p.k.startsWith('esp-')); if (esp.length === 1) esp[0].v = R0.total - totPu; }
   if (ps.length < 2 || !ps.some(p => p.k.startsWith('pu-'))){ bar.hidden = true; g.dataset.ver = 'todo'; return verParte('todo'); }
   const ver = ps.some(p => p.k === g.dataset.ver) ? g.dataset.ver : 'todo'; bar.hidden = false;
   bar.innerHTML = [{k:'todo', n:'Todo', v:R0 && R0.total}, ...ps].map(p => `<button type="button" data-parte-ver="${p.k}" class="${ver === p.k ? 'on' : ''}">${esc(p.n)}${p.v != null ? `<small>${fmt(Math.round(p.v))}</small>` : ''}</button>`).join('');
@@ -7518,12 +7519,12 @@ function pintarResPu(){
   const pct = (u, b) => b ? num(u / b * 100, 1) + ' %' : '—', fIva = pr.aplicarIva ? (+cfg.iva || 0) / 100 : 0;
   box.innerHTML = `<table class="rs">${V.P.mods.map(x => { const hj = Object.entries(x.hj).filter(([k, q]) => q > 0 && +(cfg.herrajes[k] || {}).p);
     return sec(esc(x.m.nombre) + ` de ${cm(x.m.ancho)} × ${cm(x.m.alto)} cm`) + f4('', 'Melamina', fmt(x.cMat)) + f4('', 'Corte', fmt(x.cCorte)) + f4(num(x.cantoM, 1) + ' m', 'Canto', fmt(x.cCanto))
-      + hj.map(([k, q]) => f4(num(q), esc((cfg.herrajes[k] || {}).n || k), fmt(q * +cfg.herrajes[k].p))).join('') + f4(x.q, 'Mano de obra', fmt(x.mo)) + f4(x.q, 'Instalación', fmt(x.ins)); }).join('')}
+      + hj.map(([k, q]) => f4(num(q), esc((cfg.herrajes[k] || {}).n || k), fmt(q * +cfg.herrajes[k].p))).join('') + f4(x.q, 'Mano de obra', fmt(x.mo)) + f4(x.q, 'Instalación', fmt(x.ins)); }).join('')}${(V.P.extra || []).length ? sec('Si se hace sola') + V.P.extra.map(e => f4('', esc(e.n), fmt(e.c))).join('') : ''}
     <tr class="tot"><td colspan="3"><b>Costo</b></td><td class="n"><b>${fmt(V.costo)}</b></td></tr>
     <tr class="ut"><td colspan="3"><b>Utilidad</b> <span class="muted">${pct(V.utilidad, V.venta)} de la venta · ${pct(V.utilidad, V.costo)} sobre el costo</span></td><td class="n"><b>${fmt(V.utilidad)}</b></td></tr>
     ${fIva ? `<tr><td colspan="3">IVA</td><td class="n">${fmt(V.venta * fIva)}</td></tr>` : ''}
     <tr class="tot"><td colspan="3"><b>Valor para el cliente</b></td><td class="n"><b>${fmt(V.venta * (1 + fIva))}</b></td></tr></table>
-    ${V.P.mods.flatMap(x => x.avisos).map(t => `<p class="err">⚠ ${esc(t)}</p>`).join('')}`;
+    ${(V.P.extra || []).length ? '<p class="muted">Transporte y gasolina se cobran aquí si la puerta se hace sola. Si se hace todo junto, se cobran una sola vez (con la cocina).</p>' : ''}${V.P.mods.flatMap(x => x.avisos).map(t => `<p class="err">⚠ ${esc(t)}</p>`).join('')}`;
 }
 function verParte(k){
   const g = $('#grupos'); if (!g) return; const cambio = g.dataset.ver !== k; g.dataset.ver = k;
@@ -8054,8 +8055,8 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     : `${mods.length} mueble${mods.length === 1 ? '' : 's'} a la medida`;
   const tt = esCocina ? '' : tipos.length === 1 && TEXTOS_TIPO[tipos[0]] ? tipos[0] : 'varios';   // textos del tipo (vacío = cocina)
   const pus = R.mods.filter(x => x.m._pu);   // puertas corrediza y plegable: renglón propio (pedido del usuario 21-12-2026)
-  const fIva = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1, vPu = x => Math.round(x.precio * fIva),   // su instalación va en su hoja
-  totPu = sum(pus, vPu), tot1 = R.total - totPu;   // la puerta va en su propia hoja
+  const fIva = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1, extraPu = x => { const P = (R.partes || {})['pu-' + x.m.espacio]; return P && P.mods[0] === x ? P.extraP || 0 : 0; }, vPu = x => Math.round((x.precio + extraPu(x)) * fIva),   // su instalación va en su hoja
+  totPu = sum(pus, x => Math.round(x.precio * fIva)), tot1 = R.total - totPu;   // la puerta va en su propia hoja
   const inv = [{k:'muebles', i:'mueble', t:esCocina ? 'Muebles de cocina' : TEXTOS_TIPO[tt].inv, s:subMuebles, v:R.pMuebles - sum(pus, x => x.precio)},
     ...R.mesones.map((x, j) => ({k:'meson' + j, i:'meson', t:`Mesón en ${x.info.tipo.toLowerCase()}`, s:`${x.info.nombre}${x.barra ? ` · barra de ${cm(x.largo)} × ${cm(x.fondo)} cm` : x.isla ? ' · isla' : ' · ' + salpTxt(x)}${R.mesones.length > 1 && !x.isla ? ' · ' + x.e.nombre : ''}`, v:x.precio})),
     ...R.especiales.map(x => ({k:'esp-' + x.k, i:baseH(x.k) === 'torreAlacena' ? 'canasta' : 'herraje', t:x.n.replace(/\s*\(.*\)\s*$/, ''), s:`${baseH(x.k) === 'gatoEspecial' ? x.q + (x.q > 1 ? ' pares · ' : ' par · ') : x.q > 1 ? x.q + ' unidades · ' : ''}herraje especial`, v:x.precio})),
@@ -8174,6 +8175,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     const resumen = `<div class="pp pp-parte">${marca('t2res', 'RESUMEN DEL PROYECTO')}
       <p style="font-size:12px;margin:8mm 0 4mm">${G('txtPartes', 'Este proyecto tiene varias partes. Cada una tiene su hoja con sus características y su valor: puedes hacerlo todo junto o escoger por partes.')}</p>
       <div class="pp-caja pp-inv">${partes.map((x, j) => `<div class="pp-inv-f">${ico('mueble', 26)}<div class="pp-inv-t">${Pp(`res:${j}:t`, x.t)}<small>${esc(x.s)}</small></div><div class="pp-inv-v">${fmt(x.v)}</div></div>`).join('')}</div>
+      ${sum(partes, x => x.v) - R.total > 1000 ? `<p style="font-size:12px;margin:3mm 0 0">${G('txtJunto', 'Haciendo todo junto, el transporte se cobra una sola vez')}: ahorras <b>${fmt(sum(partes, x => x.v) - R.total)}</b>.</p>` : ''}
       <div class="pp-total"><div>${G('totalTodo', 'TODO EL PROYECTO')}${pr.aplicarIva ? ` <small>(incluye IVA ${cfg.iva}%)</small>` : ''}</div><b>${fmt(R.total)}</b></div>
       <div style="height:10mm"></div>${pie}</div>`;
     return pus.map(hojaPu).join('') + resumen;
