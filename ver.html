@@ -7045,8 +7045,8 @@ async function socioSync(){
       const v = await fotosDB.get(x.foto).catch(() => null); if (!v) continue; await pideVivo((await rutaS(L, 'f/' + fk)).replace('.json?', '.json?print=silent&'), {method:'PUT', body:JSON.stringify(await cifS(L, v))}); fs[fk] = 1; cambio = true; }
     // 3. el resumen del proyecto
     const eq = ((p.compras || {}).it || []).map(x => ({id:x.id, cc:ccDe(x.cc), t:(x.q ? x.q + ' ' : '') + x.t, v:x.pago, lugar:x.lugar, por:x.por, en:x.en, foto:x.foto, eq:1}));
-    const res = {id:p.id, cliente:p.cliente || '', proyecto:p.proyecto || '', numero:p.numero || '', valor:+cu.valor || Math.round(R.total || 0), plan:R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0,
-      C:concProy().map(c => ({k:c.k, t:c.t, v:c.v})), pagos:[...(p.pagos || []).map(x => ({...x, cc:ccDe(x.cc)})), ...eq], abonos:cu.abonos || [], fal:(p.compras || {}).fal || 0};
+    const res = conVendido(() => ({id:p.id, cliente:p.cliente || '', proyecto:p.proyecto || '', numero:p.numero || '', valor:+cu.valor || Math.round(R.total || 0), plan:R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0,
+      C:concProy().map(c => ({k:c.k, t:c.t, v:c.v})), pagos:[...(p.pagos || []).map(x => ({...x, cc:ccDe(x.cc)})), ...eq], abonos:cu.abonos || [], fal:(p.compras || {}).fal || 0}));
     const h = huellaN(res); if (h !== cu.sh){ await pideVivo((await rutaS(L, 'p/' + p.id)).replace('.json?', '.json?print=silent&'), {method:'PUT', body:JSON.stringify(await cifS(L, {...res, t:Date.now()}))}); cu.sh = h; cambio = true; }
     if (cambio){ guardar(); if (p === pr) renderPagos(); }
     const e = $('#socEst'); if (e) e.textContent = 'Compartido · al día';
@@ -7185,8 +7185,28 @@ const catDe = (s, C) => { const m = CAT_PAL.find(([k, re]) => C.some(c => c.k ==
 let catElegida = null;
 const partePg = () => { const b = $('#partesBar'); return b && !b.hidden ? parteSel() : 'todo'; }, nomDeParte = k => { const b = document.querySelector(`#partesBar [data-parte-ver="${k}"]`); return b ? b.firstChild.textContent : ''; };
 const esDeParte = (x, k) => k === 'todo' || x.parte === k || (!x.parte && k.startsWith('esp-'));   // lo anotado antes de las partes es de la cocina
+// Qué se vendió (pedido del usuario 22-12-2026): las cuentas y la página del socio cuentan solo las partes vendidas
+let RCu = null;   // el cálculo completo mientras las cuentas usan solo lo vendido
+function partesCu(){ const Rx = RCu || R; if (!Rx || !Rx.mods) return []; const es = pr.espacios.filter(e => tipoEsp(e) !== 'mob'), ps = [];
+  if (es.length) ps.push({k:'esp-' + es[0].id, n:es.length === 1 ? (es[0].nombre || 'Muebles') : 'Muebles'});
+  es.forEach(e => { const pus = Rx.mods.filter(x => x.m._pu && x.m.espacio === e.id); if (pus.length) ps.push({k:'pu-' + e.id, n:pus.length === 1 ? pus[0].m.nombre : `Puertas (${pus.length})`}); });
+  return ps.length > 1 ? ps : []; }
+function rVendido(){ const ps = partesCu(), no = (pr.cuentas || {}).noVende || [], si = ps.filter(p => !no.includes(p.k)); if (!ps.length || !si.length || si.length === ps.length) return null;
+  const rs = si.map(p => calcular({...pr, _parte:p.k})); if (rs.length === 1) return valorVend({...rs[0]}, si);
+  const o = {...rs[0]}; ['total', 'utilidad', 'costo', 'c15', 'cF', 'cCorte', 'cCanto', 'herr', 'cEsp', 'cMeson', 'cWP', 'mo', 'insPu'].forEach(k => { o[k] = sum(rs, r => +r[k] || 0); });
+  const co = {}; rs.forEach(r => (r.cobros || []).forEach(c => { co[c.k] = co[c.k] ? {...co[c.k], costo:(+co[c.k].costo || 0) + (+c.costo || 0)} : {...c}; })); o.cobros = Object.values(co); return valorVend(o, si); }
+function valorVend(o, si){   // el valor es el mismo de la barra de arriba (Cocina en U, Puerta plegable…); los gastos, los de hacer esas partes
+  const fI = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1, pu = k => { const pus = R.mods.filter(x => x.m._pu && 'pu-' + x.m.espacio === k), P = (R.partes || {})[k] || {}; const b = sum(pus, x => valPu(x)) + (P.cxP || 0); return {b:b * fI, v:(b + (P.extraP || 0)) * fI}; };
+  const ks = partesCu().map(p => p.k), totPu = sum(ks.filter(k => k.startsWith('pu-')), k => pu(k).b);
+  const v = sum(si, p => p.k.startsWith('pu-') ? pu(p.k).v : R.total - totPu); o.total = Math.round(v); o.utilidad = o.total / fI - (+o.costo || 0); return o; }
+function conVendido(fn){ const Rv = rVendido(); if (!Rv) return fn(); const R0 = R; R = Rv; RCu = R0; try { return fn(); } finally { R = R0; RCu = null; } }
+function vendHtml(){ const ps = partesCu(); if (!ps.length) return ''; const no = (pr.cuentas || {}).noVende || [];
+  return `<div style="margin:2px 0 12px"><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Qué se vendió</span><div class="cs-seg" style="width:fit-content;max-width:100%;flex-wrap:wrap">${ps.map(p => `<button type="button" data-vende="${p.k}" class="${no.includes(p.k) ? '' : 'on'}">${esc(p.n)}</button>`).join('')}</div><small class="muted" style="display:block;margin-top:4px">Toca para marcar o quitar. Lo que no se vendió no cuenta aquí ni le sale a tu socio; sigue en la cotización.</small></div>`; }
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-vende]'); if (!b) return; const cu = pr.cuentas = pr.cuentas || {abonos:[]}, no = cu.noVende = cu.noVende || [], k = b.dataset.vende, i = no.indexOf(k);
+  if (i >= 0) no.splice(i, 1); else { if (partesCu().filter(p => !no.includes(p.k)).length <= 1) return avisoDeshacer('Debe quedar al menos una parte vendida.'); no.push(k); }
+  if (!no.length) delete cu.noVende; delete cu.sh; guardar(); renderPagos(); if (typeof socioSync === 'function') socioSync(); });
 function renderPagos(){ const k = partePg(); let VV = null; if (k !== 'todo' && R && R.partes){ const V = parteVista(), fI = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1; VV = {extra:V.P ? V.P.extra || [] : [], tot:Math.round(V.venta * fI), plan:V.venta ? Math.round(100 * V.utilidad / V.venta) : 0}; }
-  return conParte(() => renderPagos0(k, VV)); }
+  return k === 'todo' ? conVendido(() => renderPagos0(k, VV)) : conParte(() => renderPagos0(k, VV)); }
 function renderPagos0(kP = 'todo', VV = null){
   const box = $('#pagosBox'); if (!box || !R || R.costo === undefined) return;
   const C = [...concProy(), ...((VV && VV.extra) || []).map(e => ({k:'co_' + e.k, t:e.n + ' (si se hace sola)', v:Math.round(e.c)}))], eq = ((pr.compras || {}).it || []).filter(x => kP === 'todo' || (kP.startsWith('pu-') ? x.g === 'Puertas' : x.g !== 'Puertas')), tu = (pr.pagos || []).filter(x => esDeParte(x, kP)), cu = pr.cuentas = pr.cuentas || {abonos:[]}, abs = (cu.abonos || []).filter(x => esDeParte(x, kP)), tP = x => kP === 'todo' && x.parte ? ' · ' + esc(nomDeParte(x.parte) || 'otra parte') : '', f = ms => ms ? new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'2-digit'}) : '';
@@ -7198,7 +7218,7 @@ function renderPagos0(kP = 'todo', VV = null){
   const lin = x => `<div class="muted" style="font-size:12px">${fmt(x.v)} · ${esc(x.d)}${tP(x)}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.por || x.src)}${x.en ? ' · ' + esc(f(x.en)) : ''}${x.anoto && x.anoto !== x.por ? ' · anotó ' + esc(x.anoto) : ''}${sopHTML(x.foto)}${x.src === 'Tú' ? ` <a href="#" data-pgdel="${esc(x.id)}">Quitar</a>` : ''}</div>`;
   box.innerHTML = `<p class="muted" style="margin-top:-6px">Lo contable del proyecto ya cerrado. Solo para ti (y tu socio, si lo compartes): no sale en el PDF del cliente.</p>${socioHTML()}
     <h3>Cliente</h3>
-    <div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" type="number" min="0" value="${vCer || ''}" placeholder="${tot0} (el de la cotización)"></label></div>
+    ${kP === 'todo' ? vendHtml() : ''}<div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" type="number" min="0" value="${vCer || ''}" placeholder="${tot0} (el de la cotización)"></label></div>
     <div class="pg-t" style="margin-top:8px"><div><small>Valor del proyecto</small><b>${fmt(tot)}</b></div><div><small>Ha abonado</small><b>${fmt(ab)}</b></div><div><small>Debe el cliente</small><b style="color:${debe > 0 ? '#b3261e' : 'inherit'}">${fmt(debe)}</b></div></div>
     ${abs.length ? `<div style="margin-top:8px">${abs.slice().sort((a, b) => b.en - a.en).map(x => `<div class="muted" style="font-size:13px">${fmt(x.v)} · ${esc(x.t || 'Abono')}${tP(x)}${x.por ? ' · ' + esc(x.por) : ''} · ${esc(f(x.en))}${sopHTML(x.foto)} <a href="#" data-abdel="${esc(x.id)}">Quitar</a></div>`).join('')}</div>` : ''}
     <div class="grid" style="margin-top:8px"><label class="f"><span>Valor del abono</span><input id="abV" type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="abT" type="text" placeholder="Ej: Anticipo 50 %, transferencia"></label><label class="f"><span>Quién recibió</span><input id="abP" type="text" placeholder="Ej: Sergio"></label><label class="f"><span>Fecha</span><input id="abF" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>
