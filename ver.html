@@ -3762,7 +3762,7 @@ function calcular0(p, kU, kP = {}){
   // Cada cosa que se cotiza aparte (por ahora las puertas de cada espacio): su costo, su venta y su utilidad (pedido del usuario 21-12-2026)
   r.partes = {}; mods.filter(x => x.m._pu).forEach(x => { const k = 'pu-' + x.m.espacio, P = r.partes[k] = r.partes[k] || {k, costo:0, venta:0, mods:[]}; P.costo += x.costo; P.venta += x.precio; P.mods.push(x); });
   const mgC = (+(cfg.margenCobros ?? cfg.margen) || 0) / 100, tr = co.transporte ? (+p.transporte > 0 ? +p.transporte : pc('transporte')) : 0, gs = co.gasolina ? pc('gasolina') : 0;   // pedido del usuario 22-12-2026
-  Object.values(r.partes).forEach(P => { P.cx = cobros.filter(c => c.parte === P.k); P.cxP = sum(P.cx, c => c.precio); P.venta += P.cxP; P.costo += sum(P.cx, c => c.costo); P.utilidad = P.venta - P.costo; P.extra = [tr && {n:nc('transporte'), c:tr, p:redondear(tr * (1 + mgC))}, gs && {n:nc('gasolina'), c:gs, p:redondear(gs * (1 + mgC))}].filter(Boolean); P.extraC = sum(P.extra, x => x.c); P.extraP = sum(P.extra, x => x.p); });
+  Object.values(r.partes).forEach(P => { P.cx = cobros.filter(c => c.parte === P.k); P.cxP = sum(P.cx, c => c.precio); P.venta += P.cxP; P.costo += sum(P.cx, c => c.costo); P.utilidad = P.venta - P.costo; P.extra = [tr && {k:'transporte', n:nc('transporte'), c:tr, p:redondear(tr * (1 + mgC))}, gs && {k:'gasolina', n:nc('gasolina'), c:gs, p:redondear(gs * (1 + mgC))}].filter(Boolean); P.extraC = sum(P.extra, x => x.c); P.extraP = sum(P.extra, x => x.p); });
   return r;
 }
 
@@ -6929,7 +6929,7 @@ async function traerCompras(auto){
   if (!pr.listaEq || (auto && pr.compras && Date.now() - pr.compras.leido < 60000)) return; const p = pr, c = p.listaEq;
   try { const k = await permisoVivo(), d = await pideVivo(`${VIVO.url}/l/${c}.json?auth=${k.id}`); if (!d || !d.h || p !== pr) return;
     const H = JSON.parse(d.h.v), its = partesLista(H.items, marcasLi(d.m));
-    const it = its.filter(x => +x.pago > 0).map(x => ({id:x.id, cc:x.cc || concDe(x.g, x.t || ''), t:x.t, q:x.q || '', pago:+x.pago, lugar:x.lugar || '', por:x.pagoPor || x.por || '', en:+x.en || 0, ...(x.fac ? {foto:'lf:' + c + '/' + x.fac} : {})}));
+    const it = its.filter(x => +x.pago > 0).map(x => ({id:x.id, g:x.g || '', cc:x.cc || concDe(x.g, x.t || ''), t:x.t, q:x.q || '', pago:+x.pago, lugar:x.lugar || '', por:x.pagoPor || x.por || '', en:+x.en || 0, ...(x.fac ? {foto:'lf:' + c + '/' + x.fac} : {})}));
     const fal = its.filter(x => !x.ok).length, nuevo = JSON.stringify({it, fal});
     if (JSON.stringify({it:(p.compras || {}).it, fal:(p.compras || {}).fal}) !== nuevo){ p.compras = {it, fal, leido:Date.now()}; guardar(); } else p.compras.leido = Date.now();
     renderPagos();
@@ -7148,21 +7148,24 @@ const CAT_PAL = [['mel', /melamin|l[aá]mina|tablero|corte|canto|madecentro|prim
   ['esp', /vidrio|espejo|aluminio/i], ['herr', /riel|bisagra|herraje|tirador|manija|pist[oó]n|soporte|corredera|gato/i], ['otros', /./]];
 const catDe = (s, C) => { const m = CAT_PAL.find(([k, re]) => C.some(c => c.k === k) && re.test(s)); return m ? m[0] : 'otros'; };
 let catElegida = null;
-function renderPagos(){ return conParte(renderPagos0); }
-function renderPagos0(){
+const partePg = () => { const b = $('#partesBar'); return b && !b.hidden ? parteSel() : 'todo'; }, nomDeParte = k => { const b = document.querySelector(`#partesBar [data-parte-ver="${k}"]`); return b ? b.firstChild.textContent : ''; };
+const esDeParte = (x, k) => k === 'todo' || x.parte === k || (!x.parte && k.startsWith('esp-'));   // lo anotado antes de las partes es de la cocina
+function renderPagos(){ const k = partePg(); let VV = null; if (k !== 'todo' && R && R.partes){ const V = parteVista(), fI = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1; VV = {extra:V.P ? V.P.extra || [] : [], tot:Math.round(V.venta * fI), plan:V.venta ? Math.round(100 * V.utilidad / V.venta) : 0}; }
+  return conParte(() => renderPagos0(k, VV)); }
+function renderPagos0(kP = 'todo', VV = null){
   const box = $('#pagosBox'); if (!box || !R || R.costo === undefined) return;
-  const C = concProy(), eq = (pr.compras || {}).it || [], tu = pr.pagos || [], cu = pr.cuentas = pr.cuentas || {abonos:[]}, f = ms => ms ? new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'2-digit'}) : '';
+  const C = [...concProy(), ...((VV && VV.extra) || []).map(e => ({k:'co_' + e.k, t:e.n + ' (si se hace sola)', v:Math.round(e.c)}))], eq = ((pr.compras || {}).it || []).filter(x => kP === 'todo' || (kP.startsWith('pu-') ? x.g === 'Puertas' : x.g !== 'Puertas')), tu = (pr.pagos || []).filter(x => esDeParte(x, kP)), cu = pr.cuentas = pr.cuentas || {abonos:[]}, abs = (cu.abonos || []).filter(x => esDeParte(x, kP)), tP = x => kP === 'todo' && x.parte ? ' · ' + esc(nomDeParte(x.parte) || 'otra parte') : '', f = ms => ms ? new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'2-digit'}) : '';
   const de = k => [...eq.filter(x => ccDe(x.cc) === k).map(x => ({...x, v:x.pago, d:(x.q ? x.q + ' ' : '') + x.t, src:'Equipo'})), ...tu.filter(x => ccDe(x.cc) === k).map(x => ({...x, d:x.t, src:'Tú'}))].sort((a, b) => b.en - a.en);
   const filas = C.map(c => ({...c, ps:de(c.k)})).map(c => ({...c, pg:sum(c.ps, x => x.v)})).filter(c => c.v > 0 || c.ps.length);
   const pres = sum(filas, c => c.v), pag = sum(filas, c => c.pg), falta = sum(filas, c => Math.max(0, c.v - c.pg));
-  const tot = +cu.valor || Math.round(R.total || 0), ab = sum(cu.abonos || [], x => x.v), debe = tot - ab, ut = tot - pag - falta, pct = tot ? Math.round(100 * ut / tot) : 0, plan = R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0;
+  const vCer = kP === 'todo' ? +cu.valor || 0 : +(cu.valorP || {})[kP] || 0, tot0 = VV ? VV.tot : Math.round(R.total || 0), tot = vCer || tot0, ab = sum(abs, x => x.v), debe = tot - ab, ut = tot - pag - falta, pct = tot ? Math.round(100 * ut / tot) : 0, plan = VV ? VV.plan : R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0;
   if (!catElegida || !C.some(c => c.k === catElegida)) catElegida = 'mo';
-  const lin = x => `<div class="muted" style="font-size:12px">${fmt(x.v)} · ${esc(x.d)}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.por || x.src)}${x.en ? ' · ' + esc(f(x.en)) : ''}${x.anoto && x.anoto !== x.por ? ' · anotó ' + esc(x.anoto) : ''}${sopHTML(x.foto)}${x.src === 'Tú' ? ` <a href="#" data-pgdel="${esc(x.id)}">Quitar</a>` : ''}</div>`;
+  const lin = x => `<div class="muted" style="font-size:12px">${fmt(x.v)} · ${esc(x.d)}${tP(x)}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.por || x.src)}${x.en ? ' · ' + esc(f(x.en)) : ''}${x.anoto && x.anoto !== x.por ? ' · anotó ' + esc(x.anoto) : ''}${sopHTML(x.foto)}${x.src === 'Tú' ? ` <a href="#" data-pgdel="${esc(x.id)}">Quitar</a>` : ''}</div>`;
   box.innerHTML = `<p class="muted" style="margin-top:-6px">Lo contable del proyecto ya cerrado. Solo para ti (y tu socio, si lo compartes): no sale en el PDF del cliente.</p>${socioHTML()}
     <h3>Cliente</h3>
-    <div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" type="number" min="0" value="${cu.valor || ''}" placeholder="${Math.round(R.total || 0)} (el de la cotización)"></label></div>
+    <div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" type="number" min="0" value="${vCer || ''}" placeholder="${tot0} (el de la cotización)"></label></div>
     <div class="pg-t" style="margin-top:8px"><div><small>Valor del proyecto</small><b>${fmt(tot)}</b></div><div><small>Ha abonado</small><b>${fmt(ab)}</b></div><div><small>Debe el cliente</small><b style="color:${debe > 0 ? '#b3261e' : 'inherit'}">${fmt(debe)}</b></div></div>
-    ${(cu.abonos || []).length ? `<div style="margin-top:8px">${cu.abonos.slice().sort((a, b) => b.en - a.en).map(x => `<div class="muted" style="font-size:13px">${fmt(x.v)} · ${esc(x.t || 'Abono')}${x.por ? ' · ' + esc(x.por) : ''} · ${esc(f(x.en))}${sopHTML(x.foto)} <a href="#" data-abdel="${esc(x.id)}">Quitar</a></div>`).join('')}</div>` : ''}
+    ${abs.length ? `<div style="margin-top:8px">${abs.slice().sort((a, b) => b.en - a.en).map(x => `<div class="muted" style="font-size:13px">${fmt(x.v)} · ${esc(x.t || 'Abono')}${tP(x)}${x.por ? ' · ' + esc(x.por) : ''} · ${esc(f(x.en))}${sopHTML(x.foto)} <a href="#" data-abdel="${esc(x.id)}">Quitar</a></div>`).join('')}</div>` : ''}
     <div class="grid" style="margin-top:8px"><label class="f"><span>Valor del abono</span><input id="abV" type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="abT" type="text" placeholder="Ej: Anticipo 50 %, transferencia"></label><label class="f"><span>Quién recibió</span><input id="abP" type="text" placeholder="Ej: Sergio"></label><label class="f"><span>Fecha</span><input id="abF" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>
     <div class="bar" style="margin-top:8px"><button type="button" data-sopsel="ab">Foto de soporte</button><button type="button" data-abadd>+ Agregar abono del cliente</button></div><div class="sop-e muted" id="abSop">${SOP.pend && SOP.pend.q === 'ab' ? `<img src="${SOP.pend.v}" class="sop-m" alt="Soporte"> Foto lista: se guarda con el abono` : ''}</div>
     <h3 style="margin-top:18px">Gastos</h3>
@@ -7180,16 +7183,16 @@ function renderPagos0(){
 document.addEventListener('input', ev => {
   if (ev.target.id === 'pgT'){ const C = concProy(); catElegida = catDe(ev.target.value, C); $$('[data-pgcat]').forEach(b => b.classList.toggle('on', b.dataset.pgcat === catElegida)); }
 });
-document.addEventListener('change', ev => { if (ev.target.id === 'cuValor'){ (pr.cuentas = pr.cuentas || {abonos:[]}).valor = +ev.target.value || 0; guardar(); renderPagos(); } });
+document.addEventListener('change', ev => { if (ev.target.id === 'cuValor'){ const cu = pr.cuentas = pr.cuentas || {abonos:[]}, k = partePg(); if (k === 'todo') cu.valor = +ev.target.value || 0; else (cu.valorP = cu.valorP || {})[k] = +ev.target.value || 0; guardar(); renderPagos(); } });
 document.addEventListener('click', ev => {
   const a = ev.target.closest('[data-pgadd]'), q = ev.target.closest('[data-pgdel]'), tr = ev.target.closest('[data-pgtraer]'), ct = ev.target.closest('[data-pgcat]'), aa = ev.target.closest('[data-abadd]'), ad = ev.target.closest('[data-abdel]');
   const fecha = id => $(id).value ? new Date($(id).value + 'T12:00').getTime() : Date.now();
   if (ct){ catElegida = ct.dataset.pgcat; $$('[data-pgcat]').forEach(b => b.classList.toggle('on', b === ct)); return; }
   if (tr){ $('#pgEst').textContent = 'Trayendo…'; traerCompras(false); return; }
-  if (a){ const v = +$('#pgV').value || 0; if (!v){ $('#pgV').focus(); return; } const o = {id:uid(), cc:catElegida, t:$('#pgT').value.trim() || 'Pago', v, por:$('#pgP').value.trim(), en:fecha('#pgF'), lugar:$('#pgL').value.trim()};
+  if (a){ const v = +$('#pgV').value || 0; if (!v){ $('#pgV').focus(); return; } const o = {id:uid(), cc:catElegida, t:$('#pgT').value.trim() || 'Pago', v, por:$('#pgP').value.trim(), en:fecha('#pgF'), lugar:$('#pgL').value.trim()}; if (partePg() !== 'todo') o.parte = partePg();
     guardarSop('pg').then(k => { if (k) o.foto = k; (pr.pagos = pr.pagos || []).push(o); guardar(); renderPagos(); }); return; }
   if (aa){ const v = +$('#abV').value || 0; if (!v){ $('#abV').focus(); return; } const cu = pr.cuentas = pr.cuentas || {abonos:[]};
-    const o = {id:uid(), v, t:$('#abT').value.trim(), por:$('#abP').value.trim(), en:fecha('#abF')}; guardarSop('ab').then(k => { if (k) o.foto = k; (cu.abonos = cu.abonos || []).push(o); guardar(); renderPagos(); }); return; }
+    const o = {id:uid(), v, t:$('#abT').value.trim(), por:$('#abP').value.trim(), en:fecha('#abF')}; if (partePg() !== 'todo') o.parte = partePg(); guardarSop('ab').then(k => { if (k) o.foto = k; (cu.abonos = cu.abonos || []).push(o); guardar(); renderPagos(); }); return; }
   if (q || ad){ ev.preventDefault(); const L = q ? (pr.pagos || []) : (pr.cuentas.abonos || []), i = L.findIndex(x => x.id === (q || ad).dataset[q ? 'pgdel' : 'abdel']); if (i < 0) return; const [x] = L.splice(i, 1); guardar(); renderPagos();
     avisoDeshacer(`Quitado: ${x.t || 'Abono'} · ${fmt(x.v)}`, () => { L.splice(i, 0, x); guardar(); renderPagos(); }); }
 });
