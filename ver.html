@@ -101,7 +101,8 @@ button.danger{color:var(--danger)}
 .pp-logo-svg{width:64mm;height:auto;display:block}
 .pp-logo-svg.pie{width:50mm;margin-left:auto}
 .pp-logo-img{max-width:64mm;max-height:24mm;display:block}
-.pp-logo-img.pie{max-width:50mm;max-height:16mm;margin-left:auto;filter:brightness(0) invert(1)}.pp-logo-img.pie.tal{filter:none}
+.pp-logo-img.pie{max-width:50mm;max-height:16mm;margin-left:auto;filter:brightness(0) invert(1)}.pp-logo-img.pie.tal{filter:none}.pp-logo-txt{font:400 26px Georgia,'Times New Roman',serif;color:#1c1c1c;line-height:1.1}.pp-logo-txt.pie{color:#fff;text-align:right}
+.emp-pills{margin:0 0 12px}.emp-pills>span{display:block;font-weight:600;font-size:13px;margin-bottom:6px}.emp-pills .bar{display:flex;flex-wrap:wrap;gap:6px}.emp-pills small{display:block;color:var(--muted,#7a756d);font-size:12px;margin-top:6px}
 .lc-fila{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;margin-top:12px}.lc-op{flex:1 1 220px;display:flex;flex-direction:column;gap:6px}.lc-op>span{font-weight:600;font-size:13px}.lc-op small{color:var(--muted,#7a756d);font-size:12px}.lc-op .bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .lc-caja{flex:0 0 auto;min-width:230px;min-height:92px;display:flex;align-items:center;justify-content:center;padding:12px 16px;border:1px solid #e6dfd2;border-radius:14px;background:#fff}.lc-caja.neg{background:#1c1c1c;border-color:#1c1c1c}.lc-caja .pp-logo-svg{width:200px;margin:0}.lc-caja .pp-logo-img{max-width:210px;max-height:70px;margin:0}
 .pl-fr .pl-logo img{display:block;max-height:46px;max-width:170px}.so-lg{padding:4px 0 10px}.so-lg .pp-logo-svg{width:200px}.so-lg .pp-logo-img{max-height:60px;max-width:220px}
@@ -197,7 +198,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .sop-m{width:34px;height:34px;object-fit:cover;border-radius:8px;vertical-align:middle;cursor:zoom-in;border:1px solid var(--line)}.sop-e{margin-top:6px;font-size:13px;display:flex;gap:8px;align-items:center}
 #sopVer{position:fixed;inset:0;z-index:9999;background:rgba(20,18,15,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:zoom-out}#sopVer img{max-width:94vw;max-height:86vh;border-radius:10px}#sopVer span{color:#eee;font-size:13px}
 .soc{background:#f6f0e6;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13px}
-.pg-cat .pill.on,.soc .pill.on{background:#1d1d1b;color:#fff;border-color:#1d1d1b}.pg-cat .pill{margin:3px 2px}
+.pg-cat .pill.on,.soc .pill.on,.emp-pills .pill.on{background:#1d1d1b;color:#fff;border-color:#1d1d1b}.pg-cat .pill{margin:3px 2px}
 .pg-t{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pg-t div{background:#f6f0e6;border-radius:14px;padding:10px 12px}.pg-t small{display:block;color:var(--muted);font-size:12px}.pg-t b{font-size:17px}@media(max-width:560px){.pg-t{grid-template-columns:minmax(0,1fr)}}
 table.tb th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);padding:6px}
 table.tb td{border-bottom:1px solid #f0eee9;padding:5px 6px}
@@ -1058,6 +1059,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
           <label class="f wide"><span>Cliente</span><input data-p="cliente" type="text" placeholder="Nombre del cliente"></label>
           <label class="f wide"><span>Proyecto</span><input data-p="proyecto" type="text" placeholder="Ej: Cocina apto 502"></label>
           <label class="f wide"><span>Dirección / ciudad</span><input data-p="direccion" type="text"></label>
+          <div class="f wide" id="empDatos"></div>
         </div>
       </div>
 
@@ -1553,7 +1555,17 @@ const WP_IMG = {"JF309-10511":{"s":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAY
 const HERRAJES_ESP = ['wallpanel', 'envioWallpanel', 'baseTV', 'instBaseTV', 'puertaAluVidrio', 'vidrioPuerta', 'vidrioAhumado', 'tuboMetal', 'torreAlacena', 'gatoEspecial', 'canastaMagica', 'canecas', 'hornoGas', 'microondas'];
 
 
+
+
+function conEmp(c){
+  if (!Array.isArray(c.empresas) || !c.empresas.length){ const d = Object.getOwnPropertyDescriptor(c, 'empresa'); c.empresas = [{...((d && d.value) || clone(DEFAULT_CONFIG.empresa)), id:'e1'}]; }
+  c.empresas.forEach(e => { if (!e.id) e.id = 'e' + uid(); });
+  delete c.empresa;
+  Object.defineProperty(c, 'empresa', {get(){ let p = null; try { p = pr; } catch (x) {} const L = this.empresas; return L.find(e => e.id === (p && p.empresa)) || L[0]; }, enumerable:false, configurable:true});
+  return c;
+}
 function migrarCfg(c){
+  conEmp(c);
   if (!c.gatoV2){ const g = (c.herrajes || {}).gatoEspecial; if (g && +g.p === 0) g.p = 0; c.gatoV2 = true; }
   if (c.torres && !c.torres.puerta) c.torres.puerta = {...DEFAULT_CONFIG.torres.puerta};
   if (!c.metaV2){ if (+c.utilMeta === 40) c.utilMeta = DEFAULT_CONFIG.utilMeta; c.metaV2 = true; }
@@ -1587,6 +1599,7 @@ const MC_BASE = {};
 const mcMed = r => r.m.replace(/Puerta altura (\d+) ?- ?(\d+) mm peso ([\d.]+) - ([\d.]+) kg/i, (_, a, b, c, d) => `puerta de ${cm(a)} a ${cm(b)} cm, ${c.replace(".", ",")} a ${d.replace(".", ",")} kg`);
 const mcNom = r => `${r.n}${r.m ? ' · ' + mcMed(r) : ''}${r.u === 'par' ? ' · par' : r.u === 'metro' ? ' · por metro' : ''} (Madecentro ${r.s})`;
 function ponerMC(c){
+  conEmp(c);
   c.mc = c.mc || {};
   Object.entries(MADECENTRO.h).forEach(([b, rs]) => rs.forEach(r => {
     const k = 'mc_' + r.s;
@@ -2206,7 +2219,7 @@ function siguienteNumero(){
 }
 function nuevoProyecto(){
   const sn = siguienteNumero();
-  return {id:uid(), _n:sn.n, numero:sn.txt, cliente:'', proyecto:'', direccion:'', fecha:new Date().toISOString().slice(0,10),
+  return {id:uid(), _n:sn.n, numero:sn.txt, empresa:cfg.empUlt || '', cliente:'', proyecto:'', direccion:'', fecha:new Date().toISOString().slice(0,10),
           matEstructura:'', mismoFrente:true, matFrente:'', sueltosAbierto:true,
           espacios:[], modulos:[], otros:[], instalacion:0, transporte:0, aplicarIva:false, notas:'', utilObj:+cfg.utilMeta || undefined,   // arranca en la utilidad meta
           cobros:{instalacion:true, transporte:true, gasolina:true, ayudante:0, luzLed:false, rielLed:false, descLam:false}};
@@ -7249,6 +7262,7 @@ aplicarPlegado();
 
 /* ---------- Datos del proyecto ---------- */
 function renderDatos(){
+  const ed = $('#empDatos'); if (ed){ ed.innerHTML = empPillsHTML(false); ed.hidden = !ed.innerHTML; }
   $$('[data-p]').forEach(el => {
     const v = pr[el.dataset.p];
     if (el.type === 'checkbox') el.checked = !!v;
@@ -7899,7 +7913,7 @@ function renderCfg(){
   const mesonesUsados = [...new Set([...pr.espacios.map(e => e.meson), ...Object.keys(cfg.preciosMeson || {})])].filter(id => mesonInfo(id));
   $('#cfgForm').innerHTML = `
   <div class="card" id="pagado"><h2>Lo que se ha pagado</h2><p class="muted" style="margin-top:-6px">Lo que el equipo escribió en las listas de compras, comparado con tus precios. Solo para revisar: nada cambia solo.</p><div id="pagadoT">${pagadoHTML()}</div><button type="button" class="pill" data-pagado>${PAGADO ? 'Actualizar' : 'Traer lo pagado'}</button></div>
-  <div class="card"><h2>Tu empresa (sale en la cotización)</h2><div class="grid">
+  <div class="card"><h2>Tu empresa (sale en la cotización)</h2>${empPillsHTML(true)}<div class="grid">
     <label class="f wide"><span>Nombre</span><input type="text" data-c="empresa.nombre" value="${esc(cfg.empresa.nombre)}"></label>
     ${inp('empresa.nit','NIT','text')}${inp('empresa.telefono','Teléfono','text')}${inp('empresa.correo','Correo','text')}${inp('empresa.ciudad','Ciudad','text')}
   </div><div id="logoCfg">${logoCfgHTML()}</div></div>
@@ -7996,13 +8010,13 @@ $('#cfgForm').addEventListener('input', e => {
   const p = e.target.dataset.c; if (!p) return;
   setPath(cfg, p, e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value || 0 : e.target.value);
   store.set('cotizador.config', cfg);
-  if (p === 'empresa.nombre') pintarEmpresa();
+  if (p === 'empresa.nombre'){ pintarEmpresa(); $$(`[data-emp="${cfg.empresa.id}"]`).forEach(b => { b.textContent = cfg.empresa.nombre || 'Sin nombre'; }); }
   if (p.startsWith('mob.')) renderGrupos(); else recalc();
 });
 $('#resetCfg').onclick = () => {
   const antes = clone(cfg);
-  cfg = ponerMC(clone(DEFAULT_CONFIG)); cfg.preciosVersion = PRECIOS_VERSION; if (antes.socios) cfg.socios = antes.socios; store.set('cotizador.config', cfg); renderCfg(); renderGrupos();
-  avisoDeshacer('Se restauraron los precios del Excel.', () => { cfg = antes; store.set('cotizador.config', cfg); renderCfg(); renderGrupos(); });
+  cfg = ponerMC(clone(DEFAULT_CONFIG)); cfg.preciosVersion = PRECIOS_VERSION; if (antes.socios) cfg.socios = antes.socios; cfg.empresas = antes.empresas; store.set('cotizador.config', cfg); renderCfg(); renderGrupos();
+  avisoDeshacer('Se restauraron los precios del Excel.', () => { cfg = conEmp(antes); store.set('cotizador.config', cfg); renderCfg(); renderGrupos(); });
 };
 
 /* ---------- Proyectos ---------- */
@@ -8239,7 +8253,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
   /* Propuesta por partes (pedido del usuario 21-12-2026): cada puerta en su hoja, como otro proyecto, y al final un resumen
      con el valor de cada parte y el total, para que el cliente escoja si lo hace todo o por partes. */
   function hojasPartes(solo){
-    const pie = `<div class="pp-pie"><div><div class="pp-cierre">${G('cierrePartes', 'Puedes hacerlo todo junto o por partes')}</div><div class="pp-frase">${G('frase', P.frase)}</div></div><div class="pp-pie-emp">${logoPie}${contacto ? `<div class="pp-lema">${contacto}</div>` : ''}</div></div>`;
+    const pie = `<div class="pp-pie"><div><div class="pp-cierre">${G('cierrePartes', 'Tu espacio, tal como lo imaginaste')}</div><div class="pp-frase">${G('frase', P.frase)}</div></div><div class="pp-pie-emp">${logoPie}${contacto ? `<div class="pp-lema">${contacto}</div>` : ''}</div></div>`;
     const marca = (k, t2) => `<div class="pp-marca"><div class="pp-logo">${logoImg}</div><div class="pp-tit"><div class="pp-t1">${G('propTit', 'PROPUESTA COMERCIAL')}</div><div class="pp-t2">${Pp(k, t2)}</div>
       <div class="pp-t3">${Pp('sub', 'Proyecto personalizado' + (pr.cliente ? ' para ' + pr.cliente : ''))} <span>· ${esc(pr.numero)} · ${esc(pr.fecha)}</span></div></div></div>`;
     const hojaPu = (x, j) => { const q = x.m._pu, n = q.M.n, med = `${cm(q.W)} × ${cm(q.H)} cm`, k = 'pu' + j, fh = (opc.herr || []).filter(h => h.pu && h.pu(x.hj)), muestra = fh.find(h => /^pu(Cor|Pleg|Vai)$/.test(h.k));   // la foto de muestra va arriba, en grande
@@ -8300,10 +8314,11 @@ function svgPuerta(q){
 }
 // Logo de la empresa (pedido del usuario 21-12-2026): el que se sube en Precios → Tu empresa o tocando el logo de la propuesta; sin logo = el de Armoniza dibujado.
 // claro = para el fondo negro del pie: su versión clara si la subió, o el mismo logo pasado a blanco
+const esArmoniza = E => /^\s*armoniza\s*$/i.test((E || {}).nombre || 'Armoniza');   // sin logo subido: Armoniza sale con su logo dibujado; otra empresa, con su nombre en letras
 const okLogo = u => /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(u || '');
 function logoEmp(claro){
   const E = cfg.empresa || {}, u = claro && E.logoClaro ? E.logoClaro : E.logo;
-  return u ? `<img class="pp-logo-img${claro ? ' pie' : ''}${claro && E.logoClaro ? ' tal' : ''}" src="${esc(u)}" alt="${esc(E.nombre || '')}">` : logoSVG(claro);
+  return u ? `<img class="pp-logo-img${claro ? ' pie' : ''}${claro && E.logoClaro ? ' tal' : ''}" src="${esc(u)}" alt="${esc(E.nombre || '')}">` : esArmoniza(E) ? logoSVG(claro) : `<div class="pp-logo-txt${claro ? ' pie' : ''}">${esc(E.nombre)}</div>`;
 }
 // Pie del plano taller: el logo subido o el nombre de la empresa en letras
 const logoPl = () => { const E = cfg.empresa || {}; return `<div class="pl-logo">${E.logo ? `<img src="${esc(E.logo)}" alt="">` : `${esc(E.nombre || 'Armoniza')}<small>Diseño interior</small>`}</div>`; };
@@ -8312,11 +8327,24 @@ function pintarEmpresa(){ const E = cfg.empresa || {}, h = $('#hdEmp'); if (h) h
 function logoCfgHTML(){
   const E = cfg.empresa || {};
   return `<div class="lc-fila"><div class="lc-caja">${logoEmp(false)}</div><div class="lc-op"><span>Logo</span><small>Sale en la propuesta, el plano taller, los costos y el enlace 3D del cliente. Mejor PNG con fondo transparente.</small>
-    <div class="bar"><button type="button" class="pill" data-logocfg="logo">${E.logo ? 'Cambiar logo' : 'Subir logo'}</button>${E.logo ? '<button type="button" class="pill" data-logocfg="quitar">Volver al de Armoniza</button>' : ''}</div></div></div>
+    <div class="bar"><button type="button" class="pill" data-logocfg="logo">${E.logo ? 'Cambiar logo' : 'Subir logo'}</button>${E.logo ? `<button type="button" class="pill" data-logocfg="quitar">${esArmoniza(E) ? 'Volver al de Armoniza' : 'Quitar logo'}</button>` : ''}</div></div></div>
   <div class="lc-fila"><div class="lc-caja neg">${logoEmp(true)}</div><div class="lc-op"><span>Versión clara (opcional)</span><small>Para el pie negro de la propuesta. Si no la subes, el logo sale en blanco.</small>
     <div class="bar">${E.logo ? `<button type="button" class="pill" data-logocfg="claro">${E.logoClaro ? 'Cambiar versión clara' : 'Subir versión clara'}</button>${E.logoClaro ? '<button type="button" class="pill" data-logocfg="sinclaro">Quitar versión clara</button>' : ''}` : '<small>Primero sube el logo.</small>'}</div></div></div>`;
 }
 let logoModo = 'logo';
+// Empresa de la cotización: píldoras en Precios (con + Otra empresa) y en los datos de la cotización (solo si hay más de una)
+function empPillsHTML(enCfg){
+  const L = cfg.empresas, a = cfg.empresa.id; if (!enCfg && L.length < 2) return '';
+  return `<div class="emp-pills"><span>${enCfg ? 'Esta cotización sale con' : 'Empresa'}</span><div class="bar">${L.map(e => `<button type="button" class="pill${e.id === a ? ' on' : ''}" data-emp="${e.id}">${esc(e.nombre || 'Sin nombre')}</button>`).join('')}${enCfg ? `<button type="button" class="pill" data-empnueva>+ Otra empresa</button>${L.length > 1 ? '<button type="button" class="pill" data-empquitar>Quitar esta empresa</button>' : ''}` : ''}</div>${enCfg && L.length > 1 ? '<small>Lo de abajo (nombre, datos y logo) es de la empresa elegida.</small>' : ''}</div>`;
+}
+function refrescarEmpresa(){ store.set('cotizador.config', cfg); guardar(); pintarEmpresa(); renderDatos(); renderCfg(); limpiarPrevia(); }
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-emp],[data-empnueva],[data-empquitar]'); if (!b) return;
+  if (b.dataset.emp){ pr.empresa = cfg.empUlt = b.dataset.emp; return refrescarEmpresa(); }
+  if (b.hasAttribute('data-empnueva')){ const e = {id:'e' + uid(), nombre:'Nueva empresa', nit:'', telefono:'', correo:'', ciudad:'', logo:''}; cfg.empresas.push(e); pr.empresa = cfg.empUlt = e.id; refrescarEmpresa(); avisoDeshacer('Empresa nueva: ponle el nombre y el logo aquí abajo.'); return; }
+  if (cfg.empresas.length < 2) return;
+  const e = cfg.empresa, i = cfg.empresas.indexOf(e), antes = pr.empresa, ult = cfg.empUlt; cfg.empresas.splice(i, 1); pr.empresa = cfg.empUlt = cfg.empresas[0].id; refrescarEmpresa();
+  avisoDeshacer(`Se quitó ${e.nombre || 'la empresa'}. Sus cotizaciones salen con ${cfg.empresas[0].nombre}.`, () => { cfg.empresas.splice(i, 0, e); pr.empresa = antes; cfg.empUlt = ult; refrescarEmpresa(); });
+});
 const LOGO_K = ['logo', 'logoClaro', 'logoMini'];
 function refrescarLogo(){ pintarEmpresa(); const c = $('#logoCfg'); if (c) c.innerHTML = logoCfgHTML(); const p = $('#prevCaja'); if (p && p.offsetParent && p.innerHTML) return renderPrevia(); }
 function cambiarLogo(nuevo, msg){
@@ -8325,7 +8353,7 @@ function cambiarLogo(nuevo, msg){
   avisoDeshacer(msg, () => { Object.assign(cfg.empresa, antes); store.set('cotizador.config', cfg); refrescarLogo(); });
 }
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-logocfg]'); if (!b) return; const k = b.dataset.logocfg;
-  if (k === 'quitar') return cambiarLogo({logo:'', logoClaro:'', logoMini:''}, 'Volvió el logo de Armoniza.');
+  if (k === 'quitar') return cambiarLogo({logo:'', logoClaro:'', logoMini:''}, esArmoniza(cfg.empresa) ? 'Volvió el logo de Armoniza.' : 'Se quitó el logo: sale el nombre en letras.');
   if (k === 'sinclaro') return cambiarLogo({logoClaro:''}, 'Se quitó la versión clara: en el pie sale el logo en blanco.');
   logoModo = k; $('#logoInput').click(); });
 // Logo de Armoniza dibujado (vector, nítido en el PDF). claro = versión para el fondo negro del pie.
@@ -13662,7 +13690,7 @@ if (hayNube()){
 }
 pintarN();
 
-function renderTodo(){ migrar(pr); renderDatos(); renderOtros(); renderGrupos(); renderCfg(); limpiarPrevia(); renderPagos(); traerCompras(true); }
+function renderTodo(){ migrar(pr); pintarEmpresa(); renderDatos(); renderOtros(); renderGrupos(); renderCfg(); limpiarPrevia(); renderPagos(); traerCompras(true); }
 pintarEmpresa(); renderTodo();
 /*CASA>*/
 /* ========== CASA: plano y 3D de una casa para remodelar (pedido del usuario 16-12-2026) ==========
