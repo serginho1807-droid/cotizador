@@ -101,7 +101,11 @@ button.danger{color:var(--danger)}
 .pp-logo-svg{width:64mm;height:auto;display:block}
 .pp-logo-svg.pie{width:50mm;margin-left:auto}
 .pp-logo-img{max-width:64mm;max-height:24mm;display:block}
-.pp-logo-img.pie{max-width:50mm;max-height:16mm;margin-left:auto;filter:brightness(0) invert(1)}
+.pp-logo-img.pie{max-width:50mm;max-height:16mm;margin-left:auto;filter:brightness(0) invert(1)}.pp-logo-img.pie.tal{filter:none}
+.lc-fila{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;margin-top:12px}.lc-op{flex:1 1 220px;display:flex;flex-direction:column;gap:6px}.lc-op>span{font-weight:600;font-size:13px}.lc-op small{color:var(--muted,#7a756d);font-size:12px}.lc-op .bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.lc-caja{flex:0 0 auto;min-width:230px;min-height:92px;display:flex;align-items:center;justify-content:center;padding:12px 16px;border:1px solid #e6dfd2;border-radius:14px;background:#fff}.lc-caja.neg{background:#1c1c1c;border-color:#1c1c1c}.lc-caja .pp-logo-svg{width:200px;margin:0}.lc-caja .pp-logo-img{max-width:210px;max-height:70px;margin:0}
+.pl-fr .pl-logo img{display:block;max-height:46px;max-width:170px}.so-lg{padding:4px 0 10px}.so-lg .pp-logo-svg{width:200px}.so-lg .pp-logo-img{max-height:60px;max-width:220px}
+header h1 .hd-logo{display:inline-block;vertical-align:middle;max-height:34px;max-width:170px}#c3dEmp .pp-logo-svg,#c3dEmp img{display:block;height:46px;width:auto;max-width:200px}
 .txt-dos{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,1fr);gap:16px}
 @media (max-width:1250px){.txt-dos{grid-template-columns:1fr}}
 .tf{display:flex;flex-direction:column;gap:6px}
@@ -847,7 +851,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
 </head>
 <body class="en-cot">
 <header>
-  <h1>Armoniza<small>Cotizador de muebles</small></h1>
+  <h1 id="hdEmp">Armoniza<small>Cotizador de muebles</small></h1>
   <nav id="nav">
     <button data-t="dis">Diseño</button>
     <button data-t="casa">Casa</button>
@@ -7898,7 +7902,7 @@ function renderCfg(){
   <div class="card"><h2>Tu empresa (sale en la cotización)</h2><div class="grid">
     <label class="f wide"><span>Nombre</span><input type="text" data-c="empresa.nombre" value="${esc(cfg.empresa.nombre)}"></label>
     ${inp('empresa.nit','NIT','text')}${inp('empresa.telefono','Teléfono','text')}${inp('empresa.correo','Correo','text')}${inp('empresa.ciudad','Ciudad','text')}
-  </div></div>
+  </div><div id="logoCfg">${logoCfgHTML()}</div></div>
   <div class="card"><h2>Precio del tablero RH 15 mm por marca</h2>
     <p class="muted" style="margin-top:-6px">Se aplica a todos los diseños de esa marca. Si un diseño cuesta distinto, ponle su precio abajo.</p>
     <div class="grid">${Object.keys(cfg.marcas).map(mk => inp(`marcas.${mk}.precio`, esc(mk))).join('')}</div>
@@ -7992,6 +7996,7 @@ $('#cfgForm').addEventListener('input', e => {
   const p = e.target.dataset.c; if (!p) return;
   setPath(cfg, p, e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value || 0 : e.target.value);
   store.set('cotizador.config', cfg);
+  if (p === 'empresa.nombre') pintarEmpresa();
   if (p.startsWith('mob.')) renderGrupos(); else recalc();
 });
 $('#resetCfg').onclick = () => {
@@ -8180,8 +8185,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
   const Pp = (k, d) => ed(`data-tp="${esc(k)}"`, TPR[k] ?? d);
   const L = (k, i, t) => ed(`data-tl="${k}:${i}"`, t);
   const conIdx = t => lineas(t).map((l, i) => ({l, i}));
-  const logoImg = E.logo ? `<img class="pp-logo-img" src="${E.logo}" alt="">` : logoSVG(false);
-  const logoPie = E.logo ? `<img class="pp-logo-img pie" src="${E.logo}" alt="">` : logoSVG(true);
+  const logoImg = logoEmp(false), logoPie = logoEmp(true);
   const invK = (r, j) => r.k || 'fila' + j;
   // Sofás, sillas y mesas: cada mueble en su renglón, con cantidad y valor unitario, a todo el ancho de la hoja
   const tablaMob = () => `<div class="pp-mob"><div class="pp-pill oro">${G('pillRes', 'RESUMEN DE INVERSIÓN')}</div><div class="pp-caja"><table>
@@ -8294,6 +8298,36 @@ function svgPuerta(q){
   s += `<text x="500" y="${y1 + 32}" text-anchor="middle" font-size="22" font-family="Segoe UI,Arial" fill="#333">${cm(W)} cm</text><text x="${x0 + w + 14}" y="${y0 + h / 2}" font-size="22" font-family="Segoe UI,Arial" fill="#333">${cm(H)} cm</text>`;
   return s + '</svg>';
 }
+// Logo de la empresa (pedido del usuario 21-12-2026): el que se sube en Precios → Tu empresa o tocando el logo de la propuesta; sin logo = el de Armoniza dibujado.
+// claro = para el fondo negro del pie: su versión clara si la subió, o el mismo logo pasado a blanco
+const okLogo = u => /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(u || '');
+function logoEmp(claro){
+  const E = cfg.empresa || {}, u = claro && E.logoClaro ? E.logoClaro : E.logo;
+  return u ? `<img class="pp-logo-img${claro ? ' pie' : ''}${claro && E.logoClaro ? ' tal' : ''}" src="${esc(u)}" alt="${esc(E.nombre || '')}">` : logoSVG(claro);
+}
+// Pie del plano taller: el logo subido o el nombre de la empresa en letras
+const logoPl = () => { const E = cfg.empresa || {}; return `<div class="pl-logo">${E.logo ? `<img src="${esc(E.logo)}" alt="">` : `${esc(E.nombre || 'Armoniza')}<small>Diseño interior</small>`}</div>`; };
+// Encabezado de la app: el logo subido o el nombre
+function pintarEmpresa(){ const E = cfg.empresa || {}, h = $('#hdEmp'); if (h) h.innerHTML = (E.logo ? `<img class="hd-logo" src="${esc(E.logo)}" alt="${esc(E.nombre || '')}">` : esc(E.nombre || 'Armoniza')) + '<small>Cotizador de muebles</small>'; }
+function logoCfgHTML(){
+  const E = cfg.empresa || {};
+  return `<div class="lc-fila"><div class="lc-caja">${logoEmp(false)}</div><div class="lc-op"><span>Logo</span><small>Sale en la propuesta, el plano taller, los costos y el enlace 3D del cliente. Mejor PNG con fondo transparente.</small>
+    <div class="bar"><button type="button" class="pill" data-logocfg="logo">${E.logo ? 'Cambiar logo' : 'Subir logo'}</button>${E.logo ? '<button type="button" class="pill" data-logocfg="quitar">Volver al de Armoniza</button>' : ''}</div></div></div>
+  <div class="lc-fila"><div class="lc-caja neg">${logoEmp(true)}</div><div class="lc-op"><span>Versión clara (opcional)</span><small>Para el pie negro de la propuesta. Si no la subes, el logo sale en blanco.</small>
+    <div class="bar">${E.logo ? `<button type="button" class="pill" data-logocfg="claro">${E.logoClaro ? 'Cambiar versión clara' : 'Subir versión clara'}</button>${E.logoClaro ? '<button type="button" class="pill" data-logocfg="sinclaro">Quitar versión clara</button>' : ''}` : '<small>Primero sube el logo.</small>'}</div></div></div>`;
+}
+let logoModo = 'logo';
+const LOGO_K = ['logo', 'logoClaro', 'logoMini'];
+function refrescarLogo(){ pintarEmpresa(); const c = $('#logoCfg'); if (c) c.innerHTML = logoCfgHTML(); const p = $('#prevCaja'); if (p && p.offsetParent && p.innerHTML) return renderPrevia(); }
+function cambiarLogo(nuevo, msg){
+  const antes = Object.fromEntries(LOGO_K.map(k => [k, cfg.empresa[k] || '']));
+  Object.assign(cfg.empresa, nuevo); store.set('cotizador.config', cfg); refrescarLogo();
+  avisoDeshacer(msg, () => { Object.assign(cfg.empresa, antes); store.set('cotizador.config', cfg); refrescarLogo(); });
+}
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-logocfg]'); if (!b) return; const k = b.dataset.logocfg;
+  if (k === 'quitar') return cambiarLogo({logo:'', logoClaro:'', logoMini:''}, 'Volvió el logo de Armoniza.');
+  if (k === 'sinclaro') return cambiarLogo({logoClaro:''}, 'Se quitó la versión clara: en el pie sale el logo en blanco.');
+  logoModo = k; $('#logoInput').click(); });
 // Logo de Armoniza dibujado (vector, nítido en el PDF). claro = versión para el fondo negro del pie.
 function logoSVG(claro){
   const c = claro ? '#ffffff' : '#1c1c1c', s = claro ? '#d9d9d9' : '#2b2b2b', o = '#b08a5a';
@@ -8415,12 +8449,8 @@ $('#btnPdf2').onclick = () => $('#btnPdf').click();
 let slotPendiente = null;
 $('#prevCaja').addEventListener('click', ev => {
   // Logo: clic = subir otro; × = volver al logo de Armoniza (cfg.empresa.logo vacío)
-  if (ev.target.closest('[data-quitarlogo]')){
-    ev.stopPropagation(); const antes = cfg.empresa.logo; cfg.empresa.logo = ''; store.set('cotizador.config', cfg); renderPrevia();
-    avisoDeshacer('Volvió el logo de Armoniza.', () => { cfg.empresa.logo = antes; store.set('cotizador.config', cfg); renderPrevia(); });
-    return;
-  }
-  if (ev.target.closest('[data-logo]')){ $('#logoInput').click(); return; }
+  if (ev.target.closest('[data-quitarlogo]')){ ev.stopPropagation(); cambiarLogo({logo:'', logoClaro:'', logoMini:''}, 'Volvió el logo de Armoniza.'); return; }
+  if (ev.target.closest('[data-logo]')){ logoModo = 'logo'; $('#logoInput').click(); return; }
   const q = ev.target.closest('[data-quitar]');
   if (q){
     ev.stopPropagation();
@@ -8459,9 +8489,9 @@ $('#btnTextosAuto').onclick = () => {
 $('#logoInput').onchange = async ev => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   try {
-    const datos = await reducirFoto(f, 900, 'image/png'), antes = cfg.empresa.logo;
-    cfg.empresa.logo = datos; store.set('cotizador.config', cfg); await renderPrevia();
-    avisoDeshacer('Logo cambiado (para todas las propuestas).', () => { cfg.empresa.logo = antes; store.set('cotizador.config', cfg); renderPrevia(); });
+    const datos = await reducirFoto(f, 900, 'image/png');
+    if (logoModo === 'claro') cambiarLogo({logoClaro:datos}, 'Versión clara puesta en el pie de la propuesta.');
+    else cambiarLogo({logo:datos, logoMini:await reducirFoto(f, 200, 'image/webp')}, 'Logo cambiado: sale en la propuesta, el plano, los costos y el enlace 3D.');
   } catch(err){ avisoDeshacer('No se pudo cargar ese logo. Prueba con una imagen PNG o JPG.'); }
 };
 // Fotos de herrajes (Precios): subir, cambiar o quitar
@@ -8641,7 +8671,7 @@ function appResumen(){
   const guardar = () => { D.t = Date.now(); if (APP) return APP.recibirResumen(JSON.stringify(D)); try { localStorage.setItem(LL, JSON.stringify(D)); } catch (x) {} };
   const cambio = f => { hist.push(JSON.stringify(D)); if (hist.length > 40) hist.shift(); f(); guardar(); pintar(); };
   const inp = (k, v, c = '', ph = '') => `<input data-k="${k}" value="${E(v)}" class="${c}" placeholder="${E(ph)}">`;
-  const FO = document.getElementById('fotos'), pctB = (v, c) => txtCant(v ? Math.round((v - c) / v * 1000) / 10 : 0) + ' %', nPct = t => Math.max(0, Math.min(90, nCant(String(t).replace(/[^\d.,]/g, '')))), conUtil = (c, p) => Math.round(c / (1 - p / 100) / 1000) * 1000;
+  const LG = (document.getElementById('logoE') || {}).innerHTML || '', FO = document.getElementById('fotos'), pctB = (v, c) => txtCant(v ? Math.round((v - c) / v * 1000) / 10 : 0) + ' %', nPct = t => Math.max(0, Math.min(90, nCant(String(t).replace(/[^\d.,]/g, '')))), conUtil = (c, p) => Math.round(c / (1 - p / 100) / 1000) * 1000;
   // Valor para el cliente, utilidad en pesos y utilidad en %: se escribe cualquiera y salen las otras dos (pedido del usuario 19-12-2026). El total se reparte entre las partes en la misma proporción y la suma queda exacta
   function ponVenta(n){ n = Math.max(0, n); const c = suma(D.bloques, costoB), v = suma(D.bloques, b => b.venta); let q = n; D.bloques.forEach((b, i) => { if (!i) return; b.venta = Math.round((v ? b.venta / v : costoB(b) / (c || 1)) * n / 1000) * 1000; q -= b.venta; }); D.bloques[0].venta = q; }
   const ponUtil = p => ponVenta(conUtil(suma(D.bloques, costoB), p));
@@ -8676,7 +8706,7 @@ function appResumen(){
     if (FO) document.getElementById('guarda').append(FO);
     const C = suma(D.bloques, costoB), V = suma(D.bloques, b => b.venta), C0 = suma(D.bloques, antesB), V0 = suma(D.bloques, b => b.venta0), U = V - C, p = V ? U / V * 100 : 0, se = p >= D.meta - .15 ? ['ve', 'Buena'] : p >= D.min - .15 ? ['am', 'Ajustada'] : ['ro', 'Por debajo del ' + D.min + ' %'];
     const total = D.bloques.reduce((t, b) => t + b.items.length, 0), rev = suma(D.bloques, b => b.items.filter(i => i.ok).length), falt = D.pend.filter(x => !x.ok).length, piso = Math.ceil(C / (1 - D.min / 100) / 1000) * 1000;
-    $('#app').innerHTML = `<header><div><h1>Resumen de costos</h1><p>${E(D.titulo)}</p><p class="g">${APP ? 'Interno: no enviar al cliente. Se guarda solo en esta cotización; tus precios normales no cambian.' : 'Interno: no enviar al cliente. Los cambios de este archivo no cambian la cotización.'}</p></div>
+    $('#app').innerHTML = `<header><div>${LG ? `<div class="lg">${LG}</div>` : ''}<h1>Resumen de costos</h1><p>${E(D.titulo)}</p><p class="g">${APP ? 'Interno: no enviar al cliente. Se guarda solo en esta cotización; tus precios normales no cambian.' : 'Interno: no enviar al cliente. Los cambios de este archivo no cambian la cotización.'}</p></div>
       <div class="bt"><button data-a="deshacer" ${hist.length ? '' : 'disabled'}>Deshacer</button><button data-a="imprimir">Imprimir</button>${APP ? '<button data-a="cargar">Cargar un archivo</button><button data-a="guardar">Descargar</button><button class="pri" data-a="cerrar">Listo</button>' : '<button class="pri" data-a="guardar">Guardar una copia</button>'}</div></header>
       <section class="tot"><div><small>Costo</small><b>${pesos(C)}</b><i>${C === C0 ? 'igual al cotizador' : 'antes ' + pesos(C0)}</i></div><div><small>Valor para el cliente${D.iva ? ' (sin IVA)' : ''}</small>${inp('ventaT', pesos(V), 'ut vt')}<i>${D.iva ? 'con IVA ' + pesos(V * (1 + D.iva / 100)) : V === V0 ? 'igual al cotizador' : 'antes ' + pesos(V0)}</i></div>
         <div><small>Utilidad</small>${inp('utilT', pesos(U), 'ut vt')}<i>antes ${pesos(V0 - C0)}</i></div><div><small>Utilidad sobre la venta</small>${inp('util', pctB(V, C), 'ut')}<span class="sem ${se[0]}">${se[1]}</span><i class="mt2">Meta ${D.meta} % · antes ${pctB(V0, C0)}</i></div></section>
@@ -8741,7 +8771,7 @@ function appResumen(){
         <div class="pt"><span>Costo <b>${pesos(c)}</b></span><span>Valor para el cliente <b>${pesos(b.venta)}</b></span><span>Utilidad <b>${pesos(b.venta - c)}</b> (${pctB(b.venta, c)})</span></div></section>`; };
     const metros = M ? `<div><h2>Metros para pagar</h2><div class="m2">${M.c ? `<div><small>Carpintero</small><b>${n2(M.c.ml)} ml${M.c.u ? ' + ' + M.c.u + ' por mueble' : ''}</b></div>` : ''}${M.i ? `<div><small>Instaladores</small><b>${n2(M.i.ml)} ml${M.i.u ? ' + ' + M.i.u + ' por mueble' : ''}</b></div>` : ''}</div>${M.g.map(g => `<table class="mm"><thead><tr><th>${E(g.n)}</th><th class="n">cm</th><th class="n">ml</th></tr></thead><tbody>${g.f.map(x => `<tr><td>${E(x.n)}${x.q > 1 ? ' × ' + x.q : ''}</td><td class="n">${x.w}</td><td class="n">${x.t ? 'mueble' : n2(x.ml)}</td></tr>`).join('')}<tr class="su"><td>Total</td><td></td><td class="n">${n2(g.f.reduce((t, x) => t + (x.t ? 0 : x.ml), 0))}</td></tr></tbody></table>`).join('')}</div>` : '';
     return `<table class="hj"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>
-      <header><h1>Resumen de costos</h1><p><b>${E(D.titulo)}</b><br>Interno: no enviar al cliente</p></header>
+      <header>${LG ? `<div class="lg">${LG}</div>` : ''}<h1>Resumen de costos</h1><p><b>${E(D.titulo)}</b><br>Interno: no enviar al cliente</p></header>
       <div class="t4">${caja('Costo', pesos(C), C === C0 ? '' : 'antes ' + pesos(C0))}${caja('Valor para el cliente' + (D.iva ? ' (sin IVA)' : ''), pesos(V), D.iva ? 'con IVA ' + pesos(V * (1 + D.iva / 100)) : V === V0 ? '' : 'antes ' + pesos(V0))}${caja('Utilidad', pesos(U), U === V0 - C0 ? '' : 'antes ' + pesos(V0 - C0))}${caja('Utilidad sobre la venta', pctB(V, C), se[1] + ' · meta ' + D.meta + ' %', se[0])}</div>
       <div class="d2"><div id="lugarP"></div>${metros}</div>
       ${conf.length ? `<section class="un"><h2>Precios que faltan por confirmar</h2><table class="ct"><thead><tr><th>Concepto</th><th>Confirmar con</th><th class="n">Tu precio</th><th class="n">Lo normal</th><th class="n">Si cobran lo normal</th></tr></thead><tbody>${conf.map(i => `<tr><td>${E(limpio(i.n))}</td><td>${i.quien ? 'El ' + i.quien : 'Proveedor'}</td><td class="n"><b>${pesos(i.u)}</b></td><td class="n">${valN(i)}</td><td class="n">+${pesos(normal(i) - costo(i))}</td></tr>`).join('')}</tbody></table><p class="av2">Si todos cobran lo normal, pagas <b>${pesos(extra)}</b> más y tu utilidad queda en <b>${pctB(V, C + extra)}</b>.</p></section>` : ''}
@@ -8752,7 +8782,7 @@ function appResumen(){
   addEventListener('afterprint', () => { const h = $('#papel'), lu = $('#lugar'); if (FO) (lu || document.getElementById('guarda')).append(FO); if (h) h.remove(); });
   pintar();
 }
-const CSS_RESUMEN = `*{box-sizing:border-box}body{margin:0;background:#f5f3ee;color:#1d1b18;font:14px/1.45 'Segoe UI','Helvetica Neue',Arial,sans-serif}#app{max-width:1240px;margin:0 auto;padding:24px 16px 60px}
+const CSS_RESUMEN = `.lg{float:right;margin:0 0 8px 16px}.lg svg{width:190px;height:auto;display:block}.lg img{max-width:200px;max-height:64px;display:block}*{box-sizing:border-box}body{margin:0;background:#f5f3ee;color:#1d1b18;font:14px/1.45 'Segoe UI','Helvetica Neue',Arial,sans-serif}#app{max-width:1240px;margin:0 auto;padding:24px 16px 60px}
 h1{margin:0;font:400 28px Georgia,serif}h2{margin:0 0 10px;font-size:16px;font-weight:600}header{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}header p{margin:2px 0}.g{color:#7a7468}.nota{margin:10px 4px 16px}.bt{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
 button{font:inherit;border:1px solid #e0dacd;background:#fff;border-radius:999px;padding:9px 16px;cursor:pointer}button:disabled{opacity:.4;cursor:default}button.pri{background:#1d1b18;color:#fff;border-color:#1d1b18}button.mas{margin-top:10px;color:#8a6a3c}button.x{border:0;background:none;padding:2px 8px;font-size:18px;color:#a39c8f}button.x:hover{color:#a3402b}
 .tot{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#f5f3ee;padding:8px 0}.tot>div{background:#fff;border-radius:18px;padding:12px 16px}.tot small{display:block;color:#7a7468}.tot b{display:block;font-size:20px}.tot i{font-style:normal;font-size:12.5px;color:#7a7468}
@@ -8833,7 +8863,7 @@ function hojaSocio(foto){
   const fila = r => { const c = q(r), u = c ? +r[3] / c : +r[3]; return `<tr><td class="c">${num(c, c % 1 ? 2 : 0)}${r[2] && r[2] !== 'und' ? ' ' + esc(r[2]) : ''}</td><td>${esc(dsc(r[0]))}</td><td class="n">${fmt(Math.round(u))}</td><td class="n">${fmt(Math.round(+r[3]))}</td><td class="o">${esc(obs(r))}</td></tr>`; };
   const filas = B.map(b => (B.length > 1 ? `<tr class="g"><td colspan="5">${esc(b.parte.replace(/^\d+\.\s*/, ''))}</td></tr>` : '') + b.items.filter(r => +r[3] > 0).map(fila).join('')).join('');
   const pct = V.venta ? num(V.utilidad / V.venta * 100, 1) : '0';
-  return `<div class="so-h"><b>${esc(n.toUpperCase())}</b><small>${esc([pr.numero, pr.cliente].filter(Boolean).join(' · '))} · costos al ${new Date().toLocaleDateString('es-CO')}</small></div>
+  return `<div class="so-lg">${logoEmp(false)}</div><div class="so-h"><b>${esc(n.toUpperCase())}</b><small>${esc([pr.numero, pr.cliente].filter(Boolean).join(' · '))} · costos al ${new Date().toLocaleDateString('es-CO')}</small></div>
     ${foto ? `<div class="so-foto"><img src="${foto}" alt="Lo que se cotiza"></div>` : ''}
     <table class="so-t"><tr class="so-c"><th>Cant.</th><th>Descripción</th><th class="n">Valor unitario</th><th class="n">Total</th><th>Observaciones</th></tr>${filas}
     <tr class="so-f"><td colspan="3">Costo total</td><td class="n">${fmt(Math.round(V.costo))}</td><td></td></tr>
@@ -8923,7 +8953,7 @@ async function htmlResumen(){
     if (fotoRes.k !== kf){ const h = await fotosResumen(); fotoRes = {k:h ? kf : '', h}; } if (pr !== q || !caja.isConnected) return cerrarResumen();
     if (G0){ resPon(soloDatosRes(D)); guardar(); }
     const fin = '<' + '/script>', fotos = fotoRes.h, cssPl = fotos ? [...document.styleSheets].flatMap(h => { try { return [...h.cssRules]; } catch (x) { return []; } }).filter(c => c.selectorText && /^\.pl-/.test(c.selectorText)).map(c => c.cssText).join('') : '', f = document.createElement('iframe'); f.title = 'Resumen de costos';
-    f.srcdoc = `<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Resumen de costos ${esc(D.titulo)}</title><style>${cssPl}${CSS_RESUMEN}</style></head><body><main id="app"></main><div id="guarda" hidden><div id="fotos">${fotos}</div></div><script type="application/json" id="datos">${JSON.stringify(D).replace(/</g, '\\u003c')}${fin}<script>(${appResumen.toString()})()${fin}</body></html>`;
+    f.srcdoc = `<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Resumen de costos ${esc(D.titulo)}</title><style>${cssPl}${CSS_RESUMEN}</style></head><body><main id="app"></main><div id="guarda" hidden><div id="fotos">${fotos}</div><div id="logoE">${logoEmp(false)}</div></div><script type="application/json" id="datos">${JSON.stringify(D).replace(/</g, '\\u003c')}${fin}<script>(${appResumen.toString()})()${fin}</body></html>`;
     caja.replaceChildren(f);
   } catch (err){ cerrarResumen(); throw err; }
 }
@@ -9184,7 +9214,7 @@ function planoPared(e, ld, hoja, nh){
   const hoy = new Date().toLocaleDateString('es-CO'), nomM = id => { const c = CATALOGO.find(x => x.id === id); return c ? `${c.marca} ${c.nombre}` : ''; };
   const mats = [...new Set(its.filter(o => o.k === 'mueble').flatMap(o => { const q = materialesDe(pr, o.m) || {}; return [q.est, q.fre]; }).filter(Boolean).map(nomM).filter(Boolean))];
   s = numEncima(s); return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VB[0])} ${r(VB[1])}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
-    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+    <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Cocina · ${nomPared(e, ld).toLowerCase()}</div><div><b>Materiales</b>Melamina RH 15 mm${mats.length ? '<br>' + mats.map(esc).join('<br>') : ''}</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>Frontal</div><div><b>Fecha</b>${hoy}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
@@ -9281,7 +9311,7 @@ function planoPlanta(e, hoja, nh, solo){   // solo = muros con sus medidas y pun
   abs.forEach(({a, w, i}, j) => { s += `<rect x="${r(X(0))}" y="${r(yn(pts.length + j) - fs * .63)}" width="${r(fs * .8)}" height="${r(fs * .7)}" fill="#fff" class="pl-mw"/>` + tx(X(0) + fs * 1.3, yn(pts.length + j), `${esc(nomOb(e, a))}${w.fijo ? `, pared ${w.l}` : ', en muro'}: ${cm(Math.round(a.w * 1000))} × ${cm(Math.round(a.h * 1000))} cm${a.s > .01 ? `, a ${cm(Math.round(a.s * 1000))} cm del piso` : ''}${w.fijo ? `, a ${cm(Math.round(Math.max(0, i) * 1000))} cm ${w.l === 1 ? 'de la esquina izquierda' : 'de la pared 1'}` : ''}`, 'pl-ns', izqT); });
   const hoy = new Date().toLocaleDateString('es-CO');
   s = numEncima(s); return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VW)} ${r(VH)}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
-    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+    <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Cocina · ${solo ? 'planta de muros' : 'planta'}</div><div><b>Para</b>${solo ? 'Muros, agua y gas' : 'Trazo en el piso'}</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>Superior</div><div><b>Fecha</b>${hoy}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
@@ -9372,7 +9402,7 @@ function planoTablero(e, q, hoja, nh){
   if (q.hu.length){ tx(X, y += 36, 'HUECOS', 'pl-nmf', 'font-size:20px'); tx(X + 190, y, 'desde la izquierda', 'pl-ns', 'font-size:14px', 'middle'); tx(X + 360, y, 'desde abajo', 'pl-ns', 'font-size:14px', 'middle'); y += 4;
     q.hu.forEach((o, i) => { y += 29; s += `<circle cx="${X + 11}" cy="${y - 6}" r="11" fill="#b3261e"/><text x="${X + 11}" y="${y - 1}" style="text-anchor:middle;font-size:15px;font-weight:700;fill:#fff">${i + 1}</text>`; tx(X + 30, y, o.t, 'pl-ns', 'font-size:17px'); tx(X + 190, y, cm(o.x) + ' cm', 'pl-nmf', 'font-size:20px;letter-spacing:0', 'middle'); tx(X + 360, y, cm(o.z) + ' cm', 'pl-nmf', 'font-size:20px;letter-spacing:0', 'middle'); }); y += 4; nt('Medidas al centro del hueco. El tamaño, según la caja que se compre.'); }
   return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 1200 ${r(Math.max(625, y + 12))}" style="--fs:20px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
-    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+    <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Tablero frontal${varios(e) ? ` · pared ${q.l}` : ''}</div><div><b>Para</b>Corte y armado</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>Frente y detrás</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
@@ -9431,7 +9461,7 @@ function planoPuerta(q, hoja, nh){
   tit(XX, y += 30, 'ADEMÁS'); ot.forEach(o => nt(`${o.q} · ${o.t} (${o.n})`)); y += 4; tit(XX, y += 24, 'OJO');
   nt(`La hoja no toca el piso: ${cm(lz)} cm de luz abajo.${!cor ? ` Entre hojas, ${LUZ_HOJA} mm.` : ''}`); if (cor){ const l = dos ? Wm / 2 : Wm; nt(`Para abrir del todo necesita ${cm(Math.round(l))} cm libres ${dos ? 'a cada lado' : der ? 'a la derecha' : 'a la izquierda'}, por el lado del riel.`); } nt('Medir el hueco en obra y confirmar el alto de la hoja con el riel que se compre antes de cortar.');
   return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 1200 ${r(Math.max(650, y + 12))}" style="--fs:20px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
-    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+    <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>${q.nom}</div><div><b>Para</b>Corte y armado</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>Frente, arriba y lado</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
@@ -9458,7 +9488,7 @@ function planoCable(e, ls, hoja, nh){
     if (q.p){ const [a, b] = Q([L * .62, 0, 7]); s += `<line x1="${r(a)}" y1="${r(b)}" x2="${r(a + 40)}" y2="${r(b + 34)}" class="pl-nl"/><circle cx="${r(a)}" cy="${r(b)}" r="3.5" fill="#111"/>` + tx(a + 44, b + 42, 'Filo de atrás (pared)', 'pl-nmf pl-halo', 'font-size:16px'); }
     (q.n || []).forEach(([p, t]) => { const [a, b] = Q(p), izq = a > xi + w * .6, xe = izq ? xi + w + 8 : xi - 8; s += `<line x1="${r(a)}" y1="${r(b)}" x2="${r(xe)}" y2="${r(b)}" class="pl-nl"/><circle cx="${r(a)}" cy="${r(b)}" r="3.5" fill="#111"/><text x="${r(xe + (izq ? 4 : -4))}" y="${r(b + 6)}" class="pl-nmf pl-halo" style="text-anchor:${izq ? 'start' : 'end'};font-size:18px">${t}</text>`; }); });
   return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${VW} ${y0 + ch * 2}" style="--fs:${fs}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
-    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+    <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Superiores${varios(e) ? ` · pared ${ls.join(' y ')}` : ''}</div><div><b>Para</b>Salida del cable de la luz</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>Por detrás</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
@@ -9509,7 +9539,7 @@ function planoCables(e, l, hoja, nh){
     ['Al colgar', ['Pasar el cable por el hueco.', uno ? `Una sola cinta de ${cm(t0.b - t0.a - 30)} cm` : `Una cinta por tramo: ${tr.map(t => cm(t.b - t.a - 30)).join(' y ')} cm`, 'en el riel.']]];
   P.forEach(([q, d], i) => { const x = 14 + i * 296; bola(x + 16, y0 - 7, i + 1, '#1d1b18', 16); tx(x + 40, y0, q, 'pl-nmf', 'font-size:18px'); d.forEach((z, j) => tx(x + 40, y0 + 22 + j * 20, z, 'pl-ns', 'font-size:15px')); });
   return `<div class="pl-hoja"><svg class="pl-svg" viewBox="-20 0 1220 ${r(y0 + 85)}" style="--fs:20px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
-    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+    <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Superiores${varios(e) ? ` · pared ${l}` : ''}</div><div><b>Para</b>Electricista e instaladores</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>De frente y por detrás</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
@@ -9544,7 +9574,7 @@ function planoLado(e, hoja, nh){
   const pie = []; pob.forEach(o => pie.push(['ob', obraTxt(e, o)])); if (ps.some(g => g.af)) pie.push(['af', 'Anclaje francés: dos listones de 8 cm con corte a 45°, uno en la pared y otro en el mueble. El mueble sube y cae en el de la pared'], ...nfr); if (ps.some(g => g.fon)) pie.push(['fon', 'Fondo de 3 mm corrido 1,5 cm hacia adentro del mueble: por ese espacio de atrás pasan los cables']); if (co.luzLed && ps.some(g => g.b && llevaLuzSup(g.b.m))) pie.push(...ladosDe(e).map(l => avisoLuz(pr, e, l)).filter(Boolean).map(t => ['rj', t]), ['led', 'Luz LED bajo los superiores'], ['cab', 'Cable: dejarlo pasado y libre. Que no lo pisen el costado, el espaldar, el anclaje ni ninguna otra pieza']);
   pie.forEach(([k, t], j) => { const y = Y(0) + fs * (5 + j * 1.2), x = x00; s += (k === 'ob' ? `<rect x="${r(x - fs * .85)}" y="${r(y - fs * .6)}" width="${r(fs * .7)}" height="${r(fs * .7)}" fill="url(#plHlo)" class="pl-obr"/>` : k !== 'af' && k !== 'rj' ? ln(x - fs * .9, y - fs * .25, x - fs * .1, y - fs * .25, k === 'led' ? 'pl-led' : k === 'fon' ? 'pl-fonl' : 'pl-cab') : `<rect x="${r(x - fs * .8)}" y="${r(y - fs * .6)}" width="${r(fs * .6)}" height="${r(fs * .7)}" class="pl-af"/>`) + tx(x + fs * .3, y, t, k === 'rj' ? 'pl-ns pl-rj' : 'pl-ns', 'style="text-anchor:start"'); });
   s = numEncima(s); return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VW)} ${r(VH)}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
-    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+    <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Cocina · de lado</div><div><b>Para</b>Fondos y alturas</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>Lateral</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
@@ -9618,7 +9648,7 @@ function planoAngulo(e, arr, l, hoja, nh){
     y0 = bajo + fs * (arr ? 2 : 1.5 + nf * 1.7) + fs; });
   return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${r(VW)} ${r(y0)}" style="--fs:${r(fs)}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
     <div style="font-size:11.5px;color:#5d574d;margin-top:8px">Ancho, alto y fondo del cajón del mueble, en cm. El fondo va sin la puerta${arr ? '' : ' y el alto, sin el mesón'}.${fs0.some(f => f.pts.some(p => esDilat(p.c.m))) ? ' En azul, las dilataciones: ancho × alto de la tabla.' : ''}</div>
-    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+    <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>${arr ? 'Superiores' : 'Inferiores'} · ${nomPared(e, l).toLowerCase()}</div><div><b>Para</b>Ver por dentro${arr ? '' : ' (sin mesón)'}</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>En ángulo</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
@@ -9645,7 +9675,7 @@ function planoProyecto(e, hoja, nh){
   const W = 1800, H = 1150, u = [-1, 1].map(l => fotoProyecto(l, W, H)), fs = 46, gap = 70, VW = u[0].w + u[1].w + gap, x0 = [0, u[0].w + gap], tx = (x, y, t, c, ex = '') => `<text x="${x}" y="${y}" class="${c}" ${ex}>${t}</text>`, ms = [...new Set((pr.modulos || []).filter(m => m.espacioId === e.id || !m.espacioId).filter(m => !esForro(m) && !esElectro(m) && !esVacio(m)).flatMap(m => { const q = materialesDe(pr, m) || {}; return [q.est, q.fre]; }).filter(Boolean).map(id => { const c = CATALOGO.find(x => x.id === id); return c ? `${c.marca} ${c.nombre}` : ''; }).filter(Boolean))];
   const s = u.map((f, i) => `<svg x="${x0[i]}" y="${fs * 3}" width="${f.w}" height="${H}" viewBox="${(W - f.w) / 2} 0 ${f.w} ${H}"><image href="${f.url}" width="${W}" height="${H}"/></svg>` + tx(x0[i] + f.w / 2, H + fs * 4.4, i ? 'Desde la derecha' : 'Desde la izquierda', 'pl-ns')).join('') + tx(fs, fs * 1.6, 'EL PROYECTO COMPLETO', 'pl-nmf', `style="text-anchor:start;font-size:${fs * 1.2}px"`);
   return `<div class="pl-hoja"><svg class="pl-svg" viewBox="0 0 ${VW} ${H + fs * 5.4}" style="--fs:${fs}px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
-    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+    <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Cocina completa</div><div><b>Materiales</b>Melamina RH 15 mm${ms.length ? '<br>' + ms.map(esc).join('<br>') : ''}</div>
         <div><b>Unidades</b>Centímetros</div><div><b>Vista</b>En ángulo</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
@@ -9751,7 +9781,7 @@ function datosLista(e){
 function planoLista(e, hoja, nh){
   const L = pr.lista || {}, s = datosLista(e).map(b => `<section><h4>${b.t}</h4>${b.ls.map(([q, t]) => { const k = b.t + '|' + t; return `<button type="button" class="li-r${L[k] ? ' on' : ''}" data-li="${esc(k)}" aria-pressed="${!!L[k]}"><i></i>${q ? `<b>${q}</b>` : ''}<span>${t}</span></button>`; }).join('')}</section>`).join('');
   return `<div class="pl-hoja pl-li"><h3>Compras e instalación</h3><div class="li-enl" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px"><style>@media print{.li-enl{display:none!important}}</style>${pr.listaEq ? enlLista(pr.listaEq) : ''}<button type="button" class="pill" data-lienl>${pr.listaEq ? 'Actualizar la lista' : 'Enlace para el equipo'}</button>${pr.listaEq ? '<small class="muted" style="flex:1 1 100%">Se actualiza sola cuando cambias el diseño: lo nuevo sale debajo de cada renglón como “Modificaciones de diseño”.</small>' : ''}</div><p>Marca lo que ya está listo. Las cantidades salen de este proyecto; lo que dice “?” hay que confirmarlo.</p><div class="li-c">${s}<section><h4>Otros</h4>${'<div class="li-v"><i></i></div>'.repeat(4)}</section></div>
-    <div class="pl-fr"><div class="pl-logo">Armoniza<small>Diseño interior</small></div>
+    <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Dirección</b>${esc(pr.direccion || '—')}</div><div><b>Para</b>Compras e instalación</div><div><b>Día</b>____ / ____ / ______</div><div><b>Responsable</b>________________</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
 $('#plHojas').addEventListener('click', ev => { const b = ev.target.closest('[data-li]'); if (!b) return; const L = pr.lista = pr.lista || {}, k = b.dataset.li; if (L[k]) delete L[k]; else L[k] = 1; b.classList.toggle('on', !!L[k]); b.setAttribute('aria-pressed', !!L[k]); guardar(); });
@@ -13187,7 +13217,7 @@ async function cortar3D(d){
   ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'cobros'].forEach(q => { const v = d.p[q]; if (v !== undefined && v !== '' && !(q === 'mismoFrente' && v === true)) x[q] = v; });
   const off = (d.p.lucesOff3D || []).map(g => { const r = /\((.{1,4})-(-?\d+)\)$/.exec(g), i = r ? d.p.modulos.findIndex(m => m.id.slice(0, 4) === r[1]) : -1; return i < 0 ? null : [i, +r[2]]; }).filter(Boolean);
   if (off.length) x.lucesOff3D = off;
-  const o = {e, k}, tit = (d.t || '').split(':')[0].trim().slice(0, 40); if (tit) o.t = tit; if (d.n !== 'Armoniza') o.n = d.n;
+  const o = {e, k}, tit = (d.t || '').split(':')[0].trim().slice(0, 40); if (tit) o.t = tit; if (d.n !== 'Armoniza') o.n = d.n; if (d.l) o.l = d.l;
   const s = d.s === '__todo' ? 99 : Math.max(0, d.p.espacios.findIndex(q => q.id === d.s)); if (s) o.s = s; if (!d.m) o.m = 0; if (!d.b) o.b = 0; if (d.f !== 'sketchup') o.f = d.f; if (Object.keys(x).length) o.x = x;
   const b = aBytes3D(o), z = await pasarPor(b, new CompressionStream('deflate-raw')), c = z.length < b.length;
   return aB64u(new Uint8Array([c ? 2 : 1, ...(c ? z : b)]));
@@ -13199,7 +13229,7 @@ async function alargar3D(t){
   o.k.forEach(([q, df], i) => { const m = suma3D(baseMod3D(q, i, antes), df); if (m.xl !== undefined && m.xlLado === undefined) m.xlLado = m.lado; antes.push(m); });
   const modulos = antes.map(m => ({...m, anchoPedido:m.anchoPedido === undefined ? m.ancho : m.anchoPedido}));
   const lucesOff3D = (x.lucesOff3D || []).filter(([i]) => modulos[i]).map(([i, p]) => `${modulos[i].nombre} (${modulos[i].id.slice(0, 4)}-${p})`);
-  return {n:o.n || 'Armoniza', t:o.t || '', s:o.s === 99 ? '__todo' : 'e' + (o.s || 0), m:o.m !== 0, b:o.b !== 0, f:o.f || 'sketchup', p:{...x, espacios, modulos, lucesOff3D}};
+  return {n:o.n || 'Armoniza', l:o.l || '', t:o.t || '', s:o.s === 99 ? '__todo' : 'e' + (o.s || 0), m:o.m !== 0, b:o.b !== 0, f:o.f || 'sketchup', p:{...x, espacios, modulos, lucesOff3D}};
 }
 const opEnlace = () => ({s:$('#v3dEsp').value, m:$('#v3dMeson').checked, b:$('#v3dBordes').checked, f:$('#v3dFondo').value});
 // Enchufes y apagadores que puso el usuario en Diseño, para el enlace (pedido del usuario 20-12-2026): [clase, cuántos, pared, x, y, tamaño, medidas] en mm
@@ -13218,6 +13248,7 @@ function datosCliente(pr, o){
   ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'lucesOff3D'].forEach(k => { if (pr[k] !== undefined) p[k] = pr[k]; });
   if (pr.cobros && pr.cobros.luzLed) p.cobros = {luzLed:true};   // solo si lleva luz, sin valores
   const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', t:pr.proyecto || '', ...o, p};
+  if (okLogo(cfg.empresa.logoMini)) d.l = cfg.empresa.logoMini;   // logo pequeño de la empresa para la barra del cliente
   return d;
 }
 async function enlaceCliente(){
@@ -13289,7 +13320,7 @@ async function iniciarCliente(){
 }
 function ponerCliente(d, otra){
   pr = Object.assign(nuevoProyecto(), d.p, {abiertos3D:otra ? pr.abiertos3D || [] : []}); migrar(pr); calcular(pr);
-  document.title = `${d.t || 'Tu diseño'} · ${d.n}`; $('#c3dEmp').textContent = d.n; $('#c3dTit').textContent = d.t || 'Tu diseño en 3D';
+  document.title = `${d.t || 'Tu diseño'} · ${d.n}`; $('#c3dEmp').innerHTML = okLogo(d.l) ? `<img src="${d.l}" alt="${esc(d.n)}">` : d.n === 'Armoniza' ? logoSVG(false) : esc(d.n); $('#c3dTit').textContent = d.t || 'Tu diseño en 3D';
   $('#v3dMeson').checked = d.m !== false; $('#v3dBordes').checked = d.b !== false; if (AMBIENTES[d.f]) $('#v3dFondo').value = d.f;
   llenarSelector3D(); if ([...$('#v3dEsp').options].some(o => o.value === d.s)) $('#v3dEsp').value = d.s;
   if (otra) return;
@@ -13632,7 +13663,7 @@ if (hayNube()){
 pintarN();
 
 function renderTodo(){ migrar(pr); renderDatos(); renderOtros(); renderGrupos(); renderCfg(); limpiarPrevia(); renderPagos(); traerCompras(true); }
-renderTodo();
+pintarEmpresa(); renderTodo();
 /*CASA>*/
 /* ========== CASA: plano y 3D de una casa para remodelar (pedido del usuario 16-12-2026) ==========
    Muros sueltos con estado e: 'h' ya existe, 'q' se quita, 'n' es nuevo. Los cuartos (caras) y sus m² salen solos de los muros que cierran.
