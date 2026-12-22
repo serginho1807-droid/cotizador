@@ -12198,6 +12198,11 @@ function obSuelto(ev){
   const h = tocadoOb(ev), g = h && h.object.userData.ob; if (!g || /^(fondo|izq|der)$/.test(g.id)) return null; const ray = rayoDis(ev), p = new THREE.Vector3();
   return (DIS.cajas || []).some(c => ray.intersectBox(c.box, p) && p.distanceTo(ray.origin) < h.distance - .01) ? null : g;   // si hay un mueble por delante, manda el mueble
 }
+// tocar la puerta del hueco solo la abre o la cierra: no escoge el muro ni entra a editar (pedido del usuario 22-12-2026)
+function puEn(ev){ const pu = (DIS.puHit || []).filter(m => { for (let o = m; o; o = o.parent) if (!o.visible) return false; return true; }); if (!pu.length) return false;
+  const r = rayoDis(ev), h = new THREE.Raycaster(r.origin, r.direction).intersectObjects(pu, false)[0]; if (!h) return false; const o = tocadoOb(ev), p = new THREE.Vector3(); if (o && h.distance > o.distance + .02) return false;
+  return !(DIS.cajas || []).some(c => r.intersectBox(c.box, p) && p.distanceTo(r.origin) < h.distance - .01);   // un mueble por delante manda el mueble
+}
 function abajoOb(ev){
   const gs = DIS.obTool || (objOb() && (g => g && g.object.userData.ob.t === 'p')(tocadoOb(ev))) ? null : obSuelto(ev); if (gs) DIS.ob = gs.id;
   const h = ev.isPrimary && ev.button === 0 ? tocadoOb(ev) : null, g = h && h.object.userData.ob, x = objOb(); arrOb = {x:ev.clientX, y:ev.clientY, g, pt:h && h.point.clone()};
@@ -12651,13 +12656,14 @@ addEventListener('keydown', ev => { if (!/^Arrow(Up|Down|Left|Right)$/.test(ev.k
     if (arrDis && arrDis.sk){ ev.preventDefault(); ev.stopImmediatePropagation(); DIS.skFin(ev); return; }   // Mover como SketchUp: el segundo clic suelta el mueble   // clic derecho: abre puertas (initVisor)
     const fo = document.activeElement; if (fo && /^(INPUT|SELECT)$/.test(fo.tagName)) fo.blur();   // así Suprimir borra el mueble y no el texto
     if (DIS.met){ if (ev.isPrimary && ev.button === 0) DIS.tocM = {x:ev.clientX, y:ev.clientY}; return; }
+    if (!DIS.par && ev.isPrimary && ev.button === 0 && puEn(ev)){ arrDis = null; return; }   // la puerta del hueco solo abre y cierra: no escoge el mueble de atrás (pedido del usuario 22-12-2026)
     if (DIS.par) return abajoOb(ev); if (DIS.tool === 'orbita' || DIS.tool === 'mano'){ arrDis = null; return; }
     const ti = ev.isPrimary ? tiradorEn(ev) : null; if (ti){ arrDis = {x:ev.clientX, y:ev.clientY, t:ti, c:DIS.cajas.find(c => c.m.id === DIS.sel) || cajaTab(tabSel())}; arrDis.av0 = avanceTir(arrDis, ev); V3.controls.enabled = false; return; }
     const dc = ev.isPrimary && ev.button === 0 ? tocadaDeco(ev) : null;
     const pu = !dc && ev.isPrimary && ev.button === 0 ? agarrePunta(ev) : null, gi = ev.isPrimary && !pu ? giroEn(ev) : null; puntoDis(); if (gi){ const c = DIS.cajas.find(c => c.m.id === DIS.sel), ct = (c.g ? c.g.box : c.box).getCenter(new THREE.Vector3()); arrDis = {x:ev.clientX, y:ev.clientY, gi:true, c, ct, g0:+c.m.giro || 0, pg:new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), gi)}; arrDis.a0 = angGiro(arrDis, ev); V3.controls.enabled = false; return; }
-    if (DIS.tool !== 'mover' && ev.isPrimary && ev.button === 0){ const os = dc ? null : obSuelto(ev);   // con la flecha, adornos y muros solo se escogen: se mueven con Mover o M (pedido del usuario 18-12-2026)
+    if (DIS.tool !== 'mover' && ev.isPrimary && ev.button === 0){ const os = dc || puEn(ev) ? null : obSuelto(ev);   // con la flecha, adornos y muros solo se escogen: se mueven con Mover o M (pedido del usuario 18-12-2026)
       if (dc || os){ arrDis = {x:ev.clientX, y:ev.clientY, deco:dc, obs:os && os.id, rec:ev.pointerType === 'mouse' && (DIS.tool || 'sel') === 'sel'}; if (arrDis.rec) V3.controls.enabled = false; return; } }
-    if (!dc && !pu && ev.isPrimary && ev.button === 0 && obSuelto(ev)){ DIS.par = true; DIS.hoy = false; DIS.obTool = DIS.sel = DIS.dsel = null; abajoOb(ev); if (arrOb) arrOb.entra = true; return; }
+    if (!dc && !pu && ev.isPrimary && ev.button === 0 && !puEn(ev) && obSuelto(ev)){ DIS.par = true; DIS.hoy = false; DIS.obTool = DIS.sel = DIS.dsel = null; abajoOb(ev); if (arrOb) arrOb.entra = true; return; }
     if (dc){   // un adorno se agarra y se arrastra de una vez; mirando casi de frente solo corre a los lados
       const u = rayoDis(ev).direction, n = Math.abs(u.y) > 0.16 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(u.x, 0, u.z).normalize();
       arrDis = {x:ev.clientX, y:ev.clientY, deco:dc, ini:dc.d.G.position.clone(), plano:new THREE.Plane().setFromNormalAndCoplanarPoint(n, dc.p)}; V3.controls.enabled = false; return; }
