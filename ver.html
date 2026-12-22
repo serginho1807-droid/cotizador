@@ -298,6 +298,7 @@ table.tb td.n,table.tb th.n{text-align:right}
 #print tr{page-break-inside:avoid}
 /* Propuesta comercial (primera hoja del PDF) */
 #print{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cc-cf{display:block;margin:4px 0 0 auto;max-width:220px;padding:6px 9px;border-radius:12px;background:#fdecea;color:#b3261e;font-size:12px;text-align:left;white-space:normal}.cc-cf b,.cc-cf span{display:block}.cc-cf.si{background:#e8f3ea;color:#1e6b34}.cc-cf button{margin-top:4px;border:1px solid currentColor;background:#fff;color:inherit;border-radius:99px;padding:2px 10px;font:inherit;cursor:pointer}
 .cc-t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:12px}.cc-t td{padding:7px 8px;border-bottom:1px solid #eee5d8;vertical-align:top}.cc-t td.n{text-align:right;white-space:nowrap}.cc-t small{display:block;color:#8a8175;font-size:12px}.cc-h td{color:#8a8175;font-size:12px;border-bottom:1px solid #e3dccf}.cc-s td{background:#f4efe6;font-weight:600;font-size:12.5px;color:#7a6a55;border-radius:0}@media(max-width:560px){.cc-t td:nth-child(3){display:none}}.cc-in{width:112px;text-align:right;padding:4px 6px;border-radius:8px;border:1px solid #e3dccf;background:#fff;font:inherit}.cc-in.cc-cam{border-color:#b08a5a;background:#fbf4ea}.cc-ant{color:#b08a5a!important}.cc-ant button{margin-left:4px;padding:1px 8px;font-size:11px;border-radius:999px}.cc-aviso{background:#fbf4ea;border:1px solid #ead9bf;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:12px}.so-foto{border:1px solid #d9d2c5;border-top:0;padding:8px;text-align:center;background:#fff}.so-foto img{max-width:100%;max-height:420px;border-radius:4px}#socioBox{position:fixed;inset:0;z-index:9000;background:rgba(30,26,20,.45);overflow:auto;padding:24px 12px}#socioBox[hidden]{display:none}.so-in{max-width:820px;margin:0 auto;background:#f7f3ec;border-radius:18px;padding:16px}#socioHoja{background:#fff;padding:18px;border-radius:6px;color:#1d1b18}.so-h{background:#b08a5a;color:#fff;text-align:center;padding:10px;border-radius:4px 4px 0 0}.so-h b{display:block;font-size:18px;letter-spacing:.5px}.so-h small{font-size:12px;opacity:.9}.so-t{width:100%;border-collapse:collapse;font-size:14px}.so-t th,.so-t td{border:1px solid #d9d2c5;padding:6px 8px}.so-c th{background:#f4efe6;font-size:13px}.so-t .n{text-align:right;white-space:nowrap}.so-t .c{text-align:center;white-space:nowrap}.so-t .o{color:#6b6357;font-size:12.5px}.so-t .g td{background:#faf6ef;font-weight:700;font-size:12.5px;color:#7a6a55}.so-f td{font-weight:700;text-align:right}.so-v td{background:#fbf1de;font-size:15.5px}.cc-x{align-items:center}.cc-x span{flex:1}.cc-bt{padding:4px 10px;font-size:12px;border-radius:999px}.cc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cc-chips button{border-radius:999px;padding:5px 12px;font-size:13px}.cc-chips small{color:#b08a5a}.cc-add{display:grid;grid-template-columns:1fr 130px auto;gap:8px;margin-top:8px}@media(max-width:560px){.cc-add{grid-template-columns:1fr 1fr}.cc-add button{grid-column:1/-1}}.cc-tab{display:flex;flex-direction:column;gap:2px}.cc-f{position:relative;display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:10px;font-size:14px;overflow:hidden}.cc-f span,.cc-f b{position:relative;z-index:1}.cc-f i{position:absolute;left:0;top:0;bottom:0;background:#efe6d8;border-radius:10px}.cc-f small{color:#8a8175;font-weight:400;margin-left:6px}.cc-tot{border-top:1px solid #e3dccf;border-radius:0;font-weight:600;margin-top:6px}.cc-ut b{color:#b08a5a}.sub-cot{display:flex;gap:18px;border-bottom:1px solid #e3dccf;margin:0 0 14px;overflow-x:auto}.sub-cot button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 0;color:#8a8175;font-weight:600;white-space:nowrap}.sub-cot button.on{color:#1d1d1b;border-bottom-color:#b08a5a}.partes-bar{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px}.partes-bar button{border:1px solid #e3dccf;background:#fff;border-radius:999px;padding:7px 16px;display:flex;flex-direction:column;align-items:flex-start;white-space:nowrap;line-height:1.25;font-weight:600}.partes-bar button.on{background:#1d1d1b;color:#fff;border-color:#1d1d1b}.partes-bar button small{color:#b08a5a;font-weight:600}.pp-parte{margin-top:8mm;padding-top:8mm;border-top:1px dashed #d8cfc2}@media print{.pp-parte{break-before:page;margin-top:0;padding-top:0;border-top:0}}
 .pp{--oro:#b08a5a;--negro:#1c1c1c;font-family:'Segoe UI',Arial,sans-serif;color:#222;font-size:10.5px;line-height:1.35}
 .pp-i{flex:none;color:#3a3a3a}
@@ -7219,10 +7220,11 @@ document.addEventListener('click', ev => { const b = ev.target.closest && ev.tar
   if (i >= 0){ no.splice(i, 1); setTimeout(() => { const n = document.querySelector(`[data-cuvp="${k}"]`); if (n){ n.scrollIntoView({block:'center'}); n.focus(); } avisoDeshacer(`¿En cuánto cerraste ${b.textContent}? Escríbelo en su valor cerrado.`); }, 60); } else { if (partesCu().filter(p => !no.includes(p.k)).length <= 1) return avisoDeshacer('Debe quedar al menos una parte vendida.'); no.push(k); }
   if (!no.length) delete cu.noVende; delete cu.sh; guardar(); renderPagos(); if (typeof socioSync === 'function') socioSync(); });
 function renderPagos(){ const k = partePg(); { const cu = pr.cuentas, si = cu && +cu.valor && partesCu().length ? vendidas() : []; if (si.length === 1){ cu.valorP = cu.valorP || {}; if (!+cu.valorP[si[0].k]) cu.valorP[si[0].k] = +cu.valor; delete cu.valor; delete cu.sh; guardar(); } } let VV = null; if (k !== 'todo' && R && R.partes){ const V = parteVista(), fI = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1; VV = {extra:V.P ? V.P.extra || [] : [], tot:Math.round(V.venta * fI), plan:V.venta ? Math.round(100 * V.utilidad / V.venta) : 0}; }
-  return k === 'todo' ? conVendido(() => renderPagos0(k, VV)) : conParte(() => renderPagos0(k, VV)); }
-function renderPagos0(kP = 'todo', VV = null){
+  const CP = hayPreciosP() ? conRP(() => k === 'todo' ? conVendido(concProy) : conParte(concProy)) : null;   // presupuestado con los precios de este proyecto (22-12-2026)
+  return k === 'todo' ? conVendido(() => renderPagos0(k, VV, CP)) : conParte(() => renderPagos0(k, VV, CP)); }
+function renderPagos0(kP = 'todo', VV = null, CP = null){
   const box = $('#pagosBox'); if (!box || !R || R.costo === undefined) return;
-  const C = [...concProy(), ...((VV && VV.extra) || []).map(e => ({k:'co_' + e.k, t:e.n + ' (si se hace sola)', v:Math.round(e.c)}))], eq = ((pr.compras || {}).it || []).filter(x => kP === 'todo' || (x.parte ? x.parte === kP : kP.startsWith('pu-') ? x.g === 'Puertas' : x.g !== 'Puertas')), tu = (pr.pagos || []).filter(x => esDeParte(x, kP)), cu = pr.cuentas = pr.cuentas || {abonos:[]}, abs = (cu.abonos || []).filter(x => esDeParte(x, kP)), tP = x => kP === 'todo' && x.parte ? ' · ' + esc(nomDeParte(x.parte) || 'otra parte') : '', f = ms => ms ? new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'2-digit'}) : '';
+  const C = [...(CP || concProy()), ...((VV && VV.extra) || []).map(e => ({k:'co_' + e.k, t:e.n + ' (si se hace sola)', v:Math.round(e.c)}))], eq = ((pr.compras || {}).it || []).filter(x => kP === 'todo' || (x.parte ? x.parte === kP : kP.startsWith('pu-') ? x.g === 'Puertas' : x.g !== 'Puertas')), tu = (pr.pagos || []).filter(x => esDeParte(x, kP)), cu = pr.cuentas = pr.cuentas || {abonos:[]}, abs = (cu.abonos || []).filter(x => esDeParte(x, kP)), tP = x => kP === 'todo' && x.parte ? ' · ' + esc(nomDeParte(x.parte) || 'otra parte') : '', f = ms => ms ? new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'2-digit'}) : '';
   const de = k => [...eq.filter(x => ccDe(x.cc) === k).map(x => ({...x, v:x.pago, d:(x.q ? x.q + ' ' : '') + x.t, src:'Equipo'})), ...tu.filter(x => ccDe(x.cc) === k).map(x => ({...x, d:x.t, src:'Tú'}))].sort((a, b) => b.en - a.en);
   const filas = C.map(c => ({...c, ps:de(c.k)})).map(c => ({...c, pg:sum(c.ps, x => x.v)})).filter(c => c.v > 0 || c.ps.length);
   const pres = sum(filas, c => c.v), pag = sum(filas, c => c.pg), falta = sum(filas, c => Math.max(0, c.v - c.pg));
@@ -7610,10 +7612,22 @@ function pintarResPu(){
 const parteCx = k => k === 'todo' || !k ? 'todo' : k;
 // precios de base editables desde el banner de costos (pedido del usuario 22-12-2026): cambian en Precios y se marca lo que cambió
 const precioBase = p => p.startsWith('mat:') ? matInfo(p.slice(4)).precio : +getPath(cfg, p) || 0;
-function ponerPrecioBase(p, v){
+function ponerPrecioSin(p, v){
   if (p.startsWith('mat:')){ const id = p.slice(4); if (id === GENERICO) cfg.tablero.precio = v; else (cfg.preciosMat = cfg.preciosMat || {})[id] = v; }
   else setPath(cfg, p, v);
-  store.set('cotizador.config', cfg);
+}
+function ponerPrecioBase(p, v){ ponerPrecioSin(p, v); store.set('cotizador.config', cfg); }
+// Precios solo de este proyecto (pedido del usuario 22-12-2026): lo que se cambia en el banner Costos queda en pr.preciosP {ruta: {v, n, conf}} y NO cambia Precios.
+// El valor para el cliente no se mueve: cambian el costo y la utilidad. Los usan el banner, Cuentas (presupuestado) y el resumen editable
+const crudoPrecio = p => { if (p.startsWith('mat:')){ const id = p.slice(4); if (id === GENERICO) return {v:cfg.tablero.precio}; const m = cfg.preciosMat || {}; return id in m ? {v:m[id]} : {no:1}; } return {v:getPath(cfg, p)}; };
+const hayPreciosP = () => Object.keys(pr.preciosP || {}).length > 0;
+function conPreciosP(fn){ const P = Object.entries(pr.preciosP || {}); if (!P.length) return fn(); const back = P.map(([p]) => [p, crudoPrecio(p)]);
+  P.forEach(([p, o]) => ponerPrecioSin(p, +o.v || 0)); try { return fn(); } finally { back.reverse().forEach(([p, b]) => { if (b.no) delete (cfg.preciosMat || {})[p.slice(4)]; else ponerPrecioSin(p, b.v); }); } }
+function conRP(fn){ if (!hayPreciosP()) return fn(); return conPreciosP(() => { const R0 = R; R = calcular(pr); parteVista._c = null; try { return fn(); } finally { R = R0; parteVista._c = null; } }); }
+function cambiarPrecioP(p, v, n){
+  if (!(v >= 0)) return; const PP = pr.preciosP = pr.preciosP || {}, b = precioBase(p), antes = PP[p] ? {...PP[p]} : null;
+  if (v === b) delete PP[p]; else PP[p] = {v, n, ...(antes && antes.conf === v ? {conf:v} : {})}; if (!Object.keys(PP).length) delete pr.preciosP; recalc();
+  avisoDeshacer(v === b ? `${n}: volvió al precio normal (${fmt(b)}).` : `${n}: ${fmt(v)} solo en este proyecto (el normal sigue en ${fmt(b)}).`, () => { const Q = pr.preciosP = pr.preciosP || {}; if (antes) Q[p] = antes; else delete Q[p]; if (!Object.keys(Q).length) delete pr.preciosP; recalc(); });
 }
 function cambiarPrecioBase(p, v, n){
   const C = pr.preciosCambio = pr.preciosCambio || {}, antes = precioBase(p); if (!(v >= 0) || v === antes) return;
@@ -7628,7 +7642,10 @@ function difBase(){
   const R0 = R; try { R = calcular(pr); parteVista._c = null; c0 = parteVista().costo; } finally { R = R0; hoy.forEach(([p, v]) => ponerPrecioBase(p, v)); parteVista._c = null; }
   return {C, c0};
 }
-document.addEventListener('change', ev => { const i = ev.target.closest('[data-pbase]'); if (!i) return; cambiarPrecioBase(i.dataset.pbase, Math.round(+i.value.replace(/\D/g, '') || 0), i.dataset.pn); });
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-ppvolver],[data-ppconf]'); if (!b) return; const PP = pr.preciosP || {};
+  if (b.dataset.ppvolver){ const o = PP[b.dataset.ppvolver]; if (o) cambiarPrecioP(b.dataset.ppvolver, precioBase(b.dataset.ppvolver), o.n); return; }
+  const o = PP[b.dataset.ppconf]; if (!o) return; if (o.conf === o.v) delete o.conf; else o.conf = o.v; recalc(); });
+document.addEventListener('change', ev => { const i = ev.target.closest('[data-pbase]'); if (!i) return; cambiarPrecioP(i.dataset.pbase, Math.round(+i.value.replace(/\D/g, '') || 0), i.dataset.pn); });
 // los valores en pesos se escriben con formato de moneda (pedido del usuario 22-12-2026)
 document.addEventListener('input', ev => { const i = ev.target.closest('[data-pbase],[data-cxv]'); if (!i) return; const d = i.value.replace(/\D/g, ''); i.value = d ? fmt(+d) : ''; });
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-pvolver]'); if (!b) return; const C = pr.preciosCambio || {}, c = C[b.dataset.pvolver]; if (c) cambiarPrecioBase(b.dataset.pvolver, c.antes, c.n); });
@@ -7644,24 +7661,32 @@ function pintarCostos(){
   const box = $('#costosCard'); if (!box || typeof R === 'undefined' || !R || R.mob || !hayCot(pr) || !(R.costo > 0)){ if (box) box.hidden = true; return; }
   const V = parteVista(), cxN = new Set((pr.costosExtra || []).filter(c => c.parte === parteCx(V.k)).map(c => String(c.n || 'Costo adicional')));
   // cada renglon con cantidad, valor unitario y total (pedido del usuario 22-12-2026), sacado del mismo resumen del Excel
-  const D = conParte(() => datosResumen()).map(g => ({t:g.parte, l:g.items.filter(r => +r[3] > 0 && !cxN.has(String(r[0])))})).filter(g => g.l.length);
+  const PP = pr.preciosP || {}, D0 = conParte(() => datosResumen()); let Vp = V, Dp = null;
+  if (hayPreciosP()) conRP(() => { Vp = parteVista(); Dp = conParte(() => datosResumen()); });
+  const B0 = {}, cP = Vp.costo, uP = V.venta - cP; D0.forEach(g => g.items.forEach(r => { if (r[6]) B0[r[0] + '|' + r[6]] = +r[3] || 0; }));
+  const D = (Dp || D0).map(g => ({t:g.parte, l:g.items.filter(r => +r[3] > 0 && !cxN.has(String(r[0])))})).filter(g => g.l.length);
   if (V.P && (V.P.extra || []).length) D.push({t:'Si la puerta se hace sola', l:V.P.extra.map(e => [e.n, 1, 'und', e.c, fmt(e.c) + ' c/u'])});
   const q = r => r[1] === '' || r[1] == null ? '' : `${num(+r[1], +r[1] % 1 ? 2 : 0)} ${esc(r[2] || '')}`, PC = pr.preciosCambio || {};
-  const vu = r => { const p = r[6]; if (!p) return esc(r[4] || ''); const v = precioBase(p), c = PC[p] && PC[p].antes !== v ? PC[p] : null, d = c ? v - c.antes : 0;
+  const vu = r => { const p = r[6]; if (!p) return esc(r[4] || ''); if (PP[p]) return vuP(r); const v = precioBase(p), c = PC[p] && PC[p].antes !== v ? PC[p] : null, d = c ? v - c.antes : 0;
     return `<input class="cc-in${c ? ' cc-cam' : ''}" type="text" inputmode="numeric" value="${fmt(v)}" data-pbase="${esc(p)}" data-pn="${esc(r[0])}" aria-label="Valor unitario de ${esc(r[0])}"><small>${esc(String(r[4] || '').replace(/^\$\s?[\d.]+\s*/, '')) || 'c/u'}</small>`
       + (c ? `<small class="cc-ant">Antes ${fmt(c.antes)} · ${d > 0 ? 'sube' : 'baja'} ${num(Math.abs(d / (c.antes || 1)) * 100, 0)} % <button type="button" data-pvolver="${esc(p)}">Volver</button></small>` : ''); };
-  const DB = difBase();
+  const vuP = r => { const p = r[6], o = PP[p], v = +o.v || 0, b = precioBase(p), d = v - b, ok = o.conf === v, mas = Math.max(0, (B0[r[0] + '|' + p] || 0) - (+r[3] || 0));
+    return `<input class="cc-in cc-cam" type="text" inputmode="numeric" value="${fmt(v)}" data-pbase="${esc(p)}" data-pn="${esc(r[0])}" aria-label="Valor unitario de ${esc(r[0])}"><small>${esc(String(r[4] || '').replace(/^\$\s?[\d.]+\s*/, '')) || 'c/u'} · solo este proyecto</small>`
+      + `<small class="cc-ant">Normal ${fmt(b)} · ${d > 0 ? 'sube' : 'baja'} ${num(Math.abs(d / (b || 1)) * 100, 0)} % <button type="button" data-ppvolver="${esc(p)}">Volver</button></small>`
+      + (d < 0 ? `<span class="cc-cf${ok ? ' si' : ''}" role="status"><b>${ok ? 'Confirmado' : 'Confirma este precio'}</b>${ok ? '' : `<span>Si cobran lo normal: ${fmt(mas)} más</span>`}<button type="button" data-ppconf="${esc(p)}">${ok ? 'Quitar' : 'Ya me confirmó'}</button></span>` : ''); };
+  const DB = difBase(), PV = Object.values(PP), falt = Object.entries(PP).filter(([p, o]) => +o.v < precioBase(p) && o.conf !== +o.v).length;
   const pct = (u, b) => b ? num(u / b * 100, 1) + ' %' : '—', ab = MAS_OP.has('costos-' + V.k) ? 'open' : '';
   box.hidden = false;
-  box.innerHTML = `<details class="g-det g-blq" data-mas="costos-${V.k}" ${ab} style="margin:0"><summary class="lst-sum"><i class="lst-fl" aria-hidden="true"></i><b>Costos · ${fmt(V.costo)}</b>
-    <small>Utilidad ${pct(V.utilidad, V.venta)} de la venta · valor ${fmt(V.venta)}${pr.aplicarIva ? ' más IVA' : ''}</small><small>Toca para ver en qué se va la plata</small></summary>
+  box.innerHTML = `<details class="g-det g-blq" data-mas="costos-${V.k}" ${ab} style="margin:0"><summary class="lst-sum"><i class="lst-fl" aria-hidden="true"></i><b>Costos · ${fmt(cP)}</b>
+    <small>Utilidad ${pct(uP, V.venta)} de la venta · valor ${fmt(V.venta)}${pr.aplicarIva ? ' más IVA' : ''}</small><small>Toca para ver en qué se va la plata</small></summary>
     ${DB ? `<div class="cc-aviso"><b>Cambiaste ${DB.C.length === 1 ? '1 precio' : DB.C.length + ' precios'} frente a tu base</b> (${DB.C.map(([p, c]) => esc(c.n)).join(', ')}). El costo de esta parte ${V.costo - DB.c0 >= 0 ? 'sube' : 'baja'} <b>${fmt(Math.abs(V.costo - DB.c0))}</b>: antes ${fmt(DB.c0)}. Ya quedó así en Precios para todas las cotizaciones.</div>` : ''}
+    ${PV.length ? `<div class="cc-aviso"><b>${PV.length === 1 ? '1 precio' : PV.length + ' precios'} solo de este proyecto</b> (${PV.map(o => esc(o.n)).join(', ')}). Con ${PV.length === 1 ? 'él' : 'ellos'} el costo ${cP - V.costo >= 0 ? 'sube' : 'baja'} <b>${fmt(Math.abs(cP - V.costo))}</b> (con los normales: ${fmt(V.costo)}). El valor para el cliente no cambia. Cuentas y el resumen editable usan estos costos.${falt ? ` <b style="color:#b3261e">Falta confirmar ${falt === 1 ? '1 precio' : falt + ' precios'}.</b>` : ''}</div>` : ''}
     <table class="cc-t"><tr class="cc-h"><td>Concepto</td><td class="n">Cantidad</td><td class="n">Valor unitario</td><td class="n">Total</td></tr>
     ${D.map(g => `<tr class="cc-s"><td colspan="4">${esc(g.t)}</td></tr>` + g.l.map(r => `<tr><td>${esc(r[0])}${r[5] ? `<small>${esc(r[5])}</small>` : ''}</td><td class="n">${q(r)}</td><td class="n">${vu(r)}</td><td class="n"><b>${fmt(+r[3])}</b></td></tr>`).join('')).join('')}
     ${(pr.costosExtra || []).filter(c => c.parte === parteCx(V.k)).length ? `<tr class="cc-s"><td colspan="4">Costos adicionales</td></tr>` + pr.costosExtra.filter(c => c.parte === parteCx(V.k)).map(c => `<tr><td>${esc(c.n)}</td><td class="n">1 und</td><td class="n">${fmt(+c.v || 0)} c/u</td><td class="n"><b>${fmt(+c.v || 0)}</b></td></tr>`).join('') : ''}</table>
     <div class="cc-tab" style="margin-top:6px">
-    <div class="cc-f cc-tot"><span>Costo total</span><b>${fmt(V.costo)}</b></div>
-    <div class="cc-f cc-ut"><span>Utilidad <small>${pct(V.utilidad, V.venta)} de la venta · ${pct(V.utilidad, V.costo)} sobre el costo</small></span><b>${fmt(V.utilidad)}</b></div>
+    <div class="cc-f cc-tot"><span>Costo total</span><b>${fmt(cP)}</b></div>
+    <div class="cc-f cc-ut"><span>Utilidad <small>${pct(uP, V.venta)} de la venta · ${pct(uP, cP)} sobre el costo</small></span><b>${fmt(uP)}</b></div>
     <div class="cc-f cc-tot"><span>Valor para el cliente${pr.aplicarIva ? ' (sin IVA)' : ''}</span><b>${fmt(V.venta)}</b></div></div>
     <b class="cs-t" style="display:block;margin:14px 0 6px">Costos adicionales</b>
     ${(pr.costosExtra || []).filter(c => c.parte === parteCx(V.k)).map(c => `<div class="cc-f cc-x"><span>${esc(c.n)}</span><b>${fmt(+c.v || 0)}</b>${(cfg.costosFrec || []).some(q => q.n.toLowerCase() === String(c.n).toLowerCase()) ? '' : `<button type="button" class="cc-bt" data-cxguar="${c.id}" title="Que quede en Precios para las próximas cotizaciones">Guardar en Precios</button>`}<button type="button" class="cc-bt" data-cxdel="${c.id}" aria-label="Quitar">Quitar</button></div>`).join('') || '<p class="hint" style="margin:0 0 6px">Lo que no esté arriba: andamio, viáticos, flete extra, permisos del edificio…</p>'}
@@ -8113,7 +8138,7 @@ $('#listaProy').addEventListener('click', e => {
   if (a === 'guardaArch' || a === 'guardaArchComo') return ARCH.guardar('cot', p.id, a === 'guardaArchComo');
   if (a === 'abrir') abrir(p);
   if (a === 'dup'){
-    const c = clone(p), sn = siguienteNumero(); delete c.resCostos;   // los precios especiales son de ese cliente
+    const c = clone(p), sn = siguienteNumero(); delete c.resCostos; delete c.preciosP;   // los precios especiales son de ese cliente
     sinMarcaN(c); delete c.vivo; c.id = uid(); c._n = sn.n; c.numero = sn.txt; c.fecha = new Date().toISOString().slice(0,10);
     const mapa = {}; c.espacios.forEach(es => { const n = uid(); mapa[es.id] = n; es.id = n; });
     c.modulos.forEach(m => { m.id = uid(); if (m.espacio) m.espacio = mapa[m.espacio] || ''; });
@@ -9057,6 +9082,7 @@ const resDe = () => { const k = parteRes(); return k === 'todo' ? pr.resCostos :
 function resPon(v, p = pr, k = parteRes()){ if (k === 'todo'){ if (v) p.resCostos = v; else delete p.resCostos; } else { p.resCostosP = p.resCostosP || {}; if (v) p.resCostosP[k] = v; else delete p.resCostosP[k]; } }
 // los renglones de la pestaña que se ve; la puerta sola suma su transporte y gasolina
 function datosVista(){ const k = parteRes(), P = k.startsWith('pu-') && R.partes ? R.partes[k] : null, out = conParte(() => datosResumen());
+  if (hayPreciosP()){ const oP = conRP(() => conParte(() => datosResumen())); out.forEach((b, i) => { const q = oP.find(x => x.parte === b.parte) || oP[i]; if (q) b.items = q.items; }); }   // los costos de este proyecto; el valor para el cliente, el de la propuesta
   if (k !== 'todo'){ const meta = parteVista().venta - ((P && P.extraP) || 0), hoy = sum(out, b => b.venta); if (hoy > 0) out.forEach(b => { b.venta = Math.round(b.venta * meta / hoy); }); }   // el valor para el cliente es el mismo de la propuesta
   if (P && (P.extra || []).length) out.push({parte:`${out.length + 1}. Si la puerta se hace sola`, items:P.extra.map(e => [e.n, 1, 'und', e.c, fmt(e.c) + ' c/u']), venta:P.extraP || 0, nota:''});
   return out; }
