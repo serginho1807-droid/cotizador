@@ -292,7 +292,7 @@ table.tb td.n,table.tb th.n{text-align:right}
 #print tr{page-break-inside:avoid}
 /* Propuesta comercial (primera hoja del PDF) */
 #print{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.sub-cot{display:flex;gap:18px;border-bottom:1px solid #e3dccf;margin:0 0 14px;overflow-x:auto}.sub-cot button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 0;color:#8a8175;font-weight:600;white-space:nowrap}.sub-cot button.on{color:#1d1d1b;border-bottom-color:#b08a5a}.partes-bar{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px}.partes-bar button{border:1px solid #e3dccf;background:#fff;border-radius:999px;padding:7px 16px;display:flex;flex-direction:column;align-items:flex-start;white-space:nowrap;line-height:1.25;font-weight:600}.partes-bar button.on{background:#1d1d1b;color:#fff;border-color:#1d1d1b}.partes-bar button small{color:#b08a5a;font-weight:600}.pp-parte{margin-top:8mm;padding-top:8mm;border-top:1px dashed #d8cfc2}@media print{.pp-parte{break-before:page;margin-top:0;padding-top:0;border-top:0}}
+.cc-t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:12px}.cc-t td{padding:7px 8px;border-bottom:1px solid #eee5d8;vertical-align:top}.cc-t td.n{text-align:right;white-space:nowrap}.cc-t small{display:block;color:#8a8175;font-size:12px}.cc-h td{color:#8a8175;font-size:12px;border-bottom:1px solid #e3dccf}.cc-s td{background:#f4efe6;font-weight:600;font-size:12.5px;color:#7a6a55;border-radius:0}@media(max-width:560px){.cc-t td:nth-child(3){display:none}}.cc-in{width:96px;text-align:right;padding:4px 6px;border-radius:8px;border:1px solid #e3dccf;background:#fff;font:inherit}.cc-in.cc-cam{border-color:#b08a5a;background:#fbf4ea}.cc-ant{color:#b08a5a!important}.cc-ant button{margin-left:4px;padding:1px 8px;font-size:11px;border-radius:999px}.cc-aviso{background:#fbf4ea;border:1px solid #ead9bf;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:12px}.cc-x{align-items:center}.cc-x span{flex:1}.cc-bt{padding:4px 10px;font-size:12px;border-radius:999px}.cc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cc-chips button{border-radius:999px;padding:5px 12px;font-size:13px}.cc-chips small{color:#b08a5a}.cc-add{display:grid;grid-template-columns:1fr 130px auto;gap:8px;margin-top:8px}@media(max-width:560px){.cc-add{grid-template-columns:1fr 1fr}.cc-add button{grid-column:1/-1}}.cc-tab{display:flex;flex-direction:column;gap:2px}.cc-f{position:relative;display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:10px;font-size:14px;overflow:hidden}.cc-f span,.cc-f b{position:relative;z-index:1}.cc-f i{position:absolute;left:0;top:0;bottom:0;background:#efe6d8;border-radius:10px}.cc-f small{color:#8a8175;font-weight:400;margin-left:6px}.cc-tot{border-top:1px solid #e3dccf;border-radius:0;font-weight:600;margin-top:6px}.cc-ut b{color:#b08a5a}.sub-cot{display:flex;gap:18px;border-bottom:1px solid #e3dccf;margin:0 0 14px;overflow-x:auto}.sub-cot button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 0;color:#8a8175;font-weight:600;white-space:nowrap}.sub-cot button.on{color:#1d1d1b;border-bottom-color:#b08a5a}.partes-bar{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:2px}.partes-bar button{border:1px solid #e3dccf;background:#fff;border-radius:999px;padding:7px 16px;display:flex;flex-direction:column;align-items:flex-start;white-space:nowrap;line-height:1.25;font-weight:600}.partes-bar button.on{background:#1d1d1b;color:#fff;border-color:#1d1d1b}.partes-bar button small{color:#b08a5a;font-weight:600}.pp-parte{margin-top:8mm;padding-top:8mm;border-top:1px dashed #d8cfc2}@media print{.pp-parte{break-before:page;margin-top:0;padding-top:0;border-top:0}}
 .pp{--oro:#b08a5a;--negro:#1c1c1c;font-family:'Segoe UI',Arial,sans-serif;color:#222;font-size:10.5px;line-height:1.35}
 .pp-i{flex:none;color:#3a3a3a}
 .pp-img{width:100%;background-size:cover;background-position:center;border-radius:4px}
@@ -1063,6 +1063,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         <div data-plgc="mob"><div id="mobExtras"></div>
         <label class="f" style="margin-top:14px"><span>Notas para el cliente</span><textarea data-p="notas" placeholder="Ej: El sofá mide 350 × 90 cm"></textarea></label></div>
       </div>
+      <div class="card" id="costosCard" hidden></div>
       <div class="card" id="otrosCard">
         <div class="plg-h"><h2>Otros ítems y cobros del proyecto</h2><button class="plg-b" data-plg="otros"></button></div>
         <div data-plgc="otros">
@@ -3681,7 +3682,8 @@ function calcular0(p, kU, kP = {}){
     co.luzLed && !cotTV(p) && {k:'luzLed', n:nc('luzLed'), det:'1 rollo por proyecto', v:pc('luzLed')},
     (co.luzLed || rielInt.length) && !cotTV(p) && {k:'apagador', n:nc('apagador'), det:'1 por proyecto', v:pc('apagador')},
     (co.luzLed || rielInt.length) && !cotTV(p) && {k:'ledCable', n:nc('ledCable'), det:`${num(+co.cable || CABLE_M, 1)} m × ${fmt(pc('ledCable'))}`, v:(+co.cable || CABLE_M) * pc('ledCable')},   // en TV la luz va en cada repisa, nicho y panel
-    tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'}: ${[rielSup.length && 'debajo ' + listaRiel(rielSup), rielInt.length && (cotTV(p) ? '' : 'por dentro ') + listaRiel(rielInt)].filter(Boolean).join('; ')}`, v:tramosLed * pc('rielLed')}
+    tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'}: ${[rielSup.length && 'debajo ' + listaRiel(rielSup), rielInt.length && (cotTV(p) ? '' : 'por dentro ') + listaRiel(rielInt)].filter(Boolean).join('; ')}`, v:tramosLed * pc('rielLed')},
+    ...(p.costosExtra || []).filter(c => soloPu ? c.parte === p._parte : sinPu ? !String(c.parte).startsWith('pu-') : true).map(c => ({k:'ce_' + c.id, n:c.n || 'Costo adicional', det:'costo adicional', v:+c.v || 0, parte:c.parte}))   // pedido del usuario 22-12-2026
   ].filter(c => c && c.v > 0)
    // A los cobros también se les gana utilidad (pedido del usuario): v = lo que nos cuesta, precio = con su margen
    .map(c => ({...c, costo:c.v, precio:redondear(c.v * (1 + kU * (+(cfg.margenCobros ?? cfg.margen) || 0) / 100))}));
@@ -3760,7 +3762,7 @@ function calcular0(p, kU, kP = {}){
   // Cada cosa que se cotiza aparte (por ahora las puertas de cada espacio): su costo, su venta y su utilidad (pedido del usuario 21-12-2026)
   r.partes = {}; mods.filter(x => x.m._pu).forEach(x => { const k = 'pu-' + x.m.espacio, P = r.partes[k] = r.partes[k] || {k, costo:0, venta:0, mods:[]}; P.costo += x.costo; P.venta += x.precio; P.mods.push(x); });
   const mgC = (+(cfg.margenCobros ?? cfg.margen) || 0) / 100, tr = co.transporte ? (+p.transporte > 0 ? +p.transporte : pc('transporte')) : 0, gs = co.gasolina ? pc('gasolina') : 0;   // pedido del usuario 22-12-2026
-  Object.values(r.partes).forEach(P => { P.utilidad = P.venta - P.costo; P.extra = [tr && {n:nc('transporte'), c:tr, p:redondear(tr * (1 + mgC))}, gs && {n:nc('gasolina'), c:gs, p:redondear(gs * (1 + mgC))}].filter(Boolean); P.extraC = sum(P.extra, x => x.c); P.extraP = sum(P.extra, x => x.p); });
+  Object.values(r.partes).forEach(P => { P.cx = cobros.filter(c => c.parte === P.k); P.cxP = sum(P.cx, c => c.precio); P.venta += P.cxP; P.costo += sum(P.cx, c => c.costo); P.utilidad = P.venta - P.costo; P.extra = [tr && {n:nc('transporte'), c:tr, p:redondear(tr * (1 + mgC))}, gs && {n:nc('gasolina'), c:gs, p:redondear(gs * (1 + mgC))}].filter(Boolean); P.extraC = sum(P.extra, x => x.c); P.extraP = sum(P.extra, x => x.p); });
   return r;
 }
 
@@ -6917,7 +6919,7 @@ const CONC_LUZ = ['luzLed', 'apagador', 'ledCable', 'rielLed'];
 function concProy(){
   const co = R.cobros || [];
   return [['mel', 'Melamina: láminas, fondo, corte y canto', (+R.c15 || 0) + (+R.cF || 0) + (+R.cCorte || 0) + (+R.cCanto || 0)], ['herr', 'Herrajes', R.herr], ['esp', 'Herrajes especiales y vidrios', R.cEsp], ['meson', 'Mesón', R.cMeson], ['wp', 'Wallpanel', R.cWP],
-    ['mo', 'Mano de obra (fabricación)', R.mo], ['luz', 'Luz LED', sum(co.filter(x => CONC_LUZ.includes(x.k)), x => +x.costo || 0)], ...co.filter(x => !CONC_LUZ.includes(x.k)).map(x => ['co_' + x.k, x.n, x.costo]),
+    ['mo', 'Mano de obra (fabricación)', R.mo], ['ins', 'Instalación de puertas', R.insPu || 0], ['luz', 'Luz LED', sum(co.filter(x => CONC_LUZ.includes(x.k)), x => +x.costo || 0)], ...co.filter(x => !CONC_LUZ.includes(x.k)).map(x => ['co_' + x.k, x.n, x.costo]),
     ['otros', 'Otros (consumibles, lo que agregó el equipo…)', sum(pr.otros || [], o => (+o.costo || 0) * (+o.cant || 1))]].map(([k, t, v]) => ({k, t, v:Math.round(+v || 0)}));
 }
 const CC_VIEJO = {lam:'mel', fondo:'mel', corte:'mel'}, ccDe = k => CC_VIEJO[k] || k;
@@ -7335,9 +7337,11 @@ const utilReal = () => R.subtotal ? R.utilidad / R.subtotal * 100 : 0;
 // La parte que se esta viendo en Cotizacion: {k, costo, venta, utilidad, propia} (todo, la cocina sin las otras partes, o una parte)
 function parteVista(){
   const k = (($('#grupos') || {}).dataset || {}).ver || 'todo', pt = Object.values(R.partes || {});
-  if (R.partes && R.partes[k]){ const P = R.partes[k], c = P.costo + (P.extraC || 0), v = P.venta + (P.extraP || 0); return {k, costo:c, venta:v, utilidad:v - c, propia:(pr.utilPartes || {})[k] != null, P}; }
+  // el costo de una parte es el de hacerla sola (sus láminas enteras, sus cobros), calculado aparte (22-12-2026)
+  const cs = k === 'todo' || !pt.length ? null : (parteVista._c && parteVista._c.R === R && parteVista._c.k === k ? parteVista._c.c : (parteVista._c = {R, k, c:calcular({...pr, _parte:k}).costo}).c);
+  if (R.partes && R.partes[k]){ const P = R.partes[k], c = cs + (P.extraC || 0), v = P.venta + (P.extraP || 0); return {k, costo:c, venta:v, utilidad:v - c, propia:(pr.utilPartes || {})[k] != null, P}; }
   if (k === 'todo' && pt.length) return {k, costo:R.costo, venta:R.subtotal, utilidad:R.utilidad, todo:true};
-  return {k, costo:R.costo - sum(pt, P => P.costo), venta:R.subtotal - sum(pt, P => P.venta), utilidad:R.utilidad - sum(pt, P => P.utilidad), propia:hayUtilObj(pr)};
+  const cK = cs != null ? cs : R.costo - sum(pt, P => P.costo), vK = R.subtotal - sum(pt, P => P.venta); return {k, costo:cK, venta:vK, utilidad:vK - cK, propia:hayUtilObj(pr)};
 }
 const mobNormal = () => Math.abs(margenMob(pr) - (+cfg.mob.margen || 0)) < 0.005;
 function pintarUtil(){
@@ -7468,7 +7472,7 @@ function recalc(){
     rielLed:rl ? `(${rl.det} · ${fmt(rl.costo)})` : '(se suma solo cuando hay luz LED arriba o por dentro)'};
   $$('[data-cod]').forEach(el => el.textContent = det[el.dataset.cod] || '');
   $('#resTotal').textContent = hayCot(pr) ? 'Total ' + fmt(R.total) : '';   // se ve con el resumen oculto
-  renderHero(); pintarResPu();
+  renderHero(); pintarResPu(); pintarCostos();
   if ($('#t-desp').classList.contains('on')) renderDespiece();
   guardar();
 }
@@ -7503,7 +7507,7 @@ function pintarPartes(){
   const g = $('#grupos'); if (!g) return; if (!$('#parteNav')) ponerParteNav('cot'); const bar = $('#partesBar');
   const R0 = (typeof R !== 'undefined' && R && R.mods) ? R : null, fIva = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1;
   const ps = []; pr.espacios.filter(e => tipoEsp(e) !== 'mob').forEach(e => { const pus = R0 ? R0.mods.filter(x => x.m._pu && x.m.espacio === e.id) : [];
-    const P = R0 && R0.partes['pu-' + e.id]; ps.push({k:'esp-' + e.id, n:e.nombre || 'Espacio'}); if (pus.length) ps.push({k:'pu-' + e.id, n:pus.length === 1 ? pus[0].m.nombre : `Puertas (${pus.length})`, v:(sum(pus, x => valPu(x)) + ((P && P.extraP) || 0)) * fIva, b:sum(pus, x => valPu(x)) * fIva}); });
+    const P = R0 && R0.partes['pu-' + e.id]; ps.push({k:'esp-' + e.id, n:e.nombre || 'Espacio'}); if (pus.length) ps.push({k:'pu-' + e.id, n:pus.length === 1 ? pus[0].m.nombre : `Puertas (${pus.length})`, v:(sum(pus, x => valPu(x)) + ((P && P.cxP) || 0) + ((P && P.extraP) || 0)) * fIva, b:(sum(pus, x => valPu(x)) + ((P && P.cxP) || 0)) * fIva}); });
   const totPu = sum(ps, p => p.b || 0); if (R0 && ps.length){ const esp = ps.filter(p => p.k.startsWith('esp-')); if (esp.length === 1) esp[0].v = R0.total - totPu; }
   if (ps.length < 2 || !ps.some(p => p.k.startsWith('pu-'))){ bar.hidden = true; g.dataset.ver = 'todo'; return verParte('todo'); }
   const ver = ps.some(p => p.k === g.dataset.ver) ? g.dataset.ver : 'todo'; bar.hidden = false;
@@ -7526,6 +7530,66 @@ function pintarResPu(){
     <tr class="tot"><td colspan="3"><b>Valor para el cliente</b></td><td class="n"><b>${fmt(V.venta * (1 + fIva))}</b></td></tr></table>
     ${(V.P.extra || []).length ? '<p class="muted">Transporte y gasolina se cobran aquí si la puerta se hace sola. Si se hace todo junto, se cobran una sola vez (con la cocina).</p>' : ''}${V.P.mods.flatMap(x => x.avisos).map(t => `<p class="err">⚠ ${esc(t)}</p>`).join('')}`;
 }
+const parteCx = k => k === 'todo' || !k ? 'todo' : k;
+// precios de base editables desde el banner de costos (pedido del usuario 22-12-2026): cambian en Precios y se marca lo que cambió
+const precioBase = p => p.startsWith('mat:') ? matInfo(p.slice(4)).precio : +getPath(cfg, p) || 0;
+function ponerPrecioBase(p, v){
+  if (p.startsWith('mat:')){ const id = p.slice(4); if (id === GENERICO) cfg.tablero.precio = v; else (cfg.preciosMat = cfg.preciosMat || {})[id] = v; }
+  else setPath(cfg, p, v);
+  store.set('cotizador.config', cfg);
+}
+function cambiarPrecioBase(p, v, n){
+  const C = pr.preciosCambio = pr.preciosCambio || {}, antes = precioBase(p); if (!(v >= 0) || v === antes) return;
+  if (!C[p]) C[p] = {antes, n}; if (C[p].antes === v) delete C[p];
+  ponerPrecioBase(p, v); recalc(); renderCfg();
+  avisoDeshacer(`${n}: ahora ${fmt(v)} (antes ${fmt(antes)}). Cambió en Precios.`, () => { ponerPrecioBase(p, antes); if (C[p] && C[p].antes === antes) delete C[p]; recalc(); renderCfg(); });
+}
+// cuánto cambia el costo de esta parte frente a los precios de antes
+function difBase(){
+  const C = Object.entries(pr.preciosCambio || {}).filter(([p, c]) => precioBase(p) !== c.antes); if (!C.length) return null;
+  const hoy = C.map(([p]) => [p, precioBase(p)]); C.forEach(([p, c]) => ponerPrecioBase(p, c.antes)); let c0 = 0;
+  const R0 = R; try { R = calcular(pr); parteVista._c = null; c0 = parteVista().costo; } finally { R = R0; hoy.forEach(([p, v]) => ponerPrecioBase(p, v)); parteVista._c = null; }
+  return {C, c0};
+}
+document.addEventListener('change', ev => { const i = ev.target.closest('[data-pbase]'); if (!i) return; cambiarPrecioBase(i.dataset.pbase, Math.round(+i.value || 0), i.dataset.pn); });
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-pvolver]'); if (!b) return; const C = pr.preciosCambio || {}, c = C[b.dataset.pvolver]; if (c) cambiarPrecioBase(b.dataset.pvolver, c.antes, c.n); });
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-cxadd],[data-cxdel],[data-cxguar],[data-cxfrec]'); if (!t) return; const k = parteCx(parteSel()), L = pr.costosExtra = pr.costosExtra || [];
+  if (t.dataset.cxadd != null){ const box = t.closest('.cc-add'), n = box.querySelector('[data-cxn]').value.trim(), v = +box.querySelector('[data-cxv]').value || 0; if (!n || !(v > 0)) return avisoDeshacer('Escribe qué es y cuánto cuesta.');
+    L.push({id:uid(), parte:k, n, v}); MAS_OP.add('costos-' + parteSel()); return recalc(); }
+  if (t.dataset.cxfrec != null){ const q = (cfg.costosFrec || [])[+t.dataset.cxfrec]; if (!q) return; L.push({id:uid(), parte:k, n:q.n, v:+q.p || 0}); MAS_OP.add('costos-' + parteSel()); return recalc(); }
+  if (t.dataset.cxdel){ const i = L.findIndex(c => c.id === t.dataset.cxdel); if (i < 0) return; const [c] = L.splice(i, 1); recalc(); return avisoDeshacer(`Quitaste "${c.n}".`, () => { L.splice(i, 0, c); recalc(); }); }
+  if (t.dataset.cxguar){ const c = L.find(c => c.id === t.dataset.cxguar); if (!c) return; (cfg.costosFrec = cfg.costosFrec || []).push({n:c.n, p:+c.v || 0}); store.set('cotizador.config', cfg); renderCfg(); pintarCostos(); avisoDeshacer(`"${c.n}" quedó en Precios → Costos adicionales.`); }
+});
+function pintarCostos(){
+  const box = $('#costosCard'); if (!box || typeof R === 'undefined' || !R || R.mob || !hayCot(pr) || !(R.costo > 0)){ if (box) box.hidden = true; return; }
+  const V = parteVista(), cxN = new Set((pr.costosExtra || []).filter(c => c.parte === parteCx(V.k)).map(c => String(c.n || 'Costo adicional')));
+  // cada renglon con cantidad, valor unitario y total (pedido del usuario 22-12-2026), sacado del mismo resumen del Excel
+  const D = conParte(() => datosResumen()).map(g => ({t:g.parte, l:g.items.filter(r => +r[3] > 0 && !cxN.has(String(r[0])))})).filter(g => g.l.length);
+  if (V.P && (V.P.extra || []).length) D.push({t:'Si la puerta se hace sola', l:V.P.extra.map(e => [e.n, 1, 'und', e.c, fmt(e.c) + ' c/u'])});
+  const q = r => r[1] === '' || r[1] == null ? '' : `${num(+r[1], +r[1] % 1 ? 2 : 0)} ${esc(r[2] || '')}`, PC = pr.preciosCambio || {};
+  const vu = r => { const p = r[6]; if (!p) return esc(r[4] || ''); const v = precioBase(p), c = PC[p] && PC[p].antes !== v ? PC[p] : null, d = c ? v - c.antes : 0;
+    return `<input class="cc-in${c ? ' cc-cam' : ''}" type="number" min="0" step="100" value="${v}" data-pbase="${esc(p)}" data-pn="${esc(r[0])}" aria-label="Valor unitario de ${esc(r[0])}"><small>${esc(String(r[4] || '').replace(/^\$\s?[\d.]+\s*/, '')) || 'c/u'}</small>`
+      + (c ? `<small class="cc-ant">Antes ${fmt(c.antes)} · ${d > 0 ? 'sube' : 'baja'} ${num(Math.abs(d / (c.antes || 1)) * 100, 0)} % <button type="button" data-pvolver="${esc(p)}">Volver</button></small>` : ''); };
+  const DB = difBase();
+  const pct = (u, b) => b ? num(u / b * 100, 1) + ' %' : '—', ab = MAS_OP.has('costos-' + V.k) ? 'open' : '';
+  box.hidden = false;
+  box.innerHTML = `<details class="g-det g-blq" data-mas="costos-${V.k}" ${ab} style="margin:0"><summary class="lst-sum"><i class="lst-fl" aria-hidden="true"></i><b>Costos · ${fmt(V.costo)}</b>
+    <small>Utilidad ${pct(V.utilidad, V.venta)} de la venta · valor ${fmt(V.venta)}${pr.aplicarIva ? ' más IVA' : ''}</small><small>Toca para ver en qué se va la plata</small></summary>
+    ${DB ? `<div class="cc-aviso"><b>Cambiaste ${DB.C.length === 1 ? '1 precio' : DB.C.length + ' precios'} frente a tu base</b> (${DB.C.map(([p, c]) => esc(c.n)).join(', ')}). El costo de esta parte ${V.costo - DB.c0 >= 0 ? 'sube' : 'baja'} <b>${fmt(Math.abs(V.costo - DB.c0))}</b>: antes ${fmt(DB.c0)}. Ya quedó así en Precios para todas las cotizaciones.</div>` : ''}
+    <table class="cc-t"><tr class="cc-h"><td>Concepto</td><td class="n">Cantidad</td><td class="n">Valor unitario</td><td class="n">Total</td></tr>
+    ${D.map(g => `<tr class="cc-s"><td colspan="4">${esc(g.t)}</td></tr>` + g.l.map(r => `<tr><td>${esc(r[0])}${r[5] ? `<small>${esc(r[5])}</small>` : ''}</td><td class="n">${q(r)}</td><td class="n">${vu(r)}</td><td class="n"><b>${fmt(+r[3])}</b></td></tr>`).join('')).join('')}
+    ${(pr.costosExtra || []).filter(c => c.parte === parteCx(V.k)).length ? `<tr class="cc-s"><td colspan="4">Costos adicionales</td></tr>` + pr.costosExtra.filter(c => c.parte === parteCx(V.k)).map(c => `<tr><td>${esc(c.n)}</td><td class="n">1 und</td><td class="n">${fmt(+c.v || 0)} c/u</td><td class="n"><b>${fmt(+c.v || 0)}</b></td></tr>`).join('') : ''}</table>
+    <div class="cc-tab" style="margin-top:6px">
+    <div class="cc-f cc-tot"><span>Costo total</span><b>${fmt(V.costo)}</b></div>
+    <div class="cc-f cc-ut"><span>Utilidad <small>${pct(V.utilidad, V.venta)} de la venta · ${pct(V.utilidad, V.costo)} sobre el costo</small></span><b>${fmt(V.utilidad)}</b></div>
+    <div class="cc-f cc-tot"><span>Valor para el cliente${pr.aplicarIva ? ' (sin IVA)' : ''}</span><b>${fmt(V.venta)}</b></div></div>
+    <b class="cs-t" style="display:block;margin:14px 0 6px">Costos adicionales</b>
+    ${(pr.costosExtra || []).filter(c => c.parte === parteCx(V.k)).map(c => `<div class="cc-f cc-x"><span>${esc(c.n)}</span><b>${fmt(+c.v || 0)}</b>${(cfg.costosFrec || []).some(q => q.n.toLowerCase() === String(c.n).toLowerCase()) ? '' : `<button type="button" class="cc-bt" data-cxguar="${c.id}" title="Que quede en Precios para las próximas cotizaciones">Guardar en Precios</button>`}<button type="button" class="cc-bt" data-cxdel="${c.id}" aria-label="Quitar">Quitar</button></div>`).join('') || '<p class="hint" style="margin:0 0 6px">Lo que no esté arriba: andamio, viáticos, flete extra, permisos del edificio…</p>'}
+    ${(cfg.costosFrec || []).length ? `<div class="cc-chips">${cfg.costosFrec.map((q, i) => `<button type="button" data-cxfrec="${i}">+ ${esc(q.n)} <small>${fmt(+q.p || 0)}</small></button>`).join('')}</div>` : ''}
+    <div class="cc-add"><input data-cxn placeholder="Qué es (ej: andamio)" aria-label="Qué es"><input data-cxv type="number" min="0" step="1000" placeholder="Costo" aria-label="Costo"><button type="button" data-cxadd>Agregar</button></div>
+    <p class="hint" style="margin:10px 0 0">Se cobran con la utilidad de los cobros. "Guardar en Precios" lo deja listo para las próximas cotizaciones. Solo lo ves tú; nunca sale en la propuesta.</p></details>`;
+}
 function verParte(k){
   const g = $('#grupos'); if (!g) return; const cambio = g.dataset.ver !== k; g.dataset.ver = k;
   { const dc = ($('#datos') || {}).closest && $('#datos').closest('.card'); if (dc) dc.style.display = k === 'todo' ? '' : 'none'; }   // los datos del cliente son del proyecto completo: van en "Todo"
@@ -7533,7 +7597,7 @@ function verParte(k){
     if (on === 't-desp') renderDespiece(); if (on === 't-plano') renderPlano(); if (on === 't-cuentas') renderPagos(); }
   const oc = $('#otrosCard'); if (oc) oc.style.display = k.startsWith('pu-') ? 'none' : '';   // otros ítems y cobros son de la cocina
   { const t = $('#utilTit'); if (t) t.textContent = k === 'todo' ? 'Utilidad de todo el proyecto' : k.startsWith('pu-') ? 'Utilidad de esta parte' : 'Utilidad de esta cotización'; }
-  if (typeof R !== 'undefined' && R){ const b = $('#resumen'); if (b && b._orig != null){ b.innerHTML = b._orig; b._orig = null; } pintarUtil(); pintarResPu(); }
+  if (typeof R !== 'undefined' && R){ const b = $('#resumen'); if (b && b._orig != null){ b.innerHTML = b._orig; b._orig = null; } pintarUtil(); pintarResPu(); pintarCostos(); }
   [...g.children].forEach(c => { const p = c.dataset.parte || (c.dataset.eid ? 'esp-' + c.dataset.eid : ''); c.style.display = k === 'todo' || p === k ? '' : 'none'; });
   $$('#partesBar [data-parte-ver]').forEach(b => b.classList.toggle('on', b.dataset.parteVer === k));
 }
@@ -7806,6 +7870,8 @@ document.addEventListener('click', async ev => {
   if (u){ const k = u.dataset.usarp, antes = cfg.herrajes[k].p, v = +u.dataset.v; cfg.herrajes[k].p = v; store.set('cotizador.config', cfg); recalc(); renderCfg();
     avisoDeshacer(`${nomTaller(k)}: ahora ${fmt(v)} (antes ${fmt(antes)})`, () => { cfg.herrajes[k].p = antes; store.set('cotizador.config', cfg); recalc(); renderCfg(); }); }
 });
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-cfdel]'); if (!b) return; const L = cfg.costosFrec || [], i = +b.dataset.cfdel, [q] = L.splice(i, 1); if (!q) return; store.set('cotizador.config', cfg); renderCfg(); pintarCostos();
+  avisoDeshacer(`Quitaste "${q.n}" de Precios.`, () => { L.splice(i, 0, q); store.set('cotizador.config', cfg); renderCfg(); pintarCostos(); }); });
 function renderCfg(){
   const inp = (path, label, type = 'number') => {
     const v = getPath(cfg, path);
@@ -7869,6 +7935,8 @@ function renderCfg(){
     ${Object.entries(cfg.manoObra).map(([k, v]) => inp(`manoObra.${k}.p`, esc(v.n))).join('')}</div></div>
   <div class="card"><h2>Torres de cocina por mueble</h2><p class="muted" style="margin-top:-6px">Hornos, alacena y nevera se cobran por mueble, no por metro.</p><div class="grid">
     ${Object.entries(cfg.torres).map(([k, v]) => inp(`torres.${k}.p`, esc(v.n) + ': fabricación') + inp(`torres.${k}.ins`, esc(v.n) + ': instalación')).join('')}</div></div>
+  <div class="card"><h2>Costos adicionales guardados</h2><p class="muted" style="margin-top:-6px">Lo que agregas en Cotización → Costos y guardas aquí. Sale como atajo en cada cotización para no olvidarlo.</p>
+    ${(cfg.costosFrec || []).length ? `<div class="grid">${cfg.costosFrec.map((q, i) => inp(`costosFrec.${i}.p`, esc(q.n)) ).join('')}</div><div class="bar" style="margin-top:8px">${cfg.costosFrec.map((q, i) => `<button type="button" data-cfdel="${i}">Quitar ${esc(q.n)}</button>`).join('')}</div>` : '<p class="hint">Todavía no hay ninguno.</p>'}</div>
   <div class="card"><h2>Comercial</h2><div class="grid">
     ${inp('margen','Margen de utilidad de los muebles (%)')}${inp('margenMeson','Utilidad del mesón (%)')}${inp('iva','IVA (%)')}${inp('redondeo','Redondear precios a')}</div>
     <label class="f" style="margin-top:10px"><span>Condiciones (salen al final del detalle de la cotización)</span><textarea data-c="condiciones">${esc(cfg.condiciones)}</textarea></label>
@@ -8056,8 +8124,8 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     : `${mods.length} mueble${mods.length === 1 ? '' : 's'} a la medida`;
   const tt = esCocina ? '' : tipos.length === 1 && TEXTOS_TIPO[tipos[0]] ? tipos[0] : 'varios';   // textos del tipo (vacío = cocina)
   const pus = R.mods.filter(x => x.m._pu);   // puertas corrediza y plegable: renglón propio (pedido del usuario 21-12-2026)
-  const fIva = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1, extraPu = x => { const P = (R.partes || {})['pu-' + x.m.espacio]; return P && P.mods[0] === x ? P.extraP || 0 : 0; }, vPu = x => Math.round((x.precio + extraPu(x)) * fIva),   // su instalación va en su hoja
-  totPu = sum(pus, x => Math.round(x.precio * fIva)), tot1 = R.total - totPu;   // la puerta va en su propia hoja
+  const fIva = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1, parteDe = x => (R.partes || {})['pu-' + x.m.espacio], basePu = x => { const P = parteDe(x); return x.precio + (P && P.mods[0] === x ? P.cxP || 0 : 0); }, extraPu = x => { const P = parteDe(x); return P && P.mods[0] === x ? P.extraP || 0 : 0; }, vPu = x => Math.round((basePu(x) + extraPu(x)) * fIva),   // su instalación va en su hoja
+  totPu = sum(pus, x => Math.round(basePu(x) * fIva)), tot1 = R.total - totPu;   // la puerta va en su propia hoja
   const inv = [{k:'muebles', i:'mueble', t:esCocina ? 'Muebles de cocina' : TEXTOS_TIPO[tt].inv, s:subMuebles, v:R.pMuebles - sum(pus, x => x.precio)},
     ...R.mesones.map((x, j) => ({k:'meson' + j, i:'meson', t:`Mesón en ${x.info.tipo.toLowerCase()}`, s:`${x.info.nombre}${x.barra ? ` · barra de ${cm(x.largo)} × ${cm(x.fondo)} cm` : x.isla ? ' · isla' : ' · ' + salpTxt(x)}${R.mesones.length > 1 && !x.isla ? ' · ' + x.e.nombre : ''}`, v:x.precio})),
     ...R.especiales.map(x => ({k:'esp-' + x.k, i:baseH(x.k) === 'torreAlacena' ? 'canasta' : 'herraje', t:x.n.replace(/\s*\(.*\)\s*$/, ''), s:`${baseH(x.k) === 'gatoEspecial' ? x.q + (x.q > 1 ? ' pares · ' : ' par · ') : x.q > 1 ? x.q + ' unidades · ' : ''}herraje especial`, v:x.precio})),
@@ -8166,14 +8234,27 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
         ...(q.mar ? [['lapiz', 'Marco', 'Marco en melamina dentro del vano, del mismo color.']] : []),
         ['diseno', 'Apertura', q.cor ? (n > 1 ? 'Las hojas se corren a los lados.' : 'La hoja se corre a un lado.') : 'Las hojas se doblan y se recogen a un lado.']];
       return `<div class="pp pp-parte">${marca(k + ':t2', x.m.nombre.toUpperCase())}
-        ${muestra ? `<div class="pp-hero" style="display:grid;grid-template-columns:78mm 1fr;gap:3mm"><div class="pp-img" style="height:78mm;background-image:url('${muestra.src}')"></div>${(v3.pu || {})[q.a.id] ? `<div class="pp-img" style="height:78mm;background-image:url('${v3.pu[q.a.id]}')"></div>` : `<div style="height:78mm;background:#f6f3ee;border-radius:4px;display:flex;align-items:center">${svgPuerta(q)}</div>`}</div>` : `<div class="pp-hero" style="height:78mm;background:#f6f3ee;border-radius:4px;display:flex;align-items:center;justify-content:center">${svgPuerta(q)}</div>`}
+        ${muestra ? `<div class="pp-hero" style="display:grid;grid-template-columns:64mm 1fr;gap:3mm;align-items:start"><div class="pp-img" style="height:66mm!important;background-image:url('${muestra.src}')"></div>${(v3.pu || {})[q.a.id] ? `<div class="pp-img" style="height:66mm!important;background-image:url('${v3.pu[q.a.id]}')"></div>` : `<div style="height:78mm;background:#f6f3ee;border-radius:4px;display:flex;align-items:center">${svgPuerta(q)}</div>`}</div>` : `<div class="pp-hero" style="height:78mm;background:#f6f3ee;border-radius:4px;display:flex;align-items:center;justify-content:center">${svgPuerta(q)}</div>`}
         <div class="pp-dos"><div class="pp-col"><div class="pp-pill oro">${G('pillRes', 'RESUMEN DE INVERSIÓN')}</div>
           <div class="pp-caja pp-inv"><div class="pp-inv-f">${ico('mueble', 26)}<div class="pp-inv-t">${Pp(`inv:${k}:t`, x.m.nombre)}<small>${Pp(`inv:${k}:s`, `${med} · ${n > 1 ? n + ' hojas' : '1 hoja'}${q.mar ? ' · con marco' : ''}`)}</small></div><div class="pp-inv-v">${fmt(vPu(x))}</div></div></div>
           <div class="pp-total"><div>${G('total', 'TOTAL INVERSIÓN')}${pr.aplicarIva ? ` <small>(incluye IVA ${cfg.iva}%)</small>` : ''}</div><b>${fmt(vPu(x))}</b></div></div>
           <div class="pp-col"><div class="pp-pill negro">${G('pillSpec', 'ESPECIFICACIONES DEL PROYECTO')}</div><div class="pp-caja pp-spec">
           ${sp.map(([i, t, d], z) => `<div class="pp-spec-f">${ico(i, 20)}<div><b>${Pp(`spec:${k}${z}:t`, t)}:</b><br>${Pp(`spec:${k}${z}:d`, d)}</div></div>`).join('')}</div></div></div>
         ${(fp => fp.length ? `<div class="pp-gal" style="grid-template-columns:repeat(${fp.length},1fr)">${fp.map(g => `<figure>${g.svg ? `<div style="height:36mm;background:#f6f3ee;border-radius:4px;display:flex;align-items:center">${g.svg}</div>` : `<div class="pp-img" style="height:36mm;background-image:url('${g.src}');background-size:contain;background-repeat:no-repeat;background-color:#fff"></div>`}<figcaption>${esc(g.txt)}</figcaption></figure>`).join('')}</div>` : '')(fh.filter(h => h !== muestra).slice(0, 4))}
+        ${condPu(k, q)}
         ${pie}</div>`; };
+    function condPu(k, q){
+      const inc = ['Fabricación de las hojas en melamina RH con canto rígido', 'Riel, rodamientos y herrajes', 'Instalación', 'Transporte'], no = ['Obra civil, pintura ni resanes del vano', ...(q.marco || (q.a && q.a.pu && q.a.pu.mar && !q.a.arco) ? [] : ['Marco de la puerta'])];
+      return `<div class="pp-tres${notaV ? '' : ' sin-nota'}" style="margin-top:3mm">
+      <div><div class="pp-pill oro chica">${G('pillInc', 'INCLUYE')}</div><ul class="pp-lista si">${inc.map((l, i) => `<li>${ico('check', 15)}${Pp(`puInc:${i}`, l)}</li>`).join('')}</ul></div>
+      <div><div class="pp-pill negro chica">${G('pillNo', 'NO INCLUYE')}</div><ul class="pp-lista no">${no.map((l, i) => `<li>${ico('equis', 15)}${Pp(`puNo:${i}`, l)}</li>`).join('')}</ul></div>
+      <div><div class="pp-pill oro chica">${G('pillCond', 'CONDICIONES COMERCIALES')}</div>
+        <div class="pp-cond">${ico('calendario', 20)}<div><b>${G('tEnt', 'TIEMPO DE ENTREGA')}</b><br>${G('entrega', P.entrega)}</div></div>
+        <div class="pp-cond">${ico('llave', 20)}<div><b>${G('tIns', 'TIEMPO DE INSTALACIÓN')}</b><br>${G('instalacion', P.instalacion)}</div></div>
+        <div class="pp-cond">${ico('pago', 20)}<div><b>${G('tPago', 'FORMA DE PAGO')}</b><br>${conIdx(P.pago).map(({l, i}) => L('pago', i, l)).join('<br>')}</div></div>
+      </div>
+      ${notaV ? `<div class="pp-nota">${ico('escudo', 30)}<div><b>${G('tNota', 'NOTA IMPORTANTE')}</b><br>${G('nota', P.nota)}</div></div>` : ''}
+    </div>`; }
     const partes = [{t:esCocina ? 'Cocina' : TEXTOS_TIPO[tt] ? TEXTOS_TIPO[tt].inv : 'Muebles', s:subMuebles, v:tot1}, ...pus.map(x => ({t:x.m.nombre, s:`${cm(x.m._pu.W)} × ${cm(x.m._pu.H)} cm`, v:vPu(x)}))];
     if (solo) return pus.filter(x => 'pu-' + x.m.espacio === solo).map((x, j) => hojaPu(x, j)).join('').replace('pp pp-parte', 'pp');   // la puerta sola: solo su hoja
     const resumen = `<div class="pp pp-parte">${marca('t2res', 'RESUMEN DEL PROYECTO')}
@@ -8181,7 +8262,8 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
       <div class="pp-caja pp-inv">${partes.map((x, j) => `<div class="pp-inv-f">${ico('mueble', 26)}<div class="pp-inv-t">${Pp(`res:${j}:t`, x.t)}<small>${esc(x.s)}</small></div><div class="pp-inv-v">${fmt(x.v)}</div></div>`).join('')}</div>
       ${sum(partes, x => x.v) - R.total > 1000 ? `<p style="font-size:12px;margin:3mm 0 0">${G('txtJunto', 'Haciendo todo junto, el transporte se cobra una sola vez')}: ahorras <b>${fmt(sum(partes, x => x.v) - R.total)}</b>.</p>` : ''}
       <div class="pp-total"><div>${G('totalTodo', 'TODO EL PROYECTO')}${pr.aplicarIva ? ` <small>(incluye IVA ${cfg.iva}%)</small>` : ''}</div><b>${fmt(R.total)}</b></div>
-      <div style="height:10mm"></div>${pie}</div>`;
+      ${condPu('res', {marco:true}).replace(/<div><div class="pp-pill oro chica">[^]*?<\/ul><\/div>\s*<div><div class="pp-pill negro chica">[^]*?<\/ul><\/div>/, '')}
+      <div style="height:6mm"></div>${pie}</div>`;
     return pus.map(hojaPu).join('') + resumen;
   }
 }
@@ -8235,7 +8317,7 @@ function ajustarHoja(conZoom = true){
 }
 // Foto grande de la propuesta: el alto se ajusta a la forma de la foto y se ve completa, sin recortes (pedido del usuario)
 async function fotoHero(root){
-  const el = root && root.querySelector('.pp-hero .pp-img'); if (!el) return;
+  const el = root && root.querySelector('.pp-hero .pp-img'); if (!el || el.parentElement.querySelectorAll('.pp-img').length > 1) return;   // la hoja de la puerta lleva dos fotos de alto fijo
   const u = /url\(["']?(.*?)["']?\)/.exec(el.style.backgroundImage || ''); if (!u) return;
   const im = new Image(); im.src = u[1];
   try { await im.decode(); } catch (err){ return; }
@@ -8447,16 +8529,16 @@ function datosResumen(){
       .map(([c, v, n, u]) => [`${it.n || 'Mueble'}: ${c.toLowerCase()}`, n, u, v * n, `${fmt(v)} ${u === 'm' ? 'por metro' : 'c/u'}`])),
     ...(MB.transp ? [['Transporte', 1, 'und', MB.transp, '']] : []), ...(MB.gastos ? [['Otros gastos', 1, 'und', MB.gastos, '']] : []),
     ...(MB.rete ? [['Retención que descuenta el cliente', '', '', MB.rete, `${num(MB.pct * 100, 1)} % del total`]] : [])] : [
-    ...R.mats.flatMap(mt => [mt.ent && [`Lámina ${matLabel(mt.info)}`, mt.ent, 'láminas', mt.ent * mt.info.precio, `${fmt(mt.info.precio)} c/u`],
+    ...R.mats.flatMap(mt => [mt.ent && [`Lámina ${matLabel(mt.info)}`, mt.ent, 'láminas', mt.ent * mt.info.precio, `${fmt(mt.info.precio)} c/u`, '', 'mat:' + mt.info.id],
       mt.media && [`Media lámina ${matLabel(mt.info)}`, 1, 'media', precioMedia(mt.info.precio), `mitad + ${num(cfg.mediaExtra)} %`]].filter(Boolean)),
-    ...(R.nF ? [[`${cfg.fondo.nombre}`, R.nF, 'láminas', R.cF, `${fmt(cfg.fondo.precio)} c/u`]] : []),
-    [`Corte`, R.nTab + R.nF, 'tableros', R.cCorte, `${fmt(cfg.corte)} por tablero`],
-    [`Canto rígido (puertas y frentes)`, +R.cantoR.toFixed(4), 'm', R.cantoR * (+cfg.canto || 0), `${fmt(cfg.canto)} por metro`],
-    [`Canto flexible (demás piezas)`, +R.cantoF.toFixed(4), 'm', R.cantoF * (+cfg.cantoFlex || 0), `${fmt(cfg.cantoFlex)} por metro`],
-    ...hjN.map(([k, q]) => [`Herraje: ${cfg.herrajes[k] ? cfg.herrajes[k].n : k}`, q, 'und', q * (cfg.herrajes[k] ? +cfg.herrajes[k].p || 0 : 0), `${fmt(cfg.herrajes[k]?.p)} c/u`]),
-    ...Object.entries(moCat).map(([k, v]) => [`Mano de obra: ${cfg.manoObra[k] ? cfg.manoObra[k].n : k}`, +v.ml.toFixed(4), 'ml', v.mo, `${fmt(cfg.manoObra[k]?.p)} por ml`, 'carpintero']),
-    ...R.mods.filter(x => x.mo && torreCob(x.m)).map(x => [`Mano de obra: ${x.m.nombre}`, x.q, 'und', x.mo, `${fmt(torreCob(x.m).p)} c/u`, 'carpintero']),
-    ...R.mods.filter(x => x.ins).map(x => [`Instalación: ${x.m.nombre}`, x.q, 'und', x.ins, `${fmt(torreCob(x.m).ins)} c/u`, 'instalador']),
+    ...(R.nF ? [[`${cfg.fondo.nombre}`, R.nF, 'láminas', R.cF, `${fmt(cfg.fondo.precio)} c/u`, '', 'fondo.precio']] : []),
+    [`Corte`, R.nTab + R.nF, 'tableros', R.cCorte, `${fmt(cfg.corte)} por tablero`, '', 'corte'],
+    [`Canto rígido (puertas y frentes)`, +R.cantoR.toFixed(4), 'm', R.cantoR * (+cfg.canto || 0), `${fmt(cfg.canto)} por metro`, '', 'canto'],
+    [`Canto flexible (demás piezas)`, +R.cantoF.toFixed(4), 'm', R.cantoF * (+cfg.cantoFlex || 0), `${fmt(cfg.cantoFlex)} por metro`, '', 'cantoFlex'],
+    ...hjN.map(([k, q]) => [`Herraje: ${cfg.herrajes[k] ? cfg.herrajes[k].n : k}`, q, 'und', q * (cfg.herrajes[k] ? +cfg.herrajes[k].p || 0 : 0), `${fmt(cfg.herrajes[k]?.p)} c/u`, '', cfg.herrajes[k] ? `herrajes.${k}.p` : '']),
+    ...Object.entries(moCat).map(([k, v]) => [`Mano de obra: ${cfg.manoObra[k] ? cfg.manoObra[k].n : k}`, +v.ml.toFixed(4), 'ml', v.mo, `${fmt(cfg.manoObra[k]?.p)} por ml`, 'carpintero', cfg.manoObra[k] ? `manoObra.${k}.p` : '']),
+    ...R.mods.filter(x => x.mo && torreCob(x.m)).map(x => [`Mano de obra: ${x.m.nombre}`, x.q, 'und', x.mo, `${fmt(torreCob(x.m).p)} c/u`, 'carpintero', `torres.${TORRE_DE[x.m.tipo]}.p`]),
+    ...R.mods.filter(x => x.ins).map(x => [`Instalación: ${x.m.nombre}`, x.q, 'und', x.ins, `${fmt(torreCob(x.m).ins)} c/u`, 'instalador', `torres.${TORRE_DE[x.m.tipo]}.ins`]),
     ...R.otros.filter(x => x.q).map(x => [`Otro: ${x.o.desc || 'ítem'}`, x.q, 'und', x.costo, '']),
     ...R.cobros.map(c => c.k !== 'instalacion' ? [c.n, '', '', c.costo, c.det] : +pr.instalacion > 0 || R.instT || !R.mlInst ? [c.n, '', '', c.costo, c.det, 'instalador'] : [c.n, c.costo / (+((cfg.cobros || {}).instalacion || {}).p || c.costo / R.mlInst), 'ml', c.costo, c.det, 'instalador'])
   ];
