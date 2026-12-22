@@ -14058,11 +14058,22 @@ const buscarSel = () => { const s = ui.sel, pi = P(); if (!s) return; if (s.t ==
 
 /* ---- Imán ---- */
 const imanPx = () => Math.min(.25, 10 * escalaPx());
-function iman(p, o = {}){ const t = imanPx(), ns = G.nodos.filter(n => !o.sin || dist(n, o.sin) > .01); let x = Math.round(p[0] * 20) / 20, z = Math.round(p[1] * 20) / 20;
+function iman(p, o = {}){ const t = imanPx(), q = o.paso || 20, ns = G.nodos.filter(n => !o.sin || dist(n, o.sin) > .01); let x = Math.round(p[0] * q) / q, z = Math.round(p[1] * q) / q;
   const c = ns.filter(n => dist(n, p) < t * 1.3).sort((a, b) => dist(a, p) - dist(b, p))[0]; if (c && !o.recto) return [...c];
   if (o.desde && !o.libre){ if (Math.abs(p[0] - o.desde[0]) > Math.abs(p[1] - o.desde[1])) z = p[1] = o.desde[1]; else x = p[0] = o.desde[0]; }
+  const gg = aGuia(p, x, z, t, o); if (gg) return [r3(gg[0]), r3(gg[1])];
   const px = ns.filter(n => Math.abs(n[0] - p[0]) < t).sort((a, b) => Math.abs(a[0] - p[0]) - Math.abs(b[0] - p[0]))[0], pz = ns.filter(n => Math.abs(n[1] - p[1]) < t).sort((a, b) => Math.abs(a[1] - p[1]) - Math.abs(b[1] - p[1]))[0];
   if (px && !(o.desde && x === o.desde[0])) x = px[0]; if (pz && !(o.desde && z === o.desde[1])) z = pz[1]; return [r3(x), r3(z)]; }
+// Líneas guía (como el metro de SketchUp): los muros y el metro se pegan a ellas y a donde se cruzan
+const dirG = g => { const L = dist(g.a, g.b) || 1; return [(g.b[0] - g.a[0]) / L, (g.b[1] - g.a[1]) / L]; };
+const cruce = (A, u, B, v) => { const d = u[0] * v[1] - u[1] * v[0]; if (Math.abs(d) < 1e-6) return null; const s = ((B[0] - A[0]) * v[1] - (B[1] - A[1]) * v[0]) / d; return [A[0] + u[0] * s, A[1] + u[1] * s]; };
+function aGuia(p, x, z, t, o){ const gs = (P().guias || []).map(g => { const u = dirG(g); return {g, u, d:Math.abs((p[0] - g.a[0]) * u[1] - (p[1] - g.a[1]) * u[0])}; }).filter(q => q.d < t).sort((a, b) => a.d - b.d); if (!gs.length) return null;
+  if (o.desde && !o.libre) return cruce(o.desde, x === o.desde[0] ? [0, 1] : [1, 0], gs[0].g.a, gs[0].u);
+  if (gs[1]){ const c = cruce(gs[0].g.a, gs[0].u, gs[1].g.a, gs[1].u); if (c && dist(c, p) < t * 1.5) return c; }
+  const g = gs[0], s = (p[0] - g.g.a[0]) * g.u[0] + (p[1] - g.g.a[1]) * g.u[1]; return [g.g.a[0] + g.u[0] * s, g.g.a[1] + g.u[1] * s]; }
+let guiaM = null;
+function previaGuia(p){ if (guiaM){ const m = guiaM, u = dirM(m), n = [-u[1], u[0]], g = (m.g || .12) / 2, v = (p[0] - m.a[0]) * n[0] + (p[1] - m.a[1]) * n[1], c = Math.max(0, Math.round((Math.abs(v) - g) * 100) / 100), d = Math.sign(v || 1) * (c + g); return {a:[r3(m.a[0] + n[0] * d), r3(m.a[1] + n[1] * d)], b:[r3(m.b[0] + n[0] * d), r3(m.b[1] + n[1] * d)], t:`${cm(c)} cm del muro`}; }
+  const q = iman([...p], {paso:100}); return dist(inicio, q) < .05 ? null : {a:inicio, b:q, t:cm(dist(inicio, q))}; }
 function muroCerca(p, max = .6){ let r = null; G.edges.forEach(e => { const q = proy(p, e.m.a, e.m.b); if (q.d < max && (!r || q.d < r.d)) r = {...q, m:e.m, s:q.t * largo(e.m)}; }); if (r){ const u = dirM(r.m), n = [-u[1], u[0]]; r.lado = (p[0] - r.p[0]) * n[0] + (p[1] - r.p[1]) * n[1] >= 0 ? 1 : -1; r.n = [n[0] * r.lado, n[1] * r.lado]; } return r; }
 const medC = c => { if (c.k === 'cot') return {w:c.w || 2, d:c.d || .6, h:c.h || 2.2}; const d = defDe(c.k) || {w:.5, d:.5, h:.5}; return {w:c.w || d.w, d:c.d || d.d, h:c.h || d.h}; };
 const altoPiso = i => (+C.pisos[i].alto || 2.4) + .2;
@@ -14257,11 +14268,12 @@ function pintarPlano(){
   if (sm){ s += tr(sm.a, sm.b, (sm.g || .12) + .05, {e:1, s:`fill="none" stroke="#c98a2e" stroke-width="${2.5 * k}"`}); if (!ui.med) cota(sm, '#b06a10'); if (ui.fase === 'hoy' || sm.e === 'n') [sm.a, sm.b].forEach((p, i) => { s += `<circle data-nodo="${i}" cx="${p[0]}" cy="${p[1]}" r="${7 * k}" fill="#fff" stroke="#c98a2e" stroke-width="${2.5 * k}"/>`; }); }
   const sc = ui.sel && ui.sel.t === 'cosa' && ui.sel.o; if (sc && !ui.cli && !esCot(sc) && !(sc.e === 'q' && ui.fase === 'prop')) ladosC(sc).forEach((l, i) => { s += agarre(l.p, `data-lado="${i}"`, k); });
   if (ui.panel === 'rev' && !ui.cli) REV.filter(r => r.i === ui.piso && r.p && r.n !== 'dato').forEach(r => { s += `<circle cx="${r.p[0]}" cy="${r.p[1]}" r="${9 * k}" fill="${NIV[r.n][1]}" stroke="#fff" stroke-width="${2 * k}"/><text x="${r.p[0]}" y="${r.p[1] + 4.5 * k}" font-size="${13 * k}" font-weight="700" text-anchor="middle" fill="#fff">!</text>`; });
+  if (!ui.cli) (pi.guias || []).forEach(g => { const u = dirG(g), a = [g.a[0] - u[0] * 200, g.a[1] - u[1] * 200], b = [g.b[0] + u[0] * 200, g.b[1] + u[1] * 200]; s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#b08a5a" stroke-width="${1.2 * k}" stroke-dasharray="${8 * k} ${5 * k}" pointer-events="none"/>`; });
   sv.innerHTML = s + `<g id="csPrev"></g>`; pintarPrevia();
 }
 function pintarPrevia(){ const g = $('#csPrev'), k = vb.k, pv = previa; let s = ''; if (pv && g){ const tx = (p, t) => `<text x="${p[0]}" y="${p[1]}" font-size="${14 * k}" font-weight="700" text-anchor="middle" fill="#9a5b00" style="paint-order:stroke;stroke:#fffdf8;stroke-width:${4 * k}px">${t}</text>`;
     if (pv.r){ const [a, b] = pv.r, x = Math.min(a[0], b[0]), z = Math.min(a[1], b[1]), w = Math.abs(a[0] - b[0]), d = Math.abs(a[1] - b[1]); s = `<rect x="${x}" y="${z}" width="${w}" height="${d}" fill="#c98a2e" fill-opacity=".14" stroke="#c98a2e" stroke-width="${2 * k}"/>` + tx([x + w / 2, z + d / 2], `${cm(w)} × ${cm(d)}`); }
-    if (pv.l) s = `<line x1="${pv.l[0][0]}" y1="${pv.l[0][1]}" x2="${pv.l[1][0]}" y2="${pv.l[1][1]}" stroke="#c98a2e" stroke-width="${pv.g ? Math.max(pv.g, 3 * k) : 2 * k}" stroke-opacity=".75"/>` + tx([(pv.l[0][0] + pv.l[1][0]) / 2, (pv.l[0][1] + pv.l[1][1]) / 2 - 10 * k], cm(dist(...pv.l)));
+    if (pv.l) s = `<line x1="${pv.l[0][0]}" y1="${pv.l[0][1]}" x2="${pv.l[1][0]}" y2="${pv.l[1][1]}" stroke="#c98a2e" stroke-width="${pv.g ? Math.max(pv.g, 3 * k) : 2 * k}" stroke-opacity=".75"${pv.gu ? ` stroke-dasharray="${8 * k} ${5 * k}"` : ''}/>` + tx([(pv.l[0][0] + pv.l[1][0]) / 2, (pv.l[0][1] + pv.l[1][1]) / 2 - 10 * k], pv.t || cm(dist(...pv.l)));
     if (pv.c) s = `<circle cx="${pv.c[0]}" cy="${pv.c[1]}" r="${5 * k}" fill="#c98a2e"/>`; if (pv.q) s = `<polygon points="${pts(pv.q)}" fill="#c98a2e" fill-opacity=".25" stroke="#c98a2e" stroke-width="${2 * k}"/>`; } if (g) g.innerHTML = s;
   if (T.prev){ T.sc.remove(T.prev); T.prev = null; T.sucio = true; } if (!T.sc || ui.vista !== '3d') return; const t = $('#csGuia'); if (!pv){ t.hidden = true; return; } const l = pv.r ? [pv.r[0], [pv.r[1][0], pv.r[0][1]], pv.r[1], [pv.r[0][0], pv.r[1][1]], pv.r[0]] : pv.l || (pv.q && [...pv.q, pv.q[0]]); if (l){ T.prev = new THREE.Line(new THREE.BufferGeometry().setFromPoints(l.map(p => new THREE.Vector3(p[0], .05, p[1]))), matS('prev', () => new THREE.LineBasicMaterial({color:0xc98a2e, depthTest:false}))); T.prev.renderOrder = 9; T.sc.add(T.prev); } t.hidden = !(pv.r || pv.l); if (pv.r) t.textContent = `${cm(Math.abs(pv.r[0][0] - pv.r[1][0]))} × ${cm(Math.abs(pv.r[0][1] - pv.r[1][1]))} cm`; else if (pv.l) t.textContent = cm(dist(...pv.l)) + ' cm'; }
 
@@ -14324,7 +14336,8 @@ function avisoCorto(t, ev){ const g = $('#csGuia'); if (ui.vista !== 'plano') re
 function adelanto(p, ev){ const t = ui.tool;
   if (t === 'cuarto') previa = inicio ? {r:[inicio, iman(p)]} : {c:iman(p)};
   else if (t === 'muro'){ const q = iman([...p], inicio ? {desde:inicio, libre:ev.shiftKey} : {}); previa = inicio ? {l:[inicio, q], g:.12} : {c:q}; }
-  else if (t === 'medir' || t === 'escala') previa = inicio ? {l:[inicio, ev.shiftKey || t === 'escala' ? p : iman([...p])]} : {c:p};
+  else if (t === 'medir' || t === 'escala') previa = inicio ? {l:[inicio, ev.shiftKey || t === 'escala' ? p : iman([...p], {paso:100})]} : {c:t === 'medir' ? iman([...p], {paso:100}) : p};
+  else if (t === 'guia'){ const g = inicio && previaGuia(p); previa = g ? {l:[g.a, g.b], t:g.t, gu:1} : {c:inicio || iman([...p], {paso:100})}; }
   else if (t === 'ab'){ const w = muroCerca(p, 1), d = ABER[ui.arg]; if (w){ const u = dirM(w.m), g = (w.m.g || .12) / 2 + .03, n = [-u[1] * g, u[0] * g], q = s => [w.p[0] + u[0] * s, w.p[1] + u[1] * s], a = q(-d[1] / 2), b = q(d[1] / 2); previa = {q:[[a[0] + n[0], a[1] + n[1]], [b[0] + n[0], b[1] + n[1]], [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]}; } else previa = null; }
   else if (t === 'cosa'){ const c = {...ui.arg, r:ui.arg.r || 0}; acomodar(c, p, true); previa = {q:esquinas(c)}; }
   pintarPrevia(); }
@@ -14340,7 +14353,8 @@ function arriba(ev){
 function moverExistente(id){ const o = JSON.parse(antes).pisos[ui.piso].cosas.find(c => c.id === id), c = P().cosas.find(q => q.id === id); if (!o || o.mov) return; const viejo = {...o, id:uid(), e:'q', mov:1}; P().cosas.push(viejo); c.e = 'n'; c.mov = 1; }
 function clicTool(p, ev){ const t = ui.tool;
   if (t === 'muro'){ const q = iman([...p], inicio ? {desde:inicio, libre:ev.shiftKey} : {}); if (inicio && dist(inicio, q) > .05){ cambiar(() => agregarMuro(inicio, q, ui.arg || {})); inicio = G.caras.length && G.sal.some((s, i) => dist(G.nodos[i], q) < TOL && s.length > 1) ? null : q; } else inicio = q; previa = inicio ? {c:inicio} : null; pintarPrevia(); pintarBarra(); return; }
-  if (t === 'medir'){ if (inicio){ const d = dist(inicio, iman([...p])); previa = {l:[inicio, iman([...p])]}; inicio = null; pintarPrevia(); avisoDeshacer(`Mide ${cm(d)} cm.`); } else inicio = iman([...p]); return; }
+  if (t === 'medir'){ const q = iman([...p], {paso:100}); if (inicio){ const d = dist(inicio, q); previa = {l:[inicio, q]}; inicio = null; pintarPrevia(); avisoDeshacer(`Mide ${cm(d)} cm.`); } else inicio = q; return; }
+  if (t === 'guia'){ if (!inicio){ const w = muroCerca(p, Math.max(.08, 8 * vb.k)); guiaM = w ? w.m : null; inicio = w ? [...w.p] : iman([...p], {paso:100}); return; } const g = previaGuia(p); inicio = null; guiaM = null; previa = null; if (!g) return pintarPrevia(); cambiar(() => { (P().guias = P().guias || []).push({a:g.a, b:g.b}); }); return; }
   if (t === 'escala'){ if (!inicio){ inicio = p; return; } ui.esc = dist(inicio, p); ui.escP = inicio; inicio = null; poner('sel'); if (ui.panel !== 'add' || ui.gr || ui.q || !ui.pasos) ui.panel = 'casa'; pintarPanel(); setTimeout(() => { const i = $('#csEsc'); if (i){ i.scrollIntoView({block:'center', behavior:'smooth'}); i.focus(); } }, 50); return; }
   if (t === 'ab'){ const w = muroCerca(p, 1), d = ABER[ui.arg]; if (!w) return avisoDeshacer('Toca un muro para ponerla ahí.'); const L = largo(w.m); if (L < d[1] * .6) return avisoDeshacer('Ese muro es muy corto.'); const wd = Math.min(d[1], L - .1), a = {id:uid(), t:ui.arg, p:r3(Math.max(wd / 2 + .05, Math.min(L - wd / 2 - .05, Math.round(w.s * 20) / 20))), w:r3(wd), h:d[2], s:d[3], e:eNuevo(), lado:w.lado}; cambiar(() => { (w.m.ab = w.m.ab || []).push(a); }); poner('sel'); return elegir({t:'ab', id:a.id}); }
   if (t === 'cosa') return ponerCosa(p); }
@@ -14529,7 +14543,7 @@ function irRev(j){ const r = REV[+j]; if (!r) return; if (r.i !== null && r.i !=
 
 /* ---- Pantalla ---- */
 const bt = (a, t, x = '') => `<button type="button" data-cs="${a}" ${x}>${t}</button>`, seg = (a, l, v) => `<span class="cs-seg">${l.map(([k, t]) => bt(a, t, `data-v="${k}" class="${k === v ? 'on' : ''}"`)).join('')}</span>`;
-const TXT = {cuarto:'Arrastra de una esquina a la otra (con el mouse o el dedo). Salen los 4 muros.', muro:'Toca donde empieza el muro y después donde termina. Sigue tocando para el siguiente. Esc suelta el muro y sigues con la herramienta; Espacio termina.', ab:'Toca el muro donde va.', cosa:'Toca el lugar donde va.', medir:'Toca dos puntos para medir.', escala:'Toca los dos extremos de una medida que conozcas en la foto. Después escribes cuánto mide.'};
+const TXT = {cuarto:'Arrastra de una esquina a la otra (con el mouse o el dedo). Salen los 4 muros.', muro:'Toca donde empieza el muro y después donde termina. Sigue tocando para el siguiente. Esc suelta el muro y sigues con la herramienta; Espacio termina.', ab:'Toca el muro donde va.', cosa:'Toca el lugar donde va.', medir:'Toca dos puntos para medir. Mide de 1 en 1 cm y se pega a esquinas y guías.', guia:'Toca un muro y aleja el mouse: la guía sale paralela y dice a cuántos cm queda; toca para dejarla. O toca dos puntos sueltos. Los muros se pegan a las guías.', escala:'Toca los dos extremos de una medida que conozcas en la foto. Después escribes cuánto mide.'};
 function pintarBarra(){
   const tg = (a, t, v) => bt(a, t, `class="${v ? 'on' : ''}" aria-pressed="${!!v}"`), en3 = ui.vista === '3d';
   $('#csTop').innerHTML = seg('fase', [['hoy', 'Cómo está hoy'], ['prop', 'La propuesta']], ui.fase) + seg('vista', [['plano', 'Plano'], ['3d', '3D'], ['andar', 'Recorrer']], ui.vista)
@@ -14592,7 +14606,7 @@ function pasoCasa(v){
 }
 function panelAgregar(){
   const nor = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(), volv = `<div class="cs-b">${bt('gr', 'Volver', 'data-v=""')}</div>`; let x = '';
-  if (!ui.gr && !ui.q) x += pasosCasa() + `<b class="cs-t">Espacios y muros</b><div class="cs-b">${bt('tool', 'Dibujar espacio', 'data-v="cuarto" class="cs-fu"')}${bt('tool', 'Muro', 'data-v="muro"')}${bt('tool', 'Medir', 'data-v="medir"')}</div><div class="cs-ch">${USOS.map(u => bt('uso', u, `data-v="${u}"`)).join('')}</div><b class="cs-t">Puertas y ventanas</b><div class="cs-ch">${nombres(ABER).map(([k, n]) => bt('ab', n, `data-v="${k}"`)).join('')}</div>`;
+  if (!ui.gr && !ui.q) x += pasosCasa() + `<b class="cs-t">Espacios y muros</b><div class="cs-b">${bt('tool', 'Dibujar espacio', 'data-v="cuarto" class="cs-fu"')}${bt('tool', 'Muro', 'data-v="muro"')}${bt('tool', 'Medir', 'data-v="medir"')}${bt('tool', 'Línea guía', 'data-v="guia"')}${(P().guias || []).length ? bt('sinGuias', 'Borrar guías') : ''}</div><div class="cs-ch">${USOS.map(u => bt('uso', u, `data-v="${u}"`)).join('')}</div><b class="cs-t">Puertas y ventanas</b><div class="cs-ch">${nombres(ABER).map(([k, n]) => bt('ab', n, `data-v="${k}"`)).join('')}</div>`;
   x += `<b class="cs-t">Muebles y accesorios</b><input id="csQ" type="search" placeholder="Buscar: cama, sofá, lavadora…" value="${esc(ui.q)}">`;
   if (ui.q) return x + (rejilla(Object.entries(CAT).filter(([, v]) => nor(v.n + ' ' + v.g).includes(nor(ui.q))).slice(0, 60)) || '<p class="cs-d">No hay nada con ese nombre.</p>');
   if (ui.gr === 'cots'){ const l = proyectos.filter(p => (p.modulos || []).length).flatMap(p => p.espacios.filter(e => p.modulos.some(m => m.espacio === e.id)).map(e => `<button type="button" class="cs-cot" data-cs="cot" data-v="${p.id}|${e.id}"><b>${esc(e.nombre || 'Mueble')}</b><small>${esc([p.numero, p.cliente, p.proyecto].filter(Boolean).join(' · '))}</small></button>`)); return x + volv + (l.join('') || '<p class="cs-d">Cuando hagas cotizaciones aparecen aquí para ponerlas dentro de la casa.</p>'); }
@@ -14678,6 +14692,7 @@ function usar(c){ C = c; C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []
 
 /* ---- Acciones ---- */
 const AC = {
+  sinGuias:() => { cambiar(() => { P().guias = []; }); avisoDeshacer('Guías borradas.'); },
   fase:v => { ui.fase = v; ui.sel = null; pintar(); }, vista:v => { const a = ui.vista; if (a === v) return; ui.vista = v; poner('sel'); if (a === 'andar' && T.r) salir(); if (v === 'andar') ui.toda = false; ui.encaja = v === 'andar' || a === 'andar' || ui.encaja; pintar(); },
   piso:v => { ui.piso = +v; ui.toda = false; ui.sel = null; vb.lista = false; ui.encaja = true; pintar(); }, toda:() => { ui.toda = !ui.toda; ui.sel = null; ui.encaja = true; pintar(); },
   parar:() => poner('sel'), des:() => volver(hist, fut), reh:() => volver(fut, hist), encajar:() => { if (ui.vista === 'plano'){ encajarPlano(); pintarPlano(); } else encajar(); },
@@ -14703,7 +14718,7 @@ const AC = {
     if (v === 'cero'){ const w = num($('#csAn').value) / 100, d = num($('#csFo').value) / 100; if (!(w > 1 && d > 1)) return avisoDeshacer('Escribe el ancho y el fondo en cm.'); C = c; agregarCuarto(0, 0, w, d, 'Espacio'); usar(c); } else { ui.panel = 'casa'; usar(c); $('#csFoto').click(); } }
 };
 function usarTool(v, arg){
-  let re = false; if (ui.vista === 'andar'){ if (T.r) salir(); ui.vista = '3d'; re = true; } if (ui.toda){ ui.toda = false; re = true; } if ((v === 'escala' || (/^(muro|cuarto)$/.test(v) && P().fondo)) && ui.vista !== 'plano'){ ui.vista = 'plano'; re = true; }
+  let re = false; if (ui.vista === 'andar'){ if (T.r) salir(); ui.vista = '3d'; re = true; } if (ui.toda){ ui.toda = false; re = true; } if ((v === 'escala' || v === 'guia' || (/^(muro|cuarto)$/.test(v) && P().fondo)) && ui.vista !== 'plano'){ ui.vista = 'plano'; re = true; }
   if (re){ ui.encaja = true; ui.sel = null; pintar(); } else elegir(null); poner(v, arg); if (innerWidth <= 640) $('#csLienzo').scrollIntoView({block:'nearest', behavior:'smooth'}); }
 function encajarFondo(){ const f = P().fondo, h = $('#csLienzo'), W = h.clientWidth, H = h.clientHeight; if (f && W && !P().muros.length){ vb.k = Math.max(f.w / W, f.w * f.r / H) * 1.15; vb.x = f.x + f.w / 2 - W / 2 * vb.k; vb.z = f.z + f.w * f.r / 2 - H / 2 * vb.k; vb.lista = true; } pintar(); }
 // En la propuesta, cambiar algo que ya existe = se quita lo de hoy y queda lo nuevo
