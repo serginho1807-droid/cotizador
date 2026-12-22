@@ -7529,7 +7529,8 @@ function pintarResPu(){
 function verParte(k){
   const g = $('#grupos'); if (!g) return; const cambio = g.dataset.ver !== k; g.dataset.ver = k;
   { const dc = ($('#datos') || {}).closest && $('#datos').closest('.card'); if (dc) dc.style.display = k === 'todo' ? '' : 'none'; }   // los datos del cliente son del proyecto completo: van en "Todo"
-  if (cambio){ const on = (document.querySelector('.tab.on') || {}).id; if (on === 't-desp') renderDespiece(); if (on === 't-plano') renderPlano(); if (on === 't-cuentas') renderPagos(); }
+  if (cambio){ const on = (document.querySelector('.tab.on') || {}).id; if (on === 't-cot' && $('#prevCaja') && $('#prevCaja').querySelector('.pp')) renderPrevia(true).catch(() => {});   // la vista previa es la de la parte elegida
+    if (on === 't-desp') renderDespiece(); if (on === 't-plano') renderPlano(); if (on === 't-cuentas') renderPagos(); }
   const oc = $('#otrosCard'); if (oc) oc.style.display = k.startsWith('pu-') ? 'none' : '';   // otros ítems y cobros son de la cocina
   { const t = $('#utilTit'); if (t) t.textContent = k === 'todo' ? 'Utilidad de todo el proyecto' : k.startsWith('pu-') ? 'Utilidad de esta parte' : 'Utilidad de esta cotización'; }
   if (typeof R !== 'undefined' && R){ const b = $('#resumen'); if (b && b._orig != null){ b.innerHTML = b._orig; b._orig = null; } pintarUtil(); pintarResPu(); }
@@ -8111,6 +8112,8 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
         `<tr><td><b>${esc(x.t || 'Mueble')}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</td><td class="c">${num(x.q)}</td><td class="n">${fmt(x.u)}</td><td class="n"><b>${fmt(x.u * x.q)}</b></td></tr>`).join('')}</table></div>
     <div class="pp-total"><div>${G('total', 'TOTAL INVERSIÓN')}</div><b>${fmt(R.total)}</b></div></div>`;
   const notaV = !(MB && MB.pct) && (P.nota || prev);   // si se hace retención, no va la nota "no admiten ningún tipo de retención"
+  const vista = parteSel();   // cada pestaña su propia propuesta (pedido del usuario 22-12-2026): la cocina sola, una puerta sola o todo
+  if (vista.startsWith('pu-') && pus.length) return hojasPartes(vista);
   return `<div class="pp">
     ${duo.length === 2 ? `<div class="pp-duo">${duo.map(g => `<figure><div class="pp-img"${prev ? ` data-fotoesp="${g.id}" title="Clic para cambiar la foto"` : ''} style="background-image:url('${fotos[g.id]}')"></div><figcaption>${esc(g.nombre)}</figcaption></figure>`).join('')}</div>` : heroSrc || prev ? `<div class="pp-hero">${imgSlot('hero', heroSrc, 'height:72mm', !!IP.hero)}</div>` : ''}
     <div class="pp-marca">
@@ -8150,10 +8153,10 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
       .map(([i, t], j) => `<div>${ico(i, 20)}<span>${G('sello' + j, t)}</span></div>`).join('')}</div>`}
     <div class="pp-pie"><div><div class="pp-cierre">${tt ? G('cierre_' + tt, TEXTOS_TIPO[tt].cierre) : G('cierre', P.cierre)}</div><div class="pp-frase">${G('frase', P.frase)}</div></div>
       <div class="pp-pie-emp">${logoPie}${contacto ? `<div class="pp-lema">${contacto}</div>` : ''}</div></div>
-  </div>${MB || !pus.length ? '' : hojasPartes()}`;
+  </div>${MB || !pus.length || vista.startsWith('esp-') ? '' : hojasPartes()}`;
   /* Propuesta por partes (pedido del usuario 21-12-2026): cada puerta en su hoja, como otro proyecto, y al final un resumen
      con el valor de cada parte y el total, para que el cliente escoja si lo hace todo o por partes. */
-  function hojasPartes(){
+  function hojasPartes(solo){
     const pie = `<div class="pp-pie"><div><div class="pp-cierre">${G('cierrePartes', 'Puedes hacerlo todo junto o por partes')}</div><div class="pp-frase">${G('frase', P.frase)}</div></div><div class="pp-pie-emp">${logoPie}${contacto ? `<div class="pp-lema">${contacto}</div>` : ''}</div></div>`;
     const marca = (k, t2) => `<div class="pp-marca"><div class="pp-logo">${logoImg}</div><div class="pp-tit"><div class="pp-t1">${G('propTit', 'PROPUESTA COMERCIAL')}</div><div class="pp-t2">${Pp(k, t2)}</div>
       <div class="pp-t3">${Pp('sub', 'Proyecto personalizado' + (pr.cliente ? ' para ' + pr.cliente : ''))} <span>· ${esc(pr.numero)} · ${esc(pr.fecha)}</span></div></div></div>`;
@@ -8172,6 +8175,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
         ${(fp => fp.length ? `<div class="pp-gal" style="grid-template-columns:repeat(${fp.length},1fr)">${fp.map(g => `<figure>${g.svg ? `<div style="height:36mm;background:#f6f3ee;border-radius:4px;display:flex;align-items:center">${g.svg}</div>` : `<div class="pp-img" style="height:36mm;background-image:url('${g.src}');background-size:contain;background-repeat:no-repeat;background-color:#fff"></div>`}<figcaption>${esc(g.txt)}</figcaption></figure>`).join('')}</div>` : '')(fh.filter(h => h !== muestra).slice(0, 4))}
         ${pie}</div>`; };
     const partes = [{t:esCocina ? 'Cocina' : TEXTOS_TIPO[tt] ? TEXTOS_TIPO[tt].inv : 'Muebles', s:subMuebles, v:tot1}, ...pus.map(x => ({t:x.m.nombre, s:`${cm(x.m._pu.W)} × ${cm(x.m._pu.H)} cm`, v:vPu(x)}))];
+    if (solo) return pus.filter(x => 'pu-' + x.m.espacio === solo).map((x, j) => hojaPu(x, j)).join('').replace('pp pp-parte', 'pp');   // la puerta sola: solo su hoja
     const resumen = `<div class="pp pp-parte">${marca('t2res', 'RESUMEN DEL PROYECTO')}
       <p style="font-size:12px;margin:8mm 0 4mm">${G('txtPartes', 'Este proyecto tiene varias partes. Cada una tiene su hoja con sus características y su valor: puedes hacerlo todo junto o escoger por partes.')}</p>
       <div class="pp-caja pp-inv">${partes.map((x, j) => `<div class="pp-inv-f">${ico('mueble', 26)}<div class="pp-inv-t">${Pp(`res:${j}:t`, x.t)}<small>${esc(x.s)}</small></div><div class="pp-inv-v">${fmt(x.v)}</div></div>`).join('')}</div>
