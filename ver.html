@@ -1274,7 +1274,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
     <div class="bar"><button class="pri" id="c3dCopiar">Copiar enlace</button><button id="c3dWa">Enviar por WhatsApp</button><button id="c3dVer">Ver como cliente</button><button id="c3dCerrar">Cerrar</button></div>
     <div id="c3dVivo" hidden><button type="button" id="c3dVivoB" class="c3d-sw on" role="switch" aria-checked="true"><i></i>Se actualiza solo</button><small id="c3dVivoT">Al día</small></div>
   </div>
-  <div id="c3dBar"><div><b id="c3dEmp"></b><small id="c3dTit"></small></div><div class="bar"><button data-c3d="abrir">Abrir todo</button><button data-c3d="cerrar">Cerrar todo</button><button data-c3d="luces">Apagar luces</button><button data-c3d="medidas" hidden>Ver medidas</button><button data-c3d="vista">Cambiar vista</button></div>
+  <div id="c3dBar"><div><b id="c3dEmp"></b><small id="c3dTit"></small></div><div class="bar"><button data-c3d="abrir">Abrir todo</button><button data-c3d="cerrar">Cerrar todo</button><button data-c3d="muros">Mostrar muros</button><button data-c3d="luces">Apagar luces</button><button data-c3d="medidas" hidden>Ver medidas</button><button data-c3d="vista">Cambiar vista</button></div>
     <small style="flex-basis:100%">Toca una puerta o una gaveta para abrirla. Arrastra para girar.<span id="c3dCm" hidden> Medidas en centímetros.</span></small></div>
   <div class="card v3d-lz" style="padding:0;overflow:hidden">
     <div id="v3dLienzo" style="width:100%;height:min(70vh,620px);background:#eceae5;position:relative">
@@ -10712,7 +10712,7 @@ function iniciarVisor(){
   // Tocar una puerta o gaveta la abre o la cierra (un clic sin arrastrar; arrastrar sigue girando la vista)
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
   const tocado = ev => {
-    const pu = typeof DIS !== 'undefined' && V3.dis && !DIS.par ? (DIS.puHit || []).filter(m => m.parent && m.parent.visible) : [], soloPu = V3.dis && ev.button !== 2;   // la puerta del hueco (corrediza o plegable) abre con el clic izquierdo (pedido del usuario 21-12-2026)
+    const pu = typeof DIS !== 'undefined' && (V3.dis || SOLO3D) && !DIS.par ? (DIS.puHit || []).filter(m => m.parent && m.parent.visible) : [], soloPu = V3.dis && ev.button !== 2;   // la puerta del hueco (corrediza o plegable) abre con el clic izquierdo (pedido del usuario 21-12-2026)
     if (soloPu ? !pu.length : (!V3.clicables || !V3.clicables.length) && !pu.length) return null;   // en Diseño, tocar escoge el mueble y el clic derecho abre la puerta
     const rc = r.domElement.getBoundingClientRect();
     ptr.set(((ev.clientX - rc.left) / rc.width) * 2 - 1, -((ev.clientY - rc.top) / rc.height) * 2 + 1);
@@ -10727,7 +10727,7 @@ function iniciarVisor(){
     abajo = null;
     const k = tocado(ev), mv = k && V3.movs[k];
     if (mv) marcarAbiertos([k], mv.target < 1);
-    else if (k && k.startsWith('pu:')){ const e = espDis(), a = e && obraIt(e).find(x => x.id === k.slice(3)); if (!a || !a.pu) return; a.pu.ab = a.pu.ab ? 0 : 1; guardar(); }   // puerta corrediza o plegable: abre y cierra con un clic
+    else if (k && k.startsWith('pu:')){ const e = espDis(), a = e && obraIt(e).find(x => x.id === k.slice(3)); if (!a || !a.pu) return; a.pu.ab = a.pu.ab ? 0 : 1; if (!SOLO3D) guardar(); }   // puerta corrediza o plegable: abre y cierra con un clic
     else if (k && k.startsWith('luz:')){ const g = k.slice(4), lz = V3.luces[g]; if (!lz) return;
       const off = new Set(pr.lucesOff3D || []), prender = off.has(g); if (prender) off.delete(g); else off.add(g);
       pr.lucesOff3D = [...off]; guardar(); prenderLuz(lz, prender); botonLuz(); }
@@ -11189,8 +11189,8 @@ async function capturas(sel){
   r.setSize(prev.x || 1, prev.y || 1, false); ajustarVisor(); ponerVista(vistaPrev);
   return out;
 }
-$('#v3dAbrir').onclick = () => marcarAbiertos(Object.keys(V3.movs || {}), true);
-$('#v3dCerrar').onclick = () => marcarAbiertos(Object.keys(V3.movs || {}), false);
+$('#v3dAbrir').onclick = () => { marcarAbiertos(Object.keys(V3.movs || {}), true); puertasObra(true); };
+$('#v3dCerrar').onclick = () => { marcarAbiertos(Object.keys(V3.movs || {}), false); puertasObra(false); };
 /* ---------- Pestaña "Diseño" (pedido del usuario 16-12-2026) ----------
    Armar la cocina de forma visual: fotos de los muebles a un lado, el 3D en el centro y una tarjeta corta al tocar un mueble.
    Trabaja sobre la MISMA cotización (pr): al pasar a "Cotización" ya está todo calculado. Usa el mismo visor de la Vista 3D
@@ -13261,11 +13261,14 @@ function verVivo(c, no){
   es.onerror = () => { if (!listo) no('No se pudo abrir el diseño: revisa tu conexión a internet.'); };
 }
 $('#c3dBar').addEventListener('click', ev => { const b = ev.target.closest('[data-c3d]'); if (!b) return; const k = b.dataset.c3d;
+  if (k === 'muros'){ DIS.murosC = !DIS.murosC; b.classList.toggle('pri', DIS.murosC); b.textContent = DIS.murosC ? 'Bajar muros' : 'Mostrar muros'; return bajarMuros(); }   // muros completos, como en Diseño (pedido del usuario 22-12-2026)
   if (k === 'vista'){ const vs = ['frente', 'izq', 'arriba', 'der']; ponerVista(vs[(vs.indexOf(V3.vista) + 1) % vs.length]); }
   else if (k === 'medidas'){ DIS.med = !DIS.med; verCotasCliente(); if (V3.camera){ const t = V3.controls.target; V3.camera.position.sub(t).multiplyScalar(DIS.med ? 1.18 : 1 / 1.18).add(t); V3.controls.update(); } }   // se aleja un poco para que quepan
   else if (k === 'luces'){ const g = Object.keys(V3.luces || {});    // prende o apaga todas (pedido del usuario 19-12-2026)
     const on = !g.some(x => V3.luces[x].on); pr.lucesOff3D = on ? [] : g; g.forEach(x => prenderLuz(V3.luces[x], on)); botonLuz(); }
-  else marcarAbiertos(Object.keys(V3.movs || {}), k === 'abrir'); });
+  else { marcarAbiertos(Object.keys(V3.movs || {}), k === 'abrir'); puertasObra(k === 'abrir'); } });
+// Abrir todo / Cerrar todo también corre las puertas del hueco (pedido del usuario 22-12-2026: la puerta en el enlace del cliente)
+function puertasObra(on){ const e = typeof espDis === 'function' && espDis(); if (!e) return; obraIt(e).forEach(a => { if (a.pu) a.pu.ab = on ? 1 : 0; }); }
 const dataABytes = d => Uint8Array.from(atob(d.split(',')[1]), c => c.charCodeAt(0));
 $('#v3dPng').onclick = () => {
   if (!V3.renderer || !V3.scene) return;
