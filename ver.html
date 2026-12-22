@@ -7453,6 +7453,7 @@ $('#utilRango').addEventListener('input', ev => ponerUtil(ev.target.value));
 $('#utilBox').addEventListener('click', ev => { const b = ev.target.closest('[data-util]'); if (b) ponerUtil(Math.round(+$('#utilNum').value || 0) + +b.dataset.util); });
 $('#utilNor').onclick = () => ponerUtil(R.mob ? null : +cfg.utilMeta || null);
 function recalc(){
+  if (pr.preciosCambio) pasarCambiosAlProyecto();
   tocaLista();   // la lista del equipo se pone al día sola
   R = calcular(pr); { const b = $('#resumen'); if (b) b._orig = null; } pintarUtil(); pintarAntes(); if (!SOLO3D) pintarNav3D(); if (document.body.classList.contains('en-dis')) refrescarDis();
   $$('[data-hsp]').forEach(d => { const e = pr.espacios.find(x => x.id === d.dataset.hsp), h = e ? herrajesEsp(e) : ''; if (d._h !== h){ d._h = h; d.innerHTML = h; } });   // precios según la medida de los muebles
@@ -7624,6 +7625,10 @@ const hayPreciosP = () => Object.keys(pr.preciosP || {}).length > 0;
 function conPreciosP(fn){ const P = Object.entries(pr.preciosP || {}); if (!P.length) return fn(); const back = P.map(([p]) => [p, crudoPrecio(p)]);
   P.forEach(([p, o]) => ponerPrecioSin(p, +o.v || 0)); try { return fn(); } finally { back.reverse().forEach(([p, b]) => { if (b.no) delete (cfg.preciosMat || {})[p.slice(4)]; else ponerPrecioSin(p, b.v); }); } }
 function conRP(fn){ if (!hayPreciosP()) return fn(); return conPreciosP(() => { const R0 = R; R = calcular(pr); parteVista._c = null; try { return fn(); } finally { R = R0; parteVista._c = null; } }); }
+// Lo que antes se cambiaba en Precios desde el banner (pr.preciosCambio) pasa a ser solo de ese proyecto y Precios vuelve a como estaba (pedido del usuario 22-12-2026: "No quiero que cambie los precios")
+function pasarCambiosAlProyecto(){ const C = pr.preciosCambio; if (!C) return; const L = Object.entries(C).filter(([p, c]) => precioBase(p) !== c.antes); delete pr.preciosCambio; if (!L.length) return;
+  const PP = pr.preciosP = pr.preciosP || {}; L.forEach(([p, c]) => { if (!PP[p]) PP[p] = {v:precioBase(p), n:c.n}; ponerPrecioBase(p, c.antes); });
+  renderCfg(); guardar(); avisoDeshacer(`Precios quedó como estaba (${L.map(([p, c]) => c.n + ': ' + fmt(c.antes)).join(', ')}). Lo que cambiaste quedó solo en este proyecto.`); }
 function cambiarPrecioP(p, v, n){
   if (!(v >= 0)) return; const PP = pr.preciosP = pr.preciosP || {}, b = precioBase(p), antes = PP[p] ? {...PP[p]} : null;
   if (v === b) delete PP[p]; else PP[p] = {v, n, ...(antes && antes.conf === v ? {conf:v} : {})}; if (!Object.keys(PP).length) delete pr.preciosP; recalc();
@@ -7670,11 +7675,11 @@ function pintarCostos(){
   const vu = r => { const p = r[6]; if (!p) return esc(r[4] || ''); if (PP[p]) return vuP(r); const v = precioBase(p), c = PC[p] && PC[p].antes !== v ? PC[p] : null, d = c ? v - c.antes : 0;
     return `<input class="cc-in${c ? ' cc-cam' : ''}" type="text" inputmode="numeric" value="${fmt(v)}" data-pbase="${esc(p)}" data-pn="${esc(r[0])}" aria-label="Valor unitario de ${esc(r[0])}"><small>${esc(String(r[4] || '').replace(/^\$\s?[\d.]+\s*/, '')) || 'c/u'}</small>`
       + (c ? `<small class="cc-ant">Antes ${fmt(c.antes)} · ${d > 0 ? 'sube' : 'baja'} ${num(Math.abs(d / (c.antes || 1)) * 100, 0)} % <button type="button" data-pvolver="${esc(p)}">Volver</button></small>` : ''); };
-  const vuP = r => { const p = r[6], o = PP[p], v = +o.v || 0, b = precioBase(p), d = v - b, ok = o.conf === v, mas = Math.max(0, (B0[r[0] + '|' + p] || 0) - (+r[3] || 0));
+  const vuP = r => { const p = r[6], o = PP[p], v = +o.v || 0, b = precioBase(p), d = v - b, ok = o.conf === v, dif = (B0[r[0] + '|' + p] || 0) - (+r[3] || 0);
     return `<input class="cc-in cc-cam" type="text" inputmode="numeric" value="${fmt(v)}" data-pbase="${esc(p)}" data-pn="${esc(r[0])}" aria-label="Valor unitario de ${esc(r[0])}"><small>${esc(String(r[4] || '').replace(/^\$\s?[\d.]+\s*/, '')) || 'c/u'} · solo este proyecto</small>`
-      + `<small class="cc-ant">Normal ${fmt(b)} · ${d > 0 ? 'sube' : 'baja'} ${num(Math.abs(d / (b || 1)) * 100, 0)} % <button type="button" data-ppvolver="${esc(p)}">Volver</button></small>`
-      + (d < 0 ? `<span class="cc-cf${ok ? ' si' : ''}" role="status"><b>${ok ? 'Confirmado' : 'Confirma este precio'}</b>${ok ? '' : `<span>Si cobran lo normal: ${fmt(mas)} más</span>`}<button type="button" data-ppconf="${esc(p)}">${ok ? 'Quitar' : 'Ya me confirmó'}</button></span>` : ''); };
-  const DB = difBase(), PV = Object.values(PP), falt = Object.entries(PP).filter(([p, o]) => +o.v < precioBase(p) && o.conf !== +o.v).length;
+      + `<small class="cc-ant">Tu precio: ${fmt(b)} · ${d > 0 ? 'sube' : 'baja'} ${num(Math.abs(d / (b || 1)) * 100, 0)} % <button type="button" data-ppvolver="${esc(p)}">Volver</button></small>`
+      + (d ? `<span class="cc-cf${ok ? ' si' : ''}" role="status"><b>${ok ? 'Confirmado' : 'Es distinto a tu precio: confírmalo'}</b>${ok ? '' : `<span>${dif > 0 ? `Si cobran tu precio: ${fmt(dif)} más` : `Con este pagas ${fmt(-dif)} más que con el tuyo`}</span>`}<button type="button" data-ppconf="${esc(p)}">${ok ? 'Quitar' : 'Ya me confirmó'}</button></span>` : ''); };
+  const DB = difBase(), PV = Object.values(PP), falt = Object.entries(PP).filter(([p, o]) => +o.v !== precioBase(p) && o.conf !== +o.v).length;
   const pct = (u, b) => b ? num(u / b * 100, 1) + ' %' : '—', ab = MAS_OP.has('costos-' + V.k) ? 'open' : '';
   box.hidden = false;
   box.innerHTML = `<details class="g-det g-blq" data-mas="costos-${V.k}" ${ab} style="margin:0"><summary class="lst-sum"><i class="lst-fl" aria-hidden="true"></i><b>Costos · ${fmt(cP)}</b>
