@@ -6954,11 +6954,13 @@ const CC_VIEJO = {lam:'mel', fondo:'mel', corte:'mel'}, ccDe = k => CC_VIEJO[k] 
 const concDe = (g, x) => g === 'Láminas y corte' ? 'mel' : ({Herrajes:'herr', Vidrios:'esp', Luces:'luz', 'Mesón':'meson', Wallpanel:'wp'})[g] || 'otros';
 const marcasLi = m => { const M = {}; Object.entries(m || {}).forEach(([id, v]) => { try { M[id] = JSON.parse(v); } catch (x) {} }); return M; };
 async function traerCompras(auto){
-  if (!pr.listaEq || (auto && pr.compras && Date.now() - pr.compras.leido < 60000)) return; const p = pr, c = p.listaEq;
-  try { const k = await permisoVivo(), d = await pideVivo(`${VIVO.url}/l/${c}.json?auth=${k.id}`); if (!d || !d.h || p !== pr) return;
+  const p = pr, LS = listasPr(p); if (!LS.length || (auto && p.compras && Date.now() - p.compras.leido < 60000)) return;   // una lista por parte: lo de cada una llega a su parte
+  try { const k = await permisoVivo(); let it = [], fal = 0;
+    for (const [kp, c] of LS){ const d = await pideVivo(`${VIVO.url}/l/${c}.json?auth=${k.id}`); if (p !== pr) return; if (!d || !d.h) continue;
     const H = JSON.parse(d.h.v), its = partesLista(H.items, marcasLi(d.m));
-    const it = its.filter(x => +x.pago > 0).map(x => ({id:x.id, g:x.g || '', cc:x.cc || concDe(x.g, x.t || ''), t:x.t, q:x.q || '', pago:+x.pago, lugar:x.lugar || '', por:x.pagoPor || x.por || '', en:+x.en || 0, ...(x.fac ? {foto:'lf:' + c + '/' + x.fac} : {})}));
-    const fal = its.filter(x => !x.ok).length, nuevo = JSON.stringify({it, fal});
+    it = it.concat(its.filter(x => +x.pago > 0).map(x => ({id:x.id, ...(kp ? {parte:kp} : {}), g:x.g || '', cc:x.cc || concDe(x.g, x.t || ''), t:x.t, q:x.q || '', pago:+x.pago, lugar:x.lugar || '', por:x.pagoPor || x.por || '', en:+x.en || 0, ...(x.fac ? {foto:'lf:' + c + '/' + x.fac} : {})})));
+    fal += its.filter(x => !x.ok).length; }
+    const nuevo = JSON.stringify({it, fal});
     if (JSON.stringify({it:(p.compras || {}).it, fal:(p.compras || {}).fal}) !== nuevo){ p.compras = {it, fal, leido:Date.now()}; guardar(); } else p.compras.leido = Date.now();
     renderPagos();
   } catch (x) { console.warn('compras', x); if (!auto) $('#pgEst').textContent = 'No se pudo traer la lista: revisa internet.'; }
@@ -7045,7 +7047,7 @@ async function socioSync(){
       const v = await fotosDB.get(x.foto).catch(() => null); if (!v) continue; await pideVivo((await rutaS(L, 'f/' + fk)).replace('.json?', '.json?print=silent&'), {method:'PUT', body:JSON.stringify(await cifS(L, v))}); fs[fk] = 1; cambio = true; }
     // 3. el resumen del proyecto
     const eq = ((p.compras || {}).it || []).map(x => ({id:x.id, cc:ccDe(x.cc), t:(x.q ? x.q + ' ' : '') + x.t, v:x.pago, lugar:x.lugar, por:x.por, en:x.en, foto:x.foto, eq:1}));
-    const res = conVendido(() => ({id:p.id, cliente:p.cliente || '', proyecto:p.proyecto || '', numero:p.numero || '', valor:+cu.valor || Math.round(R.total || 0), plan:R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0,
+    const res = conVendido(() => ({id:p.id, cliente:p.cliente || '', proyecto:p.proyecto || '', numero:p.numero || '', valor:valorCerrado() || Math.round(R.total || 0), plan:R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0,
       C:concProy().map(c => ({k:c.k, t:c.t, v:c.v})), pagos:[...(p.pagos || []).map(x => ({...x, cc:ccDe(x.cc)})), ...eq], abonos:cu.abonos || [], fal:(p.compras || {}).fal || 0}));
     const h = huellaN(res); if (h !== cu.sh){ await pideVivo((await rutaS(L, 'p/' + p.id)).replace('.json?', '.json?print=silent&'), {method:'PUT', body:JSON.stringify(await cifS(L, {...res, t:Date.now()}))}); cu.sh = h; cambio = true; }
     if (cambio){ guardar(); if (p === pr) renderPagos(); }
@@ -7185,6 +7187,10 @@ const catDe = (s, C) => { const m = CAT_PAL.find(([k, re]) => C.some(c => c.k ==
 let catElegida = null;
 const partePg = () => { const b = $('#partesBar'); return b && !b.hidden ? parteSel() : 'todo'; }, nomDeParte = k => { const b = document.querySelector(`#partesBar [data-parte-ver="${k}"]`); return b ? b.firstChild.textContent : ''; };
 const esDeParte = (x, k) => k === 'todo' || x.parte === k || (!x.parte && k.startsWith('esp-'));   // lo anotado antes de las partes es de la cocina
+// "¿De cuál parte?" (pedido del usuario 22-12-2026): en la vista Todo, con más de una parte vendida, cada abono y pago dice de qué parte es
+const PGP = {k:''}, vendCu = () => { const no = (pr.cuentas || {}).noVende || []; return partesCu().filter(p => !no.includes(p.k)); };
+function parteNueva(){ const k = partePg(); if (k !== 'todo') return k; const v = vendCu(); if (!v.length) return ''; if (v.length === 1) return v[0].k; if (!v.some(p => p.k === PGP.k)) PGP.k = v[0].k; return PGP.k; }
+const queParteHtml = () => { const v = partePg() === 'todo' ? vendCu() : []; if (v.length < 2) return ''; const k = parteNueva(); return `<div class="pg-cat" style="margin-top:8px"><span class="muted" style="font-size:12px">¿De cuál parte?</span> ${v.map(p => `<button type="button" class="pill${p.k === k ? ' on' : ''}" data-pgparte="${p.k}">${esc(p.n)}</button>`).join(' ')}</div>`; };
 // Qué se vendió (pedido del usuario 22-12-2026): las cuentas y la página del socio cuentan solo las partes vendidas
 let RCu = null;   // el cálculo completo mientras las cuentas usan solo lo vendido
 function partesCu(){ const Rx = RCu || R; if (!Rx || !Rx.mods) return []; const es = pr.espacios.filter(e => tipoEsp(e) !== 'mob'), ps = [];
@@ -7195,42 +7201,49 @@ function rVendido(){ const ps = partesCu(), no = (pr.cuentas || {}).noVende || [
   const rs = si.map(p => calcular({...pr, _parte:p.k})); if (rs.length === 1) return valorVend({...rs[0]}, si);
   const o = {...rs[0]}; ['total', 'utilidad', 'costo', 'c15', 'cF', 'cCorte', 'cCanto', 'herr', 'cEsp', 'cMeson', 'cWP', 'mo', 'insPu'].forEach(k => { o[k] = sum(rs, r => +r[k] || 0); });
   const co = {}; rs.forEach(r => (r.cobros || []).forEach(c => { co[c.k] = co[c.k] ? {...co[c.k], costo:(+co[c.k].costo || 0) + (+c.costo || 0)} : {...c}; })); o.cobros = Object.values(co); return valorVend(o, si); }
-function valorVend(o, si){   // el valor es el mismo de la barra de arriba (Cocina en U, Puerta plegable…); los gastos, los de hacer esas partes
-  const fI = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1, pu = k => { const pus = R.mods.filter(x => x.m._pu && 'pu-' + x.m.espacio === k), P = (R.partes || {})[k] || {}; const b = sum(pus, x => valPu(x)) + (P.cxP || 0); return {b:b * fI, v:(b + (P.extraP || 0)) * fI}; };
-  const ks = partesCu().map(p => p.k), totPu = sum(ks.filter(k => k.startsWith('pu-')), k => pu(k).b);
-  const v = sum(si, p => p.k.startsWith('pu-') ? pu(p.k).v : R.total - totPu); o.total = Math.round(v); o.utilidad = o.total / fI - (+o.costo || 0); return o; }
+function valParte(k){   // el valor de cotización de una parte: el mismo de la barra de arriba (Cocina en U, Puerta plegable…)
+  const Rx = RCu || R, fI = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1, pu = k => { const pus = Rx.mods.filter(x => x.m._pu && 'pu-' + x.m.espacio === k), P = (Rx.partes || {})[k] || {}; const b = sum(pus, x => valPu(x)) + (P.cxP || 0); return {b:b * fI, v:(b + (P.extraP || 0)) * fI}; };
+  if (k.startsWith('pu-')) return pu(k).v; return Rx.total - sum(partesCu().filter(p => p.k.startsWith('pu-')), p => pu(p.k).b); }
+function valorVend(o, si){   // el valor, el de la barra; los gastos, los de hacer esas partes solas
+  const fI = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1; o.total = Math.round(sum(si, p => valParte(p.k))); o.utilidad = o.total / fI - (+o.costo || 0); return o; }
+const vendidas = () => { const no = (pr.cuentas || {}).noVende || []; return partesCu().filter(p => !no.includes(p.k)); };
+// Valor cerrado de cada parte vendida (pedido del usuario 22-12-2026): el del proyecto es la suma; la parte sin valor cerrado va con el de la cotización
+function valorCerrado(){ const cu = pr.cuentas || {}, vp = cu.valorP || {}; if (!partesCu().length || +cu.valor) return +cu.valor || 0;
+  const si = vendidas(); return si.some(p => +vp[p.k]) ? Math.round(sum(si, p => +vp[p.k] || valParte(p.k))) : 0; }
+function valoresParteHtml(){ const cu = pr.cuentas || {}, vp = cu.valorP || {};
+  return `<div class="grid">${vendidas().map(p => `<label class="f"><span>Valor cerrado · ${esc(p.n)}</span><input data-cuvp="${p.k}" type="number" min="0" value="${+vp[p.k] || ''}" placeholder="${Math.round(valParte(p.k))} (el de la cotización)"></label>`).join('')}</div>${+cu.valor ? `<small class="muted" style="display:block;margin:-4px 0 8px">Tenía un valor cerrado de todo junto: $ ${Math.round(cu.valor).toLocaleString('es-CO')}. Escribe el de cada parte y ese se quita.</small>` : ''}`; }
 function conVendido(fn){ const Rv = rVendido(); if (!Rv) return fn(); const R0 = R; R = Rv; RCu = R0; try { return fn(); } finally { R = R0; RCu = null; } }
 function vendHtml(){ const ps = partesCu(); if (!ps.length) return ''; const no = (pr.cuentas || {}).noVende || [];
   return `<div style="margin:2px 0 12px"><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Qué se vendió</span><div class="cs-seg" style="width:fit-content;max-width:100%;flex-wrap:wrap">${ps.map(p => `<button type="button" data-vende="${p.k}" class="${no.includes(p.k) ? '' : 'on'}">${esc(p.n)}</button>`).join('')}</div><small class="muted" style="display:block;margin-top:4px">Toca para marcar o quitar. Lo que no se vendió no cuenta aquí ni le sale a tu socio; sigue en la cotización.</small></div>`; }
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-vende]'); if (!b) return; const cu = pr.cuentas = pr.cuentas || {abonos:[]}, no = cu.noVende = cu.noVende || [], k = b.dataset.vende, i = no.indexOf(k);
-  if (i >= 0) no.splice(i, 1); else { if (partesCu().filter(p => !no.includes(p.k)).length <= 1) return avisoDeshacer('Debe quedar al menos una parte vendida.'); no.push(k); }
+  if (i >= 0){ no.splice(i, 1); setTimeout(() => { const n = document.querySelector(`[data-cuvp="${k}"]`); if (n){ n.scrollIntoView({block:'center'}); n.focus(); } avisoDeshacer(`¿En cuánto cerraste ${b.textContent}? Escríbelo en su valor cerrado.`); }, 60); } else { if (partesCu().filter(p => !no.includes(p.k)).length <= 1) return avisoDeshacer('Debe quedar al menos una parte vendida.'); no.push(k); }
   if (!no.length) delete cu.noVende; delete cu.sh; guardar(); renderPagos(); if (typeof socioSync === 'function') socioSync(); });
-function renderPagos(){ const k = partePg(); let VV = null; if (k !== 'todo' && R && R.partes){ const V = parteVista(), fI = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1; VV = {extra:V.P ? V.P.extra || [] : [], tot:Math.round(V.venta * fI), plan:V.venta ? Math.round(100 * V.utilidad / V.venta) : 0}; }
+function renderPagos(){ const k = partePg(); { const cu = pr.cuentas, si = cu && +cu.valor && partesCu().length ? vendidas() : []; if (si.length === 1){ cu.valorP = cu.valorP || {}; if (!+cu.valorP[si[0].k]) cu.valorP[si[0].k] = +cu.valor; delete cu.valor; delete cu.sh; guardar(); } } let VV = null; if (k !== 'todo' && R && R.partes){ const V = parteVista(), fI = pr.aplicarIva ? 1 + (+cfg.iva || 0) / 100 : 1; VV = {extra:V.P ? V.P.extra || [] : [], tot:Math.round(V.venta * fI), plan:V.venta ? Math.round(100 * V.utilidad / V.venta) : 0}; }
   return k === 'todo' ? conVendido(() => renderPagos0(k, VV)) : conParte(() => renderPagos0(k, VV)); }
 function renderPagos0(kP = 'todo', VV = null){
   const box = $('#pagosBox'); if (!box || !R || R.costo === undefined) return;
-  const C = [...concProy(), ...((VV && VV.extra) || []).map(e => ({k:'co_' + e.k, t:e.n + ' (si se hace sola)', v:Math.round(e.c)}))], eq = ((pr.compras || {}).it || []).filter(x => kP === 'todo' || (kP.startsWith('pu-') ? x.g === 'Puertas' : x.g !== 'Puertas')), tu = (pr.pagos || []).filter(x => esDeParte(x, kP)), cu = pr.cuentas = pr.cuentas || {abonos:[]}, abs = (cu.abonos || []).filter(x => esDeParte(x, kP)), tP = x => kP === 'todo' && x.parte ? ' · ' + esc(nomDeParte(x.parte) || 'otra parte') : '', f = ms => ms ? new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'2-digit'}) : '';
+  const C = [...concProy(), ...((VV && VV.extra) || []).map(e => ({k:'co_' + e.k, t:e.n + ' (si se hace sola)', v:Math.round(e.c)}))], eq = ((pr.compras || {}).it || []).filter(x => kP === 'todo' || (x.parte ? x.parte === kP : kP.startsWith('pu-') ? x.g === 'Puertas' : x.g !== 'Puertas')), tu = (pr.pagos || []).filter(x => esDeParte(x, kP)), cu = pr.cuentas = pr.cuentas || {abonos:[]}, abs = (cu.abonos || []).filter(x => esDeParte(x, kP)), tP = x => kP === 'todo' && x.parte ? ' · ' + esc(nomDeParte(x.parte) || 'otra parte') : '', f = ms => ms ? new Date(ms).toLocaleDateString('es-CO', {day:'numeric', month:'short', year:'2-digit'}) : '';
   const de = k => [...eq.filter(x => ccDe(x.cc) === k).map(x => ({...x, v:x.pago, d:(x.q ? x.q + ' ' : '') + x.t, src:'Equipo'})), ...tu.filter(x => ccDe(x.cc) === k).map(x => ({...x, d:x.t, src:'Tú'}))].sort((a, b) => b.en - a.en);
   const filas = C.map(c => ({...c, ps:de(c.k)})).map(c => ({...c, pg:sum(c.ps, x => x.v)})).filter(c => c.v > 0 || c.ps.length);
   const pres = sum(filas, c => c.v), pag = sum(filas, c => c.pg), falta = sum(filas, c => Math.max(0, c.v - c.pg));
-  const vCer = kP === 'todo' ? +cu.valor || 0 : +(cu.valorP || {})[kP] || 0, tot0 = VV ? VV.tot : Math.round(R.total || 0), tot = vCer || tot0, ab = sum(abs, x => x.v), debe = tot - ab, ut = tot - pag - falta, pct = tot ? Math.round(100 * ut / tot) : 0, plan = VV ? VV.plan : R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0;
+  const vCer = kP === 'todo' ? valorCerrado() : +(cu.valorP || {})[kP] || 0, tot0 = VV ? VV.tot : Math.round(R.total || 0), tot = vCer || tot0, ab = sum(abs, x => x.v), debe = tot - ab, ut = tot - pag - falta, pct = tot ? Math.round(100 * ut / tot) : 0, plan = VV ? VV.plan : R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0;
   if (!catElegida || !C.some(c => c.k === catElegida)) catElegida = 'mo';
   const lin = x => `<div class="muted" style="font-size:12px">${fmt(x.v)} · ${esc(x.d)}${tP(x)}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.por || x.src)}${x.en ? ' · ' + esc(f(x.en)) : ''}${x.anoto && x.anoto !== x.por ? ' · anotó ' + esc(x.anoto) : ''}${sopHTML(x.foto)}${x.src === 'Tú' ? ` <a href="#" data-pgdel="${esc(x.id)}">Quitar</a>` : ''}</div>`;
   box.innerHTML = `<p class="muted" style="margin-top:-6px">Lo contable del proyecto ya cerrado. Solo para ti (y tu socio, si lo compartes): no sale en el PDF del cliente.</p>${socioHTML()}
     <h3>Cliente</h3>
-    ${kP === 'todo' ? vendHtml() : ''}<div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" type="number" min="0" value="${vCer || ''}" placeholder="${tot0} (el de la cotización)"></label></div>
+    ${kP === 'todo' ? vendHtml() : ''}${kP === 'todo' && partesCu().length ? valoresParteHtml() : `<div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" type="number" min="0" value="${vCer || ''}" placeholder="${tot0} (el de la cotización)"></label></div>`}
     <div class="pg-t" style="margin-top:8px"><div><small>Valor del proyecto</small><b>${fmt(tot)}</b></div><div><small>Ha abonado</small><b>${fmt(ab)}</b></div><div><small>Debe el cliente</small><b style="color:${debe > 0 ? '#b3261e' : 'inherit'}">${fmt(debe)}</b></div></div>
     ${abs.length ? `<div style="margin-top:8px">${abs.slice().sort((a, b) => b.en - a.en).map(x => `<div class="muted" style="font-size:13px">${fmt(x.v)} · ${esc(x.t || 'Abono')}${tP(x)}${x.por ? ' · ' + esc(x.por) : ''} · ${esc(f(x.en))}${sopHTML(x.foto)} <a href="#" data-abdel="${esc(x.id)}">Quitar</a></div>`).join('')}</div>` : ''}
-    <div class="grid" style="margin-top:8px"><label class="f"><span>Valor del abono</span><input id="abV" type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="abT" type="text" placeholder="Ej: Anticipo 50 %, transferencia"></label><label class="f"><span>Quién recibió</span><input id="abP" type="text" placeholder="Ej: Sergio"></label><label class="f"><span>Fecha</span><input id="abF" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>
+    <div class="grid" style="margin-top:8px"><label class="f"><span>Valor del abono</span><input id="abV" type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="abT" type="text" placeholder="Ej: Anticipo 50 %, transferencia"></label><label class="f"><span>Quién recibió</span><input id="abP" type="text" placeholder="Ej: Sergio"></label><label class="f"><span>Fecha</span><input id="abF" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>${queParteHtml()}
     <div class="bar" style="margin-top:8px"><button type="button" data-sopsel="ab">Foto de soporte</button><button type="button" data-abadd>+ Agregar abono del cliente</button></div><div class="sop-e muted" id="abSop">${SOP.pend && SOP.pend.q === 'ab' ? `<img src="${SOP.pend.v}" class="sop-m" alt="Soporte"> Foto lista: se guarda con el abono` : ''}</div>
     <h3 style="margin-top:18px">Gastos</h3>
     <div class="pg-t"><div><small>Presupuestado</small><b>${fmt(pres)}</b></div><div><small>Pagado</small><b>${fmt(pag)}</b></div><div><small>Utilidad estimada</small><b style="color:${pct < plan - 3 ? '#b3261e' : 'inherit'}">${fmt(ut)} · ${pct} %</b></div></div>
-    <p class="muted" style="margin:4px 0 10px">Utilidad estimada = valor del proyecto − lo pagado − lo que falta según el presupuesto. En la cotización era ${plan} %. Las compras del equipo (lista de compras${pr.listaEq ? '' : ', se crea en Plano taller → Compras'}) llegan solas a su categoría.${(pr.compras || {}).fal ? ` En la lista faltan ${pr.compras.fal} renglones por marcar.` : ''}</p>
+    <p class="muted" style="margin:4px 0 10px">Utilidad estimada = valor del proyecto − lo pagado − lo que falta según el presupuesto. En la cotización era ${plan} %. Las compras del equipo (lista de compras${listasPr(pr).length ? '' : ', se crea en Plano taller → Compras'}) llegan solas a su categoría.${(pr.compras || {}).fal ? ` En la lista faltan ${pr.compras.fal} renglones por marcar.` : ''}</p>
     <h3>Agregar un pago</h3>
     <div class="grid"><label class="f"><span>Valor</span><input id="pgV" type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="pgT" type="text" placeholder="Ej: Abono al carpintero"></label>
       <label class="f"><span>Dónde o a quién</span><input id="pgL" type="text" placeholder="Ej: Carpintero Luis"></label><label class="f"><span>Quién pagó</span><input id="pgP" type="text" placeholder="Ej: Sergio"></label><label class="f"><span>Fecha</span><input id="pgF" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>
-    <div class="pg-cat" style="margin-top:8px"><span class="muted" style="font-size:12px">Categoría (se elige sola según la descripción):</span> ${C.map(c => `<button type="button" class="pill${c.k === catElegida ? ' on' : ''}" data-pgcat="${c.k}">${esc(c.t.replace(/:.*$/, ''))}</button>`).join(' ')}</div>
-    <div class="bar" style="margin-top:8px"><button type="button" data-sopsel="pg">Foto de soporte</button><button type="button" data-pgadd>+ Agregar pago</button>${pr.listaEq ? '<button type="button" data-pgtraer>Traer compras del equipo</button>' : ''}<span class="muted" id="pgEst">${pr.compras ? 'Lista del equipo leída: ' + esc(f(pr.compras.leido)) : ''}</span></div><div class="sop-e muted" id="pgSop">${SOP.pend && SOP.pend.q === 'pg' ? `<img src="${SOP.pend.v}" class="sop-m" alt="Soporte"> Foto lista: se guarda con el pago` : ''}</div>
+    ${queParteHtml()}<div class="pg-cat" style="margin-top:8px"><span class="muted" style="font-size:12px">Categoría (se elige sola según la descripción):</span> ${C.map(c => `<button type="button" class="pill${c.k === catElegida ? ' on' : ''}" data-pgcat="${c.k}">${esc(c.t.replace(/:.*$/, ''))}</button>`).join(' ')}</div>
+    <div class="bar" style="margin-top:8px"><button type="button" data-sopsel="pg">Foto de soporte</button><button type="button" data-pgadd>+ Agregar pago</button>${listasPr(pr).length ? '<button type="button" data-pgtraer>Traer compras del equipo</button>' : ''}<span class="muted" id="pgEst">${pr.compras ? 'Lista del equipo leída: ' + esc(f(pr.compras.leido)) : ''}</span></div><div class="sop-e muted" id="pgSop">${SOP.pend && SOP.pend.q === 'pg' ? `<img src="${SOP.pend.v}" class="sop-m" alt="Soporte"> Foto lista: se guarda con el pago` : ''}</div>
     <div class="scroll" style="margin-top:12px"><table class="tb"><tr><th>Categoría</th><th class="n">Presupuestado</th><th class="n">Pagado</th><th class="n">Se pasó</th></tr>${filas.map(c => { const df = c.pg - c.v;
       return `<tr><td><b>${esc(c.t)}</b>${c.ps.map(lin).join('')}</td><td class="n">${fmt(c.v)}</td><td class="n">${c.pg ? fmt(c.pg) + (c.ps.length > 1 ? `<div class="muted" style="font-size:12px">${c.ps.length} pagos</div>` : '') + (c.v > c.pg ? `<div class="muted" style="font-size:12px">falta ${fmt(c.v - c.pg)}</div>` : '') : '—'}</td><td class="n" style="${df > 0 ? 'color:#b3261e;font-weight:600' : ''}">${df > 0 ? '+' + fmt(df) : c.pg ? '<span class="muted">Va bien</span>' : ''}</td></tr>`; }).join('')}</table></div><input type="file" id="sopFile" accept="image/*" hidden>`;
   pintarSop(); clearTimeout(SOC.t); SOC.t = setTimeout(socioSync, 1500);
@@ -7238,16 +7251,18 @@ function renderPagos0(kP = 'todo', VV = null){
 document.addEventListener('input', ev => {
   if (ev.target.id === 'pgT'){ const C = concProy(); catElegida = catDe(ev.target.value, C); $$('[data-pgcat]').forEach(b => b.classList.toggle('on', b.dataset.pgcat === catElegida)); }
 });
-document.addEventListener('change', ev => { if (ev.target.id === 'cuValor'){ const cu = pr.cuentas = pr.cuentas || {abonos:[]}, k = partePg(); if (k === 'todo') cu.valor = +ev.target.value || 0; else (cu.valorP = cu.valorP || {})[k] = +ev.target.value || 0; guardar(); renderPagos(); } });
+document.addEventListener('change', ev => { const vk = ev.target.dataset && ev.target.dataset.cuvp; if (vk){ const cu = pr.cuentas = pr.cuentas || {abonos:[]}, vp = cu.valorP = cu.valorP || {}; vp[vk] = +ev.target.value || 0; if (!vp[vk]) delete vp[vk]; delete cu.valor; delete cu.sh; guardar(); renderPagos(); return; }
+  if (ev.target.id === 'cuValor'){ const cu = pr.cuentas = pr.cuentas || {abonos:[]}, k = partePg(); if (k === 'todo') cu.valor = +ev.target.value || 0; else (cu.valorP = cu.valorP || {})[k] = +ev.target.value || 0; guardar(); renderPagos(); } });
 document.addEventListener('click', ev => {
   const a = ev.target.closest('[data-pgadd]'), q = ev.target.closest('[data-pgdel]'), tr = ev.target.closest('[data-pgtraer]'), ct = ev.target.closest('[data-pgcat]'), aa = ev.target.closest('[data-abadd]'), ad = ev.target.closest('[data-abdel]');
   const fecha = id => $(id).value ? new Date($(id).value + 'T12:00').getTime() : Date.now();
+  const pp = ev.target.closest('[data-pgparte]'); if (pp){ PGP.k = pp.dataset.pgparte; $$('[data-pgparte]').forEach(b => b.classList.toggle('on', b === pp)); return; }
   if (ct){ catElegida = ct.dataset.pgcat; $$('[data-pgcat]').forEach(b => b.classList.toggle('on', b === ct)); return; }
   if (tr){ $('#pgEst').textContent = 'Trayendo…'; traerCompras(false); return; }
-  if (a){ const v = +$('#pgV').value || 0; if (!v){ $('#pgV').focus(); return; } const o = {id:uid(), cc:catElegida, t:$('#pgT').value.trim() || 'Pago', v, por:$('#pgP').value.trim(), en:fecha('#pgF'), lugar:$('#pgL').value.trim()}; if (partePg() !== 'todo') o.parte = partePg();
+  if (a){ const v = +$('#pgV').value || 0; if (!v){ $('#pgV').focus(); return; } const o = {id:uid(), cc:catElegida, t:$('#pgT').value.trim() || 'Pago', v, por:$('#pgP').value.trim(), en:fecha('#pgF'), lugar:$('#pgL').value.trim()}; if (parteNueva()) o.parte = parteNueva();
     guardarSop('pg').then(k => { if (k) o.foto = k; (pr.pagos = pr.pagos || []).push(o); guardar(); renderPagos(); }); return; }
   if (aa){ const v = +$('#abV').value || 0; if (!v){ $('#abV').focus(); return; } const cu = pr.cuentas = pr.cuentas || {abonos:[]};
-    const o = {id:uid(), v, t:$('#abT').value.trim(), por:$('#abP').value.trim(), en:fecha('#abF')}; if (partePg() !== 'todo') o.parte = partePg(); guardarSop('ab').then(k => { if (k) o.foto = k; (cu.abonos = cu.abonos || []).push(o); guardar(); renderPagos(); }); return; }
+    const o = {id:uid(), v, t:$('#abT').value.trim(), por:$('#abP').value.trim(), en:fecha('#abF')}; if (parteNueva()) o.parte = parteNueva(); guardarSop('ab').then(k => { if (k) o.foto = k; (cu.abonos = cu.abonos || []).push(o); guardar(); renderPagos(); }); return; }
   if (q || ad){ ev.preventDefault(); const L = q ? (pr.pagos || []) : (pr.cuentas.abonos || []), i = L.findIndex(x => x.id === (q || ad).dataset[q ? 'pgdel' : 'abdel']); if (i < 0) return; const [x] = L.splice(i, 1); guardar(); renderPagos();
     avisoDeshacer(`Quitado: ${x.t || 'Abono'} · ${fmt(x.v)}`, () => { L.splice(i, 0, x); guardar(); renderPagos(); }); }
 });
@@ -7913,7 +7928,7 @@ const setPath = (o, p, v) => { const ks = p.split('.'); const last = ks.pop(); k
 // Registro de lo pagado (pedido del usuario 21-12-2026): junta lo que el equipo escribió en "Costó" en todas las listas (Firebase l/CÓDIGO) y lo compara con Precios. NUNCA cambia un precio solo: "Usar este precio" lo hace el usuario, con Deshacer
 let PAGADO = null;
 async function cargarPagado(){
-  const cs = [...new Set(proyectos.map(p => p.listaEq).concat(pr.listaEq).filter(Boolean))], k = await permisoVivo(), G = {}, otros = [];
+  const cs = [...new Set(proyectos.concat(pr).flatMap(p => listasPr(p).map(x => x[1])))], k = await permisoVivo(), G = {}, otros = [];
   for (const c of cs){ let d; try { d = await pideVivo(`${VIVO.url}/l/${c}.json?auth=${k.id}`); } catch (x) { continue; } if (!d || !d.h) continue;
     let H; try { H = JSON.parse(d.h.v); } catch (x) { continue; }
     partesLista(H.items, marcasLi(d.m)).forEach(x => { if (!(+x.pago > 0)) return; const r = {pago:+x.pago, n:+x.n || 0, lugar:x.lugar || '', en:+x.en || 0, cli:H.cliente || '', t:x.t, q:x.q || ''};
@@ -9865,27 +9880,33 @@ function fusionarLista(prev, it, en){
 }
 // La lista ya enviada se pone al día sola (pedido del usuario 21-12-2026): 30 s después del último cambio, sin tocar lo marcado. Solo desde el equipo que la creó y el proyecto que la usa (pid): una copia del proyecto no la cambia
 const LI = {t:0, f:store.get('cotizador.listaFirma', {}) || {}};
+// Una lista de compras por parte (pedido del usuario 22-12-2026): la de la cocina sigue en pr.listaEq; cada puerta tiene la suya en pr.listaP[k], solo con lo de esa parte
+function parteLi(k = parteSel()){ if (k.startsWith('pu-')) return k; let n = 0; try { n = puertasTaller(pr).length; } catch (x) {} if (!n) return ''; const e = pr.espacios.find(x => tipoEsp(x) !== 'mob'); return e ? 'esp-' + e.id : ''; }
+const codLi = k => k && k.startsWith('pu-') ? (pr.listaP || {})[k] : pr.listaEq, listasPr = p => [['', p.listaEq], ...Object.entries(p.listaP || {})].filter(x => x[1]);
+function conParteK(k, fn){ if (!k || !R || !(R.partes && Object.keys(R.partes).length)) return fn(); const R0 = R; try { R = calcular({...pr, _parte:k}); return fn(); } finally { R = R0; } }
 const firmaLi = it => pr.id + JSON.stringify(Object.entries(it).map(([k, x]) => [k, x.q]));
 function itemsLista(e){ const it = {}; let o = 0;
   datosLista(e).forEach(g => g.ls.forEach(([q, x, s]) => { if (!x) return; let k = claveLi(g.t + ' ' + x); while (it[k]) k += '2'; it[k] = {g:g.t, q, t:x, o:o++, cc:concDe(g.t, x), ...(s || {})}; })); return it; }
-function tocaLista(){ if (SOLO3D || !pr.listaEq || !VIVO.url) return; clearTimeout(LI.t); LI.t = setTimeout(async () => {
-  const e = espDis(), p = pr; if (!e || !p.listaEq) return; if (document.hidden === false && ocupadoN()) return tocaLista();
-  try { if (LI.f[p.listaEq] === firmaLi(itemsLista(e))) return; const n = await subirLista(e, true); if (n) avisoDeshacer(`La lista del equipo quedó al día: ${n === 1 ? '1 modificación' : n + ' modificaciones'} de diseño.`); } catch (x) { console.warn('lista sola', x); } }, 30 * 1000); }
-async function subirLista(e, sola){
-  const nue = itemsLista(e), firma = firmaLi(nue), p = pr, cli = pr.cliente || '', pry = pr.proyecto || '';
-  const c = pr.listaEq || [...crypto.getRandomValues(new Uint8Array(16))].map(v => 'abcdefghijkmnpqrstuvwxyz23456789'[v % 32]).join(''), k = await permisoVivo();
-  let H0 = null; if (p.listaEq){ const h = await pideVivo(`${VIVO.url}/l/${c}/h.json?auth=${k.id}`); if (h && h.v) try { H0 = {u:h.u, ...JSON.parse(h.v)}; } catch (x) {} }
-  if (sola && (!H0 || H0.u !== k.u || (H0.pid ? H0.pid !== p.id : proyectos.filter(x => x.listaEq === c).length > 1))) return 0;
+function tocaLista(){ if (SOLO3D || !listasPr(pr).length || !VIVO.url) return; clearTimeout(LI.t); LI.t = setTimeout(async () => {
+  const e = espDis(), p = pr; if (!e || !listasPr(p).length) return; if (document.hidden === false && ocupadoN()) return tocaLista();
+  try { const ks = [...(p.listaEq ? [parteLi('todo')] : []), ...Object.keys(p.listaP || {})]; let n = 0;
+    for (const kl of ks){ if (p !== pr) return; if (LI.f[codLi(kl)] !== firmaLi(conParteK(kl, () => itemsLista(e)))) n += await subirLista(e, true, kl); }
+    if (n) avisoDeshacer(`La lista del equipo quedó al día: ${n === 1 ? '1 modificación' : n + ' modificaciones'} de diseño.`); } catch (x) { console.warn('lista sola', x); } }, 30 * 1000); }
+async function subirLista(e, sola, kl = parteLi()){
+  const nue = conParteK(kl, () => itemsLista(e)), firma = firmaLi(nue), p = pr, cli = pr.cliente || '', pry = [pr.proyecto, kl.startsWith('pu-') && (nomDeParte(kl) || 'Puerta')].filter(Boolean).join(' · ');
+  const c = codLi(kl) || [...crypto.getRandomValues(new Uint8Array(16))].map(v => 'abcdefghijkmnpqrstuvwxyz23456789'[v % 32]).join(''), k = await permisoVivo();
+  let H0 = null; if (codLi(kl)){ const h = await pideVivo(`${VIVO.url}/l/${c}/h.json?auth=${k.id}`); if (h && h.v) try { H0 = {u:h.u, ...JSON.parse(h.v)}; } catch (x) {} }
+  if (sola && (!H0 || H0.u !== k.u || (H0.pid ? H0.pid !== p.id : proyectos.filter(x => listasPr(x).some(y => y[1] === c)).length > 1))) return 0;
   const {it, ca} = fusionarLista(H0 && H0.items, nue, Date.now()); if (sola && !ca){ LI.f[c] = firma; store.set('cotizador.listaFirma', LI.f); return 0; }
   await pideVivo(`${VIVO.url}/l/${c}/h.json?print=silent&auth=${k.id}`, {method:'PUT', body:JSON.stringify({u:k.u, v:JSON.stringify({cliente:cli, proyecto:pry, fecha:MADECENTRO.fecha, pid:p.id, items:it})})});
   LI.f[c] = firma; store.set('cotizador.listaFirma', LI.f);
-  if (p.listaEq !== c){ p.listaEq = c; guardar(); }
+  if (codLi(kl) !== c){ if (kl.startsWith('pu-')) (p.listaP = p.listaP || {})[kl] = c; else p.listaEq = c; guardar(); }
   return ca;
 }
 $('#plHojas').addEventListener('click', async ev => { const b = ev.target.closest('[data-lienl],[data-licop]'); if (!b) return; const box = b.closest('.li-enl');
   if ('licop' in b.dataset){ const i = box.querySelector('input'); try { await navigator.clipboard.writeText(i.value); b.textContent = 'Copiado'; } catch (x) { i.select(); } return; }
   b.disabled = true; b.textContent = 'Guardando…';
-  try { await subirLista(espDis()); box.innerHTML = enlLista(pr.listaEq) + '<button type="button" class="pill" data-lienl>Actualizar la lista</button>'; }
+  try { await subirLista(espDis()); box.innerHTML = enlLista(codLi(parteLi())) + '<button type="button" class="pill" data-lienl>Actualizar la lista</button>'; }
   catch (x) { console.warn('lista', x); b.disabled = false; b.textContent = 'No se pudo: revisa internet y toca otra vez'; } });
 function datosLista(e){
   const ms = (pr.modulos || []).filter(m => qty(m) > 0), hay = f => ms.filter(f), nq = f => sum(hay(f), qty), G = [], g = (t, ls) => { ls = ls.filter(Boolean); if (ls.length) G.push({t, ls}); }, co = pr.cobros || {}, n1 = v => num(v, Math.abs(v - Math.round(v)) > .04 ? 1 : 0);
@@ -9917,11 +9938,14 @@ function datosLista(e){
   const tp = t => ms.some(m => m.tipo === t);
   g('Revisar antes de empezar', [['', 'Pared a plomo, piso a nivel y medidas de obra'], tp('poyoPiso') && ['', 'Altura y nivel del poyo'], (tp('viga') || tp('columna')) && ['', 'Medidas de vigas y columnas'], sup.some(llevaFr) && ['', `${cm(LIBRE_FR)} cm libres arriba para el anclaje francés`], luz && ['', 'Cables de la luz pasados antes de colgar'], ...ladosDe(e).map(l => avisoLuz(pr, e, l)).filter(Boolean).map(t => ['', t]), ['', 'Por dónde van tubos y cables, para no perforarlos'], po && ['', 'Puntos de agua y desagüe, y llave de paso'], (cu || ho) && ['', 'Punto de gas o toma para cubierta y horno'], ['', 'Ascensor, parqueo y horario permitido'], ['', 'Proteger el piso y llevar el plano impreso']]);
   g('Antes de irse', [['', 'Puertas y cajones alineados, sin roces'], luz && ['', 'Luces y apagador funcionando'], po && ['', 'Sin fugas de agua'], ['', 'Limpieza, fotos y recibido del cliente']]);
+  if (R.mods.length && R.mods.every(x => x.m._pu)){   // solo la puerta (22-12-2026): su lista no lleva luces, tomas ni muebles de la cocina
+    const SI = /^(Láminas y corte|Herrajes|Puertas|Vidrios|Consumibles|Herramienta)$/, RV = /plomo|Por dónde|Ascensor|Proteger/;
+    return G.map(x => x.t === 'Revisar antes de empezar' ? {...x, ls:x.ls.filter(r => RV.test(r[1]))} : x.t === 'Antes de irse' ? {...x, ls:[['', 'La puerta abre, cierra y pliega sin roces'], ['', 'Limpieza, fotos y recibido del cliente']]} : SI.test(x.t) ? x : null).filter(x => x && x.ls.length); }
   return G;
 }
 function planoLista(e, hoja, nh){
-  const L = pr.lista || {}, s = datosLista(e).map(b => `<section><h4>${b.t}</h4>${b.ls.map(([q, t]) => { const k = b.t + '|' + t; return `<button type="button" class="li-r${L[k] ? ' on' : ''}" data-li="${esc(k)}" aria-pressed="${!!L[k]}"><i></i>${q ? `<b>${q}</b>` : ''}<span>${t}</span></button>`; }).join('')}</section>`).join('');
-  return `<div class="pl-hoja pl-li"><h3>Compras e instalación</h3><div class="li-enl" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px"><style>@media print{.li-enl{display:none!important}}</style>${pr.listaEq ? enlLista(pr.listaEq) : ''}<button type="button" class="pill" data-lienl>${pr.listaEq ? 'Actualizar la lista' : 'Enlace para el equipo'}</button>${pr.listaEq ? '<small class="muted" style="flex:1 1 100%">Se actualiza sola cuando cambias el diseño: lo nuevo sale debajo de cada renglón como “Modificaciones de diseño”.</small>' : ''}</div><p>Marca lo que ya está listo. Las cantidades salen de este proyecto; lo que dice “?” hay que confirmarlo.</p><div class="li-c">${s}<section><h4>Otros</h4>${'<div class="li-v"><i></i></div>'.repeat(4)}</section></div>
+  const kL = parteLi(), cL = codLi(kL), L = pr.lista || {}, s = datosLista(e).map(b => `<section><h4>${b.t}</h4>${b.ls.map(([q, t]) => { const k = b.t + '|' + t; return `<button type="button" class="li-r${L[k] ? ' on' : ''}" data-li="${esc(k)}" aria-pressed="${!!L[k]}"><i></i>${q ? `<b>${q}</b>` : ''}<span>${t}</span></button>`; }).join('')}</section>`).join('');
+  return `<div class="pl-hoja pl-li"><h3>Compras e instalación</h3><div class="li-enl" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px"><style>@media print{.li-enl{display:none!important}}</style>${cL ? enlLista(cL) : ''}<button type="button" class="pill" data-lienl>${cL ? 'Actualizar la lista' : 'Enlace para el equipo'}</button>${kL ? `<small class="muted" style="flex:1 1 100%">Este enlace es la lista de ${esc(nomDeParte(kL) || (kL.startsWith('pu-') ? 'la puerta' : 'los muebles'))}, solo con sus compras. Cada parte tiene la suya: elige la otra parte arriba.</small>` : ''}${cL ? '<small class="muted" style="flex:1 1 100%">Se actualiza sola cuando cambias el diseño: lo nuevo sale debajo de cada renglón como “Modificaciones de diseño”.</small>' : ''}</div><p>Marca lo que ya está listo. Las cantidades salen de este proyecto; lo que dice “?” hay que confirmarlo.</p><div class="li-c">${s}<section><h4>Otros</h4>${'<div class="li-v"><i></i></div>'.repeat(4)}</section></div>
     <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Dirección</b>${esc(pr.direccion || '—')}</div><div><b>Para</b>Compras e instalación</div><div><b>Día</b>____ / ____ / ______</div><div><b>Responsable</b>________________</div><div><b>Fecha</b>${new Date().toLocaleDateString('es-CO')}</div></div><div class="pl-hj"><b>Hoja</b><span>${hoja}</span><small>de ${nh}</small></div></div></div>`;
 }
