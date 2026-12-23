@@ -14033,7 +14033,23 @@ const casaNueva = (n = 'Casa nueva') => ({id:uid(), v:1, nombre:n, cliente:'', f
 function guardarCasas(){ if (ui.cli) return; const i = casas.findIndex(x => x.id === C.id); if (i < 0){ casas.unshift(C); ligarCasaNueva(C); } else casas[i] = C; store.set('cotizador.casas', casas); store.set('cotizador.casaId', C.id); }
 let antes = '';
 const marca = () => { antes = JSON.stringify(C); };
-function listo(){ if (ui.cli) return; const h = JSON.stringify(C); if (h !== antes){ hist.push(antes); if (hist.length > 60) hist.shift(); fut = []; antes = h; guardarCasas(); } pintar(); }
+function listo(){ if (ui.cli) return; const h = JSON.stringify(C); if (h !== antes){ const v = antes; hist.push(antes); if (hist.length > 60) hist.shift(); fut = []; antes = h; guardarCasas(); pasarHoy(v); } pintar(); }
+/* Propuestas de una misma casa (pedido del usuario 23-12-2026): lo de "Cómo está hoy" es uno solo. Si cambia en una propuesta, pasa a las otras;
+   cada una conserva lo suyo: lo nuevo (e 'n') y lo que quita o corre (e 'q', mov, par). */
+const soloHoy = x => Array.isArray(x) ? x.filter(o => !(o && o.e === 'n')).map(soloHoy) : x && typeof x === 'object' ? (x.e === 'q' && (x.e = 'h', delete x.mov, delete x.par), Object.keys(x).forEach(k => { x[k] = soloHoy(x[k]); }), x) : x;
+const capaHoy = c => JSON.stringify(soloHoy(JSON.parse(JSON.stringify(c.pisos))));
+const conE = a => Array.isArray(a) && a.some(x => x && typeof x === 'object' && 'e' in x);
+function mezHoy(ca = [], sa = []){   // lo de hoy de ca + el estado de cada cosa en sa + lo nuevo de sa
+  const sm = new Map(sa.filter(o => o && o.e !== 'n' && o.id).map(o => [o.id, o]));
+  const r = ca.filter(o => !(o && o.e === 'n')).map(o => { if (!o || typeof o !== 'object') return o; const so = o.id ? sm.get(o.id) : null, z = JSON.parse(JSON.stringify(o));
+    if ('e' in z) z.e = so && so.e === 'q' ? 'q' : 'h'; delete z.mov; delete z.par; if (so){ if (so.mov) z.mov = so.mov; if (so.par) z.par = so.par; }
+    new Set([...Object.keys(z), ...Object.keys(so || {})]).forEach(k => { if (conE(o[k]) || conE(so && so[k])) z[k] = mezHoy(o[k] || [], so && so[k] || []); });
+    return z; });
+  return [...r, ...sa.filter(o => o && o.e === 'n')];
+}
+function pasarHoy(v){ const ps = props(); if (ps.length < 2 || !v) return; let viejo; try { viejo = capaHoy(JSON.parse(v)); } catch(x){ return; } if (viejo === capaHoy(C)) return;
+  ps.forEach(x => { if (x === C) return; const n = JSON.parse(JSON.stringify(x)); n.pisos = mezHoy(C.pisos, x.pisos); n.nombre = C.nombre; n.cliente = C.cliente; casas[casas.indexOf(x)] = n; });
+  store.set('cotizador.casas', casas); }
 const cambiar = f => { marca(); f(); listo(); };
 // Deshacer / Rehacer dicen qué cambió (pedido del usuario 23-12-2026): compara la casa de antes y la de después
 function descCambio(X, Y){ const fr = [], nPiso = i => X.pisos.length > 1 || Y.pisos.length > 1 ? ` (Piso ${i + 1})` : '';
@@ -14053,7 +14069,7 @@ function descCambio(X, Y){ const fr = [], nPiso = i => X.pisos.length > 1 || Y.p
         fr.push('se cambió ' + nom(o) + dp); });
       A.forEach(o => { if (!mB.has(o.id)) fr.push('se quitó ' + nom(o) + dp); }); }); });
   if (!fr.length) return 'el último cambio'; const u = [...new Set(fr)]; return u.slice(0, 2).join(' y ') + (u.length > 2 ? ` (y ${u.length - 2} cambio${u.length > 3 ? 's' : ''} más)` : ''); }
-function volver(a, b){ if (!a.length) return; const ya = JSON.stringify(C); b.push(ya); const cu = C.cu; C = JSON.parse(a.pop()); if (cu) C.cu = cu; else delete C.cu; antes = JSON.stringify(C); if (ui.piso >= C.pisos.length) ui.piso = C.pisos.length - 1; ui.sel = null; guardarCasas(); pintar();
+function volver(a, b){ if (!a.length) return; const ya = JSON.stringify(C); b.push(ya); const cu = C.cu; C = JSON.parse(a.pop()); if (cu) C.cu = cu; else delete C.cu; antes = JSON.stringify(C); if (ui.piso >= C.pisos.length) ui.piso = C.pisos.length - 1; ui.sel = null; guardarCasas(); pasarHoy(ya); pintar();
   try { const X = JSON.parse(ya), des = a === hist, d = des ? descCambio(C, X) : descCambio(X, C); if (des) avisoDeshacer('Deshecho: ' + d + '.', null, ['Rehacer', () => volver(fut, hist)]); else avisoDeshacer('Rehecho: ' + d + '.', () => volver(hist, fut)); } catch(e){} }
 
 /* ---- Geometría del plano ---- */
@@ -14986,8 +15002,7 @@ const AC = {
     usar(c); Object.assign(ui, k); ui.piso = Math.min(k.piso, C.pisos.length - 1); pintar(); },
   propN(){ const a = C, g = grp(a); a.pg = g; a.pn = a.pn || 'Propuesta 1'; guardarCasas();
     const n = JSON.parse(JSON.stringify(a)); let i = props().length + 1;
-    const hoy = x => Array.isArray(x) ? x.filter(o => !(o && o.e === 'n')).map(hoy) : x && typeof x === 'object' ? (x.e === 'q' && (x.e = 'h', delete x.mov, delete x.par), Object.keys(x).forEach(k => { x[k] = hoy(x[k]); }), x) : x;
-    n.pisos = hoy(n.pisos); while (props().some(x => x.pn === 'Propuesta ' + i)) i++; n.id = uid(); n.pg = g; n.pn = 'Propuesta ' + i;   // la propuesta nueva arranca con la casa como está hoy (pedido del usuario 23-12-2026)
+    n.pisos = soloHoy(n.pisos); while (props().some(x => x.pn === 'Propuesta ' + i)) i++; n.id = uid(); n.pg = g; n.pn = 'Propuesta ' + i;   // la propuesta nueva arranca con la casa como está hoy (pedido del usuario 23-12-2026)
     casas.splice(casas.indexOf(props().pop()) + 1, 0, n); store.set('cotizador.casas', casas); AC.prop(n.id);
     avisoDeshacer(`Se creó ${n.pn}: empieza con la casa como está hoy. ${a.pn} no cambia.`, () => { const j = casas.indexOf(n); if (j >= 0) casas.splice(j, 1); store.set('cotizador.casas', casas); AC.prop(a.id); }); },
   propE(){ const b = document.querySelector('#csTop [data-cs="prop"].on'); if (!b) return; const i = document.createElement('input'); let ya = false;   // nombre de la propuesta: qué idea es o quién la hace
