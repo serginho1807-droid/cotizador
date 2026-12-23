@@ -11849,7 +11849,7 @@ async function escenaDis(){
     await construirEscena(e.id);
     if (!disOn()){ DIS.busy = DIS.otra = false; if ($('#t-v3d').classList.contains('on')) abrir3D(); return; }
     msg.style.display = 'none'; ajustarVisor();
-    if (pr.casa && !DIS.sinCasa && typeof CASA !== 'undefined' && CASA.contexto){ try { const gc = await CASA.contexto(pr, e); if (gc && V3.scene) V3.scene.add(gc); } catch(x){ console.warn(x); } }   // la casa alrededor de la cocina (pedido del usuario 23-12-2026)
+    if (pr.casa && !DIS.sinCasa && typeof CASA !== 'undefined' && CASA.contexto){ try { const gc = await CASA.contexto(pr, e); if (gc && V3.scene){ V3.scene.add(gc); (gc.userData.murosCasa || []).forEach(m => { if (m.alta) m.alta.visible = !!DIS.murosC; if (m.baja) m.baja.visible = !DIS.murosC; }); } } catch(x){ console.warn(x); } }   // la casa alrededor de la cocina (pedido del usuario 23-12-2026)
     V3.caja.expandByPoint(new THREE.Vector3(0, 2.25, 0));
     const f = [e.id, e.forma, e.ancho, varios(e) && e.ancho2, esU(e) && e.ancho3, e.esquina].join();
     if (f !== DIS.firma){ DIS.firma = f; vistaDis('ang'); }
@@ -12439,7 +12439,7 @@ function dibujarObra(sc, e){
   bajarMuros();
 }
 // Los muros que quedan entre la cámara y la cocina se ven bajitos, para no taparla
-function bajarMuros(){
+function bajarMuros(){ if (V3.scene) V3.scene.children.forEach(g => (g.userData.murosCasa || []).forEach(m => { if (m.alta) m.alta.visible = !!DIS.murosC; if (m.baja) m.baja.visible = !DIS.murosC; }));   /* la casa alrededor: Mostrar muros los sube (pedido del usuario 23-12-2026) */
   const l = DIS.obBajo || []; if (!V3.camera) return; const e = espDis(); if (!e) return; const c = [(+e.ancho || 0) / 2000, .4], k = V3.camera.position, cor = (V3.corr || 0) / 1000;
   l.forEach(({w, alt, baj}) => { if (DIS.murosC){ alt.visible = true; baj.visible = false; return; } const lado = p => (w.b[0] - w.a[0]) * (p[1] - w.a[1]) - (w.b[1] - w.a[1]) * (p[0] - w.a[0]), tapa = lado([k.x - cor, k.z]) * lado(c) < 0; alt.visible = !tapa; baj.visible = tapa; });
   // Las paredes de la cocina también se quitan al mirar por detrás (pedido del usuario 17-12-2026), con sus ventanas, puertas y adornos. Los muebles NO se esconden (19-12-2026)
@@ -14354,12 +14354,12 @@ async function casaCtx(cs, o){ const F = marcoCoc(cs, o); if (!F) return null; a
   try { C = cs; ui.fase = 'prop'; ui.color = false; ui.toda = false; ui.piso = i; G = grafo(Pi, 'prop'); T.muros = []; T.cosas = {}; T.movs = {}; const alto = +Pi.alto || 2.4;
     const hue = [...(i ? cs.pisos[i - 1].cosas.filter(c => ve(c) && /^fix-stair/.test(c.k)).map(c => esquinas(c, .97)) : []), ...huecosDe(Pi, 'prop')];
     G.caras.forEach(c => { const hs = hue.filter(h => h.every(p => dentro(p[0], p[1], c.pts))); if (pisoC(c) === 'vacio') return; const g = new THREE.ShapeGeometry(forma(c.pts, hs)); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, matPiso(pisoC(c))); m.position.y = -.004; m.receiveShadow = true; w.add(m); });
-    G.edges.forEach(e => muro3D(e, w, alto, G, 0, i)); T.muros.forEach(m => { if (m.alta) m.alta.visible = false; if (m.baja) m.baja.visible = true; });
+    G.edges.forEach(e => muro3D(e, w, alto, G, 0, i)); w.userData.murosCasa = T.muros;
     Pi.cosas.forEach(c => { if (!ve(c) || c === o || c.k === 'cot' || !defDe(c.k)) return; const g = new THREE.Group(); w.add(g); g.add(ESC_K[c.k] ? escG(c, altoPiso(i)) : LOSA_K[c.k] ? losaG(c) : PERG_K[c.k] ? pergG(c) : piezaG(c.k, hexDe(c), null)); ubicar(c, g, alto); });
   } finally { C = sv.C; G = sv.G; ui.fase = sv.fase; ui.color = sv.color; ui.toda = sv.toda; ui.piso = sv.piso; T.muros = sv.muros; T.cosas = sv.cosas; T.movs = sv.movs; }
   const sinToque = function(){};   /* no recibe clics: lo que se toca es la cocina */
   w.traverse(x => { x.userData.ctxCasa = true; x.raycast = sinToque; });
-  w.position.set(-F.o[0], 0, -F.o[1]); const out = new THREE.Group(); out.rotation.y = -F.th; out.add(w); out.userData.ctxCasa = true; ctxC.k = k; ctxC.g = out; return out; }
+  w.position.set(-F.o[0], 0, -F.o[1]); const out = new THREE.Group(); out.rotation.y = -F.th; out.add(w); out.userData.ctxCasa = true; out.userData.murosCasa = w.userData.murosCasa; ctxC.k = k; ctxC.g = out; return out; }
 // La pérgola se sienta sola encima de los muros que tiene alrededor (pedido del usuario 23-12-2026). Si escriben la altura, manda esa
 function sobreMuros(c){ const pi = C.pisos.find(p => p.cosas.includes(c)) || P(), i = C.pisos.indexOf(pi), alto = +pi.alto || 2.4, cx = c.x, cz = c.z, m = medC(c), a = (c.r || 0) * R2D, ux = [Math.cos(a), -Math.sin(a)], uz = [Math.sin(a), Math.cos(a)];
   const topDe = p => { let top = 0; const al = +p.alto || 2.4; p.muros.filter(w => ve(w)).forEach(w => { for (let t = 0; t <= 1; t += .1){ const px = w.a[0] + (w.b[0] - w.a[0]) * t - cx, pz = w.a[1] + (w.b[1] - w.a[1]) * t - cz, lx = Math.abs(px * ux[0] + pz * ux[1]), lz = Math.abs(px * uz[0] + pz * uz[1]); if (lx < m.w / 2 + .35 && lz < m.d / 2 + .35){ top = Math.max(top, +w.h || al); break; } } }); return top; };
