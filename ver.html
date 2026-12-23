@@ -14003,7 +14003,26 @@ let antes = '';
 const marca = () => { antes = JSON.stringify(C); };
 function listo(){ if (ui.cli) return; const h = JSON.stringify(C); if (h !== antes){ hist.push(antes); if (hist.length > 60) hist.shift(); fut = []; antes = h; guardarCasas(); } pintar(); }
 const cambiar = f => { marca(); f(); listo(); };
-function volver(a, b){ if (!a.length) return; b.push(JSON.stringify(C)); const cu = C.cu; C = JSON.parse(a.pop()); if (cu) C.cu = cu; else delete C.cu; antes = JSON.stringify(C); if (ui.piso >= C.pisos.length) ui.piso = C.pisos.length - 1; ui.sel = null; guardarCasas(); pintar(); }
+// Deshacer / Rehacer dicen qué cambió (pedido del usuario 23-12-2026): compara la casa de antes y la de después
+function descCambio(X, Y){ const fr = [], nPiso = i => X.pisos.length > 1 || Y.pisos.length > 1 ? ` (Piso ${i + 1})` : '';
+  if (Y.pisos.length > X.pisos.length) fr.push('se agregó un piso'); if (Y.pisos.length < X.pisos.length) fr.push('se quitó un piso');
+  if (JSON.stringify(X.cub || null) !== JSON.stringify(Y.cub || null)) fr.push('se cambió la cubierta'); if (X.fach !== Y.fach) fr.push('se cambió el color de la fachada');
+  const LIS = [['muros', () => 'un muro'], ['cosas', c => { try { return nomDe(c).toLowerCase(); } catch(e){ return 'una pieza'; } }], ['cuartos', q => 'el espacio ' + (q.n || '')], ['huecos', () => 'un vacío'], ['techos', () => 'un techo'], ['placas', () => 'una placa'], ['guias', () => 'una línea guía']];
+  Y.pisos.forEach((py, i) => { const px = X.pisos.find(p => p.id && p.id === py.id) || X.pisos[i]; if (!px) return; const dp = nPiso(i);
+    if (JSON.stringify(px.fondo || null) !== JSON.stringify(py.fondo || null)) fr.push('se movió o cambió la foto del plano' + dp);
+    LIS.forEach(([k, nom]) => { const A = px[k] || [], B = py[k] || []; if (k === 'guias'){ if (B.length > A.length) fr.push('se puso una línea guía' + dp); if (B.length < A.length) fr.push('se borró una línea guía' + dp); return; }
+      const mA = new Map(A.map(o => [o.id, o])), mB = new Map(B.map(o => [o.id, o]));
+      B.forEach(o => { const v = mA.get(o.id); if (!v) return fr.push((o.e === 'n' ? 'se puso ' : 'se dibujó ') + nom(o) + dp); if (JSON.stringify(v) === JSON.stringify(o)) return;
+        const cam = Object.keys({...v, ...o}).filter(q => JSON.stringify(v[q]) !== JSON.stringify(o[q]));
+        if (k === 'muros'){ const aA = v.ab || [], aB = o.ab || []; if (aB.length > aA.length) return fr.push('se puso ' + ((ABER[aB[aB.length - 1].t] || ['una puerta'])[0]).toLowerCase() + dp); if (aB.length < aA.length) return fr.push('se quitó una puerta o ventana' + dp); if (cam.length === 1 && cam[0] === 'ab') return fr.push('se cambió una puerta o ventana' + dp); }
+        if (o.e === 'q' && v.e !== 'q') return fr.push((k === 'muros' ? 'se tumbó ' : 'se marcó para quitar ') + nom(o) + dp); if (v.e === 'q' && o.e !== 'q') return fr.push('volvió a quedar ' + nom(o) + dp);
+        if (cam.some(q => /^(x|z|a|b)$/.test(q)) && !cam.some(q => /^(w|d|h)$/.test(q))) return fr.push('se movió ' + nom(o) + dp); if (cam.some(q => /^(w|d|h|g|largo)$/.test(q))) return fr.push('se cambió el tamaño de ' + nom(o) + dp); if (cam.includes('r')) return fr.push('se giró ' + nom(o) + dp);
+        if (k === 'cuartos'){ const N = {...(v.N || {}), ...(o.N || {})}, ks = cam.includes('N') ? Object.keys(N) : cam; const t = ks.map(q => ({piso:'el piso', pared:'las paredes', techo:'el techo', n:'el nombre'})[q]).filter(Boolean); return fr.push('se cambió ' + (t.length ? t.join(' y ') + ' de ' : '') + nom(o).replace('el espacio ', '') + dp); }
+        fr.push('se cambió ' + nom(o) + dp); });
+      A.forEach(o => { if (!mB.has(o.id)) fr.push('se quitó ' + nom(o) + dp); }); }); });
+  if (!fr.length) return 'el último cambio'; const u = [...new Set(fr)]; return u.slice(0, 2).join(' y ') + (u.length > 2 ? ` (y ${u.length - 2} cambio${u.length > 3 ? 's' : ''} más)` : ''); }
+function volver(a, b){ if (!a.length) return; const ya = JSON.stringify(C); b.push(ya); const cu = C.cu; C = JSON.parse(a.pop()); if (cu) C.cu = cu; else delete C.cu; antes = JSON.stringify(C); if (ui.piso >= C.pisos.length) ui.piso = C.pisos.length - 1; ui.sel = null; guardarCasas(); pintar();
+  try { const X = JSON.parse(ya), des = a === hist, d = des ? descCambio(C, X) : descCambio(X, C); if (des) avisoDeshacer('Deshecho: ' + d + '.', null, ['Rehacer', () => volver(fut, hist)]); else avisoDeshacer('Rehecho: ' + d + '.', () => volver(hist, fut)); } catch(e){} }
 
 /* ---- Geometría del plano ---- */
 const area = p => { let a = 0; p.forEach((q, i) => { const r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; }); return a / 2; };
