@@ -13839,6 +13839,7 @@ async function bajarN(){
       const h = huellaN(cfg), nueva = huellaN(ponerMC(migrarCfg(mergeDeep(clone(DEFAULT_CONFIG), q.v))));
       if (localStorage.getItem('cotizador.config') === null || h === NU.n.ch || h === nueva) ponerCfgN(q); else NU.conf = q;
       continue; }
+    if (k.startsWith('h_') || k === 'obra'){ if (await bajarCasaN(k, rr)) lista = true; continue; }
     if (!k.startsWith('p_')) continue;
     const id = k.slice(2), busca = () => proyectos.find(x => x.id === id); let p = busca();
     if (p ? rr <= (p._nr || 0) : NU.del[id] >= rr || NU.vistos[k] === rr) continue;
@@ -13877,7 +13878,35 @@ async function subirN(){
     await ponerN({['r/' + k]:rr + 1, ['d/' + k]:null}); NU.R[k] = Math.max(NU.R[k], rr + 1); NU.vistos[k] = NU.del[id] = rr + 1; hubo = true; }
   if (!NU.conf && (NU.R.cfg || 0) <= (NU.n.cr || 0) && localStorage.getItem('cotizador.config') !== null && huellaN(cfg) !== NU.n.ch){
     const v = cuerpoN(cfg), h = huellaN(cfg), r = (NU.R.cfg || 0) + 1; await ponerN({'r/cfg':r, 'd/cfg':await cifrarN('cfg', {r, v})}); NU.R.cfg = Math.max(NU.R.cfg || 0, r); NU.n.cr = r; NU.n.ch = h; hubo = true; }
+  if (await subirCasasN()) hubo = true;
   if (hubo) guardarN();
+}
+/* Las casas (pestaña Casa) y los precios de obra también viajan (pedido del usuario 23-12-2026). Claves h_ID y obra.
+   NU.n.hc[clave] = {r: versión de la nube, h: huella de lo ya subido}. La foto del plano no viaja. */
+const casaN = () => typeof CASA !== 'undefined' && CASA.nube ? CASA.nube : null;
+async function bajarCasaN(k, rr){
+  const N = casaN(); if (!N) return false; const H = NU.n.hc = NU.n.hc || {}, e = H[k] || {r:0, h:''};
+  if (rr <= e.r || NU.vistos[k] === rr) return false;
+  const id = k.slice(2); if (k !== 'obra' && N.abierta() === id && ocupadoN()){ NU.espera = true; return false; }
+  const q = await traerN(k); NU.vistos[k] = rr;
+  if (k === 'obra'){ const o = N.obra().p || {}, limpio = huellaN(o) === e.h;
+    if (q) N.ponerObra(limpio ? q.v : {...q.v, ...o}); H[k] = {r:q ? q.r : rr, h:q ? huellaN(q.v) : ''}; return true; }
+  const c = N.lista().find(x => x.id === id), limpio = c && huellaN(c) === e.h;
+  if (!q){ H[k] = {r:rr, h:''}; if (c && limpio) N.quitar(id); return true; }   // la eliminaron en otro equipo (si aquí tenía cambios, se queda y vuelve a subir)
+  if (c && !limpio && huellaN(c) !== huellaN(q.v)){   // cambió en los dos equipos: quedan las dos
+    const z = JSON.parse(JSON.stringify(c)); z.id = uid(); z.nombre = `${c.nombre || 'Casa'} (versión ${enTel() ? 'del teléfono' : 'del PC'})`; N.agregar(z);
+    avisoDeshacer(`${c.nombre || 'La casa'} cambió en dos equipos a la vez: quedaron las dos en la pestaña Casa.`); }
+  N.poner(q.v); H[k] = {r:q.r, h:huellaN(q.v)}; return true;
+}
+async function subirCasasN(){
+  const N = casaN(); if (!N) return false; const H = NU.n.hc = NU.n.hc || {}; let hubo = false;
+  const sube = async (k, v) => { const rr = NU.R[k] || 0, r = rr + 1; estadoN('Guardando…'); await ponerN({['r/' + k]:r, ['d/' + k]:v === null ? null : await cifrarN(k, {r, v:cuerpoN(v)})}); NU.R[k] = Math.max(NU.R[k] || 0, r); if (v === null) NU.vistos[k] = r; H[k] = {r, h:v === null ? '' : huellaN(v)}; hubo = true; };
+  for (const c of [...N.lista()]){ const k = 'h_' + c.id, e = H[k] || {r:0, h:''};
+    if ((NU.R[k] || 0) > e.r || huellaN(c) === e.h) continue; await sube(k, c); }   // si hay una versión más nueva en línea, primero se baja
+  for (const k of Object.keys(H)){ if (!k.startsWith('h_') || !H[k].h || N.lista().some(c => 'h_' + c.id === k) || (NU.R[k] || 0) > H[k].r) continue; await sube(k, null); }   // eliminada aquí
+  const o = N.obra().p || {}, e = H.obra || {r:0, h:''};
+  if ((NU.R.obra || 0) <= e.r && Object.keys(o).length && huellaN(o) !== e.h) await sube('obra', o);
+  return hubo;
 }
 async function cicloN(){
   if (!NU.n.on || !NU.listo || !NU.k) return; if (NU.va){ NU.mas = true; return; } NU.va = true; let otra = 0;
@@ -15071,6 +15100,14 @@ return {cliente, estado:() => C && !ui.cli ? {id:C.id, piso:ui.piso, v:ui.vista,
   obraDe(id){ const c = casas.find(x => x.id === id); if (!c) return null; const C0 = C; C = c; try { const q = cuentas(); const g = {}; q.l.forEach(x => { const z = g[x.g] = g[x.g] || {v:0, n:0, falta:0}; z.v += ventaDe(x); z.n++; if (!(+obra.p[x.k] > 0)) z.falta++; }); return {obra:q.obra, falta:q.falta, n:q.l.length, g}; } catch (e){ return null; } finally { C = C0; } },   // Proyecto casa (pedido del usuario 21-12-2026)
   cuObra(id, fn){ const c = C && C.id === id ? C : casas.find(x => x.id === id); if (!c) return; fn(c.cu = c.cu || {}); if (c === C) antes = JSON.stringify(C); store.set('cotizador.casas', casas); },   // cuentas de la obra civil (casa por fases, 22-12-2026): no entran al deshacer
   deSketchup, abrirId(id){ const c = casas.find(x => x.id === id); if (c){ ui.fase = 'hoy'; ui.vista = '3d'; ui.piso = 0; usar(c); } },
+  nube:{ lista:() => casas, obra:() => obra, abierta:() => C ? C.id : null,   // la usa la nube (bajarCasaN): poner la que llegó de otro equipo
+    poner(c){ const i = casas.findIndex(x => x.id === c.id); if (i < 0) casas.push(c); else casas[i] = c;
+      if (C && C.id === c.id){ C = c; C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []; fut = []; ui.sel = null; ui.piso = Math.min(ui.piso, C.pisos.length - 1); antes = JSON.stringify(C); }
+      store.set('cotizador.casas', casas);
+      if (!C && pr && pr.casa === c.id && ($('#t-casa') || {}).classList?.contains('on')) usar(c); else try { pintar(); } catch(x){} },   // estaba esperando esta casa
+    agregar(c){ casas.push(c); store.set('cotizador.casas', casas); },
+    quitar(id){ const i = casas.findIndex(x => x.id === id); if (i < 0) return; casas.splice(i, 1); store.set('cotizador.casas', casas); if (C && C.id === id){ C = null; if (casas.length) usar(casas[0]); } try { pintar(); } catch(x){} },
+    ponerObra(p){ obra.p = p; store.set('cotizador.obra', obra); try { pintar(); } catch(x){} } },
   sumar(d){ if (Array.isArray(d.casas)){ d.casas.forEach(c => { if (c && c.id && Array.isArray(c.pisos) && !casas.some(x => x.id === c.id)) casas.push(c); }); store.set('cotizador.casas', casas); } if (d.obra && d.obra.p){ obra.p = {...d.obra.p, ...obra.p}; store.set('cotizador.obra', obra); } },
   _:{ui, T, get C(){ return C; }, get G(){ return G; }, cantidades, cuentas, caminarA, rutaPaso, pisoTocado, revisar, get REV(){ return REV; }, AC, grafo, usar, enlaceC, ejemplo, vb}};
 })();
