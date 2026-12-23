@@ -6626,7 +6626,9 @@ function abrirModulo(id){
 }
 // Cambiar un dato del espacio (forma, paredes, techo, mesón…): lo usan Cotización y Diseño
 function ponerCampoEsp(es, k, v){
+  if (es.deCasa && /^ancho\d?$|^altoPared$/.test(k)){ const m = CASA.medCoc(pr, es); if (m && m[k] && Math.abs(m[k] - (+v || 0)) > 5){ es[k] = m[k]; refrescar(); return avisoDeshacer('Esta pared viene de la casa: su largo se cambia en Casa, corriendo el muro.'); } }
   es[k] = v;
+  if (es.deCasa && (k === 'forma' || k === 'esquina')) Object.assign(es, CASA.medCoc(pr, es) || {});
   if (k === 'tipoEsp' && libreEsp(es)){ es.forma = 'recta'; if (es.isla) es.isla.activa = false; }   // fuera de la cocina: una pared, sin isla
   // Si el nombre es el automático ("Cocina", "Cocina en L", "Closet 2"…), cambia con la forma o el tipo; un nombre propio se respeta
   if (k === 'forma' || k === 'tipoEsp'){
@@ -11573,8 +11575,15 @@ const huella3D = e => ladosDe(e).map(l => ({...aMundo(e, l, {x:0, y:0, z:0, dx:l
 // Si sale de la pestaña sin haber puesto ni cambiado nada, el espacio se quita: la cotización sigue vacía y puede ser de otro mueble.
 const firmaAuto = e => [e.forma, e.ancho, e.ancho2, e.esquina, +e.altoPared || 0, e.meson || ''].join();
 function espacioAuto(){ const m = {forma:'L', ancho:3200, ancho2:2400, esquina:'izq'}; nuevoEspacio('cocina', {...m, auto:firmaAuto(m)}); DIS.eid = pr.espacios[0].id; DIS.firma = ''; }
+function casaDis(){   // con una casa abierta, Diseño muestra su cocina o nada (pedido del usuario 22-12-2026: salía la cotización de otro cliente)
+  const cA = store.get('cotizador.abierto', 'cot') === 'casa' && CASA.lista().find(x => x.id === store.get('cotizador.casaId', null)); if (!cA || pr.casa === cA.id || casaDe(pr) === cA) return true;
+  const q = proyectos.find(p => p.casa === cA.id && p.espacios.some(e => e.deCasa)) || proyectos.find(p => CASA.cotsDe(cA.id).has(p.id) && tipoCotizacion(p) === 'cocina');
+  if (q){ pr = q; store.set('cotizador.actualId', q.id); renderTodo(); const e = q.espacios.find(x => x.deCasa); if (e) DIS.eid = e.id; return true; }
+  const ini = $('#disIni'); ini.hidden = false; document.querySelector('.ds').classList.add('ini'); DIS.sel = null; $('#disEd').hidden = true; ['#disMed', '#disCol', '#disPie', '#disCat', '#disGr'].forEach(s => { $(s).innerHTML = ''; });
+  ini.innerHTML = `<div><h2>La cocina de ${esc(cA.nombre || 'la casa')}</h2><p class="muted" style="margin-top:0">Esta casa todavía no tiene cocina. En Casa toca el espacio Cocina y luego "Diseñar la cocina": trae sus paredes aquí.</p><button class="pri" data-dis="irCasa">Ir a la casa</button></div>`; return false; }
 function quitarAuto(){ const e = pr.espacios[0]; if (pr.espacios.length !== 1 || !e.auto || e.auto !== firmaAuto(e) || e.obra || pr.modulos.length || Object.keys((pr.decoDis || {})[e.id] || {}).length) return; pr.espacios = []; renderGrupos(); }
 function abrirDis(){
+  if (!casaDis()) return;
   if (!pr.espacios.length) espacioAuto();
   const e = espDis(), ini = $('#disIni');
   ini.hidden = !!e; document.querySelector('.ds').classList.toggle('ini', !e);
@@ -13360,6 +13369,7 @@ function accionDis(a, e){
   if (a === 'panel'){ const x = document.querySelector('.ds').classList.toggle('sin'); document.querySelector('.ds-fl').textContent = x ? '›' : '‹'; return; }
   if (a === 'deco'){ Object.values((pr.decoDis || {})[e && e.id] || {}).forEach(x => { delete x.no; }); guardar(); store.set('cotizador.decoDis', store.get('cotizador.decoDis', true) === false); return escenaDis(); }
   if (a === 'armar'){ DIS.arma = e.id; $('#disHola').hidden = true; document.querySelector('.ds').classList.remove('sin'); DIS.gr = 0; DIS.q = $('#disQ').value = ''; pintarCrear(); pintarCatDis(); if (innerWidth < 641) $('#disGr').scrollIntoView({behavior:'smooth', block:'center'}); return avisoDeshacer(innerWidth < 641 ? 'Toca un mueble de la lista para ponerlo en la pared.' : 'Toca un mueble de la izquierda, o arrástralo hasta la pared.'); }
+  if (a === 'irCasa') return mostrarTab('casa');
   if (a === 'vaciar') return pedirVaciar(e);
   if (a === 'traer') return traerVaciada(e);
   if (a === 'isla') return islaDis();
@@ -14147,8 +14157,56 @@ async function cotG(c){ const p = cotP(c); if (!p) return null; const k = c.pid 
   todo.forEach(x => { const ge = new THREE.BoxGeometry(x.dx / 1000, x.dz / 1000, x.dy / 1000), ct = {x:(x.x + x.dx / 2) / 1000, y:(x.z + x.dz / 2) / 1000, z:(x.y + x.dy / 2) / 1000}; uvCaja(ge, ct, ESCALA_TEX / 1000, x); const m = new THREE.Mesh(ge, mt[x.mat]); m.position.set(ct.x, ct.y, ct.z); m.castShadow = m.receiveShadow = true; hostRot(g, x.rot).add(m); });
   try { for (const d of r.deco || []) await ponerDeco(hostRot(g, d.rot), d); } catch(err){ console.error(err); }
   const b = [Infinity, -Infinity, -Infinity, -Infinity]; todo.forEach(x => { b[0] = Math.min(b[0], x.x / 1000); b[1] = Math.max(b[1], (x.x + x.dx) / 1000); b[2] = Math.max(b[2], (x.y + x.dy) / 1000); b[3] = Math.max(b[3], (x.z + x.dz) / 1000); });
-  const out = new THREE.Group(); g.position.set(-(b[0] + b[1]) / 2, 0, -b[2] / 2); out.add(g); out.userData.med = {w:b[1] - b[0], d:b[2], h:b[3]}; return T.cot[k] = out; }
+  const out = new THREE.Group(); g.position.set(-(b[0] + b[1]) / 2, 0, -b[2] / 2); out.add(g); out.userData.med = {w:b[1] - b[0], d:b[2], h:b[3]}; out.userData.b = b; return T.cot[k] = out; }
 const cotP = c => (C.cots && C.cots[c.pid]) || proyectos.find(p => p.id === c.pid);
+/* Cocina de la casa enlazada con Diseño (pedido del usuario 22-12-2026): el espacio "Cocina" lleva sus paredes a una cotización nueva
+   y lo que se diseña allá se ve aquí, pegado a esas paredes. La cosa k:'cot' lleva coc = {q: id del espacio, x, z, w: pared del fondo}. */
+function ladosQ(Pi, c){
+  const p = c.pts, n = p.length, out = [];
+  for (let k = 0; k < n; k++){ const A = p[k], B = p[(k + 1) % n], L = dist(A, B); if (L < .05) continue; const d = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+    let nn = [-d[1], d[0]]; if (!dentro(mid[0] + nn[0] * .05, mid[1] + nn[1] * .05, p)) nn = [d[1], -d[0]];
+    const ms = Pi.muros.filter(m => ve(m, 'prop') && largo(m) > .02 && proy(mid, m.a, m.b).d < TOL), g = Math.max(0, ...ms.map(m => +m.g || .12)), pv = out[out.length - 1];
+    if (pv && pv.d[0] * d[0] + pv.d[1] * d[1] > .999){ pv.B = B; pv.g = Math.max(pv.g, g); pv.ms.push(...ms); continue; }
+    out.push({A, B, d, n:nn, g, ms}); }
+  if (out.length > 2){ const f = out[0], l = out[out.length - 1]; if (f.d[0] * l.d[0] + f.d[1] * l.d[1] > .999){ f.A = l.A; f.g = Math.max(f.g, l.g); f.ms.push(...l.ms); out.pop(); } }
+  const N = out.length, lin = out.map(q => ({p:[q.A[0] + q.n[0] * q.g / 2, q.A[1] + q.n[1] * q.g / 2], d:q.d}));
+  const cruce = (a, b) => { const den = a.d[0] * b.d[1] - a.d[1] * b.d[0]; if (Math.abs(den) < 1e-9) return b.p; const t = ((b.p[0] - a.p[0]) * b.d[1] - (b.p[1] - a.p[1]) * b.d[0]) / den; return [a.p[0] + a.d[0] * t, a.p[1] + a.d[1] * t]; };
+  out.forEach((q, k) => { q.Q0 = cruce(lin[(k - 1 + N) % N], lin[k]); q.Q1 = cruce(lin[k], lin[(k + 1) % N]); q.L = dist(q.Q0, q.Q1); q.k = k; });
+  return out;
+}
+const pisoDe = (cs, o) => cs.pisos.find(p => (p.cosas || []).includes(o));
+function caraCoc(Pi, coc){ const G = grafo(Pi, 'prop'); return G.caras.find(x => x.todos.some(q => q.id === coc.q)) || G.caras.find(x => dentro(coc.x, coc.z, x.pts)); }
+function marcoCoc(cs, o){   // esquina izquierda de la pared del fondo (mirándola desde la cocina), giro y largos por dentro
+  const Pi = pisoDe(cs, o); if (!Pi || !o.coc) return null; const c = caraCoc(Pi, o.coc); if (!c) return null; const ls = ladosQ(Pi, c), N = ls.length; if (N < 3) return null;
+  const w = ((+o.coc.w || 0) % N + N) % N, s = ls[w], th = Math.atan2(s.n[0], s.n[1]), der = [s.n[1], -s.n[0]], dt = q => q[0] * der[0] + q[1] * der[1], ini = dt(s.Q0) <= dt(s.Q1);
+  const iz = ls[(w + (ini ? -1 : 1) + N) % N], de = ls[(w + (ini ? 1 : -1) + N) % N];
+  return {o:ini ? s.Q0 : s.Q1, th, L1:s.L, Li:iz.L, Ld:de.L, alto:+Pi.alto || 2.4, w, N, ls, iz, de, s};
+}
+function medCoc(cs, o, e){ const F = marcoCoc(cs, o); if (!F) return null; const mm = v => Math.round(v * 1000), r = {ancho:mm(F.L1), altoPared:mm(F.alto)};
+  if (e.forma === 'L') r.ancho2 = mm(e.esquina === 'izq' ? F.Li : F.Ld); if (e.forma === 'U'){ r.ancho2 = mm(F.Ld); r.ancho3 = mm(F.Li); } return r; }
+function ponerCoc(cs, o, b){ const F = marcoCoc(cs, o); if (!F) return false; const p = cotP(o), e = p && (p.espacios || []).find(q => q.id === o.eid);
+  if (!b) b = [0, F.L1, e && e.forma !== 'recta' ? Math.min(F.Li, F.Ld, 2) : .6, .9];
+  const lx = (b[0] + b[1]) / 2, lz = b[2] / 2, x = r3(F.o[0] + lx * Math.cos(F.th) + lz * Math.sin(F.th)), z = r3(F.o[1] - lx * Math.sin(F.th) + lz * Math.cos(F.th)), r = Math.round(F.th / R2D * 10) / 10;
+  const nu = {x, z, r, w:r3(b[1] - b[0]), d:r3(b[2]), h:r3(b[3] || .9)}, ch = Object.keys(nu).some(k => Math.abs((+o[k] || 0) - nu[k]) > .004); Object.assign(o, nu); return ch; }
+async function sincCoc(){ if (!C) return false; const os = C.pisos.flatMap(p => p.cosas || []).filter(o => o.coc && o.e !== 'q'); if (!os.length) return false; let ch = false;
+  try { await cargarThree(); } catch(err){}
+  for (const o of os){ let b = null; if (window.THREE){ const t = await cotG(o); if (t) b = t.userData.b; } if (ponerCoc(C, o, b)) ch = true; }
+  if (ch) guardarCasas(); return ch; }
+const cocDe = c => { const q = c.q; return q ? (P().cosas || []).find(o => o.coc && o.coc.q === q.id && o.e !== 'q' && cotP(o)) : null; };
+function irDis(p, eid){ pr = p; store.set('cotizador.actualId', p.id); DIS.eid = eid; renderTodo(); mostrarTab('dis'); }
+function cocBt(o){ const F = marcoCoc(C, o); return `<p class="cs-d">Se diseña en la pestaña Diseño y se acomoda sola a las paredes de este espacio.${F ? ` Pared del fondo: ${cm(F.L1)} cm.` : ''}</p><div class="cs-b">${bt('cocAbrir', 'Diseñar la cocina')}${F && F.N > 1 ? bt('cocFondo', 'Cambiar pared del fondo') : ''}</div>`; }
+const cocBtC = c => /cocin/i.test(c.nom) ? (cocDe(c) ? cocBt(cocDe(c)) : `<b class="cs-t">Muebles de cocina</b><p class="cs-d">Trae las paredes de este espacio a Diseño, sin los muebles de la casa, y lo que diseñes allá se ve aquí.</p><div class="cs-b">${bt('cocNueva', 'Diseñar la cocina')}</div>`) : '';
+function nuevaCoc(){ const c = ui.sel.c, Pi = P(); if (!c) return; const ls = ladosQ(Pi, c); if (ls.length < 3) return avisoDeshacer('Este espacio no está cerrado con muros: dibuja sus paredes primero.');
+  const pu = q => q.ms.reduce((n, m) => n + (m.ab || []).filter(a => ve(a, 'prop') && !/ventana|alta/.test(a.t)).length, 0); let w = 0;
+  ls.forEach((q, k) => { const a = pu(q), b0 = pu(ls[w]); if (a < b0 || (a === b0 && q.L > ls[w].L + .01)) w = k; });
+  const q = cuartoDe(c), o = {id:uid(), k:'cot', n:'Cocina', e:'n', coc:{q:q.id, x:r3(c.ctr[0]), z:r3(c.ctr[1]), w}};
+  const p = nuevoProyecto(); p.cliente = C.cliente || ''; p.proyecto = `Cocina · ${C.nombre || 'Casa'}`; p.casa = C.id; o.pid = p.id;
+  pr = p; nuevoEspacio('cocina'); const e = pr.espacios[pr.espacios.length - 1]; o.eid = e.id; e.deCasa = 1;
+  const F = marcoCoc({pisos:[{...Pi, cosas:[o]}]}, o) || {}; e.forma = F.Li > 1.2 || F.Ld > 1.2 ? 'L' : 'recta'; e.esquina = pu(F.iz || {ms:[]}) < pu(F.de || {ms:[]}) || (pu(F.iz || {ms:[]}) === pu(F.de || {ms:[]}) && F.Li >= F.Ld) ? 'izq' : 'der';
+  e.nombre = e.forma === 'L' ? 'Cocina en L' : 'Cocina'; Object.assign(e, medCoc({pisos:[{...Pi, cosas:[o]}]}, o, e) || {}); guardar();
+  ui.fase = 'prop'; cambiar(() => { Pi.cosas.push(o); ponerCoc(C, o); }); guardarCasas(); irDis(p, e.id);
+  avisoDeshacer('Listo: la cocina quedó con las paredes de la casa. Diseña aquí los muebles; en Casa se ven solos.'); }
+function cocFondo(o){ const F = marcoCoc(C, o); if (!F) return; cambiar(() => { o.coc.w = (F.w + 1) % F.N; ponerCoc(C, o); }); const p = cotP(o), e = p && p.espacios.find(q => q.id === o.eid); if (e){ Object.assign(e, medCoc(C, o, e) || {}); guardaP(p); } sincCoc().then(() => pintar()); }
 /* Texturas de piso */
 const TX = {};
 function texP(k){ if (TX[k]) return TX[k]; const [, tipo, col, tam] = PISOS[k] || PISOS.madera, c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); let sem = 7; const rn = () => (sem = (sem * 16807) % 2147483647) / 2147483647; x.fillStyle = col; x.fillRect(0, 0, 512, 512); let S = 2;
@@ -14230,7 +14288,7 @@ async function construir(){
       if (c.k === 'cot') cotPend.push([c, g]); else if (defDe(c.k)){ g.add(ESC_K[c.k] ? escG(c, altoPiso(i)) : LOSA_K[c.k] ? losaG(c) : piezaG(c.k, hexDe(c), fan)); ubicar(c, g, alto); } });
     if (ui.toda && ui.techo && (i === C.pisos.length - 1 || (ui.fase === 'hoy' && C.pisos.slice(i + 1).every(x => x.e === 'n')))) cubierta3D(gp, Gr.caras.filter(c => techoC(c) !== 'no'), yy + alto);
   });
-  for (const [c, g] of cotPend){ const t = await cotG(c); if (yo !== turno) return; if (t){ g.add(t.clone()); const m = t.userData.med; if (!c.w){ c.w = r3(m.w); c.d = r3(m.d); c.h = r3(m.h); } g.userData.real = m; } ubicar(c, g, 2.4); }
+  for (const [c, g] of cotPend){ const t = await cotG(c); if (yo !== turno) return; if (t){ g.add(t.clone()); const m = t.userData.med; if (c.coc) ponerCoc(C, c, t.userData.b); else if (!c.w){ c.w = r3(m.w); c.d = r3(m.d); c.h = r3(m.h); } g.userData.real = m; } else if (c.coc) ponerCoc(C, c); ubicar(c, g, 2.4); }
   if (T.mundo){ T.sc.remove(T.mundo); T.mundo.traverse(o => { if (o.geometry && !Object.values(T.geo).some(l => l.some(p => p.g === o.geometry)) && !o.userData.fijo) { let p = o, ct = false; while (p){ if (p.userData && p.userData.real) ct = true; p = p.parent; } if (!ct) o.geometry.dispose(); } }); }
   T.mundo = w; T.sc.add(w); flechas(); marcar3D(); luz(); T.sucio = true;
 }
@@ -14624,7 +14682,7 @@ function pintarFicha(){
     if (!est) x += `<p class="cs-d">Arrástralo para correrlo.${fijo ? ' Queda tumbado aquí y nuevo donde lo dejes.' : ''}</p>`; }
   if (s.t === 'guia'){ t = 'Línea guía'; x = '<p class="cs-d">Solo sirve para dibujar: no sale en la obra ni la ve el cliente. Bórrala aquí o con la tecla Supr.</p>'; }
   if (s.t === 'ab'){ t = (ABER[o.t] || [''])[0]; x = est ? '<p class="cs-d">Se quita en la propuesta.</p>' : aj('Tipo', selx('t', nombres(ABER), o.t)) + aj('Ancho', inp('w', cm(o.w))) + aj('Alto', inp('h', cm(o.h))) + aj('Desde el piso', inp('s', cm(o.s || 0))) + aj('Desde la punta del muro', inp('p', cm(o.p - o.w / 2))) + (ui.vista === '3d' && T.movs && T.movs[o.id] ? `<div class="cs-b">${bt('abrir3', metaAb(o.id) ? 'Cerrar' : 'Abrir')}</div><p class="cs-d">También con doble clic sobre ella.</p>` : '') + (/puerta|doble/.test(o.t) ? `<div class="cs-b">${bt('lado', 'Abrir al otro lado')}${o.t === 'puerta' ? bt('bis', 'Cambiar bisagra') : ''}</div>` : ''); }
-  if (s.t === 'cuarto'){ const c = s.c, q = c.q; t = c.nom; x = `<p class="cs-d">${m2(c.area)} m² · ${cm(c.bb[2] - c.bb[0])} × ${cm(c.bb[3] - c.bb[1])} cm</p>` + aj('Nombre', `<input data-k="n" list="csUsos" value="${esc(c.nom)}">`) + `<b class="cs-t">Piso</b>${pale('piso', PISOS, pisoC(c))}<b class="cs-t">Paredes</b>${pale('pared', PAREDES, paredC(c))}` + aj('Techo', selx('techo', nombres(TECHOS), techoC(c))) + (q && q.N && Object.keys(q.N).length && ui.fase === 'prop' ? `<div class="cs-b">${bt('sinN', 'Dejarlo como está hoy')}</div>` : ''); }
+  if (s.t === 'cuarto'){ const c = s.c, q = c.q; t = c.nom; x = `<p class="cs-d">${m2(c.area)} m² · ${cm(c.bb[2] - c.bb[0])} × ${cm(c.bb[3] - c.bb[1])} cm</p>` + aj('Nombre', `<input data-k="n" list="csUsos" value="${esc(c.nom)}">`) + `<b class="cs-t">Piso</b>${pale('piso', PISOS, pisoC(c))}<b class="cs-t">Paredes</b>${pale('pared', PAREDES, paredC(c))}` + aj('Techo', selx('techo', nombres(TECHOS), techoC(c))) + (q && q.N && Object.keys(q.N).length && ui.fase === 'prop' ? `<div class="cs-b">${bt('sinN', 'Dejarlo como está hoy')}</div>` : '') + cocBtC(c); }
   if (s.t === 'cosa'){ const m = medC(o), d = defDe(o.k), p = esCot(o) ? cotP(o) : null; t = nomDe(o);
     if (est) x = '<p class="cs-d">Se retira en la propuesta.</p>'; else {
       x = esCot(o) ? `<p class="cs-d">${cm(m.w)} × ${cm(m.d)} × ${cm(m.h)} cm${p ? ' · ' + esc(p.numero) : ' · la cotización ya no está'}</p>` : `<div class="cs-3">${aj('Ancho', inp('w', cm(m.w)))}${aj('Fondo', inp('d', cm(m.d)))}${ESC_K[o.k] ? (o.k === 'fix-stair-l' ? aj('Tramo', inp('a', cm(anchoT(o)))) : '') : aj('Alto', inp('h', cm(m.h)))}</div>${ESC_K[o.k] ? `<p class="cs-d">Los peldaños se calculan solos con la altura del piso.</p><div class="cs-b">${bt('escMed', 'Medida recomendada')}</div><b class="cs-t">Pasamanos</b><div class="cs-b">${seg('pasa', [['1', 'Un lado'], ['2', 'Los dos'], ['0', 'Sin']], String(pasDe(o)))}</div>${pasDe(o) ? `<div class="cs-b">${seg('pmat', [['barrotes', 'Barrotes'], ['vidrio', 'Vidrio']], o.pm === 'vidrio' ? 'vidrio' : 'barrotes')}</div>` : ''}${avisosDe(s).filter(r => r.x && r.x.k !== 'escMed').map(r => `<div class="cs-b">${bt('revFix', esc(r.x.t), `data-v="${REV.indexOf(r)}"`)}</div>`).join('')}` : ''}`;
@@ -14632,7 +14690,7 @@ function pintarFicha(){
       if (LOSA_K[o.k]) x += aj('Material', selx('pm', nombres(PISOS), o.pm || 'granito'));
       if (d && !ESC_K[o.k] && !LOSA_K[o.k] && KITC.I.built(o.k).parts.some(q => q.accent)) x += `<b class="cs-t">Color</b><div class="cs-pal">${COLS.map(k => `<button type="button" data-pal="col" data-v="${KITC.PAL[k]}" aria-label="Color" class="${hexDe(o) === KITC.PAL[k] ? 'on' : ''}" style="background:${KITC.PAL[k]}"></button>`).join('')}</div>`;
       if (!esCot(o) && ui.fase === 'prop' && !/^pt-|^fix-(stair|ramp|col|post)/.test(o.k)) x += aj('¿Quién lo pone?', selx('hacer', [['', o.e === 'n' && !o.mov ? 'Se compra' : 'Ya está en la casa'], ['fab', 'Lo fabricamos'], ['ya', 'El cliente ya lo tiene']], o.hacer || ''));
-      if (o.hacer === 'fab') x += `<div class="cs-b">${bt('cotizar', cotDe(o) ? 'Abrir su cotización' : 'Hacer su cotización')}${cotDe(o) && cotDe(o).modulos.length ? bt('ponerCot', 'Poner el diseño real') : ''}</div>`; if (p) x += `<div class="cs-b">${bt('abrirCot', 'Abrir la cotización')}</div>`; } }
+      if (o.hacer === 'fab') x += `<div class="cs-b">${bt('cotizar', cotDe(o) ? 'Abrir su cotización' : 'Hacer su cotización')}${cotDe(o) && cotDe(o).modulos.length ? bt('ponerCot', 'Poner el diseño real') : ''}</div>`; if (p) x += o.coc ? cocBt(o) : `<div class="cs-b">${bt('abrirCot', 'Abrir la cotización')}</div>`; } }
   if (s.t !== 'cuarto' || o.q) x += `<div class="cs-b">${bt('quitar', est ? 'Que se quede' : s.t === 'guia' ? 'Borrar esta guía' : s.t === 'cuarto' ? 'Quitar nombre y acabados' : ui.fase === 'prop' && o.e !== 'n' ? (s.t === 'muro' ? 'Tumbar' : 'Quitar en la propuesta') : 'Eliminar', est ? '' : 'class="danger"')}</div>`;
   h.innerHTML = `<h3><span>${esc(t)}</span>${bt('cerrarF', '×', 'class="cs-x" aria-label="Cerrar"')}</h3>${x}`; h.hidden = false;
 }
@@ -14776,7 +14834,7 @@ const AC = {
   dup:() => { const o = ui.sel.o, n = {...clone(o), id:uid(), e:eNuevo(), x:r3(o.x + medC(o).w + .1)}; delete n.mov; delete n.cot; cambiar(() => P().cosas.push(n)); elegir({t:'cosa', id:n.id}); },
   sinN:() => cambiar(() => { delete ui.sel.c.q.N; }),
   cotizar:v => { const c = v ? C.pisos.flatMap(p => p.cosas).find(x => x.id === v) : ui.sel.o; let p = cotDe(c); if (!p){ p = nuevoProyecto(); p.cliente = C.cliente || ''; p.proyecto = `${nomDe(c)} · ${C.nombre}`; p.casa = C.id; pr = p; guardar(); c.cot = p.id; marca(); guardarCasas(); } abrir(p); avisoDeshacer(`Cotiza aquí el mueble de ${cm(medC(c).w)} cm de ancho. Al volver a Casa puedes poner el diseño real.`); },
-  ponerCot:() => { const c = ui.sel.o, p = cotDe(c); cambiar(() => { const e = p.espacios.find(q => p.modulos.some(m => m.espacio === q.id)) || p.espacios[0]; Object.assign(c, {k:'cot', pid:p.id, eid:e.id, n:p.proyecto || e.nombre, e:'n'}); ['w', 'd', 'h', 'col', 'hacer', 'cot', 'y'].forEach(k => delete c[k]); }); }, abrirCot:() => { const p = cotP(ui.sel.o); if (p) abrir(p); },
+  ponerCot:() => { const c = ui.sel.o, p = cotDe(c); cambiar(() => { const e = p.espacios.find(q => p.modulos.some(m => m.espacio === q.id)) || p.espacios[0]; Object.assign(c, {k:'cot', pid:p.id, eid:e.id, n:p.proyecto || e.nombre, e:'n'}); ['w', 'd', 'h', 'col', 'hacer', 'cot', 'y'].forEach(k => delete c[k]); }); }, abrirCot:() => { const p = cotP(ui.sel.o); if (p) abrir(p); }, cocNueva:() => nuevaCoc(), cocAbrir:() => { const o = ui.sel.t === 'cosa' ? ui.sel.o : cocDe(ui.sel.c); const p = o && cotP(o); if (p) irDis(p, o.eid); }, cocFondo:() => { const o = ui.sel.t === 'cosa' ? ui.sel.o : cocDe(ui.sel.c); if (o) cocFondo(o); },
   csv:bajarCsv, foto:() => $('#csFoto').click(), sinFoto:() => cambiar(() => { delete P().fondo; }),
   escOk:() => { const v = num($('#csEsc').value) / 100; if (!(v > 0)) return; const k = v / ui.esc, f = P().fondo, p = ui.escP; ui.esc = 0; cambiar(() => { f.x = r3(p[0] - (p[0] - f.x) * k); f.z = r3(p[1] - (p[1] - f.z) * k); f.w = r3(f.w * k); }); encajarFondo(); avisoDeshacer('Listo, el plano quedó a la medida real. Ya puedes dibujar los espacios encima.'); },
   delPiso:v => { cambiar(() => { const p = C.pisos[+v]; if (ui.fase === 'prop' && p.e !== 'n'){ p.muros.forEach(m => { m.e = 'q'; }); p.cosas.forEach(c => { c.e = 'q'; }); } else C.pisos.splice(+v, 1); ui.piso = Math.min(ui.piso, C.pisos.length - 1); ui.sel = null; }); avisoDeshacer('Piso eliminado.', () => volver(hist, fut)); },
@@ -14896,9 +14954,9 @@ function conectar(){
 }
 conectar();
 return {cliente, estado:() => C && !ui.cli ? {id:C.id, piso:ui.piso, v:ui.vista, ...Object.fromEntries(UI_V.map(k => [k, ui[k]])), vb:vb.lista ? {...vb} : null, ...(T.cam && T.ctl ? {p:T.cam.position.toArray(), t:T.ctl.target.toArray(), r:[T.cam.rotation.x, T.cam.rotation.y]} : {})} : vuelve, volver:v => { vuelve = v; }, com:() => flotantes(), copia:() => ({casas, obra}), costo:(k, v) => { if (v !== undefined){ obra.p[k] = v; store.set('cotizador.obra', obra); } return +obra.p[k] || 0; }, fotos:() => casas.flatMap(c => [c.guia, ...c.pisos.map(p => p.fondo && p.fondo.k)]).filter(Boolean),
-  abrir(){ const q = casaAbierta(); if (!q){ if (C && ui.vista === 'andar') AC.vista('3d'); C = null; return pintarIni(); } if (!C || C.id !== q.id) return usar(q); pintar(); },   // la casa del proyecto abierto, como en SketchUp (pedido del usuario 22-12-2026)
+  abrir(){ const q = casaAbierta(); if (!q){ if (C && ui.vista === 'andar') AC.vista('3d'); C = null; return pintarIni(); } if (!C || C.id !== q.id) usar(q); else pintar(); sincCoc().then(ch => { if (ch) pintar(); }); },   // la casa del proyecto abierto, como en SketchUp (pedido del usuario 22-12-2026)
   nombre(v){ if (v === undefined) return C ? C.nombre : ''; if (v && v !== C.nombre) cambiar(() => { C.nombre = v; }); else pintarPanel(); },
-  lista:() => casas, cotsDe(id){ const c = casas.find(x => x.id === id), s = new Set(); if (!c) return s; c.pisos.forEach(p => (p.cosas || []).forEach(o => { if (o.e === 'q') return; if (o.cot) s.add(o.cot); if (o.k === 'cot' && o.pid) s.add(o.pid); })); proyectos.forEach(p => { if (p.casa === id) s.add(p.id); }); return s; },
+  lista:() => casas, medCoc(p, e){ for (const cs of casas) for (const Pi of cs.pisos) for (const o of Pi.cosas || []) if (o.coc && o.pid === p.id && o.eid === e.id && o.e !== 'q') return medCoc(cs, o, e); return null; }, cotsDe(id){ const c = casas.find(x => x.id === id), s = new Set(); if (!c) return s; c.pisos.forEach(p => (p.cosas || []).forEach(o => { if (o.e === 'q') return; if (o.cot) s.add(o.cot); if (o.k === 'cot' && o.pid) s.add(o.pid); })); proyectos.forEach(p => { if (p.casa === id) s.add(p.id); }); return s; },
   obraDe(id){ const c = casas.find(x => x.id === id); if (!c) return null; const C0 = C; C = c; try { const q = cuentas(); const g = {}; q.l.forEach(x => { const z = g[x.g] = g[x.g] || {v:0, n:0, falta:0}; z.v += ventaDe(x); z.n++; if (!(+obra.p[x.k] > 0)) z.falta++; }); return {obra:q.obra, falta:q.falta, n:q.l.length, g}; } catch (e){ return null; } finally { C = C0; } },   // Proyecto casa (pedido del usuario 21-12-2026)
   cuObra(id, fn){ const c = C && C.id === id ? C : casas.find(x => x.id === id); if (!c) return; fn(c.cu = c.cu || {}); if (c === C) antes = JSON.stringify(C); store.set('cotizador.casas', casas); },   // cuentas de la obra civil (casa por fases, 22-12-2026): no entran al deshacer
   deSketchup, abrirId(id){ const c = casas.find(x => x.id === id); if (c){ ui.fase = 'hoy'; ui.vista = '3d'; ui.piso = 0; usar(c); } },
