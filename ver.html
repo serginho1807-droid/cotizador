@@ -8162,6 +8162,8 @@ function faseAccion(e, cc){   // clics y cambios del bloque "Cuentas por fase" d
     return true; }
   return false;
 }
+// Hora del último cambio de una casa (pedido del usuario 25-12-2026): "Cambiada hoy, 1:12 p. m.", "ayer" o el día
+function horaCambio(t){ if (!t) return ''; const d = new Date(t), h = new Date(), dia = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5, n = Math.round(dia(h) - dia(d)); return '<br><span style="white-space:nowrap">Cambiada ' + (n === 0 ? 'hoy' : n === 1 ? 'ayer' : d.toLocaleDateString('es-CO', {day:'numeric', month:'short'}).replace(' de ', ' ')) + ', ' + d.toLocaleTimeString('es-CO', {hour:'numeric', minute:'2-digit'}) + '</span>'; }
 function renderProyectos(){
   const cs = (() => { try { return CASA.lista(); } catch (e){ return []; } })(), deC = {}; cs.forEach(c => CASA.cotsDe(c.id).forEach(i => { deC[i] = deC[i] || CASA.prinDe(c); }));
   const ORD = Object.keys(TIPOS_ESP), tipoDe = p => { const e = (p.espacios || []).find(e => p.modulos.some(m => m.espacio === e.id)) || (p.espacios || [])[0]; return e && TIPOS_ESP[tipoEsp(e)] ? tipoEsp(e) : ''; };
@@ -8173,7 +8175,7 @@ function renderProyectos(){
     const ps = proyectos.filter(p => deC[p.id] === c).map(p => ({p, t:tipoDe(p), v:calcular(p).total})).sort((a, b) => (a.t ? ORD.indexOf(a.t) : 99) - (b.t ? ORD.indexOf(b.t) : 99));
     const arq = ps.filter(x => x.t !== 'mob'), mov = ps.filter(x => x.t === 'mob'), mob = sum(ps, x => x.v), ob = CASA.obraDe(c.id) || {obra:0, falta:0, n:0, g:{}};
     const obs = OB_SUB.map(([n, gs]) => { const z = gs.map(g => ob.g[g]).filter(Boolean); return {n, v:sum(z, x => x.v), c:sum(z, x => x.n), f:sum(z, x => x.falta)}; }).filter((s, i) => i < 2 || s.c);
-    return `<div class="pc" data-casa="${c.id}"><div class="pc-h"><div><b>${esc(c.nombre)}</b><small>${esc(c.cliente || 'Sin cliente')}</small></div><span class="bar" style="flex-wrap:wrap;justify-content:flex-end"><button data-pa="guardaCasa">Guardar</button><button data-pa="guardaCasaComo">Guardar como</button><button data-pa="casa" class="pri">Abrir casa</button></span></div>
+    return `<div class="pc" data-casa="${c.id}"><div class="pc-h"><div><b>${esc(c.nombre)}</b><small>${esc(c.cliente || 'Sin cliente')}${horaCambio(Math.max(0, ...cs.filter(x => CASA.prinDe(x) === c).map(x => x.mod || 0)))}</small></div><span class="bar" style="flex-wrap:wrap;justify-content:flex-end"><button data-pa="guardaCasa">Guardar</button><button data-pa="guardaCasaComo">Guardar como</button><button data-pa="delCasa" title="Quitar esta casa con sus propuestas. Se puede deshacer">Eliminar</button><button data-pa="casa" class="pri">Abrir casa</button></span></div>
       ${cap(1, 'Mobiliario', mob)}
       ${sub('Arquitectónico', sum(arq, x => x.v), 'Cocina, closets, escritorios, mueble de TV')}${arq.map(fila).join('')}
       ${sub('Móvil', sum(mov, x => x.v), 'Sofás, sillas y mesas')}${mov.map(fila).join('')}
@@ -8199,6 +8201,7 @@ $('#listaProy').addEventListener('click', e => {
   const a = e.target.dataset.pa; if (!a) return;
   const cc = e.target.closest('[data-casa]');
   if (a === 'casa') return abrirCasa(cc.dataset.casa);
+  if (a === 'delCasa'){ CASA.borrar(cc.dataset.casa); return renderProyectos(); }   // eliminar desde Proyectos (pedido del usuario 25-12-2026)
   if (a === 'guardaCasa' || a === 'guardaCasaComo') return ARCH.guardar('casa', cc.dataset.casa, a === 'guardaCasaComo');
   if (a === 'nuevaC'){ const c = CASA.lista().find(x => x.id === cc.dataset.casa); pr = nuevoProyecto(); pr.casa = c.id; pr.cliente = c.cliente || ''; pr.proyecto = c.nombre; store.set('cotizador.abierto', 'cot'); guardar(); renderTodo(); mostrarTab('cot'); return; }
   const p = proyectos.find(x => x.id === e.target.closest('[data-id]').dataset.id);
@@ -14995,7 +14998,7 @@ function panelCasa(){
     <b class="cs-t">Calcar un plano</b><p class="cs-d">Sube la foto o imagen del plano de ${esc(P().n)} y dibuja los espacios encima.</p><div class="cs-b">${bt('foto', f ? 'Cambiar la foto' : 'Subir foto del plano')}${f ? bt('sinFoto', 'Quitar') : ''}</div>${!f ? '' : ui.esc ? aj('¿Cuánto mide eso? (cm)', '<input id="csEsc" inputmode="decimal" placeholder="Ej: 350">') + `<div class="cs-b">${bt('escOk', 'Ajustar el tamaño', 'class="cs-fu"')}</div>` : `<div class="cs-b">${bt('tool', 'Darle la medida real', 'data-v="escala"')}${bt('tool', 'Mover la foto', 'data-v="fmov"')}</div>`}
     <b class="cs-t">Mis casas</b>${casas.filter(c => prinDe(c) === c).map(c => `<div class="cs-it"><div><b>${esc(c.nombre)}</b><small>${esc(c.cliente || c.fecha || '')}${props(c).length > 1 ? ' · ' + props(c).length + ' propuestas' : ''}${horaMod(c)}</small></div><div class="cs-b">${grp(c) === grp(C) ? '<small>Abierta</small>' : bt('abrirC', 'Abrir', `data-v="${c.id}"`)}${bt('delC', '×', `data-v="${c.id}" class="cs-x" aria-label="Eliminar ${esc(c.nombre)}"`)}</div></div>`).join('')}<div class="cs-b">${bt('skp', 'Traer de SketchUp')}</div>`;
 }
-const horaMod = c => { const t = Math.max(0, ...props(c).map(x => x.mod || 0)); return t ? '<br>Cambiada: ' + new Date(t).toLocaleString('es-CO', {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'}) : ''; };   // la última hora en que se tocó (pedido del usuario 25-12-2026)
+const horaMod = c => { const t = Math.max(0, ...props(c).map(x => x.mod || 0)); return horaCambio(t); };   // la última hora en que se tocó (pedido del usuario 25-12-2026)
 const grp = c => c.pg || c.id, props = (c = C) => casas.filter(x => grp(x) === grp(c)), prinDe = c => props(c)[0] || c;   // propuestas de una misma casa (pedido del usuario 23-12-2026): copias con el mismo pg
 const nvCasa = () => `<select data-cproy aria-label="Casa abierta" title="Cambiar a otra casa">${casas.filter(c => prinDe(c) === c || c === C).filter(c => c === C || grp(c) !== grp(C)).map(c => `<option value="${c.id}" ${c.id === C.id ? 'selected' : ''}>${esc(c.nombre)}${c.cliente ? ' · ' + esc(c.cliente) : ''}</option>`).join('')}</select>${lapizN('Cambiarle el nombre')}${bt('otra', '+ Nueva', 'class="pri" title="Empezar otra casa. Esta queda guardada"')}`;
 function pintarPanel(){ const h = $('#csPanel'), mv = $('#csProy'); if (ui.cli){ h.hidden = true; mv.innerHTML = ''; return; } mv.innerHTML = nvCasa(); const y = h.scrollTop; h.innerHTML = `<div class="pnv">${nvCasa()}</div><div class="cs-tabs">${seg('panel', [['add', 'Agregar'], ['cant', 'Cantidades'], ['lista', 'Lista'], ['rev', `Revisión${REV.filter(r => r.n === 'alto').length ? ` <i>${REV.filter(r => r.n === 'alto').length}</i>` : ''}`], ['casa', 'La casa']], ui.panel)}</div>` + {add:panelAgregar, cant:panelCant, lista:panelLista, rev:panelRev, casa:panelCasa}[ui.panel](); h.scrollTop = y; fotosCat(); }
@@ -15110,7 +15113,7 @@ const AC = {
     avisoDeshacer(`Se quitó ${c.pn || 'la propuesta'}.`, () => { casas.splice(i, 0, c); store.set('cotizador.casas', casas); AC.prop(c.id); }); },
   delC:v => { const c = casas.find(x => x.id === v); if (!c) return; const antes = [...casas], g = grp(c), abierta = C && grp(C) === g;   // se va la casa con todas sus propuestas
     casas = casas.filter(x => grp(x) !== g); store.set('cotizador.casas', casas); if (abierta){ C = null; if (casas.length) usar(casas[0]); else pintar(); } else pintar();
-    avisoDeshacer(`Se eliminó ${c.nombre}.`, () => { casas = antes; store.set('cotizador.casas', casas); usar(c); }); },
+    avisoDeshacer(`Se eliminó ${c.nombre}.`, () => { casas = antes; store.set('cotizador.casas', casas); usar(c); if (typeof renderProyectos === 'function') renderProyectos(); }); },
   ini:v => { if (v === 'ej'){ ui.vista = '3d'; ui.fase = 'prop'; const j = ejemplo(); j.nombre = libreN(j.nombre); return usar(j); } const c = casaNueva(libreN('Casa nueva')); ui.fase = 'hoy'; ui.vista = 'plano'; ui.piso = 0;
     if (v === 'cero'){ const w = num($('#csAn').value) / 100, d = num($('#csFo').value) / 100; if (!(w > 1 && d > 1)) return avisoDeshacer('Escribe el ancho y el fondo en cm.'); C = c; agregarCuarto(0, 0, w, d, 'Espacio'); usar(c); } else { ui.panel = 'casa'; usar(c); $('#csFoto').click(); } }
 };
@@ -15232,7 +15235,7 @@ return {cliente, estado:() => C && !ui.cli ? {id:C.id, piso:ui.piso, v:ui.vista,
   obraDe(id){ const c = casas.find(x => x.id === id); if (!c) return null; const C0 = C; C = c; try { const q = cuentas(); const g = {}; q.l.forEach(x => { const z = g[x.g] = g[x.g] || {v:0, n:0, falta:0}; z.v += ventaDe(x); z.n++; if (!(+obra.p[x.k] > 0)) z.falta++; }); return {obra:q.obra, falta:q.falta, n:q.l.length, g}; } catch (e){ return null; } finally { C = C0; } },   // Proyecto casa (pedido del usuario 21-12-2026)
   cuObra(id, fn){ const c = C && C.id === id ? C : casas.find(x => x.id === id); if (!c) return; fn(c.cu = c.cu || {}); if (c === C) antes = JSON.stringify(C); store.set('cotizador.casas', casas); },   // cuentas de la obra civil (casa por fases, 22-12-2026): no entran al deshacer
   deSketchup, abrirId(id){ const c = casas.find(x => x.id === id); if (c){ ui.fase = 'hoy'; ui.vista = '3d'; ui.piso = 0; usar(c); } },
-  prinDe:c => prinDe(c),
+  prinDe:c => prinDe(c), borrar:id => AC.delC(id),
   nube:{ lista:() => casas, obra:() => obra, abierta:() => C ? C.id : null,   // la usa la nube (bajarCasaN): poner la que llegó de otro equipo
     poner(c){ const i = casas.findIndex(x => x.id === c.id); if (i < 0) casas.push(c); else casas[i] = c;
       if (C && C.id === c.id){ C = c; C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []; fut = []; ui.sel = null; ui.piso = Math.min(ui.piso, C.pisos.length - 1); antes = JSON.stringify(C); }
