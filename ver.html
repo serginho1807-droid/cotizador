@@ -14404,6 +14404,12 @@ function arreglo3D(r, yy, on){ const A = r.ar, g = new THREE.Group(), mat = matS
   if (A.k === 'baranda'){ const c = sobre(A.m, A.a.p), w = A.a.w; caja(c, .95, w, .05, .05, an(A.m)); [-w / 2 + .03, 0, w / 2 - .03].forEach(t => caja(sobre(A.m, A.a.p + t), A.a.s || 0, .04, 1 - (A.a.s || 0), .04, an(A.m))); }
   return g; }
 function volarA(r){ if (!T.r || !r.p) return; const y = (ui.toda ? C.pisos.slice(0, r.i || 0).reduce((a, _, k) => a + altoPiso(k), 0) : 0) + 1.2, t = T.ctl.target, d = new THREE.Vector3(.42, 1.1, .85).normalize().multiplyScalar(10); t.set(r.p[0], y, r.p[1]); T.cam.position.copy(t).add(d); T.ctl.update(); T.sucio = true; }
+// Contornos oscuros en el 3D de la casa, como SketchUp (pedido del usuario 26-12-2026): una línea de 1 píxel que no recibe clics
+const lineaC = geo => { const l = new THREE.LineSegments(geo, T.lnC || (T.lnC = new THREE.LineBasicMaterial({color:0x26231f}))); l.raycast = () => {}; l.userData.esB = true; return l; };
+function bordesC(o){   // lo redondo (matas, lámparas) va sin rayas
+ if (o.userData.sinB || o.userData.real || o.userData.esB) return; o.children.slice().forEach(bordesC);
+  if (!o.isMesh || !o.visible || !o.geometry || /Shape|Sphere|Icosa|Dodeca|Octa|Tetra|Torus/.test(o.geometry.type)) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material, n = o.geometry.attributes.position;
+  if (!mt || mt.transparent || mt.side === THREE.BackSide || !n || n.count > 3e4) return; const eg = new THREE.EdgesGeometry(o.geometry, 25), ne = eg.attributes.position.count / 2, nt = (o.geometry.index ? o.geometry.index.count : n.count) / 3; if (ne > 40 && ne > nt * .6){ eg.dispose(); return; } o.add(lineaC(eg)); }
 function muro3D(e, gr, alto, Gr, y0, grupo){   // un tramo de muro con sus huecos; cada cara toma el color del cuarto que mira
   const m = e.m, A = Gr.nodos[e.i], B = Gr.nodos[e.j], L = dist(A, B), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], g = +m.g || .12, H = Math.min(+m.h || alto, 12);
   const ext = (n, h) => { const s = Gr.sal[n]; if (s.length !== 2) return 0; const o = s.find(x => x !== h); const c = Math.abs(Math.cos(o.an - h.an)); return c > .5 ? 0 : (+o.e.m.g || .12) / 2 * (h === s[0] ? 1 : -1); }, x0 = -ext(e.i, e.h), x1 = L + ext(e.j, e.g);
@@ -14412,13 +14418,17 @@ function muro3D(e, gr, alto, Gr, y0, grupo){   // un tramo de muro con sus hueco
   const obj = new THREE.Group(); obj.position.set(A[0], y0, A[1]); obj.rotation.y = Math.atan2(-u[1], u[0]); gr.add(obj);
   const alta = new THREE.Group(), baja = new THREE.Group(); obj.add(alta, baja);
   // en el grupo: +x a lo largo, +z = (-uz, ux) = lado izquierdo
-  const caja = (a, b, h0, h1, d = alta, mt) => { if (b - a < .004 || h1 - h0 < .004) return; const ms = new THREE.Mesh(new THREE.BoxGeometry(b - a, h1 - h0, g), mt || [tapa, tapa, tapa, tapa, mI, mD]); ms.position.set((a + b) / 2, (h0 + h1) / 2, 0); ms.castShadow = ms.receiveShadow = true; ms.userData.sel = {t:'muro', id:m.id}; d.add(ms); return ms; };
+  const caja = (a, b, h0, h1, d = alta, mt) => { if (b - a < .004 || h1 - h0 < .004) return; const ms = new THREE.Mesh(new THREE.BoxGeometry(b - a, h1 - h0, g), mt || [tapa, tapa, tapa, tapa, mI, mD]); ms.position.set((a + b) / 2, (h0 + h1) / 2, 0); ms.castShadow = ms.receiveShadow = true; ms.userData.sel = {t:'muro', id:m.id}; if (d === alta) ms.userData.sinB = true; d.add(ms); return ms; };
   const inv = dist(A, m.a) > dist(B, m.a), ab = (m.ab || []).filter(a => ve(a)).map(a => { const s = inv ? e.t1 - a.p : a.p - e.t0; return {a, s}; }).filter(q => q.s > 0 && q.s < L).map(q => ({a:q.a, x0:Math.max(.02, q.s - q.a.w / 2), x1:Math.min(L - .02, q.s + q.a.w / 2)})).sort((a, b) => a.x0 - b.x0);
   const Rj = ui.fase === 'prop' && +m.rejaN > 0 ? +m.rejaN : +m.reja, conR = Rj > 0 && +m.h, rm = matCol(ui.fase === 'prop' && +m.rejaN > 0 && verCambios() ? VERDE : '#2f3133', {roughness:.5}), puertaR = q => conR && /^(puerta|doble|vano)$/.test(q.a.t);   // en muro bajo con reja, la puerta es una puerta de reja (pedido del usuario 22-12-2026)
   let x = x0; ab.forEach(q => { if (q.x0 < x) q.x0 = x; if (q.x1 <= q.x0) return; caja(x, q.x0, 0, H); if (puertaR(q)){ rejaAb(alta, q, H + Rj, rm, inv, m.id); x = q.x1; return; } const s = q.a.s || 0, t = Math.min(H, s + q.a.h); caja(q.x0, q.x1, 0, s); caja(q.x0, q.x1, t, H); abertura(alta, q, s, t, g, inv); x = q.x1; }); caja(x, x1, 0, H);
   if (conR){ const bar = (w, h, d, x, y) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), rm); b.position.set(x, y, 0); b.castShadow = true; b.userData.sel = {t:'muro', id:m.id}; obj.add(b); }, tr = []; let a0 = x0; ab.filter(puertaR).forEach(q => { tr.push([a0, q.x0]); a0 = q.x1; }); tr.push([a0, x1]);   // reja de barrotes encima del muro bajo (pedido del usuario 22-12-2026)
     tr.filter(([a, b]) => b - a > .05).forEach(([a, b]) => { const n = Math.max(1, Math.round((b - a) / .12)); bar(b - a, .04, .04, (a + b) / 2, H + Rj - .02); bar(b - a, .03, .03, (a + b) / 2, H + .07); for (let i = 0; i <= n; i++) bar(.018, Rj, .018, a + .03 + (b - a - .06) * i / n, H + Rj / 2); }); }
   if (verCambios()) (m.ab || []).filter(a => a.e === 'q').forEach(a => { const s = inv ? e.t1 - a.p : a.p - e.t0; if (s > 0 && s < L) { const q = new THREE.Mesh(new THREE.BoxGeometry(a.w, a.h, g + .02), matCol(ROJO, {transparent:true, opacity:.4})); q.position.set(s, (a.s || 0) + a.h / 2, 0); q.userData.sel = {t:'ab', id:a.id}; alta.add(q); } });
+  { const p = [], Z = [-g / 2, g / 2], sg = (a, b) => p.push(...a, ...b), fin = n => { const s = Gr.sal[n]; return s.length === 1 || (s.length === 2 && Math.abs(Math.cos(s[0].an - s[1].an)) < .5); };   // contorno oscuro como SketchUp (pedido del usuario 26-12-2026)
+    [.002, H].forEach(y => Z.forEach(z => sg([x0, y, z], [x1, y, z]))); [[x0, e.i], [x1, e.j]].forEach(([x, n]) => { if (!fin(n)) return; sg([x, H, Z[0]], [x, H, Z[1]]); Z.forEach(z => sg([x, 0, z], [x, H, z])); });
+    ab.filter(q => q.x1 > q.x0 && !puertaR(q)).forEach(q => { const s0 = q.a.s || 0, t = Math.min(H, s0 + q.a.h); Z.forEach(z => { sg([q.x0, s0, z], [q.x1, s0, z]); sg([q.x0, t, z], [q.x1, t, z]); sg([q.x0, s0, z], [q.x0, t, z]); sg([q.x1, s0, z], [q.x1, t, z]); }); [q.x0, q.x1].forEach(x => [s0, t].forEach(y => sg([x, y, Z[0]], [x, y, Z[1]]))); });
+    alta.add(lineaC(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)))); }
   // versión baja: se usa cuando el muro tapa la vista
   let y = x0; ab.filter(q => (q.a.s || 0) < .3).forEach(q => { caja(y, q.x0, 0, .3, baja); y = q.x1; }); caja(y, x1, 0, .3, baja); baja.visible = false;
   T.muros.push({alta, baja, mid:[(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], ext:caraI && caraD ? null : caraI ? [u[1], -u[0]] : caraD ? [-u[1], u[0]] : null, grupo, bajo:H < 1.4});
@@ -14483,7 +14493,7 @@ async function construir(){
   });
   for (const [c, g] of cotPend){ const t = await cotG(c); if (yo !== turno) return; if (t){ g.add(t.clone()); const m = t.userData.med; if (c.coc) ponerCoc(C, c, t.userData.b); else if (!c.w){ c.w = r3(m.w); c.d = r3(m.d); c.h = r3(m.h); } g.userData.real = m; } else if (c.coc) ponerCoc(C, c); ubicar(c, g, 2.4); }
   if (T.mundo){ T.sc.remove(T.mundo); T.mundo.traverse(o => { if (o.geometry && !Object.values(T.geo).some(l => l.some(p => p.g === o.geometry)) && !o.userData.fijo) { let p = o, ct = false; while (p){ if (p.userData && p.userData.real) ct = true; p = p.parent; } if (!ct) o.geometry.dispose(); } }); }
-  T.mundo = w; T.sc.add(w); flechas(); marcar3D(); luz(); T.sucio = true;
+  bordesC(w); T.mundo = w; T.sc.add(w); flechas(); marcar3D(); luz(); T.sucio = true;
 }
 // La casa alrededor de la cocina en Diseño (pedido del usuario 23-12-2026): el piso de la cocina, como en la propuesta, con los muros bajos,
 // girado y corrido para que la pared del fondo quede donde Diseño la dibuja (esquina izquierda = 0, fondo hacia +z). No se toca ni se cotiza.
