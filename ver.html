@@ -13913,7 +13913,7 @@ async function bajarCasaN(k, rr){
   const c = N.lista().find(x => x.id === id), limpio = c && huellaN(c) === e.h;
   if (!q){ H[k] = {r:rr, h:''}; if (c && limpio) N.quitar(id); return true; }   // la eliminaron en otro equipo (si aquí tenía cambios, se queda y vuelve a subir)
   if (c && !limpio && huellaN(c) !== huellaN(q.v)){   // cambió en los dos equipos: quedan las dos
-    const z = JSON.parse(JSON.stringify(c)); z.id = uid(); z.nombre = `${c.nombre || 'Casa'} (versión ${enTel() ? 'del teléfono' : 'del PC'})`; N.agregar(z);
+    const z = JSON.parse(JSON.stringify(c)); z.id = uid(); delete z.vivo; z.nombre = `${c.nombre || 'Casa'} (versión ${enTel() ? 'del teléfono' : 'del PC'})`; N.agregar(z);
     avisoDeshacer(`${c.nombre || 'La casa'} cambió en dos equipos a la vez: quedaron las dos en la pestaña Casa.`); }
   N.poner(q.v); H[k] = {r:q.r, h:huellaN(q.v)}; return true;
 }
@@ -14048,7 +14048,7 @@ const pisoNuevo = (n, alto = 2.4, e = 'h') => ({id:uid(), n, alto, e, muros:[], 
 const casaNueva = (n = 'Casa nueva') => ({id:uid(), v:1, nombre:n, cliente:'', fecha:new Date().toISOString().slice(0, 10), pisos:[pisoNuevo('Piso 1')], cub:{t:'no', pend:25, alero:.5}, util:35});
 
 /* ---- Guardar, deshacer ---- */
-function guardarCasas(){ if (ui.cli) return; const i = casas.findIndex(x => x.id === C.id); if (i < 0){ casas.unshift(C); ligarCasaNueva(C); } else casas[i] = C; store.set('cotizador.casas', casas); store.set('cotizador.casaId', C.id); }
+function guardarCasas(){ if (ui.cli) return; const i = casas.findIndex(x => x.id === C.id); if (i < 0){ casas.unshift(C); ligarCasaNueva(C); } else casas[i] = C; store.set('cotizador.casas', casas); store.set('cotizador.casaId', C.id); programarC(); }
 let antes = '';
 const marca = () => { antes = JSON.stringify(C); };
 function listo(){ if (ui.cli) return; let h = JSON.stringify(C); if (h !== antes){ const v = antes; C.mod = Date.now(); h = JSON.stringify(C);   // hora de modificación (pedido del usuario 25-12-2026)
@@ -15361,7 +15361,7 @@ const AC = {
     usar(c); Object.assign(ui, k); ui.piso = Math.min(k.piso, C.pisos.length - 1); pintar(); },
   propN(){ const a = C, g = grp(a); a.pg = g; a.pn = a.pn || 'Propuesta 1'; guardarCasas();
     const n = JSON.parse(JSON.stringify(a)); let i = props().length + 1;
-    n.pisos = soloHoy(n.pisos); while (props().some(x => x.pn === 'Propuesta ' + i)) i++; n.id = uid(); n.pg = g; n.pn = 'Propuesta ' + i;   // la propuesta nueva arranca con la casa como está hoy (pedido del usuario 23-12-2026)
+    n.pisos = soloHoy(n.pisos); while (props().some(x => x.pn === 'Propuesta ' + i)) i++; n.id = uid(); delete n.vivo; n.pg = g; n.pn = 'Propuesta ' + i;   // la propuesta nueva arranca con la casa como está hoy (pedido del usuario 23-12-2026)
     casas.splice(casas.indexOf(props().pop()) + 1, 0, n); store.set('cotizador.casas', casas); AC.prop(n.id);
     avisoDeshacer(`Se creó ${n.pn}: empieza con la casa como está hoy. ${a.pn} no cambia.`, () => { const j = casas.indexOf(n); if (j >= 0) casas.splice(j, 1); store.set('cotizador.casas', casas); AC.prop(a.id); }); },
   propE(){ const b = document.querySelector('#csTop [data-cs="prop"].on'); if (!b) return; const i = document.createElement('input'); let ya = false;   // nombre de la propuesta: qué idea es o quién la hace
@@ -15396,7 +15396,8 @@ function campo(k, v){
   editar(x => { if (s.t === 'ab' && k === 'p') x.p = r3(n + x.w / 2); else x[k] = r3(n); if (s.t === 'ab'){ const L = largo(s.m); x.w = Math.min(x.w, L - .1); x.p = r3(Math.max(x.w / 2 + .05, Math.min(L - x.w / 2 - .05, x.p))); } }); }
 
 /* ---- Enlace del cliente: sin costos, sin el nombre del cliente y sin la foto del plano ---- */
-async function enlaceC(){
+async function enlaceC(cs = C){ return URL_3D + '#casa=' + await textoC(cs) + 'E'; }
+async function textoC(C){
   const cots = {}, r2 = n => Math.round(n * 100) / 100;
   for (const c of C.pisos.flatMap(p => p.cosas).filter(esCot)){ const p = cotP(c); if (!p || cots[c.pid]) continue;
     const limpio = (o, fuera) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !k.startsWith('_') && !fuera.includes(k) && v !== undefined && v !== null && v !== '')), q = {espacios:p.espacios.map(e => limpio(e, ['foto', 'guia', 'instr', 'abierto', 'notas'])), modulos:p.modulos.map(m => limpio(m, ['notas']))};
@@ -15404,14 +15405,38 @@ async function enlaceC(){
     cots[c.pid] = {s:await cortar3D({v:1, n:'Armoniza', t:'', s:(q.espacios[0] || {}).id, m:true, b:false, f:'sketchup', p:q}), e:p.espacios.map(e => e.id)}; }
   const pid = Object.keys(cots), casa = {nombre:C.nombre, cub:C.cub, fach:C.fach, pisos:C.pisos.map(p => ({n:p.n, alto:p.alto, e:p.e, muros:p.muros.map(m => [m.a.map(r2), m.b.map(r2), m.t, m.g, m.h || 0, m.e, (m.ab || []).map(a => [a.t, r2(a.p), a.w, a.h, a.s || 0, a.e, a.lado || 1, a.bis || 1, a.col || 0])]),
     cuartos:p.cuartos.map(({id, ...q}) => q), cosas:p.cosas.map(({id, hacer, cot, n, ...c}) => esCot(c) ? {...c, pid:pid.indexOf(c.pid), eid:(cots[c.pid] || {e:[]}).e.indexOf(c.eid)} : c)}))};
-  const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', c:casa, q:pid.map(k => cots[k].s)}; return URL_3D + '#casa=' + aB64u(await pasarPor(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream('deflate-raw'))) + 'E';
+  const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', c:casa, q:pid.map(k => cots[k].s)}; return aB64u(await pasarPor(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream('deflate-raw')));
 }
-async function enviarC(){ let u; try { u = await enlaceC(); } catch(e){ console.error(e); return avisoDeshacer('No se pudo crear el enlace. Usa Chrome o Edge al día.'); }
-  $('#csEnl').innerHTML = `<input id="csUrl" readonly value="${u}"><div class="cs-b">${bt('copiarE', 'Copiar')}${bt('waE', 'WhatsApp')}${bt('verE', 'Ver como el cliente')}</div><small class="cs-d">El cliente gira la casa, la recorre y compara hoy con la propuesta. No lleva costos. Si cambias algo, envía un enlace nuevo.</small>`; }
+/* Enlace de la casa en tiempo real (pedido del usuario 26-12-2026): como el de la cotización, C.vivo = {c: código, on}; en Firebase d/CÓDIGO = {u, v: 'K' + el mismo texto del enlace}.
+   Cada vez que se guarda la casa se sube sola; el cliente la ve cambiar con el mismo enlace (3d/#casa=CÓDIGO). Si no cabe (veinte mil letras) o no hay internet, sale el enlace largo de antes. */
+let vivoCT = 0;
+function subirC(cs){ return vivoCola = vivoCola.catch(() => 0).then(async () => { const w = cs.vivo; if (!w || !w.on) return; const v = 'K' + await textoC(cs);
+  if (v.length >= 2e4){ const e = new Error('casa grande'); e.st = 413; throw e; } if (vivoIdo[w.c] !== v){ await escribirVivo(w.c, v); vivoIdo[w.c] = v; } }); }
+function programarC(ms = 900){ if (!VIVO.url || ui.cli || !C || !C.vivo || !C.vivo.on) return; const cs = C; clearTimeout(vivoCT);
+  vivoCT = setTimeout(() => subirC(cs).catch(e => { console.error(e); if (!e.st && C === cs) programarC(15000); }), ms); }   // sin internet: vuelve a intentar
+async function enlaceVivoC(){   // el mismo código siempre para la misma casa
+  const cs = C, A = 'abcdefghjkmnpqrstuvwxyz23456789', nuevo = () => [...crypto.getRandomValues(new Uint8Array(10))].map(n => A[n % A.length]).join(''), w0 = cs.vivo; cs.vivo = {c:w0 ? w0.c : nuevo(), on:true};
+  try { await subirC(cs); } catch(e){ if (!sinPermiso(e)){ if (!w0) delete cs.vivo; throw e; } cs.vivo = {c:nuevo(), on:true}; try { await subirC(cs); } catch(x){ delete cs.vivo; throw x; } }   // el de antes es de otro equipo
+  guardarCasas(); return URL_3D + '#casa=' + cs.vivo.c;
+}
+async function enviarC(){ let u, vivo = false; if (VIVO.url) try { u = await enlaceVivoC(); vivo = true; } catch(e){ console.error(e); }
+  if (!u) try { u = await enlaceC(); } catch(e){ console.error(e); return avisoDeshacer('No se pudo crear el enlace. Usa Chrome o Edge al día.'); }
+  $('#csEnl').innerHTML = `<input id="csUrl" readonly value="${u}"><div class="cs-b">${bt('copiarE', 'Copiar')}${bt('waE', 'WhatsApp')}${bt('verE', 'Ver como el cliente')}</div><small class="cs-d">El cliente gira la casa, la recorre y compara hoy con la propuesta. No lleva costos. ${vivo ? 'Si cambias algo, le aparece solo en unos segundos, con este mismo enlace.' : 'Si cambias algo, envía un enlace nuevo.'}</small>`; }
 async function cliente(){
   const no = t => { $('#t-casa').innerHTML = `<p class="cs-no">${t}</p>`; }; $$('.tab').forEach(s => s.classList.toggle('on', s.id === 't-casa')); ui.cli = true;
+  const vv = /^#casa=([a-z2-9]{10})$/.exec(location.hash); if (vv && VIVO.url) return casaVivo(vv[1], no);
   const h = /^#casa=([\w-]+)E/.exec(location.hash); if (!h) return no('El enlace está incompleto. Pide que te lo envíen de nuevo.');
-  try { const d = JSON.parse(new TextDecoder().decode(await pasarPor(deB64u(h[1]), new DecompressionStream('deflate-raw')))), cots = {};
+  try { await ponerC(h[1]); } catch(e){ console.error(e); no('No se pudo abrir la casa. Ábrela en Chrome o Safari al día, o pide que te envíen el enlace de nuevo.'); } }
+// La casa en tiempo real: cada cambio llega solo; se conserva el piso, la vista y la cámara
+function casaVivo(c, no){ let ult = null, listo = false, va = false; const es = new EventSource(`${VIVO.url}/d/${c}/v.json`);
+  const pinta = async () => { if (va) return; va = true;
+    try { while (ult){ const t = ult; ult = null; const cam = listo && T.cam && T.ctl && [T.cam.position.clone(), T.ctl.target.clone()]; await ponerC(t.slice(1), listo); listo = true; if (cam){ T.cam.position.copy(cam[0]); T.ctl.target.copy(cam[1]); T.ctl.update(); } } }
+    catch(e){ console.error(e); if (!listo) no('No se pudo abrir la casa. Ábrela en Chrome o Safari al día.'); }
+    va = false; if (ult) pinta(); };
+  es.addEventListener('put', ev => { const x = JSON.parse(ev.data); if (typeof x.data === 'string' && x.data[0] === 'K'){ ult = x.data; pinta(); } else if (!listo) no('Este enlace ya no está activo. Pide que te lo envíen de nuevo.'); });
+  es.onerror = () => { if (!listo) no('No se pudo abrir la casa: revisa tu conexión a internet.'); }; }
+async function ponerC(t, otra){
+  { const d = JSON.parse(new TextDecoder().decode(await pasarPor(deB64u(t), new DecompressionStream('deflate-raw')))), cots = {};
     for (let i = 0; i < d.q.length; i++){ const q = await alargar3D(d.q[i]); cots[i] = Object.assign(nuevoProyecto(), q.p, {id:String(i)}); migrar(cots[i]); }
     // Todo lo que llega del enlace se convierte a número o a texto corto: nada se usa tal cual en la página
     const N = Number, S = s => String(s || '').slice(0, 80), K = s => S(s).replace(/[^\w-]/g, ''), X = s => /^#[\da-f]{6}$/i.test(s) ? s : undefined, e0 = e => /^[hqn]$/.test(e) ? e : 'h', ac = q => ({n:q.n === undefined ? undefined : S(q.n), piso:PISOS[q.piso] ? q.piso : undefined, pared:PAREDES[q.pared] ? q.pared : undefined, techo:TECHOS[q.techo] ? q.techo : undefined}), cu = k => ({...(k.t ? {t:K(k.t)} : {}), ...(k.pend ? {pend:N(k.pend)} : {}), ...(k.alero !== undefined ? {alero:N(k.alero)} : {})});
@@ -15419,8 +15444,9 @@ async function cliente(){
       muros:p.muros.map(([a, b, t, g, al, e, ab]) => ({id:uid(), a:a.map(N), b:b.map(N), t:K(t), g:N(g) || .12, h:N(al) || undefined, e:e0(e), ab:ab.map(x => ({id:uid(), t:K(x[0]), p:N(x[1]), w:N(x[2]), h:N(x[3]), s:N(x[4]), e:e0(x[5]), lado:N(x[6]), bis:N(x[7]), col:X(x[8])}))})),
       cuartos:p.cuartos.map(q => ({id:uid(), x:N(q.x), z:N(q.z), e:e0(q.e), ...ac(q), N:q.N ? Object.fromEntries(Object.entries(ac(q.N)).filter(([, v]) => v !== undefined)) : undefined})),
       cosas:p.cosas.map(c => ({id:uid(), k:K(c.k), x:N(c.x), z:N(c.z), y:c.y === undefined ? undefined : N(c.y), r:N(c.r) || 0, w:N(c.w) || undefined, d:N(c.d) || undefined, h:N(c.h) || undefined, e:e0(c.e), esp:!!c.esp, mov:c.mov ? 1 : undefined, col:X(c.col), ...(c.k === 'cot' ? {pid:N(c.pid), eid:'e' + N(c.eid)} : {})}))}))};
-    document.title = `${C.nombre} · ${S(d.n)}`; $('#csNom').innerHTML = `<b>${esc(S(d.n))}</b> ${esc(C.nombre)}`; $('#csNom').hidden = false; ui.color = false; ui.encaja = true; pintar();
-  } catch(e){ console.error(e); no('No se pudo abrir la casa. Ábrela en Chrome o Safari al día, o pide que te envíen el enlace de nuevo.'); } }
+    document.title = `${C.nombre} · ${S(d.n)}`; $('#csNom').innerHTML = `<b>${esc(S(d.n))}</b> ${esc(C.nombre)}`; $('#csNom').hidden = false; ui.color = false;
+    if (otra){ ui.sel = null; ui.piso = Math.min(ui.piso, C.pisos.length - 1); } else ui.encaja = true; pintar();
+  } }
 async function antesDespues(){
   const a = {f:ui.fase, v:ui.vista, c:ui.color}; if (a.v === 'andar' && T.r) salir(); ui.vista = '3d'; ui.sel = null; ui.color = false; pintarBarra(); pintarFicha(); await iniciar3D(); medir3D(); ui.fase = 'prop'; if (a.v !== '3d') encajar(); const ims = [];
   for (const f of ['hoy', 'prop']){ ui.fase = f; G = grafo(P(), f); await construir(); verMuros(); T.r.render(T.sc, T.cam); const c = document.createElement('canvas'); c.width = T.r.domElement.width; c.height = T.r.domElement.height; c.getContext('2d').drawImage(T.r.domElement, 0, 0); ims.push(c); }
