@@ -14284,7 +14284,7 @@ const T = {r:null, sc:null, cam:null, ctl:null, mundo:null, mats:{}, geo:{}, cot
 const lin = h => new THREE.Color(h).convertSRGBToLinear();
 async function iniciar3D(){
   if (T.r) return; await cargarThree(); if (T.r) return;
-  const r = T.r = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); r.localClippingEnabled = true; r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .95;
+  const r = T.r = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true}); r.localClippingEnabled = true; r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .95; { const rr = r.render.bind(r); r.render = (sc, cam) => { if (T.lnG) r.getSize(T.lnG.resolution); rr(sc, cam); }; }   // bordes gruesos de la cocina: se miden en píxeles
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.domElement.className = 'cs-cv'; $('#csLienzo').prepend(r.domElement);
   const sc = T.sc = new THREE.Scene(); sc.background = new THREE.Color('#dfe7e4'); sc.environment = entornoLuz(r);
   T.cam = new THREE.PerspectiveCamera(36, 1, .05, 400); T.cam.rotation.order = 'YXZ';
@@ -14313,14 +14313,46 @@ function pergG(c){ const d = PERG_K[c.k], W = +c.w || d.w, D = +c.d || d.d, H = 
   [-1, 1].forEach(sg => { const r = new THREE.Mesh(new THREE.BoxGeometry(W, .06, .08), met); r.position.set(0, .03, sg * D / 2); g.add(r); }); return g; }
 const pergPlano = (m, k, c) => { let s = `<rect x="${-m.w / 2}" y="${-m.d / 2}" width="${m.w}" height="${m.d}" fill="#cfe3ea" fill-opacity=".55" stroke="#3a3c3e" stroke-width="${2 * k}"/>`; const n = Math.max(2, Math.round(m.w)); for (let i = 1; i < n; i++){ const x = -m.w / 2 + m.w * i / n; s += `<line x1="${x}" y1="${-m.d / 2}" x2="${x}" y2="${m.d / 2}" stroke="#3a3c3e" stroke-width="${k}"/>`; } return s + `<line x1="0" y1="${-m.d / 2}" x2="0" y2="${m.d / 2}" stroke="#c98a2e" stroke-width="${2.5 * k}" stroke-dasharray="${6 * k} ${4 * k}"/>` + (c.abre ? `<rect x="${-m.w / 2}" y="${-m.d / 2}" width="${m.w / 2}" height="${m.d}" fill="#3a3c3e" fill-opacity=".12"/>` : ''); };
 function piezaG(k, col, fan){ if (ESC_K[k]) return escG({k, ...tamEsc(k, 2.6)}, 2.6); if (LOSA_K[k]) return losaG({k}); if (PERG_K[k]) return pergG({k}); const g = new THREE.Group(); geoP(k).forEach(p => { const m = new THREE.Mesh(p.g, matP(p.cls, p.accent ? col : null, fan)); m.castShadow = !fan && p.cls !== 'glass' && p.cls !== 'glow'; m.receiveShadow = !fan; g.add(m); }); return g; }
-// Un mueble ya cotizado, con sus colores y piezas (mismas cajas que el visor de la cotización)
+// Un mueble ya cotizado, armado igual que en Diseño (pedido del usuario 26-12-2026: "que nada cambie con respecto del diseño"): mismas cajas y texturas,
+// bordes negros gruesos, mesón con un solo contorno, luces LED y puertas y cajones que se abren (doble clic o clic derecho en el 3D; clic en Recorrer)
 async function cotG(c){ const p = cotP(c); if (!p) return null; const k = c.pid + '|' + c.eid + '|' + (p.actualizado || ''); if (T.cot[k]) return T.cot[k]; const e = (p.espacios || []).find(x => x.id === c.eid); if (!e) return null;
-  let r; try { r = cajas3D(p, e, true); } catch(err){ console.error(err); return null; } const todo = [...r.cajas, ...r.meson]; if (!todo.length) return null; const g = new THREE.Group(), mt = {};
+  let r; try { r = cajas3D(p, e, true); } catch(err){ console.error(err); return null; }
+  const meson = unirMeson(r.meson), losas = {}, resto = [], cont = [];
+  meson.forEach(x => { const q = `${x.mat}|${Math.round(x.z)}|${Math.round(x.dz)}`; if (!x.rot && x.dz <= 60 && x.dx > 60 && x.dy > 60) (losas[q] = losas[q] || []).push(x); else resto.push(x); });
+  Object.values(losas).forEach(ls => { const q = contornoLosas(ls); resto.push(...q.piezas.map(x => ({...x, sinBorde:true}))); cont.push(...q.seg); });
+  const todo = [...r.cajas, ...resto]; if (!todo.length) return null; const g = new THREE.Group(), mt = {};
   for (const id of new Set(todo.map(x => x.mat))) mt[id] = await materialDe(id);
-  todo.forEach(x => { const ge = new THREE.BoxGeometry(x.dx / 1000, x.dz / 1000, x.dy / 1000), ct = {x:(x.x + x.dx / 2) / 1000, y:(x.z + x.dz / 2) / 1000, z:(x.y + x.dy / 2) / 1000}; uvCaja(ge, ct, ESCALA_TEX / 1000, x); const m = new THREE.Mesh(ge, mt[x.mat]); m.position.set(ct.x, ct.y, ct.z); m.castShadow = m.receiveShadow = true; hostRot(g, x.rot).add(m); });
-  try { for (const d of r.deco || []) await ponerDeco(hostRot(g, d.rot), d); } catch(err){ console.error(err); }
+  let topes = {}; try { const sr = x => !x.rot, mu = [{x0:0, L:+e.ancho || 0, laterales:ladosDe(e).filter(l => l > 1).map(l => ({alto:0, pared:paredDe(e, l), largo:largoLado(e, l)}))}];
+    topes = topesMov(r.cajas.filter(sr), meson.filter(sr), mu, (r.deco || []).filter(sr)); new Set(r.cajas.filter(x => x.rot).map(x => x.rot.k)).forEach(q => Object.assign(topes, topesMov(r.cajas.filter(x => x.rot && x.rot.k === q), [], [], []))); } catch(err){ console.warn(err); }
+  const movs = {}, lin = new Map(), conLuz = new Set(todo.filter(x => x.mat === 'LED' && x.grupo).map(x => x.grupo)), off = new Set(p.lucesOff3D || []), led = {};
+  const raya = (par, a, o) => { if (!lin.has(par)) lin.set(par, []); const l = lin.get(par); for (let i = 0; i < a.length; i += 3) l.push(a[i] + o.x, a[i + 1] + o.y, a[i + 2] + o.z); };
+  todo.forEach(x => { const ge = new THREE.BoxGeometry(x.dx / 1000, x.dz / 1000, x.dy / 1000), ct = {x:(x.x + x.dx / 2) / 1000, y:(x.z + x.dz / 2) / 1000, z:(x.y + x.dy / 2) / 1000}, wp = String(x.mat).startsWith('WP:') && WALLPANELES.find(w => 'WP:' + w.k === x.mat);
+    uvCaja(ge, ct, (wp ? wp.ancho : ESCALA_TEX) / 1000, x); let ma = mt[x.mat];
+    if (x.mat === 'LED' && x.grupo && conLuz.has(x.grupo) && !x.mov && !off.has(x.grupo) && ma){ if (!led.m){ led.m = ma.clone(); prenderLuz({mat:led.m, focos:[]}, true); } ma = led.m; }
+    const m = new THREE.Mesh(ge, ma); m.position.set(ct.x, ct.y, ct.z); m.castShadow = m.receiveShadow = true; let par = hostRot(g, x.rot);
+    if (x.mov){ let mv = movs[x.mov.key]; if (!mv){ const gr = new THREE.Group(); gr.position.set(x.mov.piv[0] / 1000, x.mov.piv[2] / 1000, x.mov.piv[1] / 1000); par.add(gr); mv = movs[x.mov.key] = {gr, suma:new THREE.Vector3(), n:0, d:{key:x.mov.key, tipo:x.mov.tipo, out:x.mov.out, dir:x.mov.dir, tope:topes[x.mov.key]}}; }
+      m.position.sub(mv.gr.position); mv.suma.add(m.position); mv.n++; par = mv.gr;
+      if (x.mov.piv2){ if (!mv.sub){ mv.sub = new THREE.Group(); mv.sub.position.set(x.mov.piv2[0] / 1000, x.mov.piv2[2] / 1000, x.mov.piv2[1] / 1000).sub(mv.gr.position); mv.sub.userData.sub = 1; mv.gr.add(mv.sub); } m.position.sub(mv.sub.position); par = mv.sub; } }
+    par.add(m); if (!x.sinBorde){ const eg = new THREE.EdgesGeometry(ge); raya(par, eg.attributes.position.array, m.position); eg.dispose(); } });
+  Object.values(movs).forEach(mv => { const d = mv.d, ce = mv.suma.divideScalar(Math.max(1, mv.n)), eje = /^(arriba|abajo|plegable)$/.test(d.tipo) ? new THREE.Vector3(d.dir[0], 0, d.dir[1]).normalize() : new THREE.Vector3(0, 1, 0);
+    d.eje = eje.toArray(); d.signo = d.tipo === 'gaveta' ? 1 : ce.clone().applyAxisAngle(eje, .3).sub(ce).dot(new THREE.Vector3(d.out[0], 0, d.out[1])) > 0 ? 1 : -1;
+    const gv = d.key.endsWith(':c') && Object.keys(movs).filter(q => q.startsWith(d.key.slice(0, -1) + 'g')).sort().pop(); if (gv){ d.gav = gv; d.tope = Math.min(d.tope || .38, topes[gv] || .38); } mv.gr.userData.mv = d; });
+  cont.forEach(q => raya(g, [q[0] / 1000, q[2] / 1000, q[1] / 1000], {x:0, y:0, z:0}));
+  try { for (const d of r.deco || []) await ponerDeco(hostRot(g, d.rot), d); } catch(err){ console.error(err); }   // estufa, poceta, campana, nevera, hornos
+  lin.forEach((a, par) => par.add(bordeCoc(a))); delete g.userData.rots;   // sin los giros guardados: al copiar la cocina no se copian dos veces
   const b = [Infinity, -Infinity, -Infinity, -Infinity]; todo.forEach(x => { b[0] = Math.min(b[0], x.x / 1000); b[1] = Math.max(b[1], (x.x + x.dx) / 1000); b[2] = Math.max(b[2], (x.y + x.dy) / 1000); b[3] = Math.max(b[3], (x.z + x.dz) / 1000); });
   const out = new THREE.Group(); g.position.set(-(b[0] + b[1]) / 2, 0, -b[2] / 2); out.add(g); out.userData.med = {w:b[1] - b[0], d:b[2], h:b[3]}; out.userData.b = b; return T.cot[k] = out; }
+// Bordes de la cocina: las mismas líneas negras gruesas de Diseño, todas las de un grupo en una sola (rápido en el teléfono)
+function bordeCoc(a){ let l; if (THREE.LineSegments2 && THREE.LineMaterial){ T.lnG = T.lnG || new THREE.LineMaterial({color:0x14110e, linewidth:1.7, resolution:new THREE.Vector2(1000, 700)}); l = new THREE.LineSegments2(new THREE.LineSegmentsGeometry().setPositions(a), T.lnG); }
+  else l = lineaC(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(a, 3))); l.raycast = () => {}; l.userData.esB = true; return l; }
+// Cada copia de la cocina en la casa: sus puertas y cajones se abren como las puertas de la casa (T.movs)
+function movCoc(o, c){ o.traverse(x => { const d = x.userData.mv; if (!d) return; const id = 'coc' + c.id + ':' + d.key, gr = x, sub = x.children.find(q => q.userData.sub), base = gr.position.clone(), eje = new THREE.Vector3().fromArray(d.eje), out = new THREE.Vector3(d.out[0], 0, d.out[1]).normalize();
+    gr.traverse(m => { if (m.isMesh) m.userData.movC = id; });
+    movil({id}, 0, k => { if (d.tipo === 'gaveta') gr.position.copy(base).addScaledVector(out, (d.tope || .38) * k); else if (d.tipo === 'plegable'){ gr.quaternion.setFromAxisAngle(eje, d.signo * 1.48 * k); if (sub) sub.quaternion.setFromAxisAngle(eje, -d.signo * 2.62 * k); }
+      else gr.quaternion.setFromAxisAngle(eje, d.signo * (d.tipo === 'arriba' ? 1.35 : d.tipo === 'abajo' ? 1.5 : d.tope || 1.57) * k); });
+    if (d.gav) T.movs[id].gav = 'coc' + c.id + ':' + d.gav; }); return o; }
+function abrirCoc(id){ const ab = metaAb(id) ? 0 : 1, pon = (q, v) => { if (ui.vista === 'andar') v ? T.abiertos.add(q) : T.abiertos.delete(q); else (T.ab3 ||= new Map()).set(q, v); };
+  pon(id, ab); const gv = T.movs[id] && T.movs[id].gav; if (ab && gv) pon(gv, 1); if (!ab) Object.entries(T.movs).forEach(([q, o]) => { if (o.gav === id) pon(q, 0); }); T.sucio = true; return true; }   // el cubiertero va dentro de la gaveta de arriba
 const cotP = c => (C.cots && C.cots[c.pid]) || proyectos.find(p => p.id === c.pid);
 /* Cocina de la casa enlazada con Diseño (pedido del usuario 22-12-2026): el espacio "Cocina" lleva sus paredes a una cotización nueva
    y lo que se diseña allá se ve aquí, pegado a esas paredes. La cosa k:'cot' lleva coc = {q: id del espacio, x, z, w: pared del fondo}. */
@@ -14457,9 +14489,9 @@ function abertura(gr, q, s, t, g, inv){
 function movil(a, def, f){ const o = {def, f, k:0}; T.movs[a.id] = o; o.k = metaAb(a.id); f(o.k); }
 const metaAb = id => ui.vista === 'andar' ? (T.abiertos.has(id) ? 1 : 0) : T.ab3 && T.ab3.has(id) ? T.ab3.get(id) : (T.movs[id] || {}).def || 0;
 const abrir3 = id => { if (!T.movs[id]) return false; (T.ab3 ||= new Map()).set(id, metaAb(id) ? 0 : 1); T.sucio = true; return true; };   // en el 3D también se abren y cierran (pedido del usuario 22-12-2026)
-function tocar3D(ev){ if (ui.vista !== '3d' || !T.mundo) return; const h = rayo(ev).intersectObject(T.mundo, true).find(h => { let o = h.object; while (o){ if (!o.visible) return false; o = o.parent; } return true; }), sl = h && h.object.userData.sel; if (sl && sl.t === 'ab') return abrir3(sl.id); let o = h && h.object; while (o && !(o.userData.sel && o.userData.sel.t === 'cosa')) o = o.parent; const cs = o && P().cosas.find(q => q.id === o.userData.sel.id); if (cs && PERG_K[cs.k]){ cambiar(() => { cs.abre = !cs.abre; }); } }
+function tocar3D(ev){ if (ui.vista !== '3d' || !T.mundo) return; const h = rayo(ev).intersectObject(T.mundo, true).find(h => { let o = h.object; while (o){ if (!o.visible) return false; o = o.parent; } return true; }), sl = h && h.object.userData.sel; if (h && h.object.userData.movC) return abrirCoc(h.object.userData.movC); if (sl && sl.t === 'ab') return abrir3(sl.id); let o = h && h.object; while (o && !(o.userData.sel && o.userData.sel.t === 'cosa')) o = o.parent; const cs = o && P().cosas.find(q => q.id === o.userData.sel.id); if (cs && PERG_K[cs.k]){ cambiar(() => { cs.abre = !cs.abre; }); } }
 function pasoAb(ya){ Object.entries(T.movs).forEach(([id, o]) => { const m = metaAb(id); if (o.k === m) return; o.k = ya ? m : o.k < m ? Math.min(m, o.k + .06) : Math.max(m, o.k - .06); o.f(o.k); T.sucio = true; }); }
-function tocarAbertura(ev){ const h = rayo(ev).intersectObject(T.mundo, true).find(h => { let o = h.object; while (o){ if (!o.visible) return false; o = o.parent; } return true; }); const sl = h && h.object.userData.sel; if (!sl || sl.t !== 'ab' || !T.movs[sl.id] || h.distance > 8) return false; T.abiertos.has(sl.id) ? T.abiertos.delete(sl.id) : T.abiertos.add(sl.id); return true; }
+function tocarAbertura(ev){ const h = rayo(ev).intersectObject(T.mundo, true).find(h => { let o = h.object; while (o){ if (!o.visible) return false; o = o.parent; } return true; }); if (h && h.object.userData.movC && T.movs[h.object.userData.movC] && h.distance <= 8) return abrirCoc(h.object.userData.movC); const sl = h && h.object.userData.sel; if (!sl || sl.t !== 'ab' || !T.movs[sl.id] || h.distance > 8) return false; T.abiertos.has(sl.id) ? T.abiertos.delete(sl.id) : T.abiertos.add(sl.id); return true; }
 function cubierta3D(gr, caras, y){
   const cb = {...C.cub, ...(ui.fase !== 'hoy' && C.cub.N || {})}; if (!caras.length || !cb.t || cb.t === 'no') return; const al = +cb.alero || 0, b = [Infinity, Infinity, -Infinity, -Infinity]; caras.forEach(c => { b[0] = Math.min(b[0], c.bb[0]); b[1] = Math.min(b[1], c.bb[1]); b[2] = Math.max(b[2], c.bb[2]); b[3] = Math.max(b[3], c.bb[3]); });
   const mt = matCol(cb.col || (cb.t === 'plana' ? '#c9c5bc' : '#a9583c'), {side:THREE.DoubleSide, flatShading:true}); let m;
@@ -14492,7 +14524,7 @@ async function construir(){
     if (ui.panel === 'elec' && !ui.cli) Gr.caras.filter(c => c.q || c.area > 1).forEach(c => elec3D(c, pi, gp, yy, alto));   /* parte eléctrica en 3D (parte 5) */
     if (ui.toda && ui.techo && (i === C.pisos.length - 1 || (ui.fase === 'hoy' && C.pisos.slice(i + 1).every(x => x.e === 'n')))) cubierta3D(gp, Gr.caras.filter(c => techoC(c) !== 'no'), yy + alto);
   });
-  for (const [c, g] of cotPend){ const t = await cotG(c); if (yo !== turno) return; if (t){ g.add(t.clone()); const m = t.userData.med; if (c.coc) ponerCoc(C, c, t.userData.b); else if (!c.w){ c.w = r3(m.w); c.d = r3(m.d); c.h = r3(m.h); } g.userData.real = m; } else if (c.coc) ponerCoc(C, c); ubicar(c, g, 2.4); }
+  for (const [c, g] of cotPend){ const t = await cotG(c); if (yo !== turno) return; if (t){ g.add(movCoc(t.clone(), c)); const m = t.userData.med; if (c.coc) ponerCoc(C, c, t.userData.b); else if (!c.w){ c.w = r3(m.w); c.d = r3(m.d); c.h = r3(m.h); } g.userData.real = m; } else if (c.coc) ponerCoc(C, c); ubicar(c, g, 2.4); }
   if (T.mundo){ T.sc.remove(T.mundo); T.mundo.traverse(o => { if (o.geometry && !Object.values(T.geo).some(l => l.some(p => p.g === o.geometry)) && !o.userData.fijo) { let p = o, ct = false; while (p){ if (p.userData && p.userData.real) ct = true; p = p.parent; } if (!ct) o.geometry.dispose(); } }); }
   bordesC(w); T.mundo = w; T.sc.add(w); flechas(); marcar3D(); luz(); T.sucio = true;
 }
