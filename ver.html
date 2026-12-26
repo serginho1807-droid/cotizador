@@ -3094,6 +3094,7 @@ function generarPiezas(m){
     zocaloMarco(pz, W, D, m.poyo ? 0 : z);
     if (z >= 50 && !m.poyo) pz.push(P('Refuerzo zócalo', 'M15', Math.min(Wi, D - (+cfg.retroZocalo || 0) - 2*T), 60, 2, 1, 0));
     if (riel) add('torreAlacena', 1);
+    if (m.luzInt){ LUZ.push(H - 2*T, H - 2*T); add('ledRiel', Math.round(2 * (H - 2*T) / 100) / 10); }   // luz LED por dentro: un riel en cada costado (pedido del usuario 26-12-2026)
     add('kit', 1);
     return {pz, hj, avisos};
   }
@@ -4513,6 +4514,7 @@ function descripcion0(m, mm){
     const np = puertasAlacena(m);
     if (m.tipo === 'alacenaRiel') d.push(`Alacena de piso a techo con ${pl(np, 'puerta', 'puertas')} y torre extraíble de 5 niveles (10 canastas cromadas)`, 'repisa fija encima de la torre');
     else d.push(`Alacena de piso a techo con ${pl(np, 'puerta', 'puertas')}`, pl(+m.entrepanos || 0, 'entrepaño', 'entrepaños'));
+    if (m.luzInt) d.push('luz LED interior a los lados');
     d.push(bisTxt(m), 'apertura con sistema push (sin tirador)', `${txtBase(m)} ${cm(+m.zocalo || 0)} cm`);
   } else if (esAltoMP(m)){
     const np = Math.max(1, Math.floor(+m.puertas || 1)), tp = puertaSup(m);
@@ -10489,6 +10491,7 @@ function cajas3D(p, e, conMeson){
           add(g, 'Repisa fija', est, X + T, m.fondo !== false ? YF : 0, zc + T + ht, Wi, D - 26 - YF, T);
         } else for (let i = 1; i <= ne; i++) add(g, 'Repisa', est, X + T, m.fondo !== false ? YF : 0, zc + T + i * (H - 2*T) / (ne + 1) - T/2, Wi, D - 26 - YF, T);
         if (m.fondo !== false) add(g, 'Fondo', 'FON', X + T, RET_F, zc + T, Wi, F, H - 2*T);
+        if (m.luzInt) [X + T, X + W - T - 8].forEach(x => add(g, 'Luz LED interior', 'LED', x, Dc / 2 - 6, zc + T + 5, 8, 12, H - 2*T - 10));
         if (np === 1) puerta('p0', 'Puerta', fre, X, Dc, zc, W, H - 2, 'abatible', bis1);
         else puertas('p', 'Puerta', fre, X - GAP/2, Dc, zc, W + GAP, H - 2, 2, 'abatible');
         if (m.poyo && z > 0) base3D(g, z);
@@ -11786,7 +11789,7 @@ function cambiarPor(m, k){
   const n = nuevoModulo(k), i = pr.modulos.indexOf(m); if (i < 0) return;
   ['id', 'espacio', 'lado', 'fila', 'cant', 'ancho', 'anchoPedido', 'alto', 'prof', 'piso', 'xl', 'xlLado', 'salePared', 'poyo', 'patas', 'matPropio', 'matEstructura', 'matFrente', 'mismoFrente', 'notas'].forEach(q => { if (m[q] !== undefined) n[q] = clone(m[q]); });
   ['zocalo', 'bajaPuerta'].forEach(q => { if (m[q] !== undefined && n[q] !== undefined) n[q] = m[q]; }); if (m.giro && giraMod(espDis(), n)) n.giro = m.giro;
-  if (llevaPuertaV(m) && llevaPuertaV(n)) ['vidrio', 'humo', 'marco'].forEach(q => { if (m[q] !== undefined) n[q] = m[q]; }); if (m.luzInt && (esAltoMP(n) || n.tipo === 'esqSup')) n.luzInt = true; if (puedeLuzSup(m)){ delete n.luzNueva; if (m.sinLuz && puedeLuzSup(n)) n.sinLuz = true; }
+  if (llevaPuertaV(m) && llevaPuertaV(n)) ['vidrio', 'humo', 'marco'].forEach(q => { if (m[q] !== undefined) n[q] = m[q]; }); if (m.luzInt && (esAltoMP(n) || n.tipo === 'esqSup' || esAlacena(n))) n.luzInt = true; if (puedeLuzSup(m)){ delete n.luzNueva; if (m.sinLuz && puedeLuzSup(n)) n.sinLuz = true; }
   if (m.piso === undefined) delete n.piso; n.anchoPedido = n.ancho; if (m.xl == null) ['xl', 'xlLado'].forEach(q => delete n[q]); else if (esEsqTaller(n) && m.xlLado === (m.lado || 1)) n.esqSuelto = true;
   pr.modulos.splice(i, 1, n); DIS.por = null; DIS.sel = n.id; renderGrupos();
   const w = +n.ancho, mal = w < +n.min || w > +n.max;
@@ -11811,7 +11814,7 @@ function pintarEdDis(){
   const F = (t, h) => `<div class="ds-f"><b>${t}</b>${h}</div>`, obra = (esForro(m) && !tapasDe(m)) || (esHueco(m) && m.tipo !== 'estructura'), mm = materialesDe(pr, m), e = espDis();
   const ic = (a, t, cls = '', dentro) => `<button type="button" class="ds-ic ${cls}" data-ded="${a}" title="${t}${a === 'quitar' ? ' (tecla Supr)' : ''}" aria-label="${t}">${dentro || `<svg viewBox="0 0 24 24">${IC_DIS[a]}</svg>`}</button>`;
   let o = '';
-  const it = e && [...disposicion(pr, e, ladoDe(e, m)), ...libresDe(pr, e, ladoDe(e, m))].find(x => x.m === m), esq = esEsqTaller(m), vid = esAltoMP(m) || m.tipo === 'esqSup' || m.tipo === 'bajoPuertas';
+  const it = e && [...disposicion(pr, e, ladoDe(e, m)), ...libresDe(pr, e, ladoDe(e, m))].find(x => x.m === m), esq = esEsqTaller(m), vid = esAltoMP(m) || m.tipo === 'esqSup' || m.tipo === 'bajoPuertas' || esAlacena(m);
   const med = esForro(m) ? [] : esVacio(m) ? [['alto', 'Alto']] : esDilat(m) ? [['alto', 'Alto'], ['alFrente', 'Sale de la pared', frenteDilat(m)]] : [['alto', 'Alto'], ['prof', 'Fondo'], ...(+m.zocalo > 0 ? [['zocalo', nomBase(m)]] : []), ...(it && !esTV(m) && !detras(m) ? [['piso', 'Del piso', it.z0]] : []), ...(esLibre(m) && it ? [['desde', 'De la izquierda', it.x]] : []), ...(e && giraMod(e, m) && (esLibre(m) || rotDe(m)) ? [['salePared', 'De la pared', +m.salePared || 0]] : []),
     ...(m.tipo === 'cajonPuerta' ? [['altoCajon', 'Alto gaveta', altoCajonCP(m)]] : []), ...(m.tipo === 'nevera' || m.tipo === 'campana' ? [['hueco', 'Alto del hueco']] : []), ...(esq ? [['ciegoFijo', 'Frente ciego', ciegoDe(m)]] : []),
     ...(m.bajaPuerta !== undefined && m.bajaPuerta !== '' && filaDe(m) !== 'abajo' ? [['bajaPuerta', 'Puerta baja']] : []), ...(vidrioDe(m) ? [['marco', 'Marco', vidrioDe(m)]] : [])];
