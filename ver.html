@@ -1521,7 +1521,7 @@ const DEFAULT_CONFIG = {
     cocina_inf:{n:'Cocina – módulos bajos', p:0},
     cocina_sup:{n:'Cocina – módulos altos', p:0},
     torre:     {n:'Torres / alacenas de piso', p:0},
-    closet:    {n:'Closets', p:0},
+    closet:    {n:'Closets', p:0, ins:0},
     escritorio:{n:'Escritorios', p:0},
     tv:        {n:'Muebles de TV', p:0},
     otro:      {n:'Otros muebles', p:0}
@@ -1613,6 +1613,7 @@ function migrarCfg(c){
   return c;
 }
 const TORRE_DE = {torreHornos:'hornos', alacena:'alacena', alacenaRiel:'alacena', nevera:'nevera', puertaObra:'puerta'};
+const detInst = r => [r.mlInst > 0.0001 || !(r.m2Inst || r.instT) ? `${num(r.mlInst, 2)} ml × ${fmt(((cfg.cobros || {}).instalacion || {}).p)}` : '', r.m2Inst ? `${num(r.m2Inst, 2)} m² × ${fmt(cfg.manoObra.closet.ins)}` : '', r.instT ? `torres ${fmt(r.instT)}` : ''].filter(Boolean).join(' + ');
 const torreCob = m => (cfg.torres || {})[TORRE_DE[m.tipo]] || null;
 const nomWP = w => `Wallpanel ${w.ref} · ${w.mat} ${cm(w.ancho)} × ${cm(w.largo)} cm${w.color ? ' · ' + w.color : ''}${w.efecto ? ' (' + w.efecto + ')' : ''}`;
 WALLPANELES.forEach(w => { DEFAULT_CONFIG.herrajes[w.k] = {n:nomWP(w), p:w.p}; HERRAJES_ESP.push(w.k); });
@@ -1795,6 +1796,7 @@ ponerMC(cfg);
 if (cfg.empresa.nombre === 'Tu empresa de diseño interior') cfg.empresa.nombre = 'Armoniza';
 if (cfg.fondo.nombre === 'Fondo 5 mm') cfg.fondo.nombre = 'Fondo MDF 3 mm';
 if (!cfg.tv1){ if (cfg.manoObra.tv && !+cfg.manoObra.tv.p) cfg.manoObra.tv.p = 0; cfg.tv1 = true; }
+if (!cfg.clo1){ if (cfg.manoObra.closet && !+cfg.manoObra.closet.p) cfg.manoObra.closet.p = 0; cfg.clo1 = true; }
 if (cfg.herrajes.bisagra && cfg.herrajes.bisagra.n === 'Par de bisagras cierre lento') cfg.herrajes.bisagra.n = 'Par de bisagras sencillas';
 if (cfg.tablero.nombre === 'Melamina RH 15 mm') cfg.tablero.nombre = 'Melamina RH 15 mm (genérica)';
 
@@ -1834,6 +1836,8 @@ function piezasMel(p, e){
     out.push({n:c.mel === 'meson' ? 'Mesón en melamina' : 'Tablero frontal', l:L / n, a:A, c:n, mat:c.mat, ...(c.mel === 'salp' ? {re:c.re} : {})}); });
   return out;
 }
+// Closets: mano de obra e instalación por metro cuadrado de frente (ancho × alto con zócalo), no por metro lineal. La dilatación de un closet cuenta igual.
+const porM2 = (p, m) => !esExtra(m) && (m.categoria === 'closet' || (esDilat(m) && tipoEsp((p.espacios || []).find(e => e.id === m.espacio) || {}) === 'closet'));
 const esExtra = m => m.tipo === 'panelesIsla' || m.tipo === 'mesonMel' || m.tipo === 'puertaObra' || m.tipo === 'corrClo';   // no son muebles: se suman solos a la cotización
 const FRENTES = new Set(['Puerta corrediza', 'Cenefa del riel', 'Tapa viga frente', 'Tapa viga debajo', 'Tapa viga lado', 'Mesón en melamina', 'Tablero frontal', 'Tapa superior', 'Panel', 'Puerta', 'Hoja de puerta', 'Marco: lateral', 'Marco: cabezal', 'Sobremarco: frente', 'Sobremarco: costado', 'Sobremarco: tapa', 'Frente de cajón', 'Frente', 'Frente ciego', 'Frente ciego unión', 'Retorno ciego','Panel trasero isla', 'Costado visto isla', 'Forro frente', 'Forro lado', 'Forro encima', 'Dilatación',
   'Tapa gaveta', 'Tapa fija horno', 'Puerta de arriba', 'Puerta provisional horno', 'Puerta provisional microondas',
@@ -3739,8 +3743,8 @@ function calcular0(p, kU, kP = {}, fP = {}){
     const herr = sum(Object.keys(hj).filter(k => !HERRAJES_ESP.includes(k)), k => hj[k] * precioHj(k));
     const herrEsp = sum(Object.keys(hj).filter(k => HERRAJES_ESP.includes(k)), k => hj[k] * precioHj(k));
     const ml = flotaTV(m) && m.tipo !== 'nichoTV' ? 0 : (+m.ancho || 0) / 1000 * q;   // panel, repisas y TV no cuentan metros de mueble
-    const tc = torreCob(m), mo = tc ? (+tc.p || 0) * q : esExtra(m) ? 0 : ml * (cfg.manoObra[m.categoria] ? +cfg.manoObra[m.categoria].p : 0), ins = m._pu && tc ? (+tc.ins || 0) * q : 0;   // la puerta lleva su instalacion en su propio costo
-    return {m, q, mm, pz, hj, areas, a15, aF, cantoM, cantoR, cantoF, herr, herrEsp, ml, mo, ins, avisos:g.avisos, luz:Array.from({length:q}, () => g.luz || []).flat()};
+    const tc = torreCob(m), m2 = porM2(p, m) ? ml * (+m.alto || 0) / 1000 : 0, mo = tc ? (+tc.p || 0) * q : esExtra(m) ? 0 : m2 ? m2 * (+cfg.manoObra.closet.p || 0) : ml * (cfg.manoObra[m.categoria] ? +cfg.manoObra[m.categoria].p : 0), ins = m._pu && tc ? (+tc.ins || 0) * q : 0;   // la puerta lleva su instalacion en su propio costo
+    return {m, q, mm, pz, hj, areas, a15, aF, cantoM, cantoR, cantoF, herr, herrEsp, ml, m2, mo, ins, avisos:g.avisos, luz:Array.from({length:q}, () => g.luz || []).flat()};
   });
   const todas = [].concat(...mods.map(x => x.pz));
   // Un optimizador por material: cada diseño tiene su propio tamaño de tablero, precio y veta
@@ -3797,13 +3801,13 @@ function calcular0(p, kU, kP = {}, fP = {}){
   // Cobros del proyecto (van tal cual, sin margen). Instalación y transporte: si se escribió "otro valor", manda ese.
   const mob = calcMob(p), co = mob || soloPu ? {} : p.cobros || {}, pc = k => +((cfg.cobros || {})[k] || {}).p || 0, nc = k => ((cfg.cobros || {})[k] || {}).n || k;
   const mlMods = sum(mods.filter(x => !esExtra(x.m) && !esForro(x.m) && !esHueco(x.m) && !flotaTV(x.m)), x => x.ml);
-  const modsT = mods.filter(x => torreCob(x.m) && !x.m._pu), mlInst = mlMods - sum(modsT.filter(x => !esExtra(x.m)), x => x.ml), instT = sum(modsT, x => (+torreCob(x.m).ins || 0) * x.q);   // las torres se instalan por mueble
+  const modsT = mods.filter(x => torreCob(x.m) && !x.m._pu), mlInst = mlMods - sum(modsT.filter(x => !esExtra(x.m)), x => x.ml) - sum(mods.filter(x => x.m2), x => x.ml), m2Inst = sum(mods, x => x.m2), pM2 = +cfg.manoObra.closet.ins || 0, instT = sum(modsT, x => (+torreCob(x.m).ins || 0) * x.q);   // las torres se instalan por mueble
   const mlSup = sum(mods.filter(x => llevaLuzSup(x.m)), x => x.ml);   // los que llevan luz (la campana no)
   const rielSup = co.luzLed && !cotTV(p) ? rielesCorridos(p, llevaLuzSup) : [], rielInt = mob ? [] : mods.flatMap(x => x.luz), tramosLed = tramosRiel([...rielSup, ...rielInt]);
   const dias = Math.max(0, +co.ayudante || 0);
   const cobros = [
-    co.instalacion && {k:'instalacion', n:nc('instalacion'), det:+p.instalacion > 0 ? 'valor escrito a mano' : `${num(mlInst, 2)} ml × ${fmt(pc('instalacion'))}${instT ? ` + torres ${fmt(instT)}` : ''}`,
-      v:+p.instalacion > 0 ? +p.instalacion : redondear(mlInst * pc('instalacion') + instT)},
+    co.instalacion && {k:'instalacion', n:nc('instalacion'), det:+p.instalacion > 0 ? 'valor escrito a mano' : detInst({mlInst, m2Inst, instT}),
+      v:+p.instalacion > 0 ? +p.instalacion : redondear(mlInst * pc('instalacion') + m2Inst * pM2 + instT)},
     co.transporte && {k:'transporte', n:nc('transporte'), det:+p.transporte > 0 ? 'valor escrito a mano' : 'por proyecto', v:+p.transporte > 0 ? +p.transporte : pc('transporte')},
     co.gasolina && {k:'gasolina', n:nc('gasolina'), det:'por proyecto', v:pc('gasolina')},
     dias > 0 && {k:'ayudante', n:nc('ayudante'), det:`${num(dias)} día${dias === 1 ? '' : 's'} × ${fmt(pc('ayudante'))}`, v:dias * pc('ayudante')},
@@ -3867,7 +3871,7 @@ function calcular0(p, kU, kP = {}, fP = {}){
     canto: sum(mods, x => x.cantoM), cCanto: sum(mods, x => x.cCanto),
     herr: sum(mods, x => x.herr), mo: sum(mods, x => x.mo), ml: sum(mods.filter(x => !x.m._pu), x => x.ml),
     cantoR: sum(mods, x => x.cantoR), cantoF: sum(mods, x => x.cantoF),
-    cobros, especiales, desc, descPct, mlMods, mlInst, instT, mlSup, tramosLed
+    cobros, especiales, desc, descPct, mlMods, mlInst, m2Inst, instT, mlSup, tramosLed
   };
   r.cMeson = sum(mesones, x => x.costo);
   r.cEsp = sum(especiales, x => x.costo);
@@ -4819,7 +4823,7 @@ function matModHTML(m){
 }
 function editorHTML(m){
   const flex = esFlexible(m), e = pr.espacios.find(x => x.id === m.espacio);
-  const cats = Object.entries(cfg.manoObra).map(([k, v]) => `<option value="${k}" ${m.categoria === k ? 'selected' : ''}>${esc(v.n)} (${fmt(v.p)}/ml)</option>`).join('');
+  const cats = Object.entries(cfg.manoObra).map(([k, v]) => `<option value="${k}" ${m.categoria === k ? 'selected' : ''}>${esc(v.n)} (${fmt(v.p)}/${k === 'closet' ? 'm²' : 'ml'})</option>`).join('');
   const techo = [['completo','Techo completo'],['travesanos','Travesaños (para mesón)'],['ninguno','Sin techo']]
     .map(([k, v]) => `<option value="${k}" ${m.techo === k ? 'selected' : ''}>${v}</option>`).join('');
   const esps = '<option value="">Sin espacio</option>' + pr.espacios.map(x => `<option value="${x.id}" ${m.espacio === x.id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('');
@@ -4967,7 +4971,7 @@ function editorHTML(m){
           ${flex ? `${campo(m, 'min', 'Ancho mínimo', 'cm')}${campo(m, 'max', 'Ancho máximo', 'cm')}
             <label class="f"><span>Ancho final</span><input type="text" readonly data-fin value=""></label>` : ''}
         </div>
-        <label class="f wide"><span>Mano de obra (metro lineal)</span><select data-f="categoria">${cats}</select></label>
+        <label class="f wide"><span>Mano de obra</span><select data-f="categoria">${cats}</select></label>
         </div></details>
       </div>
     </div>
@@ -7593,7 +7597,7 @@ function recalc(){
     const s = row.querySelector('[data-s]');
     const es2 = espDe(x);
     if (s) s.innerHTML = `<span>Precio: <b>${fmt(x.precio + es2.p)}</b>${x.q > 1 && !es2.p ? ` (${fmt(x.unit)} c/u)` : ''}</span>
-      <span>Costo: ${fmt(Math.round(x.costo + es2.c))}</span>${es2.p ? `<span>${x.precio ? 'incluye ' + fmt(es2.p) + ' en' : 'va en'} ${esWallpanel(x.m) ? 'wallpanel' : 'herrajes especiales'}</span>` : ''}<span>${num(x.ml, 2)} ml</span><span>${num(x.a15, 2)} m² tablero</span><span>${sum(x.pz, p => p.cant)} piezas</span>
+      <span>Costo: ${fmt(Math.round(x.costo + es2.c))}</span>${es2.p ? `<span>${x.precio ? 'incluye ' + fmt(es2.p) + ' en' : 'va en'} ${esWallpanel(x.m) ? 'wallpanel' : 'herrajes especiales'}</span>` : ''}<span>${x.m2 ? num(x.m2, 2) + ' m²' : num(x.ml, 2) + ' ml'}</span><span>${num(x.a15, 2)} m² tablero</span><span>${sum(x.pz, p => p.cant)} piezas</span>
       <span>Material: ${esc(matLabel(matInfo(x.mm.est)))}${x.mm.fre !== x.mm.est ? ` · frentes ${esc(matLabel(matInfo(x.mm.fre)))}` : ''}</span>
       ${x.avisos.map(a => `<span class="err">⚠ ${esc(a)}</span>`).join('')}`;
   });
@@ -7615,7 +7619,7 @@ function recalc(){
   const sec4 = t => `<tr class="sec"><td colspan="4">${t}</td></tr><tr class="h"><td class="u">Unid.</td><td>Descripción</td><td class="n vu">Valor unit.</td><td class="n">Valor total</td></tr>`;
   const pc0 = k => +((cfg.cobros || {})[k] || {}).p || 0;
   const hjNorm = Object.entries(R.hjTot).filter(([k, q]) => q && !HERRAJES_ESP.includes(k) && (cfg.herrajes[k]?.p || 0));
-  const cobroU = c => { const u = pc0(c.k); return u && !(c.k === 'instalacion' && R.instT) ? [c.k === 'instalacion' ? num(R.mlMods, 2) + ' ml' : num(c.costo / u, c.costo % u ? 1 : 0), fmt(u)] : ['1', fmt(c.costo)]; };
+  const cobroU = c => { if (c.k === 'instalacion' && R.m2Inst) return R.mlInst > 0.0001 || R.instT || +pr.instalacion > 0 ? ['1', fmt(c.costo)] : [num(R.m2Inst, 2) + ' m²', fmt(cfg.manoObra.closet.ins)]; const u = pc0(c.k); return u && !(c.k === 'instalacion' && R.instT) ? [c.k === 'instalacion' ? num(R.mlMods, 2) + ' ml' : num(c.costo / u, c.costo % u ? 1 : 0), fmt(u)] : ['1', fmt(c.costo)]; };
   // Avisos arriba, y los de piezas que no caben se abren para ver cuáles son (pedido del usuario)
   const hol = R.mob || !pr.modulos.length ? [] : holguraLam();
   const avisos = [
@@ -7636,7 +7640,7 @@ function recalc(){
     ${f4(num(R.cantoR, 1) + ' m', 'Canto rígido (puertas y frentes)', fmt(cfg.canto), fmt(R.cantoR * (+cfg.canto || 0)))}
     ${f4(num(R.cantoF, 1) + ' m', 'Canto flexible (demás piezas)', fmt(cfg.cantoFlex), fmt(R.cantoF * (+cfg.cantoFlex || 0)))}
     ${hjNorm.map(([k, q]) => f4(num(q, ['tubo', 'ledRiel'].includes(baseH(k)) ? 1 : 0), esc(cfg.herrajes[k].n), fmt(cfg.herrajes[k].p), fmt(q * cfg.herrajes[k].p))).join('')}
-    ${f4(num(R.ml, 2) + ' ml', 'Mano de obra', R.ml ? fmt(R.mo / R.ml) : '', fmt(R.mo))}
+    ${R.m2Inst && !R.mods.some(x => x.mo && !x.m2) ? f4(num(R.m2Inst, 2) + ' m²', 'Mano de obra', fmt(R.mo / R.m2Inst), fmt(R.mo)) : f4(num(R.ml, 2) + ' ml', 'Mano de obra', R.ml ? fmt(R.mo / R.ml) : '', fmt(R.mo))}
     ${R.otros.map(x => f4(num(x.q || 1), esc((x.o && x.o.desc) || 'Otro ítem'), fmt(x.costo / (x.q || 1)), fmt(x.costo))).join('')}
     ${R.cobros.map(c => { const [u, vu] = cobroU(c); return f4(u, esc(c.n), vu, fmt(c.costo)); }).join('')}
     ${f2('Costo muebles', fmt(R.cMuebles), 't')}
@@ -7661,7 +7665,7 @@ function recalc(){
   $('#resumen').querySelectorAll('[data-abrirmod]').forEach(bt => bt.onclick = () => { if (bt.dataset.abrirmod){ mostrarTab('cot'); abrirModulo(bt.dataset.abrirmod); } });
   // Detalle de cada cobro al lado de su casilla
   const pc = k => +((cfg.cobros || {})[k] || {}).p || 0, rl = R.cobros.find(c => c.k === 'rielLed');
-  const det = {instalacion:`(${fmt(pc('instalacion'))} por ml · ${num(R.mlInst, 2)} ml${R.instT ? ` + torres ${fmt(R.instT)}` : ''} = ${fmt(redondear(R.mlInst * pc('instalacion') + R.instT))})`,
+  const det = {instalacion:`(${detInst(R)} = ${fmt(redondear(R.mlInst * pc('instalacion') + R.m2Inst * (+cfg.manoObra.closet.ins || 0) + R.instT))})`,
     transporte:`(${fmt(pc('transporte'))} por proyecto)`, gasolina:`(${fmt(pc('gasolina'))} por proyecto)`, ayudante:`(${fmt(pc('ayudante'))} por día)`,
     luzLed:cotTV(pr) ? '(en muebles de TV no va el rollo: la luz se cobra por metro, en cada repisa, nicho y panel que la lleva)' : `(1 rollo de 10 m ${fmt(pc('luzLed'))} + apagador ${fmt(pc('apagador'))})`,
     cable:`(${num(+(pr.cobros || {}).cable || CABLE_M, 1)} m × ${fmt(pc('ledCable'))} = ${fmt((+(pr.cobros || {}).cable || CABLE_M) * pc('ledCable'))}, solo si hay luz LED)`,
@@ -8161,7 +8165,9 @@ function renderCfg(){
     ${inp('mediaExtra','Media lámina: recargo sobre la mitad del precio (%)')}
     ${inp('descLaminas','Descuento en láminas por defecto (%)')}</div></div>
   <div class="card"><h2>Mano de obra por metro lineal</h2><p class="muted" style="margin-top:-6px">Se multiplica por el ancho de cada módulo.</p><div class="grid">
-    ${Object.entries(cfg.manoObra).map(([k, v]) => inp(`manoObra.${k}.p`, esc(v.n))).join('')}</div></div>
+    ${Object.entries(cfg.manoObra).filter(([k]) => k !== 'closet').map(([k, v]) => inp(`manoObra.${k}.p`, esc(v.n))).join('')}</div></div>
+  <div class="card"><h2>Closets por metro cuadrado</h2><p class="muted" style="margin-top:-6px">Se multiplica por el ancho y el alto de cada módulo, con zócalo.</p><div class="grid">
+    ${inp('manoObra.closet.p', 'Mano de obra')}${inp('manoObra.closet.ins', 'Instalación')}</div></div>
   <div class="card"><h2>Torres de cocina por mueble</h2><p class="muted" style="margin-top:-6px">Hornos, alacena y nevera se cobran por mueble, no por metro.</p><div class="grid">
     ${Object.entries(cfg.torres).map(([k, v]) => inp(`torres.${k}.p`, esc(v.n) + ': fabricación') + inp(`torres.${k}.ins`, esc(v.n) + ': instalación')).join('')}</div></div>
   <div class="card"><h2>Costos adicionales guardados</h2><p class="muted" style="margin-top:-6px">Lo que agregas en Cotización → Costos y guardas aquí. Sale como atajo en cada cotización para no olvidarlo.</p>
@@ -8924,7 +8930,7 @@ const cargarExcelJS = () => xlsLib || (xlsLib = cargarScript('https://cdnjs.clou
 function datosResumen(){
   // 1. Muebles
   const hjN = Object.entries(R.hjTot).filter(([k, q]) => q && !HERRAJES_ESP.includes(k));
-  const moCat = {}; R.mods.forEach(x => { if (!x.mo || torreCob(x.m)) return; const k = x.m.categoria; moCat[k] = moCat[k] || {ml:0, mo:0}; moCat[k].ml += x.ml; moCat[k].mo += x.mo; });
+  const moCat = {}; R.mods.forEach(x => { if (!x.mo || torreCob(x.m)) return; const k = x.m2 ? 'closet' : x.m.categoria; moCat[k] = moCat[k] || {ml:0, mo:0}; moCat[k].ml += x.m2 || x.ml; moCat[k].mo += x.mo; });
   const MB = R.mob, items1 = MB ? [
     ...MB.items.flatMap(({it, q}) => [['Mano de obra', it.mo, q, 'und'], ['Tela', it.tela, (+it.metros || 0) * q, 'm'], ['Pintura y acabado', it.pint, q, 'und']].filter(a => +a[1] && a[2])
       .map(([c, v, n, u]) => [`${it.n || 'Mueble'}: ${c.toLowerCase()}`, n, u, v * n, `${fmt(v)} ${u === 'm' ? 'por metro' : 'c/u'}`])),
@@ -8937,12 +8943,12 @@ function datosResumen(){
     [`Canto rígido (puertas y frentes)`, +R.cantoR.toFixed(4), 'm', R.cantoR * (+cfg.canto || 0), `${fmt(cfg.canto)} por metro`, '', 'canto'],
     [`Canto flexible (demás piezas)`, +R.cantoF.toFixed(4), 'm', R.cantoF * (+cfg.cantoFlex || 0), `${fmt(cfg.cantoFlex)} por metro`, '', 'cantoFlex'],
     ...hjN.map(([k, q]) => [`Herraje: ${cfg.herrajes[k] ? cfg.herrajes[k].n : k}`, q, 'und', q * (cfg.herrajes[k] ? +cfg.herrajes[k].p || 0 : 0), `${fmt(cfg.herrajes[k]?.p)} c/u`, '', cfg.herrajes[k] ? `herrajes.${k}.p` : '']),
-    ...Object.entries(moCat).map(([k, v]) => [`Mano de obra: ${cfg.manoObra[k] ? cfg.manoObra[k].n : k}`, +v.ml.toFixed(4), 'ml', v.mo, `${fmt(cfg.manoObra[k]?.p)} por ml`, 'carpintero', cfg.manoObra[k] ? `manoObra.${k}.p` : '']),
+    ...Object.entries(moCat).map(([k, v]) => [`Mano de obra: ${cfg.manoObra[k] ? cfg.manoObra[k].n : k}`, +v.ml.toFixed(4), k === 'closet' ? 'm²' : 'ml', v.mo, `${fmt(cfg.manoObra[k]?.p)} por ${k === 'closet' ? 'm²' : 'ml'}`, 'carpintero', cfg.manoObra[k] ? `manoObra.${k}.p` : '']),
     ...R.mods.filter(x => x.mo && torreCob(x.m)).map(x => [`Mano de obra: ${x.m.nombre}`, x.q, 'und', x.mo, `${fmt(torreCob(x.m).p)} c/u`, 'carpintero', `torres.${TORRE_DE[x.m.tipo]}.p`]),
     ...R.mods.filter(x => x.ins).map(x => [`Instalación: ${x.m.nombre}`, x.q, 'und', x.ins, `${fmt(torreCob(x.m).ins)} c/u`, 'instalador', `torres.${TORRE_DE[x.m.tipo]}.ins`]),
     ...R.otros.filter(x => x.q).map(x => [`Otro: ${x.o.desc || 'ítem'}`, x.q, 'und', x.costo, '']),
     ...R.cobros.map(c => { const ru = +((cfg.cobros || {})[c.k] || {}).p ? `cobros.${c.k}.p` : '';   // la ruta deja cambiar el precio solo en este proyecto (22-12-2026)
-      return c.k !== 'instalacion' ? [c.n, '', '', c.costo, c.det, '', ru] : +pr.instalacion > 0 || R.instT || !R.mlInst ? [c.n, '', '', c.costo, c.det, 'instalador'] : [c.n, R.mlInst, 'ml', c.costo, c.det, 'instalador', ru]; })
+      return c.k !== 'instalacion' ? [c.n, '', '', c.costo, c.det, '', ru] : R.m2Inst && !(+pr.instalacion > 0 || R.instT || R.mlInst > 0.0001) ? [c.n, +R.m2Inst.toFixed(4), 'm²', c.costo, c.det, 'instalador', 'manoObra.closet.ins'] : +pr.instalacion > 0 || R.instT || R.m2Inst || !R.mlInst ? [c.n, '', '', c.costo, c.det, 'instalador'] : [c.n, R.mlInst, 'ml', c.costo, c.det, 'instalador', ru]; })
   ];
   const out = [], pon = (parte, items, venta, nota = '') => out.push({parte, items, venta, nota});
   pon('1. Muebles', items1, MB ? MB.precio : R.pMuebles, R.desc ? `ya con el descuento en láminas de ${fmt(R.desc)}` : '');
@@ -9075,8 +9081,8 @@ function appResumen(){
       ${avisoCamb()}${avisoTop()}
       ${V !== V0 ? `<p class="g nota">Con estos cambios el cliente pagaría <b>${pesos(Math.abs(V - V0))} ${V > V0 ? 'más' : 'menos'}</b> y la utilidad ${U === V0 - C0 ? 'queda igual' : `${U > V0 - C0 ? 'sube' : 'baja'} <b>${pesos(Math.abs(U - V0 + C0))}</b>`}. <button data-a="original">Volver al precio del cotizador</button></p>` : ''}
       ${FO && FO.innerHTML ? '<section class="card"><h2>El proyecto</h2><div id="lugar"></div></section>' : ''}
-      ${D.ml ? (() => { const n2 = v => v.toLocaleString('es-CO', {minimumFractionDigits:2, maximumFractionDigits:2}), M = D.ml, pa = (t, x) => x ? `<div><small>${t}</small><b>${n2(x.ml)} ml${x.u ? ` + ${x.u} por mueble` : ''}</b><i>${pesos(x.v)} en el cotizador</i></div>` : '';
-        return `<section class="card"><h2>Metros lineales para pagar</h2><div class="ml">${pa('Carpintero (mano de obra)', M.c)}${pa('Instaladores', M.i)}</div><div class="mg">${M.g.map(g => `<table class="mt"><thead><tr><th>${E(g.n)}</th><th class="n">Ancho</th><th class="n">Metros</th></tr></thead><tbody>${g.f.map(x => `<tr><td>${E(x.n)}${x.q > 1 ? ' × ' + x.q : ''}</td><td class="n">${x.w} cm</td><td class="n">${x.t ? 'por mueble' : n2(x.ml)}</td></tr>`).join('')}<tr class="su"><td>Total</td><td></td><td class="n">${n2(g.f.reduce((t, x) => t + (x.t ? 0 : x.ml), 0))}</td></tr></tbody></table>`).join('')}</div></section>`; })() : ''}
+      ${D.ml ? (() => { const n2 = v => v.toLocaleString('es-CO', {minimumFractionDigits:2, maximumFractionDigits:2}), M = D.ml, mU = x => [x.ml > 0.0001 || !x.m2 ? n2(x.ml) + ' ml' : '', x.m2 ? n2(x.m2) + ' m²' : ''].filter(Boolean).join(' + '), pa = (t, x) => x ? `<div><small>${t}</small><b>${mU(x)}${x.u ? ` + ${x.u} por mueble` : ''}</b><i>${pesos(x.v)} en el cotizador</i></div>` : '';
+        return `<section class="card"><h2>${M.g.some(g => g.m2) ? 'Metros' : 'Metros lineales'} para pagar</h2><div class="ml">${pa('Carpintero (mano de obra)', M.c)}${pa('Instaladores', M.i)}</div><div class="mg">${M.g.map(g => `<table class="mt"><thead><tr><th>${E(g.n)}</th><th class="n">${g.m2 ? 'Ancho × alto' : 'Ancho'}</th><th class="n">${g.m2 ? 'm²' : 'Metros'}</th></tr></thead><tbody>${g.f.map(x => `<tr><td>${E(x.n)}${x.q > 1 ? ' × ' + x.q : ''}</td><td class="n">${x.w} cm</td><td class="n">${x.t ? 'por mueble' : n2(x.ml)}</td></tr>`).join('')}<tr class="su"><td>Total</td><td></td><td class="n">${n2(g.f.reduce((t, x) => t + (x.t ? 0 : x.ml), 0))}</td></tr></tbody></table>`).join('')}</div></section>`; })() : ''}
       <p class="g nota">Para ganar mínimo el ${D.min} % con estos costos, no cobres menos de <b>${pesos(piso)}</b>${D.iva ? ' más IVA' : ''}.</p>
       <section class="card"><h2>Qué falta poner o revisar <span class="pl">${falt ? falt + ' por revisar' : 'todo revisado'}</span></h2>
         ${D.pend.map((x, i) => `<div class="pe ${x.ok ? 'ok' : ''}" data-p="${i}"><input type="checkbox" data-k="pok" ${x.ok ? 'checked' : ''} aria-label="Revisado"><textarea data-k="pt" rows="1">${E(x.t)}</textarea><button class="x" data-a="quitarP" title="Quitar">×</button></div>`).join('')}
@@ -9127,11 +9133,12 @@ function appResumen(){
     const caja = (t, v, s, c = '') => `<div class="${c}"><small>${t}</small><b>${v}</b><i>${s}</i></div>`, valN = i => i.q0 === 1 && i.q !== 1 ? pesos(i.antes) + ' en total' : pesos(i.u0);
     const grupo = i => i.quien || /^Mano de obra/.test(i.n) ? 'Mano de obra e instalación' : /^Herraje:/.test(i.n) ? 'Herrajes' : /^(Lámina|Media lámina|Fondo|Corte|Canto)/.test(i.n) ? 'Láminas, corte y canto' : 'Transporte, luz y otros';
     const fila = i => { const k = costo(i), d = k - i.antes, no = [D.flex && i.qx !== undefined && (i.qx ? 'Se sumaron los metros del canto rígido' : 'Desactivado: sus metros van en el flexible'), /^\$\s*[\d.]+ (c\/u|por )|^por proyecto$|^\d+ (rollo )?por proyecto$|^[\d.,]+ ml ×/.test(i.nota || '') ? '' : i.nota].filter(Boolean).join(' · ');
-      return `<tr class="${k ? '' : 'ce'}"><td>${E(limpio(i.n))}${no ? `<small>${E(no)}</small>` : ''}</td><td class="n">${txtCant(i.q)} ${E(i.quien === 'instalador' && i.q !== 1 ? 'ml' : i.q === 1 ? i.und.replace(/s$/, '') : i.und)}</td><td class="n">${pesos(i.u)}${porConf(i) ? '<small class="ro2">por confirmar</small>' : ''}</td><td class="n"><b>${pesos(k)}</b></td><td class="n g">${i.nuevo ? 'nuevo' : d ? pesos(i.antes) : ''}</td><td class="n">${d ? (d > 0 ? '+' : '') + pesos(d) : ''}</td></tr>`; };
+      return `<tr class="${k ? '' : 'ce'}"><td>${E(limpio(i.n))}${no ? `<small>${E(no)}</small>` : ''}</td><td class="n">${txtCant(i.q)} ${E(i.quien === 'instalador' && i.q !== 1 && i.und !== 'm²' ? 'ml' : i.q === 1 ? i.und.replace(/s$/, '') : i.und)}</td><td class="n">${pesos(i.u)}${porConf(i) ? '<small class="ro2">por confirmar</small>' : ''}</td><td class="n"><b>${pesos(k)}</b></td><td class="n g">${i.nuevo ? 'nuevo' : d ? pesos(i.antes) : ''}</td><td class="n">${d ? (d > 0 ? '+' : '') + pesos(d) : ''}</td></tr>`; };
     const tabla = (b, n) => { const gs = n ? [['', b.items]] : ['Láminas, corte y canto', 'Herrajes', 'Mano de obra e instalación', 'Transporte, luz y otros'].map(g => [g, b.items.filter(i => grupo(i) === g)]).filter(g => g[1].length), c = costoB(b);
       return `<section class="${n ? 'un' : 'sal'}"><h2>${E(b.n)}</h2><table class="ct fx"><colgroup><col><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup><thead><tr><th>Concepto</th><th class="n">Cantidad</th><th class="n">Valor c/u</th><th class="n">Costo</th><th class="n">Antes</th><th class="n">Se pasó</th></tr></thead>${gs.map(([g, a]) => `<tbody>${g && gs.length > 1 ? `<tr class="gr"><td colspan="3">${g}</td><td class="n">${pesos(suma(a, costo))}</td><td></td><td></td></tr>` : ''}${a.map(fila).join('')}</tbody>`).join('')}</table>
         <div class="pt"><span>Costo <b>${pesos(c)}</b></span><span>Valor para el cliente <b>${pesos(b.venta)}</b></span><span>Utilidad <b>${pesos(b.venta - c)}</b> (${pctB(b.venta, c)})</span></div></section>`; };
-    const metros = M ? `<div><h2>Metros para pagar</h2><div class="m2">${M.c ? `<div><small>Carpintero</small><b>${n2(M.c.ml)} ml${M.c.u ? ' + ' + M.c.u + ' por mueble' : ''}</b></div>` : ''}${M.i ? `<div><small>Instaladores</small><b>${n2(M.i.ml)} ml${M.i.u ? ' + ' + M.i.u + ' por mueble' : ''}</b></div>` : ''}</div>${M.g.map(g => `<table class="mm"><thead><tr><th>${E(g.n)}</th><th class="n">cm</th><th class="n">ml</th></tr></thead><tbody>${g.f.map(x => `<tr><td>${E(x.n)}${x.q > 1 ? ' × ' + x.q : ''}</td><td class="n">${x.w}</td><td class="n">${x.t ? 'mueble' : n2(x.ml)}</td></tr>`).join('')}<tr class="su"><td>Total</td><td></td><td class="n">${n2(g.f.reduce((t, x) => t + (x.t ? 0 : x.ml), 0))}</td></tr></tbody></table>`).join('')}</div>` : '';
+    const mU = x => [x.ml > 0.0001 || !x.m2 ? n2(x.ml) + ' ml' : '', x.m2 ? n2(x.m2) + ' m²' : ''].filter(Boolean).join(' + ');
+    const metros = M ? `<div><h2>Metros para pagar</h2><div class="m2">${M.c ? `<div><small>Carpintero</small><b>${mU(M.c)}${M.c.u ? ' + ' + M.c.u + ' por mueble' : ''}</b></div>` : ''}${M.i ? `<div><small>Instaladores</small><b>${mU(M.i)}${M.i.u ? ' + ' + M.i.u + ' por mueble' : ''}</b></div>` : ''}</div>${M.g.map(g => `<table class="mm"><thead><tr><th>${E(g.n)}</th><th class="n">cm</th><th class="n">${g.m2 ? 'm²' : 'ml'}</th></tr></thead><tbody>${g.f.map(x => `<tr><td>${E(x.n)}${x.q > 1 ? ' × ' + x.q : ''}</td><td class="n">${x.w}</td><td class="n">${x.t ? 'mueble' : n2(x.ml)}</td></tr>`).join('')}<tr class="su"><td>Total</td><td></td><td class="n">${n2(g.f.reduce((t, x) => t + (x.t ? 0 : x.ml), 0))}</td></tr></tbody></table>`).join('')}</div>` : '';
     return `<table class="hj"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td>
       <header>${LG ? `<div class="lg">${LG}</div>` : ''}<h1>Resumen de costos</h1><p><b>${E(D.titulo)}</b><br>Interno: no enviar al cliente</p></header>
       <div class="t4">${caja('Costo', pesos(C), C === C0 ? '' : 'antes ' + pesos(C0))}${caja('Valor para el cliente' + (D.iva ? ' (sin IVA)' : ''), pesos(V), D.iva ? 'con IVA ' + pesos(V * (1 + D.iva / 100)) : V === V0 ? '' : 'antes ' + pesos(V0))}${caja('Utilidad', pesos(U), U === V0 - C0 ? '' : 'antes ' + pesos(V0 - C0))}${caja('Utilidad sobre la venta', pctB(V, C), se[1] + ' · meta ' + D.meta + ' %', se[0])}</div>
@@ -9205,10 +9212,10 @@ function cotasMuebles(e, f, lado, fs){ const ig = tieneIsla(e) ? islaGeo(pr, e) 
     return cotaAng(f.P(...pt(o.x + 8, D, z)), f.P(...pt(o.x + W - 8, D, z)), cm(W), fs, l === 1 ? .5 : .72); })).join(''); }
 // Metros lineales por pagar, mueble por mueble: mano de obra e instalación salen de las mismas cuentas del cotizador
 function metrosResumen(){
-  if (R.mob) return null; const ms = R.mods.filter(x => cuentaMl(x.m) && (x.mo || x.ml)), F = [['arriba', 'Muebles de arriba'], ['abajo', 'Muebles de abajo'], ['completo', 'De piso a techo']]; if (!ms.length) return null;
+  if (R.mob) return null; const ms = R.mods.filter(x => cuentaMl(x.m) && (x.mo || x.ml)), F = [['arriba', 'Muebles de arriba'], ['abajo', 'Muebles de abajo'], ['completo', 'De piso a techo'], ['closet', 'Closets']]; if (!ms.length) return null;
   const ins = R.cobros.find(c => c.k === 'instalacion'), t = x => !!torreCob(x.m), s = (a, f) => sum(a, f);
-  return {g:F.map(([k, n]) => { const a = ms.filter(x => (filaDe(x.m) === 'arriba' ? 'arriba' : filaDe(x.m) === 'completo' ? 'completo' : 'abajo') === k); return {n, f:a.map(x => ({n:x.m.nombre, q:x.q, w:cm(x.m.ancho), ml:x.ml, t:t(x), mo:x.mo})), ml:s(a, x => x.ml)}; }).filter(g => g.f.length),
-    c:{ml:s(ms.filter(x => x.mo && !t(x)), x => x.ml), u:s(ms.filter(x => x.mo && t(x)), x => x.q), v:R.mo}, i:ins ? {ml:R.mlInst, u:s(ms.filter(t), x => x.q), v:ins.costo} : null};
+  return {g:F.map(([k, n]) => { const a = ms.filter(x => (x.m2 ? 'closet' : filaDe(x.m) === 'arriba' ? 'arriba' : filaDe(x.m) === 'completo' ? 'completo' : 'abajo') === k); return {n, m2:k === 'closet', f:a.map(x => ({n:x.m.nombre, q:x.q, w:cm(x.m.ancho) + (x.m2 ? ' × ' + cm(x.m.alto) : ''), ml:x.m2 || x.ml, t:t(x), mo:x.mo})), ml:s(a, x => x.m2 || x.ml)}; }).filter(g => g.f.length),
+    c:{ml:s(ms.filter(x => x.mo && !t(x) && !x.m2), x => x.ml), m2:s(ms, x => x.mo ? x.m2 : 0), u:s(ms.filter(x => x.mo && t(x)), x => x.q), v:R.mo}, i:ins ? {ml:R.mlInst, m2:R.m2Inst, u:s(ms.filter(t), x => x.q), v:ins.costo} : null};
 }
 function fotoCotas(e){
   const W = 1800, H = 1150, f = fotoProyecto(-1, W, H), {P, B} = f, a = B.min, b = B.max, fs = 40, k = .16, m = v => cm(Math.round(v * 1000)) + ' cm', gu = (p, q) => `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" class="pl-ex"/>`;
@@ -15824,7 +15831,7 @@ if (SOLOCASA) CASA.cliente(); else if (SOLO3D) iniciarCliente();
 const esPlata = i => {
   if (!i || i.tagName !== 'INPUT') return false;
   const c = i.dataset.c || '';
-  return /(\.p|\.precio)$/.test(c) || /^(corte|canto|cantoFlex|redondeo)$/.test(c) || i.dataset.pmes !== undefined || i.dataset.pmat !== undefined
+  return /(\.p|\.ins|\.precio)$/.test(c) || /^(corte|canto|cantoFlex|redondeo)$/.test(c) || i.dataset.pmes !== undefined || i.dataset.pmat !== undefined
     || i.dataset.o === 'costo' || i.dataset.p === 'instalacion' || i.dataset.p === 'transporte' || i.dataset.plata !== undefined;
 };
 const verPlata = v => { const n = Math.round(+String(v).replace(/[^\d]/g, '') || 0); return String(v).replace(/[^\d]/g, '') === '' ? '' : '$ ' + n.toLocaleString('es-CO'); };
