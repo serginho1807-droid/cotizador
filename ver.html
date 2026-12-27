@@ -1418,6 +1418,9 @@ const num = (n, d=0) => new Intl.NumberFormat('es-CO', {maximumFractionDigits:d,
 const cm = v => num((+v || 0) / 10, (Math.round(+v) % 10) ? 1 : 0);
 const uid = () => Math.random().toString(36).slice(2, 10);
 const clone = o => JSON.parse(JSON.stringify(o));
+// Tapar vano (aviso del 27-12-2026: cobraba de más): lo que queda por tapar de una abertura que se quita, sin la parte que ocupa otra nueva en el mismo muro
+const porTapar = (a, l) => { const R = x => [x.p - x.w / 2, x.p + x.w / 2, +x.s || 0, (+x.s || 0) + +x.h], A = R(a), N = l.filter(x => x.e === 'n').map(R), c = (i, j) => [...new Set([A[i], A[j], ...N.flatMap(q => [q[i], q[j]])].filter(v => v >= A[i] && v <= A[j]))].sort((x, y) => x - y), X = c(0, 1), Y = c(2, 3); let t = 0;
+  for (let i = 1; i < X.length; i++) for (let j = 1; j < Y.length; j++){ const x = (X[i] + X[i - 1]) / 2, y = (Y[j] + Y[j - 1]) / 2; if (!N.some(q => x > q[0] && x < q[1] && y > q[2] && y < q[3])) t += (X[i] - X[i - 1]) * (Y[j] - Y[j - 1]); } return t; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sum = (a, f) => a.reduce((s, x) => s + (f ? f(x) : x), 0);
 const qty = m => Math.max(1, Math.floor(+m.cant || 1));
@@ -13015,7 +13018,7 @@ function cantOb(e){
     if (w.e === 'q'){ s('tumbar|' + w.m, `Tumbar muro en ${t}`, 'm²', L * H - area(ab.filter(a => a.e !== 'n'))); s('resane', 'Resanar piso y techo donde se tumban muros', 'm', L); }
     if (w.e === 'n'){ const A = Math.max(0, L * H - area(ab.filter(a => a.e !== 'q'))), c = w.fijo ? 1 : 2; s('muro|' + w.m, `Muro nuevo en ${t}`, 'm²', A); s('estuco', 'Estuco en muros nuevos', 'm²', A * c); s('pintura', 'Pintura de muros', 'm²', A * c); }
     ab.forEach(a => { if (a.k !== 'vano' && (a.e === 'q' || (w.e === 'q' && a.e === 'h'))) s('desm|' + (a.s > .2 ? 'v' : 'p'), a.s > .2 ? 'Desmontar ventana' : 'Desmontar puerta', 'und', 1);
-      if (w.e === 'h' && a.e === 'n') s('abrir', 'Abrir vano en muro existente', 'm²', a.w * a.h); if (w.e === 'h' && a.e === 'q') s('tapar', 'Tapar vano', 'm²', a.w * a.h);
+      if (w.e === 'h' && a.e === 'n') s('abrir', 'Abrir vano en muro existente', 'm²', a.w * a.h); if (w.e === 'h' && a.e === 'q') s('tapar', 'Tapar vano', 'm²', porTapar(a, ab));
       if (a.e === 'n' && w.e !== 'q' && a.k !== 'vano') s(`ab|${a.k}${cm(a.w * 1000)}x${cm(a.h * 1000)}`, `${OB_AB[a.k][0]} ${cm(a.w * 1000)} × ${cm(a.h * 1000)}`, 'und', 1); }); });
   return [...M.values()].map(x => ({...x, c:r2(x.c)}));
 }
@@ -15222,7 +15225,7 @@ function cantidades(){
       (m.ab || []).forEach(a => { const d = ABER[a.t] || ABER.puerta;
         if (a.t !== 'vano' && (a.e === 'q' || (m.e === 'q' && a.e !== 'n'))) suma('Demoliciones', 'desm|' + (a.s > .2 ? 'v' : 'p'), a.s > .2 ? 'Desmontar ventana' : 'Desmontar puerta', 'und', 1, donde);
         if (m.e === 'h' && a.e === 'n') suma('Muros y vanos', 'abrir', 'Abrir vano en muro existente', 'm²', a.w * a.h, donde);
-        if (m.e === 'h' && a.e === 'q') suma('Muros y vanos', 'tapar', 'Tapar vano', 'm²', a.w * a.h, donde);
+        if (m.e === 'h' && a.e === 'q') { const t = porTapar(a, m.ab); if (t > .01) suma('Muros y vanos', 'tapar', 'Tapar vano', 'm²', t, donde); };
         if (a.e === 'n' && m.e !== 'q' && a.t !== 'vano') suma('Puertas y ventanas', 'ab|' + a.t + cm(a.w) + 'x' + cm(a.h), `${d[0]} ${cm(a.w)} × ${cm(a.h)}`, 'und', 1, donde); }); });
     const deHoy = c => A.caras.find(q => dentro(c.ctr[0], c.ctr[1], q.pts)), enTramo = (h, x) => ve(x, 'prop') && x.p > h.e.t0 && x.p < h.e.t1;
     const pared = (c, solo) => c.hs.reduce((s, h) => { const m = h.e.m; if (solo && m.e !== 'n') return s; let a = (h.e.t1 - h.e.t0) * hm(m); (m.ab || []).filter(x => enTramo(h, x)).forEach(x => { a -= x.w * x.h; }); return s + Math.max(0, a); }, 0);
