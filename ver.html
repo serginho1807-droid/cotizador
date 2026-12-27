@@ -2022,6 +2022,7 @@ const MIS_MODULOS = {
   estArch:  {label:'Archivador', est:1, d:{...EST_D, clase:'estArch', nombre:'Archivador', ancho:450, alto:720, prof:500, zocalo:50, gavetas:1, altoCarp:380, min:400, max:900}},
   estBib:   {label:'Biblioteca abierta', est:1, d:{...EST_D, clase:'estBib', nombre:'Biblioteca', fila:'completo', ancho:800, alto:2200, prof:300, zocalo:100, entrepanos:5, puertas:0, altoPuerta:700, min:300, max:1200}},
   estBibP:  {label:'Biblioteca con puertas abajo', est:1, d:{...EST_D, clase:'estBibP', nombre:'Biblioteca con puertas', fila:'completo', ancho:800, alto:2200, prof:300, zocalo:100, entrepanos:4, puertas:2, altoPuerta:700, min:300, max:1200}},
+  estBibE:  {label:'Esquinero con puerta', est:1, d:{...EST_D, clase:'estBibE', nombre:'Esquinero de estudio', esqC:true, ancho:1000, alto:750, prof:400, zocalo:50, entrepanos:1, puertas:1, altoPuerta:750, min:800, max:1500}},   // para la L o la U: frente ciego hacia la esquina y la puerta al lado libre (pedido del usuario 27-12-2026)
   estPu:    {label:'Superior con puertas', est:1, d:{...EST_S, clase:'estPu', nombre:'Superior de estudio', puertas:2, tipoPuerta:'abatible'}},
   estPuA:   {label:'Superior, puerta hacia arriba', est:1, d:{...EST_S, clase:'estPuA', nombre:'Superior puerta hacia arriba', puertas:1, tipoPuerta:'arriba'}},
   estSup:   {label:'Superior abierto', est:1, d:{...EST_D, clase:'estSup', nombre:'Superior abierto', fila:'arriba', ancho:800, alto:350, prof:300, divisiones:1, entrepanos:0, min:200, max:2400}},
@@ -2037,7 +2038,7 @@ const esEst = m => m.tipo === 'estudioM', esEstD = e => !!e && ((tipoEsp(e) === 
 const esSepD = e => !!e && tipoEsp(e) === 'separador', esSep = m => esEst(m) && m.clase === 'estSep';   // separador de espacio: sin pared atrás, se ve por los dos lados
 const deEstudio = m => esEst(m) || (m.categoria === 'escritorio' && m.tipo === 'utilElev');   // con los superiores de puertas
 const G_TAPA = 30, ZB_CAJ = 80, VUELO = 20;   // tapa doble (2 de 15), alto de la base de la cajonera y lo que vuela la tapa adelante
-const npBib = m => Math.max(0, Math.min(2, Math.floor(+m.puertas || 0)));
+const npBib = m => m.esqC ? (m.dosHojas ? 2 : 1) : Math.max(0, Math.min(2, Math.floor(+m.puertas || 0)));
 // Medidas de adentro: las usan las piezas, el dibujo y el 3D. Alturas desde abajo de la caja
 function geoSep(m){   // de abajo hacia arriba: zócalo, caja de puertas, cubierta de 3 cm y la parte de arriba (nichos, panel alto y repisas abiertas)
   const W = +m.ancho || 0, Ht = +m.alto || 0, D = +m.prof || 0, z = Math.max(0, +m.zocalo || 0), ent = (v, a, b) => Math.max(a, Math.min(b, Math.floor(+v || 0)));
@@ -2090,7 +2091,9 @@ function geoEst(m){
     return {caj, wc, n, Hc, Dc:D - VUELO, hf:(Hc - ZB_CAJ) / n - GAP, luz:caj ? W - wc - T : W - 2*T, hFal:Math.max(0, Math.min(350, Hc - 150))}; }
   if (m.clase === 'estFlot'){ const n = Math.max(0, Math.min(3, n0)), k = Math.max(1, n), hi = Ht - G_TAPA - T; return {n, k, hi, Dc:D - VUELO, wi:(W - (k + 1) * T) / k, wf:W / k - GAP, hc:Math.min(150, Math.max(40, Math.floor((hi - 15) / 10) * 10))}; }
   if (m.clase === 'estArch'){ const n = Math.max(0, Math.min(3, n0)), hC = Math.min(H - n * 80, +m.altoCarp || 380); return {H, Dc:D - T - 2, n, hC:n ? hC : H, hN:n ? (H - hC) / n : 0}; }
-  if (esBib(m)){ const np = npBib(m), zp = np ? Math.min(H - 200, Math.max(200, +m.altoPuerta || 700)) : 0, z0 = np ? zp : T, n = Math.max(0, Math.floor(+m.entrepanos || 0)), ent = np && zp > 500 ? [(T + zp - T) / 2 - T/2] : [];
+  if (esBib(m)){ const np = npBib(m), todo = !!np && (+m.altoPuerta || 700) >= H;
+    if (todo){ const n = Math.max(H > 500 ? 1 : 0, Math.floor(+m.entrepanos || 0)); return {H, np, todo, zp:H - T, ent:Array.from({length:n}, (_, i) => T + (i + 1) * (H - 2*T) / (n + 1) - T/2), ab:n, Dc:D - T - 2}; }   // puertas del alto del mueble: nada abierto arriba
+    const zp = np ? Math.min(H - 200, Math.max(200, +m.altoPuerta || 700)) : 0, z0 = np ? zp : T, n = Math.max(0, Math.floor(+m.entrepanos || 0)), ent = np && zp > 500 ? [(T + zp - T) / 2 - T/2] : [];
     const ab = ent.length; for (let i = 1; i <= n; i++) ent.push(z0 + i * (H - T - z0) / (n + 1) - T/2); return {H, np, zp, ent, ab, Dc:np ? D - T - 2 : D}; }
   if (m.clase === 'estRep'){ const n = Math.max(1, Math.floor(+m.repisas || 1)); return {n, z:Array.from({length:n}, (_, i) => n > 1 ? i * (Ht - 30) / (n - 1) : 0)}; }
   const nd = Math.max(0, Math.min(8, Math.floor(+m.divisiones || 0))), ne = Math.max(0, Math.floor(+m.entrepanos || 0)); return {nd, ne, wi:(W - (nd + 2) * T) / (nd + 1)};   // superior abierto
@@ -2120,11 +2123,13 @@ function piezasEst(m, pz, hj, avisos, add){
     add('rielCarpeta', 1); falta('rielCarpeta'); zocaloMarco(pz, W, D, m.poyo ? 0 : Math.max(0, +m.zocalo || 0)); add('kit', 1);
     if (g.hC < 330) avisos.push(`La gaveta de carpetas queda de ${c1(g.hC)} cm: necesita unos 33 de alto.`); if (g.n && g.hN < 100) avisos.push('La gaveta normal queda muy bajita: baja la de carpetas o quita una.');
   } else if (esBib(m)){
-    const Fr = g.Dc - YF; pz.push(P('Costado', 'M15', g.H - 2*T, g.Dc, 2, 1, 0), P('Base', 'M15', W, g.Dc, 1, 1, 2), P('Techo', 'M15', W, g.Dc, 1, 1, 2), P('Amarre', 'M15', Wi, 100, 2, 1, 0)); if (g.np) pz.push(P('Repisa fija', 'M15', Wi, Fr, 1, 1, 0));
+    const eq = !!m.esqC, Fr = g.Dc - YF - (eq ? T : 0); pz.push(P('Costado', 'M15', g.H - 2*T, g.Dc, 2, 1, 0), P('Base', 'M15', W, g.Dc, 1, 1, 2), P('Techo', 'M15', W, g.Dc, 1, 1, 2), P('Amarre', 'M15', Wi, 100, 2, 1, 0)); if (g.np && !g.todo) pz.push(P('Repisa fija', 'M15', Wi, Fr, 1, 1, 0));
     if (g.ent.length){ pz.push(P('Entrepaño', 'M15', Wi - 2, Fr - 5, g.ent.length, 1, 0)); add('soporte', 4 * g.ent.length); } pz.push(P('Fondo', 'FON', g.H - 16, W - 16, 1, 0, 0));
-    if (g.np){ piezasPuerta(m, pz, add, avisos, g.zp + T - GAP, (W - GAP * g.np) / g.np, g.np); add('bisagra', g.np * (g.zp <= 900 ? 2 : g.zp <= 1600 ? 3 : 4)); add('push', g.np); }
+    const wpE = eq ? puertaEsq(m) : 0, minE = ciegoDe(m) + UNION_ESQ + GAP + 350; if (eq){ pz.push(PV('Frente ciego', 'M15', g.zp + T - GAP, ciegoDe(m), 1, 2, 2), PV('Frente ciego unión', 'M15', g.zp + T - GAP, UNION_ESQ, 1, 2, 2), P('Parante', 'M15', g.zp - T, 70, 1, 1, 0));
+      if (wpE < 350) avisos.push(`La puerta del esquinero queda de ${c1(Math.max(0, wpE))} cm, muy angosta: hazlo de mínimo ${c1(Math.ceil(minE / 10) * 10)} cm de ancho.`); }
+    if (g.np && !(eq && wpE < 100)){ piezasPuerta(m, pz, add, avisos, g.zp + T - GAP, eq ? (wpE - (g.np - 1) * GAP) / g.np : (W - GAP * g.np) / g.np, g.np); add('bisagra', g.np * (g.zp <= 900 ? 2 : g.zp <= 1600 ? 3 : 4)); add('push', g.np); }
     zocaloMarco(pz, W, D, m.poyo ? 0 : Math.max(0, +m.zocalo || 0)); add('kit', 1);
-    if (W > 900) avisos.push('Entrepaños de más de 90 cm en 15 mm se pandean con los libros: mejor dos módulos.'); if (g.H - 2*T > LU) avisos.push('El costado no sale de una lámina: baja el alto de la biblioteca.');
+    if (W > (eq ? 1200 : 900)) avisos.push(eq ? 'Entrepaños de más de 120 cm en 15 mm se pandean: hazlo más angosto.' : 'Entrepaños de más de 90 cm en 15 mm se pandean con los libros: mejor dos módulos.'); if (g.H - 2*T > LU) avisos.push('El costado no sale de una lámina: baja el alto de la biblioteca.');
   } else if (m.clase === 'estRep'){ pz.push(P('Repisa flotante', 'M15', W, D, 2 * g.n, 2, 2)); add('unionRepisa', g.n); add('kit', 1); if (W > LU) avisos.push(`La repisa no sale de una lámina: máximo ${c1(LU)} cm.`);
   } else {
     pz.push(P('Costado', 'M15', Ht - 2*T, D, 2, 1, 0), P('Base', 'M15', W, D, 1, 1, 2), P('Techo', 'M15', W, D, 1, 1, 2), P('Fondo', 'FON', Ht - 16, W - 16, 1, 0, 0)); if (g.nd) pz.push(P('División', 'M15', Ht - 2*T, D - YF, g.nd, 1, 0));
@@ -2144,10 +2149,12 @@ function dibujoEst(m, W, TH){
   if (m.clase === 'estRep') return {g:`<rect x="0" y="0" width="${W}" height="${TH}" fill="none"/>` + g.z.map(v => q(0, TH - v - 30, W, 30, '#e7e2d8')).join(''), W, TH};
   s += q(0, 0, W, H, '#f3efe7'); if (z > 0) s += base2D(m, T, H, W - 2*T, z);
   if (m.clase === 'estArch'){ for (let k = 0; k < g.n; k++) s += q(GAP/2, GAP/2 + k * g.hN, W - GAP, g.hN - GAP, '#fff'); return {g:s + q(GAP/2, H - g.hC + GAP/2, W - GAP, g.hC - GAP, '#fff'), W, TH}; }
-  if (esBib(m)){ s += q(T, T, W - 2*T, H - 2*T, '#faf7f1') + g.ent.map(v => q(T, H - v - T, W - 2*T, T)).join('') + (g.np ? q(T, H - g.zp - T, W - 2*T, T) : ''); const w = (W - GAP * g.np) / (g.np || 1); for (let k = 0; k < g.np; k++) s += rectV(m, GAP/2 + k * (w + GAP), H - g.zp - T + GAP, w, g.zp + T - GAP); return {g:s, W, TH}; }
+  if (esBib(m)){ s += q(T, T, W - 2*T, H - 2*T, '#faf7f1') + g.ent.map(v => q(T, H - v - T, W - 2*T, T)).join('') + (g.np && !g.todo ? q(T, H - g.zp - T, W - 2*T, T) : '');
+    if (m.esqC){ const iz = ciegoIzqEsq(m), cw = ciegoDe(m), y = H - g.zp - T + GAP, h = g.zp + T - GAP, wp = Math.max(0, puertaEsq(m)), xp = iz ? cw + UNION_ESQ + GAP/2 : GAP/2, w1 = (wp - (g.np - 1) * GAP) / g.np; s += q(iz ? 0 : W - cw, y, cw, h, '#e6e1d7') + q(iz ? cw : W - cw - UNION_ESQ, y, UNION_ESQ, h, '#e6e1d7'); if (wp > 50) for (let k = 0; k < g.np; k++) s += rectV(m, xp + k * (w1 + GAP), y, w1, h); return {g:s, W, TH}; }
+    const w = (W - GAP * g.np) / (g.np || 1); for (let k = 0; k < g.np; k++) s += rectV(m, GAP/2 + k * (w + GAP), H - g.zp - T + GAP, w, g.zp + T - GAP); return {g:s, W, TH}; }
   s += q(T, T, W - 2*T, TH - 2*T, '#faf7f1'); for (let k = 0; k < g.nd; k++) s += q(T + (k + 1) * g.wi + k * T, T, T, TH - 2*T); for (let i = 1; i <= g.ne; i++) s += q(T, TH - T/2 - T - i * (TH - 2*T) / (g.ne + 1), W - 2*T, T); return {g:s, W, TH};
 }
-const esEsqClo = m => esClo(m) && !!m.esqC;   // esquinero de closet
+const esEsqClo = m => esClo(m) && !!m.esqC, esEsqEst = m => esBib(m) && !!m.esqC, esEsqAr = m => esEsqClo(m) || esEsqEst(m);   // esquinero de closet, de estudio y cualquiera de los dos
 const nPuClo = m => m._cor ? 0 : m.esqC ? (m.dosHojas ? 2 : 1) : +m.puertas < 0 || m.puertas === '' || m.puertas == null ? ((+m.ancho || 0) > 600 ? 2 : 1) : Math.min(2, Math.floor(+m.puertas));
 const fondoClo = m => (+m.prof || 0) - (m._cor ? COR.F : nPuClo(m) ? T + 2 : 0);   // la caja; con puertas, ellas van dentro del fondo total
 // Puertas corredizas de closet (pedido del usuario 26-12-2026): e.corr = hojas (2 a 4) que cubren los módulos seguidos de igual alto, fondo y zócalo.
@@ -2212,17 +2219,18 @@ const ciegoIzqEsq = m => m.ladoCiego === 'izq' || m.ladoCiego === 'der' ? m.lado
 const TIPO_ESQ = {abajo:'esqGola', arriba:'esqSup'};
 // Esquinero suelto: salió de cambiar otro mueble por un esquinero; se queda donde estaba (por ejemplo, junto a una columna) y se puede correr
 const esqFijo = m => esEsqTaller(m) && !m.esqSuelto;
-const esEsqTaller = m => m.tipo === 'esqGola' || m.tipo === 'esqSup' || esEsqClo(m);
-const esEsqDe = (m, fila) => m.tipo === TIPO_ESQ[fila] || (fila === 'abajo' && esEsqClo(m)), gruFr = m => esClo(m) || esEst(m) ? 0 : T;   // en un closet la puerta ya va dentro del fondo
+const esEsqTaller = m => m.tipo === 'esqGola' || m.tipo === 'esqSup' || esEsqAr(m);
+const esEsqDe = (m, fila) => m.tipo === TIPO_ESQ[fila] || (fila === 'abajo' && esEsqAr(m)), gruFr = m => esClo(m) || esEst(m) ? 0 : T;   // en un closet la puerta ya va dentro del fondo
 function esquinaFila(p, e, l, fila){
   // las dilataciones no cuentan para saber quién está en la esquina (el esquinero sigue siendo el de la esquina y su ciego no cambia)
   const pared = paredDe(e, l), enF = m => !esDilat(m) && !esHueco(m) && (fila === 'arriba' ? filaDe(m) === 'arriba' : filaDe(m) !== 'arriba');
-  const ab1 = modsDe(p, e, 1).filter(enF), abL = modsDe(p, e, l).filter(enF);
+  const ord = (ms, q) => esEstD(e) && ms.length && ms.every(m => m.xlLado === q && m.xl != null) ? [...ms].sort((a, b) => a.xl - b.xl) : ms;   // estudio: los muebles sueltos cuentan por donde están, no por el orden en que se agregaron
+  const ab1 = ord(modsDe(p, e, 1).filter(enF), 1), abL = ord(modsDe(p, e, l).filter(enF), l);
   const m1 = pared === 'izq' ? ab1[0] : ab1[ab1.length - 1], mL = abL[0];
-  const sepDe = otro => otro ? (+otro.prof || 0) + gruFr(otro) - CIEGO_ESQ - UNION_ESQ : tipoEsp(e) === 'closet' ? 600 - CIEGO_ESQ - UNION_ESQ : fila === 'arriba' ? 350 + T - CIEGO_ESQ - UNION_ESQ : 0;   // arriba sin mueble enfrente: superior normal de 35   // lo que le falta (+) o le sobra (−) al ciego para cubrir el fondo + frente del de enfrente
+  const sepDe = otro => otro ? (+otro.prof || 0) + gruFr(otro) - CIEGO_ESQ - UNION_ESQ : tipoEsp(e) === 'closet' || esEstD(e) ? 600 - CIEGO_ESQ - UNION_ESQ : fila === 'arriba' ? 350 + T - CIEGO_ESQ - UNION_ESQ : 0;   // arriba sin mueble enfrente: superior normal de 35   // lo que le falta (+) o le sobra (−) al ciego para cubrir el fondo + frente del de enfrente
   // El esquinero va pegado a la pared: lo que antes era separación ahora lo cubre su frente ciego (_ciegoExtra)
   if (mL && esEsqDe(mL, fila) && !(m1 && esEsqDe(m1, fila))){ mL._ciegoExtra = sepDe(m1); return {dueno:l, m:mL, sep:0, pared, reserva:(+mL.prof || 0) + gruFr(mL)}; }
-  if (m1 && esEsqDe(m1, fila)){ m1._ciegoExtra = sepDe(mL); if (esEsqClo(m1)) m1._ciegoLado = pared;   // también si la otra pared aún está vacía
+  if (m1 && esEsqDe(m1, fila)){ m1._ciegoExtra = sepDe(mL); if (esEsqAr(m1)) m1._ciegoLado = pared;   // también si la otra pared aún está vacía
     return {dueno:1, m:m1, sep:0, pared, reserva:0}; }
   return {dueno:1, m:null, sep:0, pared, reserva:0};
 }
@@ -2707,7 +2715,7 @@ function revisarEsquinas(p){
             return;
           }
           if (m.tipo === 'escritorio' || esExtra(m)) return;
-          if (deEstudio(m)){ if (tapaEst(m, izq)) out.push({e, m, msg:`"${m.nombre}" está en la esquina: los muebles del ${nombreLado(e, lado).toLowerCase()} le tapan ${cm(bloqueo)} cm del frente y no abre bien. ${esDesk(m) ? 'Pasa la cajonera al otro lado.' : fila === 'arriba' ? 'Córrelo o pon ahí uno abierto.' : 'Córrelo o pon ahí un mueble abierto.'}`}); return; }
+          if (deEstudio(m)){ if (tapaEst(m, izq)) out.push({e, m, msg:`"${m.nombre}" está en la esquina: los muebles del ${nombreLado(e, lado).toLowerCase()} le tapan ${cm(bloqueo)} cm del frente y no abre bien. ${esDesk(m) ? 'Pasa la cajonera al otro lado.' : fila === 'arriba' ? 'Córrelo o pon ahí uno abierto.' : 'Cámbialo por el "Esquinero con puerta" o pon ahí un mueble abierto.'}`}); return; }
           if (+m.puertas > 0 || +m.cajones > 0 || m.tipo === 'condimentero' || esGola(m))
             out.push({e, m, msg:`"${m.nombre}" (${fila}) está en la esquina: los muebles del ${nombreLado(e, lado).toLowerCase()} le tapan ${cm(bloqueo)} cm del frente y sus puertas o cajones no abren. ${fila === 'arriba' ? 'Cámbialo por el "Esquinero superior".' : 'Cámbialo por el "Esquinero inferior".'}`});
         });
@@ -4542,7 +4550,7 @@ function rxInterior(m, d){
     if (m.tipo !== 'esqSup' && puertaSup(m) !== 'abatible' && puertaSup(m) !== 'nicho') g += `<line x1="${T + 10}" y1="${Hc * 0.85}" x2="${W * 0.4}" y2="${Hc * 0.35}" ${RIEL}/>`;   // gato
   }
   if (esEsqTaller(m)){   // medida del frente ciego, bien visible (cambia según el fondo del mueble de enfrente)
-    const cw = ciegoDe(m), xc = ciegoIzqEsq(m) ? 0 : W - cw, yt = m.tipo === 'esqSup' ? TH * 0.2 : 140;
+    const cw = ciegoDe(m), xc = ciegoIzqEsq(m) ? 0 : W - cw, yt = m.tipo === 'esqSup' ? TH * 0.2 : esEst(m) ? altoCaja(m) - geoEst(m).zp + 125 : 140;
     g += `<rect x="${xc + 20}" y="${yt - 70}" width="${cw - 40}" height="100" rx="20" fill="#fff4ef" stroke="#d85a30" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`
       + `<text x="${xc + cw / 2}" y="${yt}" font-size="${Math.min(72, cw / 6.5)}" text-anchor="middle" fill="#a0401c" font-weight="700">ciego ${cm(cw)}</text>`;
     const pw = puertaEsq(m), xp = ciegoIzqEsq(m) ? cw + UNION_ESQ + GAP / 2 : GAP / 2, chica = pw < 300;   // lo que queda de puerta
@@ -4920,6 +4928,7 @@ function descripcion0(m, mm){
     if (esDesk(m)) d.push(`Escritorio con tapa de ${cm(G_TAPA)} cm`, ...(g.caj ? [`cajonera de ${pl(g.n, 'gaveta', 'gavetas')} a la ${g.caj === 'izq' ? 'izquierda' : 'derecha'}`] : []));
     else if (m.clase === 'estFlot') d.push(`Escritorio flotante fijado a la pared, con tapa de ${cm(G_TAPA)} cm`, ...(g.n ? [pl(g.n, 'gaveta', 'gavetas')] : []));
     else if (m.clase === 'estArch') d.push('Archivador', ...(g.n ? [pl(g.n, 'gaveta', 'gavetas')] : []), '1 gaveta para carpetas colgantes');
+    else if (m.esqC || g.todo) d.push(`${m.esqC ? 'Esquinero con frente ciego y' : 'Mueble con'} ${pl(np, 'puerta', 'puertas')}${g.todo ? '' : ', abierto arriba'}`, pl(g.ent.length, 'entrepaño', 'entrepaños'), ...vidTxt(m), bisTxt(m));
     else if (np) d.push(`Biblioteca abierta arriba, con ${pl(np, 'puerta', 'puertas')} abajo`, pl(g.ent.length, 'entrepaño', 'entrepaños'), ...vidTxt(m), bisTxt(m));
     else if (esBib(m)) d.push('Biblioteca abierta', pl(g.ent.length, 'entrepaño', 'entrepaños'));
     else if (m.clase === 'estRep') d.push(pl(g.n, 'repisa flotante', 'repisas flotantes') + ' de 3 cm');
@@ -5113,7 +5122,7 @@ function editorHTML(m){
       + sel('nicho', 'Columna de nichos', [['', 'Sin nichos'], ['izq', 'A la izquierda'], ['der', 'A la derecha']]) + (m.nicho ? campo(m, 'anchoNicho', 'Ancho de los nichos', 'cm') + campo(m, 'nNichos', 'Cuántos nichos') : '') + sel('panelAlto', 'Panel alto', [['', 'Sin panel'], ['puerta', 'Puerta que abre'], ['fijo', 'Panel fijo']]) + (m.panelAlto ? campo(m, 'anchoPanel', 'Ancho del panel', 'cm') : '')
       + sel('remate', 'Costado final de 3 cm', [['', 'Sin'], ['izq', 'Izquierda'], ['der', 'Derecha'], ['ambos', 'Los dos']]) + (m.nicho ? chk('led', 'Con luz LED cálida en los nichos') : '') + chk('tv', 'TV en el centro') + (m.tv ? sel('pulgadas', 'Tamaño del TV', PULG.map(v => [v, v + ' pulgadas'])) + sel('base', 'Base del TV', BASES_TV) : '') : esDesk(m) ? sel('caj', 'Cajonera', [['', 'Sin cajonera'], ['izq', 'A la izquierda'], ['der', 'A la derecha']]) + (m.caj ? campo(m, 'anchoCaj', 'Ancho de la cajonera', 'cm') + campo(m, 'gavetas', 'Gavetas') : '') + campo(m, 'pasacables', 'Pasacables')
       : m.clase === 'estFlot' ? campo(m, 'gavetas', 'Gavetas (0 a 3)') + campo(m, 'piso', 'Altura del piso', 'cm') + campo(m, 'pasacables', 'Pasacables') : m.clase === 'estArch' ? campo(m, 'gavetas', 'Gavetas normales') + campo(m, 'altoCarp', 'Alto gaveta de carpetas', 'cm')
-      : esBib(m) ? campo(m, 'entrepanos', 'Entrepaños') + sel('puertas', 'Puertas abajo', [[0, 'Abierta'], [1, '1 puerta'], [2, '2 puertas']]) + (npBib(m) ? campo(m, 'altoPuerta', 'Alto de las puertas', 'cm') : '') : m.clase === 'estRep' ? campo(m, 'repisas', 'Repisas') : campo(m, 'divisiones', 'Divisiones') + campo(m, 'entrepanos', 'Entrepaños')); }
+      : esBib(m) ? campo(m, 'entrepanos', 'Entrepaños') + (m.esqC ? sel('ladoCiego', 'Frente ciego hacia', [['', 'Automático: según la esquina'], ['izq', 'Izquierda'], ['der', 'Derecha']]) : sel('puertas', 'Puertas abajo', [[0, 'Abierta'], [1, '1 puerta'], [2, '2 puertas']])) + (npBib(m) ? campo(m, 'altoPuerta', 'Alto de las puertas', 'cm') : '') : m.clase === 'estRep' ? campo(m, 'repisas', 'Repisas') : campo(m, 'divisiones', 'Divisiones') + campo(m, 'entrepanos', 'Entrepaños')); }
   else if (esTV(m)) campos = camposTV(m);
   else if (esDilat(m)) campos = `<span class="hint" style="grid-column:1/-1">Tabla de melamina (material de las puertas) para llenar el espacio, sobre todo en las esquinas. Cambia el ancho (normal 2 cm) y el alto aquí.</span>`;
   else if (esPoyoPiso(m)) campos = `<span class="hint" style="grid-column:1/-1">Base de cemento de la obra. Solo se dibuja: no se cobra ni corre los muebles. La nevera, la lavadora y demás aparatos quedan montados encima; a los muebles les queda metido en el zócalo.</span>
@@ -10772,7 +10781,11 @@ function cajas3D(p, e, conMeson){
         else if (m.clase === 'estRep') q.z.forEach(v => add(g, 'Repisa flotante', est, X, 0, Z0 + v, W, D, 30));
         else { const H = altoCaja(m), Dc = q.Dc || D; [X, X + W - T].forEach(x => add(g, 'Costado', est, x, 0, zc + T, T, Dc, H - 2*T)); add(g, 'Base', est, X, 0, zc, W, Dc, T); add(g, 'Techo', est, X, 0, zc + H - T, W, Dc, T); add(g, 'Fondo', 'FON', X + T, RET_F, zc + T, Wi, F, H - 2*T);
           if (m.clase === 'estArch'){ gav('g0', X + GAP/2, Dc, zc, W - GAP, q.hC - GAP, X + T, Wi, zc + T + 14, 250, Dc); for (let k = 0; k < q.n; k++) gav('g' + (k + 1), X + GAP/2, Dc, zc + q.hC + k * q.hN, W - GAP, q.hN - GAP, X + T, Wi, zc + q.hC + k * q.hN + 15, altoCajonGav(q.hN), Dc); }
-          else if (esBib(m)){ q.ent.forEach(v => add(g, 'Entrepaño', est, X + T + 1, YF, zc + v, Wi - 2, Dc - YF - 5, T)); if (q.np){ add(g, 'Repisa fija', est, X + T, YF, zc + q.zp, Wi, Dc - YF, T); puertas('p', 'Puerta', fre, X, Dc, zc, W, q.zp + T - GAP, q.np, 'abatible'); } }
+          else if (esBib(m)){ q.ent.forEach(v => add(g, 'Entrepaño', est, X + T + 1, YF, zc + v, Wi - 2, Dc - YF - 5 - (m.esqC ? T : 0), T)); if (q.np && !q.todo) add(g, 'Repisa fija', est, X + T, YF, zc + q.zp, Wi, Dc - YF - (m.esqC ? T : 0), T);
+            if (m.esqC){ const izq = ciegoIzqEsq(m) !== inv, cw = ciegoDe(m), wp = puertaEsq(m), hF = q.zp + T - GAP, xu = izq ? X + cw : X + W - cw - UNION_ESQ, xp = izq ? X + cw + UNION_ESQ + GAP/2 : X + GAP/2, w1 = (wp - (q.np - 1) * GAP) / q.np;
+              add(g, 'Frente ciego', fre, izq ? X : X + W - cw, Dc, zc, cw, T, hF); add(g, 'Frente ciego unión', fre, xu, Dc, zc, UNION_ESQ, T, hF); add(g, 'Parante', est, izq ? xu - 5 : xu, Dc - T, zc + T, 70, T, q.zp - T);
+              if (wp >= 100) for (let k = 0; k < q.np; k++) puerta('p' + k, 'Puerta', fre, xp + k * (w1 + GAP), Dc, zc, w1, hF, 'abatible', q.np > 1 ? (k ? 'fin' : 'ini') : m.abre ? bis1 : izq ? 'ini' : 'fin'); }
+            else if (q.np){ puertas('p', 'Puerta', fre, X, Dc, zc, W, q.zp + T - GAP, q.np, 'abatible'); } }
           else { for (let k = 1; k <= q.nd; k++) add(g, 'División', est, X + k * (q.wi + T), YF, zc + T, T, D - YF, H - 2*T); for (let k = 0; k <= q.nd; k++) for (let i = 1; i <= q.ne; i++) add(g, 'Entrepaño', est, X + T + k * (q.wi + T) + 1, YF, zc + T/2 + i * (H - 2*T) / (q.ne + 1), q.wi - 2, D - YF - 5, T); }
           if (m.poyo && z > 0) base3D(g, z); else if (z >= 50) zoc3D(g, est, z, D - (+cfg.retroZocalo || 0)); }
         return;
@@ -12243,7 +12256,7 @@ function pintarBarrasDis(){
   ladosDe(e).forEach(l => malFr(e, l).forEach(({o, q}) => { const d = cm(Math.ceil(LIBRE_FR - q.libre)); av.unshift({t:`"${o.m.nombre}" queda muy pegado ${q.viga ? 'a la viga' : 'al techo'}: faltan los 2 cm libres para el gancho (anclaje francés). Bájalo ${d} cm o hazlo ${d} cm menos alto.`, m:o.m}); }));
   ladosDe(e).forEach(l => { const t = avisoLuz(pr, e, l); if (t) av.push({t:t + '. Ya se corrió sola; díselo al carpintero.', m:disposicion(pr, e, l).find(o => llevaLuzSup(o.m)).m}); });
   ladosDe(e).forEach(l => (window.THREE ? chocaCol(e, l) : []).forEach(q => av.unshift({t:`"${q.m.nombre}" se mete ${cm(q.n)} cm en la columna (pared ${l}). Angóstalo ${cm(q.n)} cm por el lado de la columna.`, m:q.m})));
-  if (clo && !varios(e)) disposicion(pr, e, 1).filter(o => esEsqClo(o.m)).forEach(o => av.unshift({t:'El esquinero es para closets en L o en U: escoge la forma arriba.', m:o.m}));
+  if (clo && !varios(e)) disposicion(pr, e, 1).filter(o => esEsqAr(o.m)).forEach(o => av.unshift({t:`El esquinero es para ${esEst(o.m) ? 'estudios' : 'closets'} en L o en U: escoge la forma arriba.`, m:o.m}));
   if (clo && pr.casa){ const hs = CASA.huecosCoc(pr, e); disposicion(pr, e, 1).filter(o => !esHueco(o.m) && !esForro(o.m)).forEach(o => { const h = hs.find(q => Math.min(q.b, o.x + (+o.m.ancho || 0)) - Math.max(q.a, o.x) >= 5); if (h) av.unshift({t:`"${o.m.nombre}" tapa la ${h.t} de la casa: esa ${h.t} va de ${cm(h.a)} a ${cm(h.b)} cm desde la izquierda.`, m:o.m}); }); }
   if (clo) ladosDe(e).filter(l => l > 1).forEach(l => { const iz = paredDe(e, l) === 'izq', L = +e.ancho || 0, W = o => +o.m.ancho || 0, F = o => +o.m.prof || 0, est = esEstD(e), va = o => !esHueco(o.m) && !esForro(o.m) && !esDilat(o.m);   // closets en L o U: dos módulos no se pueden montar en la esquina
     disposicion(pr, e, 1).filter(va).forEach(a => { const d = iz ? a.x : L - a.x - W(a); disposicion(pr, e, l).filter(va).forEach(b => { if (est && (a.z0 >= b.z0 + +b.m.alto || b.z0 >= a.z0 + +a.m.alto)) return; const tapa = (q, z) => !est && av.unshift({t:`"${q.m.nombre}" queda en la esquina y "${z.m.nombre}" le tapa el frente: pon ahí el Esquinero.`, m:q.m});   // el de la esquina no abre
@@ -13641,9 +13654,9 @@ function agregarDis(k, l, x, ray, ajuste){
   if (esDilat(m) && hu && hu.w < 15){ const t = [s, hu.ma, hu.mb].find(q => q && (q === hu.ma || q === hu.mb) && daDilat(e, q) && (filaDe(q) === 'arriba') === (filaDe(m) === 'arriba')); if (t) return darDilat(e, t, t === hu.ma ? 'b' : 'a', m, hu.w); }   // espacio justo (menos de 1,5 cm): el mueble cede lo que falta y la dilatación llega hasta el otro lado
   if (esDilat(m) && !hu){ const t = deQuienDil(e, m, x, s); if (t) return darDilat(e, t.m, t.l, m); }   // sin hueco: el mueble le da el espacio
   if (hu){ anchoIn(m, hu.w); if (hu.alto) m.alto = hu.alto; if (hu.piso) m.piso = hu.piso; if (esDilat(m)) m.relleno = true; if (hu.prof) m.prof = hu.prof; fijarFila(e, m.lado, filaDe(m)); m.xl = Math.round((hu.c - hu.w / 2) * 10) / 10; m.xlLado = m.lado; }   // los de los lados quedan quietos
-  let i2 = i; if (esEsqClo(m) && x == null && varios(e)){   // tocado en el catálogo: se va solo a la esquina que esté libre
+  let i2 = i; if (esEsqAr(m) && x == null && varios(e)){   // tocado en el catálogo: se va solo a la esquina que esté libre
     const li = ladosDe(e).find(q => q > 1 && !esquinaFila(pr, e, q, 'abajo').m); if (li){ m.lado = 1; const en1 = modsDe(pr, e, 1); i2 = paredDe(e, li) === 'izq' && en1.length ? pr.modulos.indexOf(en1[0]) : pr.modulos.length;
-      if (paredDe(e, li) === 'der' && en1.some(esEsqClo)){ const x1 = largoLado(e, 1) - m.ancho, fin = Math.max(...disposicion(pr, e, 1).map(o => o.x + (+o.m.ancho || 0))); if (x1 > fin){ fijarFila(e, 1, filaDe(m)); m.xl = x1; m.xlLado = 1; m.esqSuelto = true; } } } }   // en U con otro esquinero: este va pegado a su esquina y el hueco queda en medio
+      if (paredDe(e, li) === 'der' && en1.some(esEsqAr)){ const x1 = largoLado(e, 1) - m.ancho, fin = Math.max(...disposicion(pr, e, 1).map(o => o.x + (+o.m.ancho || 0))); if (x1 > fin){ fijarFila(e, 1, filaDe(m)); m.xl = x1; m.xlLado = 1; m.esqSuelto = true; } } } }   // en U con otro esquinero: este va pegado a su esquina y el hueco queda en medio
   pr.modulos.splice(hu && hu.mb ? pr.modulos.indexOf(hu.mb) : i2, 0, m); DIS.sel = m.id; if (hu && esDilat(m)){ recalc(); const r = frenteVecino(e, m); if (r && Math.abs(r - frenteDilat(m)) > 25) m.alFrente = r; }   // en un mueble más profundo va al ras de su puerta. En la lista, justo antes del de su derecha (el esquinero no tiene sitio fijo)
   if (hu) renderGrupos(); else if (x != null && !esForro(m)){ recalc(); const it = disposicion(pr, e, m.lado).find(o => o.m === m); if (it) moverModulo(m.id, e.id, m.lado, x - it.x - m.ancho / 2); else renderGrupos(); } else renderGrupos();
   if (esqFijo(m) && filaDe(m) === 'arriba' && llenarEsq(e, m)) renderGrupos();   // el esquinero superior toma el hueco hasta el mueble de al lado
@@ -13897,6 +13910,7 @@ function hojaDe(m){
   if (esAltoMP(m)){ const t = puertaSup(m); return {v:t === 'abatible' ? Math.max(1, +m.puertas || 1) : t, l:[[1, '1 hoja'], [2, '2 hojas'], ['arriba', 'Hacia arriba'], ['plegable', 'Plegable'], ['nicho', 'Sin puertas']]}; }
   if (esClo(m) && m._cor) return null;
   if (esEsqClo(m)) return {v:nPuClo(m), l:[[1, '1 hoja'], [2, '2 hojas']]};
+  if (esEsqEst(m)) return {v:npBib(m), l:[[1, '1 hoja'], [2, '2 hojas']]};
   if (esEst(m)) return esBib(m) ? {v:npBib(m), l:[[0, 'Abierta'], [1, '1 hoja'], [2, '2 hojas']]} : null;
   if (esClo(m)) return {v:nPuClo(m), l:[[0, 'Sin puertas'], [1, '1 hoja'], [2, '2 hojas']]};
   if (m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta') return {v:puertasBajo(m), l:[[1, '1 hoja'], [2, '2 hojas']]};
