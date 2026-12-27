@@ -2254,7 +2254,7 @@ const tapaGav = m => Math.floor((altoCaja(m) - 30 * gavetasDe(m)) / gavetasDe(m)
 const altoCajonGav = hf => Math.min(150, Math.max(60, Math.floor((hf - 20) / 10) * 10));             // alto del cajón según la tapa
 // Puerta con marco de melamina y vidrio (pedido del usuario 19-12-2026): superiores abatibles o hacia arriba y bajos con puertas
 // m.vidrio: '' melamina · 'mel' marco de melamina y vidrio · 'alu' marco de aluminio y vidrio (pedido del usuario 19-12-2026: opción de la puerta, no un mueble aparte). m.humo = vidrio ahumado
-const llevaPuertaV = m => esAltoMP(m) || esAlacena(m) || esEsqTaller(m) || m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta' || (esClo(m) && nPuClo(m) > 0) || (esBib(m) && npBib(m) > 0);
+const llevaPuertaV = m => (esAltoMP(m) && puertaSup(m) !== 'nicho') || esAlacena(m) || esEsqTaller(m) || m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta' || (esClo(m) && nPuClo(m) > 0) || (esBib(m) && npBib(m) > 0);
 const tipoVid = m => m.vidrio && llevaPuertaV(m) ? (m.vidrio === 'alu' ? 'alu' : 'mel') : '';
 const vidrioDe = m => tipoVid(m) ? Math.max(15, Math.min(150, +m.marco || (m.vidrio === 'alu' ? 20 : 60))) : 0;   // ancho del marco
 const vidTxt = m => tipoVid(m) ? [`puertas con marco en ${tipoVid(m) === 'alu' ? 'aluminio' : 'melamina'} (${cm(vidrioDe(m))} cm) y vidrio ${m.humo ? 'ahumado' : 'claro'}`] : [];
@@ -2375,7 +2375,7 @@ function svgBloque(t, W, y, h){
 const txtBloque = t => t === 'arriba' ? 'puerta que abre hacia arriba con gato' : t === 'abatible2' ? '2 puertas abatibles' : '1 puerta abatible';
 // Etiqueta para la lista de muebles: qué puertas lleva (para ver de un vistazo lo que se eligió)
 function etiquetaPuerta(m){
-  const corto = t => t === 'arriba' ? '↑ gato' : t === 'abatible2' ? 'abatible ×2' : t === 'plegable' ? 'plegable ↑' : 'abatible';
+  const corto = t => t === 'nicho' ? 'sin puertas (nicho)' : t === 'arriba' ? '↑ gato' : t === 'abatible2' ? 'abatible ×2' : t === 'plegable' ? 'plegable ↑' : 'abatible';
   if (esAltoMP(m)){ const t = puertaSup(m), n = Math.max(1, Math.floor(+m.puertas || 1)); return `Puerta: ${corto(t)}${t === 'abatible' && n > 1 ? ' ×' + n : ''}`; }
   if (m.tipo === 'nevera') return `Puerta: ${corto(tipoBloque(m.tipoPuerta, 'arriba'))}`;
   if (m.tipo === 'torreHornos') return `Arriba: ${corto(tipoBloque(m.tpArriba, 'arriba'))}` + (m.puertasProv
@@ -2396,7 +2396,7 @@ function altoAlacenaAuto(p, m){
 const ALTO_TORRE = [1650, 1950];                                                                     // alto por dentro que pide la torre de canastas (mm)
 // Superiores: tipo de puerta — 'abatible' (bisagra al lado), 'arriba' (1 puerta, gato normal), 'plegable' (2 hojas, gato especial).
 // El mueble útil arranca en plegable; los demás en abatible.
-const puertaSup = m => ['abatible', 'arriba', 'plegable'].includes(m.tipoPuerta) ? m.tipoPuerta : (m.tipo === 'utilElev' ? 'plegable' : 'abatible');
+const puertaSup = m => ['abatible', 'arriba', 'plegable', 'nicho'].includes(m.tipoPuerta) ? m.tipoPuerta : (m.tipo === 'utilElev' ? 'plegable' : 'abatible');
 const huecoCampana = m => m.tipo === 'campana' ? Math.max(0, +m.hueco || 0) : 0;                     // hueco abajo para la campana (mm)                                                       // superiores de puertas (MALT1PU…)
 Object.assign(PLANTILLAS, MIS_MODULOS);
 const nuevoModulo = k => { const m = Object.assign({id:uid()}, clone(BASE), clone(PLANTILLAS[k].d)); m.anchoPedido = m.ancho; if (m.tipo === 'columna' || m.tipo === 'antepecho' || m.tipo === 'viga') m.tapas = ''; if (filaDe(m) === 'arriba') m.luzNueva = true; return m; };   // la columna nueva llega en cemento, sin tapas
@@ -3195,7 +3195,9 @@ function generarPiezas(m){
     if (!sobreNev(m)){ pz.push(P('Amarre', 'M15', Wi, 100, 2, 1, 0));
     pz.push(P('Listón', 'M15', H - 16, 20, 2, 1, 0)); }               // PInt1 2 cm
     const tp = puertaSup(m);
-    if (tp === 'plegable'){
+    if (tp === 'nicho'){
+      // Sin puertas (pedido del usuario 27-12-2026): queda un nicho abierto para decoración; sin puertas ni bisagras
+    } else if (tp === 'plegable'){
       // Puerta elevable plegable (la del mueble útil): 2 hojas (ancho − 0,3) × (alto − 0,4)/2; la de abajo además baja lo de
       // bajaPuerta. 2 bisagras arriba (al techo) + 2 en la unión de las hojas; 1 par de gatos especiales.
       const hh = (H - hu - 4) / 2;
@@ -4138,6 +4140,12 @@ function dibujo(m){
     const hu = huecoCampana(m), Hc = TH - hu, tp = puertaSup(m);
     if (hu > 0) g += `<rect x="${T}" y="${TH - hu}" width="${Math.max(0, W - 2*T)}" height="${hu}" fill="#d9d3c7" ${ST}/>`;   // hueco de la campana
     const flecha = (y) => `<path d="M${W/2 - 40} ${y + 30} L${W/2} ${y} L${W/2 + 40} ${y + 30}" fill="none" stroke="#9a958c" stroke-width="6"/>`;   // abre hacia arriba
+    if (tp === 'nicho'){   // sin puertas: se ve el hueco por dentro (y la luz si lleva)
+      g += `<rect x="${T}" y="${T}" width="${Math.max(0, W - 2*T)}" height="${Math.max(0, Hc - 2*T)}" fill="#e6dfd2" ${ST}/>`;
+      const ne = Math.max(0, Math.floor(+m.entrepanos || 0)); for (let i = 1; i <= ne; i++){ const y = T + i * (Hc - 2*T) / (ne + 1); g += `<rect x="${T}" y="${y - T/2}" width="${Math.max(0, W - 2*T)}" height="${T}" fill="#f3efe7" ${ST}/>`; }
+      if (m.luzInt) [T + 4, W - T - 12].forEach(x => { g += `<rect x="${x}" y="${T + 10}" width="8" height="${Math.max(0, Hc - 2*T - 20)}" fill="#ffd27a"/>`; });
+      return {g, W, TH};
+    }
     if (tp === 'plegable'){   // 2 hojas una encima de la otra
       const hh = (Hc - 4) / 2;
       g += rectV(m, GAP/2, 2, W - GAP, hh);
@@ -4419,7 +4427,7 @@ function rxInterior(m, d){
     g += repisas(Math.max(0, +m.entrepanos || 0), T, Hc - T);
     if (m.tipo === 'platillero'){ const y = Hc * 0.62; for (let x = T + 40; x < W - T - 30; x += 45) g += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y - 140}" stroke="#a07a4a" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`;
       g += riel(T + 20, y + 8, W - T - 20); }
-    if (m.tipo !== 'esqSup' && puertaSup(m) !== 'abatible') g += `<line x1="${T + 10}" y1="${Hc * 0.85}" x2="${W * 0.4}" y2="${Hc * 0.35}" ${RIEL}/>`;   // gato
+    if (m.tipo !== 'esqSup' && puertaSup(m) !== 'abatible' && puertaSup(m) !== 'nicho') g += `<line x1="${T + 10}" y1="${Hc * 0.85}" x2="${W * 0.4}" y2="${Hc * 0.35}" ${RIEL}/>`;   // gato
   }
   if (esEsqTaller(m)){   // medida del frente ciego, bien visible (cambia según el fondo del mueble de enfrente)
     const cw = ciegoDe(m), xc = ciegoIzqEsq(m) ? 0 : W - cw, yt = m.tipo === 'esqSup' ? TH * 0.2 : 140;
@@ -4756,14 +4764,14 @@ function descripcion0(m, mm){
     d.push(bisTxt(m), 'apertura con sistema push (sin tirador)', `${txtBase(m)} ${cm(+m.zocalo || 0)} cm`);
   } else if (esAltoMP(m)){
     const np = Math.max(1, Math.floor(+m.puertas || 1)), tp = puertaSup(m);
-    const pu = tp === 'plegable' ? 'puerta elevable de 2 hojas (se pliega hacia arriba) con gato especial'
+    const pu = tp === 'nicho' ? 'nicho abierto sin puertas, para decoración' : tp === 'plegable' ? 'puerta elevable de 2 hojas (se pliega hacia arriba) con gato especial'
       : tp === 'arriba' ? 'puerta que abre hacia arriba con gato' : pl(np, 'puerta abatible', 'puertas abatibles');
     if (m.tipo === 'campana') d.push(`Mueble superior para la campana con ${pu}`,
       `hueco abajo de ${cm(huecoCampana(m))} cm de alto y ${cm((+m.ancho || 0) - 30)} cm de ancho por dentro para la campana`, ...(m.luzInt ? ['luz LED interior a los lados'] : []));
     else d.push(`Mueble superior con ${pu}`, ...vidTxt(m), ...(m.luzInt ? ['luz LED interior a los lados'] : []));
     if (m.tipo === 'platillero') d.push('platillero (escurridor de platos)');
     if (+m.entrepanos) d.push(pl(+m.entrepanos, 'repisa', 'repisas'));
-    d.push(bisTxt(m), 'sin tirador (la puerta sobresale abajo para abrirla)');
+    if (tp !== 'nicho') d.push(bisTxt(m), 'sin tirador (la puerta sobresale abajo para abrirla)');
   } else if (m.tipo === 'gavCub'){
     d.push(`Gavetero con ${pl(gavetasDe(m), 'gaveta', 'gavetas')} de extracción total y cubiertero interno (gaveta pequeña dentro de la gaveta superior)`, 'correderas ocultas de 55 cm', 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'gavetero'){
@@ -5034,7 +5042,8 @@ function editorHTML(m){
   else if (esAltoMP(m)) campos =`<label class="f"><span>Tipo de puerta</span><select data-f="tipoPuerta">
       <option value="abatible" ${puertaSup(m) === 'abatible' ? 'selected' : ''}>Abatibles (bisagra al lado)</option>
       <option value="arriba" ${puertaSup(m) === 'arriba' ? 'selected' : ''}>Hacia arriba con gato normal (1 puerta)</option>
-      <option value="plegable" ${puertaSup(m) === 'plegable' ? 'selected' : ''}>Plegable de 2 hojas con gato especial</option></select></label>
+      <option value="plegable" ${puertaSup(m) === 'plegable' ? 'selected' : ''}>Plegable de 2 hojas con gato especial</option>
+      <option value="nicho" ${puertaSup(m) === 'nicho' ? 'selected' : ''}>Sin puertas (nicho abierto)</option></select></label>
     ${puertaSup(m) === 'plegable' ? `<label class="f"><span>Gatos especiales en la puerta</span><select data-f="gatoUnid"><option value="2">Un par (2 unidades)</option><option value="1" ${+m.gatoUnid === 1 ? 'selected' : ''}>1 unidad</option></select><small class="hint">se compran por pares</small></label>` : ''}
     ${m.tipo === 'campana' ? campo(m, 'hueco', 'Alto del hueco de la campana', 'cm') : ''}${puertaSup(m) === 'abatible' ? campo(m, 'puertas', 'Puertas') : ''}${campo(m, 'entrepanos', 'Repisas')}${campo(m, 'bajaPuerta', 'La puerta baja más que el mueble', 'cm')}
     <span class="muted" style="grid-column:span 3;padding-bottom:6px">Sin gola ni tirador: la puerta sobresale abajo para abrirla · fondo 3 mm</span>`;
@@ -6773,7 +6782,7 @@ function textoDeModulo(m){
   if (m.tipo === 'basurero') p.push(m.canecas ? 'con canecas' : 'sin canecas');
   if (m.tipo === 'esqGola' && magicaEsq(m)) p.push('con canasta mágica');
   if ((m.tipo === 'esqGola' || m.tipo === 'esqSup') && m.ladoCiego) p.push(`ciego ${m.ladoCiego === 'izq' ? 'izquierda' : 'derecha'}`);
-  if (esAltoMP(m)){ const t = puertaSup(m); p.push(t === 'plegable' ? 'plegable' : t === 'arriba' ? 'hacia arriba' : 'abatible'); if (t === 'abatible') p.push(`${Math.max(1, +m.puertas || 1)} puertas`); if (t === 'plegable' && +m.gatoUnid === 1) p.push('1 gato'); }
+  if (esAltoMP(m)){ const t = puertaSup(m); p.push(t === 'nicho' ? 'sin puertas' : t === 'plegable' ? 'plegable' : t === 'arriba' ? 'hacia arriba' : 'abatible'); if (t === 'abatible') p.push(`${Math.max(1, +m.puertas || 1)} puertas`); if (t === 'plegable' && +m.gatoUnid === 1) p.push('1 gato'); }
   if (m.tipo === 'bajoPuertas' && +m.puertas) p.push(`${m.puertas} puertas`);
   if (m.tipo === 'torreHornos'){ if (m.hornoGas) p.push('con horno'); if (m.microondas) p.push('microondas'); if (m.puertasProv) p.push('puertas provisionales'); }
   return p.join(' ');
@@ -10861,6 +10870,7 @@ function cajas3D(p, e, conMeson){
         if (m.fondo !== false) sobreNev(m) ? add(g, 'Fondo', 'FON', X + T, Math.max(0, Dc - Math.max(T, D - 26 - AIRE_NEVERA) + RET_F), Zb + T, Wi, F, Hb - 2*T) : add(g, 'Fondo', 'FON', X + T, RET_F, Zb + T, Wi, F, Hb - 2*T);
         if (m.luzInt) [X + T, X + W - T - 8].forEach(x => add(g, 'Luz LED interior', 'LED', x, Dc / 2 - 6, Zb + T + 5, 8, 12, Hb - 2*T - 10));   // un riel en cada costado, a mitad del fondo: se ve por el vidrio (pedido del usuario 19-12-2026)
         const tp = puertaSup(m);
+        if (tp === 'nicho') return;   // sin puertas: nicho abierto (pedido del usuario 27-12-2026)
         if (tp === 'plegable'){   // 2 hojas una encima de la otra (la de abajo baja un poco más)
           // Como el gato especial real: la hoja de arriba sube girando en el techo y la de abajo, unida en la mitad,
           // se dobla y queda colgando debajo de ella (no suben al mismo nivel). Pedido del usuario.
@@ -13759,7 +13769,7 @@ function accionDis(a, e){
 function hojaDe(m){
   if (m.tipo === 'electro' && m.aparato === 'nevera') return {v:hojasNev(m), l:[[1, '1 hoja'], [2, '2 hojas']]};
   if (abreAbajo(m)) return {v:m.apElec === 'lado' ? 'lado' : 'abajo', l:[['abajo', 'Hacia abajo'], ['lado', 'De lado']]};
-  if (esAltoMP(m)){ const t = puertaSup(m); return {v:t === 'abatible' ? Math.max(1, +m.puertas || 1) : t, l:[[1, '1 hoja'], [2, '2 hojas'], ['arriba', 'Hacia arriba'], ['plegable', 'Plegable']]}; }
+  if (esAltoMP(m)){ const t = puertaSup(m); return {v:t === 'abatible' ? Math.max(1, +m.puertas || 1) : t, l:[[1, '1 hoja'], [2, '2 hojas'], ['arriba', 'Hacia arriba'], ['plegable', 'Plegable'], ['nicho', 'Sin puertas']]}; }
   if (esClo(m) && m._cor) return null;
   if (esEsqClo(m)) return {v:nPuClo(m), l:[[1, '1 hoja'], [2, '2 hojas']]};
   if (esEst(m)) return esBib(m) ? {v:npBib(m), l:[[0, 'Abierta'], [1, '1 hoja'], [2, '2 hojas']]} : null;
@@ -13773,7 +13783,7 @@ function ponerHoja(m, v){
   if (m.tipo === 'electro'){ if (m.aparato === 'nevera') m.hojaN = +v; else m.apElec = v; return; }
   if (esEsqTaller(m)){ m.dosHojas = +v === 2; return; }
   if (m.tipo === 'nevera') m.tipoPuerta = v; else if (m.tipo === 'torreHornos') m.tpArriba = v;
-  else if (esAltoMP(m) && (v === 'arriba' || v === 'plegable')) m.tipoPuerta = v; else { if (esAltoMP(m)) m.tipoPuerta = 'abatible'; m.puertas = +v; }
+  else if (esAltoMP(m) && (v === 'arriba' || v === 'plegable' || v === 'nicho')) m.tipoPuerta = v; else { if (esAltoMP(m)) m.tipoPuerta = 'abatible'; m.puertas = +v; }
 }
 function bisVista(e, m){   // lado de la bisagra como se ve de frente, aunque esté en automático
   if (m.abre) return m.abre; if (esEsqTaller(m)) return ciegoIzqEsq(m) ? 'izq' : 'der';
