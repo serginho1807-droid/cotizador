@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Armoniza</title>
+<title>Tu diseño en 3D</title>
 <style>
 :root{--bg:#f5f4f0;--card:#fff;--ink:#1f2328;--muted:#6b6f76;--line:#e2dfd8;--acc:#2f6f5e;--acc2:#f3ede4;--danger:#a33b2f;--warn:#9a5b00}
 *{box-sizing:border-box}
@@ -878,7 +878,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
 </head>
 <body class="en-cot">
 <header>
-  <h1 id="hdEmp">Armoniza<small>Cotizador de muebles</small></h1>
+  <h1 id="hdEmp">Cotizador<small>Muebles a la medida</small></h1>
   <nav id="nav">
     <button data-t="proy" title="Todas las casas y cotizaciones guardadas">Proyectos</button>
     <span class="nv-sep" aria-hidden="true"></span>
@@ -1458,7 +1458,7 @@ const TIPOS_MESON = ['Granito', 'Cuarzo', 'Piedra sinterizada'];
 /* ---------- Configuración (precios del Excel "Ajustar.xlsx" del usuario, 19-11-2026) ---------- */
 const PRECIOS_VERSION = 2;
 const DEFAULT_CONFIG = {
-  empresa: {nombre:'Armoniza', nit:'', telefono:'', correo:'', ciudad:'', logo:''},
+  empresa: {nombre:'', nit:'', telefono:'', correo:'', ciudad:'', logo:''},
   tablero: {nombre:'Melamina RH 15 mm (genérica)', largo:2440, ancho:1830, precio:0},
   marcas: {'Primadera':{precio:0}, 'Pelíkano':{precio:0}, 'Masisa':{precio:0}, 'Vesto (Arauco)':{precio:0}, 'Tableros Hispanos':{precio:0}, 'Duratex':{precio:0}},
   preciosMat: {},
@@ -1798,7 +1798,7 @@ function tablaMC(){
 }
 let cfg = migrarCfg(mergeDeep(clone(DEFAULT_CONFIG), store.get('cotizador.config', {})));
 ponerMC(cfg);
-if (cfg.empresa.nombre === 'Tu empresa de diseño interior') cfg.empresa.nombre = 'Armoniza';
+if (cfg.empresa.nombre === 'Tu empresa de diseño interior') cfg.empresa.nombre = '';
 if (cfg.fondo.nombre === 'Fondo 5 mm') cfg.fondo.nombre = 'Fondo MDF 3 mm';
 if (!cfg.tv1){ if (cfg.manoObra.tv && !+cfg.manoObra.tv.p) cfg.manoObra.tv.p = 0; cfg.tv1 = true; }
 if (!cfg.clo1){ if (cfg.manoObra.closet && !+cfg.manoObra.closet.p) cfg.manoObra.closet.p = 0; cfg.clo1 = true; }
@@ -8285,7 +8285,7 @@ function renderCfg(){
   $('#cfgForm').innerHTML = `
   <div class="card" id="pagado"><h2>Lo que se ha pagado</h2><p class="muted" style="margin-top:-6px">Lo que el equipo escribió en las listas de compras, comparado con tus precios. Solo para revisar: nada cambia solo.</p><div id="pagadoT">${pagadoHTML()}</div><button type="button" class="pill" data-pagado>${PAGADO ? 'Actualizar' : 'Traer lo pagado'}</button></div>
   <div class="card"><h2>Tu empresa (sale en la cotización)</h2>${empPillsHTML(true)}<div class="grid">
-    <label class="f wide"><span>Nombre</span><input type="text" data-c="empresa.nombre" value="${esc(cfg.empresa.nombre)}"></label>
+    <label class="f wide"><span>Nombre</span><input type="text" data-c="empresa.nombre" placeholder="El nombre de tu empresa" value="${esc(cfg.empresa.nombre)}"></label>
     ${inp('empresa.nit','NIT','text')}${inp('empresa.telefono','Teléfono','text')}${inp('empresa.correo','Correo','text')}${inp('empresa.ciudad','Ciudad','text')}
   </div><div id="logoCfg">${logoCfgHTML()}</div></div>
   <div class="card"><h2>Precio del tablero RH 15 mm por marca</h2>
@@ -8718,7 +8718,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
   return `<div class="pp">
     ${duo.length === 2 ? `<div class="pp-duo">${duo.map(g => `<figure><div class="pp-img"${prev ? ` data-fotoesp="${g.id}" title="Clic para cambiar la foto"` : ''} style="background-image:url('${fotos[g.id]}')"></div><figcaption>${esc(g.nombre)}</figcaption></figure>`).join('')}</div>` : heroSrc || prev ? `<div class="pp-hero">${imgSlot('hero', heroSrc, 'height:72mm', !!IP.hero)}</div>` : ''}
     <div class="pp-marca">
-      <div class="pp-logo${prev ? ' pp-slot-logo' : ''}"${prev ? ' data-logo="1" title="Clic para cambiar el logo"' : ''}>${logoImg}${prev && E.logo ? '<button class="pp-quitar" data-quitarlogo="1" title="Volver al logo de Armoniza">×</button>' : ''}</div>
+      <div class="pp-logo${prev ? ' pp-slot-logo' : ''}"${prev ? ' data-logo="1" title="Clic para cambiar el logo"' : ''}>${logoImg || (prev ? '<div class="pp-logo-txt">Sube tu logo</div>' : '')}${prev && E.logo ? '<button class="pp-quitar" data-quitarlogo="1" title="Quitar este logo">×</button>' : ''}</div>
       <div class="pp-tit"><div class="pp-t1">${G('propTit', 'PROPUESTA COMERCIAL')}</div><div class="pp-t2">${Pp('tipoTit', MB ? 'MOBILIARIO A LA MEDIDA' : 'DISEÑO DE ' + tipoTxt)}</div>
         <div class="pp-t3">${Pp('sub', 'Proyecto personalizado' + (pr.cliente ? ' para ' + pr.cliente : ''))} <span>· ${esc(pr.numero)} · ${esc(pr.fecha)}</span></div></div>
     </div>
@@ -8817,23 +8817,23 @@ function svgPuerta(q){
   s += `<text x="500" y="${y1 + 32}" text-anchor="middle" font-size="22" font-family="Segoe UI,Arial" fill="#333">${cm(W)} cm</text><text x="${x0 + w + 14}" y="${y0 + h / 2}" font-size="22" font-family="Segoe UI,Arial" fill="#333">${cm(H)} cm</text>`;
   return s + '</svg>';
 }
-// Logo de la empresa (pedido del usuario 21-12-2026): el que se sube en Precios → Tu empresa o tocando el logo de la propuesta; sin logo = el de Armoniza dibujado.
+// Logo de la empresa (pedido del usuario 21-12-2026): el que se sube en Precios → Tu empresa o tocando el logo de la propuesta; sin logo = el nombre en letras.
 // claro = para el fondo negro del pie: su versión clara si la subió, o el mismo logo pasado a blanco
-const esArmoniza = E => /^\s*armoniza\s*$/i.test((E || {}).nombre || 'Armoniza');   // sin logo subido: Armoniza sale con su logo dibujado; otra empresa, con su nombre en letras
+const esArmoniza = E => /^\s*armoniza\s*$/i.test((E || {}).nombre || '');   // sin logo subido: Armoniza sale con su logo dibujado; otra empresa, con su nombre en letras
 const okLogo = u => /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(u || '');
 function logoEmp(claro){
   const E = cfg.empresa || {}, u = claro && E.logoClaro ? E.logoClaro : E.logo;
-  return u ? `<img class="pp-logo-img${claro ? ' pie' : ''}${claro && E.logoClaro ? ' tal' : ''}" src="${esc(u)}" alt="${esc(E.nombre || '')}">` : esArmoniza(E) ? logoSVG(claro) : `<div class="pp-logo-txt${claro ? ' pie' : ''}">${esc(E.nombre)}</div>`;
+  return u ? `<img class="pp-logo-img${claro ? ' pie' : ''}${claro && E.logoClaro ? ' tal' : ''}" src="${esc(u)}" alt="${esc(E.nombre || '')}">` : esArmoniza(E) ? logoSVG(claro) : !E.nombre ? '' : `<div class="pp-logo-txt${claro ? ' pie' : ''}">${esc(E.nombre)}</div>`;
 }
 // Pie del plano taller: el logo subido o el nombre de la empresa en letras
-const logoPl = () => { const E = cfg.empresa || {}; return `<div class="pl-logo">${E.logo ? `<img src="${esc(E.logo)}" alt="">` : `${esc(E.nombre || 'Armoniza')}<small>Diseño interior</small>`}</div>`; };
+const logoPl = () => { const E = cfg.empresa || {}; return `<div class="pl-logo">${E.logo ? `<img src="${esc(E.logo)}" alt="">` : `${esc(E.nombre || '')}<small>Diseño interior</small>`}</div>`; };
 // Encabezado de la app: el logo subido o el nombre
-function pintarEmpresa(){ const E = cfg.empresa || {}, h = $('#hdEmp'); if (h) h.innerHTML = (E.logo ? `<img class="hd-logo" src="${esc(E.logo)}" alt="${esc(E.nombre || '')}">` : esc(E.nombre || 'Armoniza')) + '<small>Cotizador de muebles</small>'; }
+function pintarEmpresa(){ const E = cfg.empresa || {}, h = $('#hdEmp'); if (h) h.innerHTML = (E.logo ? `<img class="hd-logo" src="${esc(E.logo)}" alt="${esc(E.nombre || '')}">` : esc(E.nombre || 'Cotizador')) + `<small>${E.logo || E.nombre ? 'Cotizador de muebles' : 'Muebles a la medida'}</small>`; }
 function logoCfgHTML(){
   const E = cfg.empresa || {};
-  return `<div class="lc-fila"><div class="lc-caja">${logoEmp(false)}</div><div class="lc-op"><span>Logo</span><small>Sale en la propuesta, el plano taller, los costos y el enlace 3D del cliente. Mejor PNG con fondo transparente.</small>
+  return `<div class="lc-fila"><div class="lc-caja">${logoEmp(false) || '<small>Sin logo</small>'}</div><div class="lc-op"><span>Logo</span><small>Sale en la propuesta, el plano taller, los costos y el enlace 3D del cliente. Mejor PNG con fondo transparente.</small>
     <div class="bar"><button type="button" class="pill" data-logocfg="logo">${E.logo ? 'Cambiar logo' : 'Subir logo'}</button>${E.logo ? `<button type="button" class="pill" data-logocfg="quitar">${esArmoniza(E) ? 'Volver al de Armoniza' : 'Quitar logo'}</button>` : ''}</div></div></div>
-  <div class="lc-fila"><div class="lc-caja neg">${logoEmp(true)}</div><div class="lc-op"><span>Versión clara (opcional)</span><small>Para el pie negro de la propuesta. Si no la subes, el logo sale en blanco.</small>
+  <div class="lc-fila"><div class="lc-caja neg">${logoEmp(true) || '<small>Sin logo</small>'}</div><div class="lc-op"><span>Versión clara (opcional)</span><small>Para el pie negro de la propuesta. Si no la subes, el logo sale en blanco.</small>
     <div class="bar">${E.logo ? `<button type="button" class="pill" data-logocfg="claro">${E.logoClaro ? 'Cambiar versión clara' : 'Subir versión clara'}</button>${E.logoClaro ? '<button type="button" class="pill" data-logocfg="sinclaro">Quitar versión clara</button>' : ''}` : '<small>Primero sube el logo.</small>'}</div></div></div>`;
 }
 let logoModo = 'logo';
@@ -8982,7 +8982,7 @@ $('#btnPdf2').onclick = () => $('#btnPdf').click();
 let slotPendiente = null;
 $('#prevCaja').addEventListener('click', ev => {
   // Logo: clic = subir otro; × = volver al logo de Armoniza (cfg.empresa.logo vacío)
-  if (ev.target.closest('[data-quitarlogo]')){ ev.stopPropagation(); cambiarLogo({logo:'', logoClaro:'', logoMini:''}, 'Volvió el logo de Armoniza.'); return; }
+  if (ev.target.closest('[data-quitarlogo]')){ ev.stopPropagation(); cambiarLogo({logo:'', logoClaro:'', logoMini:''}, esArmoniza(cfg.empresa) ? 'Volvió el logo de Armoniza.' : 'Se quitó el logo.'); return; }
   if (ev.target.closest('[data-logo]')){ logoModo = 'logo'; $('#logoInput').click(); return; }
   const q = ev.target.closest('[data-quitar]');
   if (q){
@@ -13888,7 +13888,7 @@ async function cortar3D(d){
   ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'cobros'].forEach(q => { const v = d.p[q]; if (v !== undefined && v !== '' && !(q === 'mismoFrente' && v === true)) x[q] = v; });
   const off = (d.p.lucesOff3D || []).map(g => { const r = /\((.{1,4})-(-?\d+)\)$/.exec(g), i = r ? d.p.modulos.findIndex(m => m.id.slice(0, 4) === r[1]) : -1; return i < 0 ? null : [i, +r[2]]; }).filter(Boolean);
   if (off.length) x.lucesOff3D = off;
-  const o = {e, k}, tit = (d.t || '').split(':')[0].trim().slice(0, 40); if (tit) o.t = tit; if (d.n !== 'Armoniza') o.n = d.n; if (d.l) o.l = d.l;
+  const o = {e, k}, tit = (d.t || '').split(':')[0].trim().slice(0, 40); if (tit) o.t = tit; if (d.n !== 'Armoniza') o.n = d.n || ''; if (d.l) o.l = d.l;
   const s = d.s === '__todo' ? 99 : Math.max(0, d.p.espacios.findIndex(q => q.id === d.s)); if (s) o.s = s; if (!d.m) o.m = 0; if (!d.b) o.b = 0; if (d.f !== 'sketchup') o.f = d.f; if (Object.keys(x).length) o.x = x;
   const b = aBytes3D(o), z = await pasarPor(b, new CompressionStream('deflate-raw')), c = z.length < b.length;
   return aB64u(new Uint8Array([c ? 2 : 1, ...(c ? z : b)]));
@@ -13900,7 +13900,7 @@ async function alargar3D(t){
   o.k.forEach(([q, df], i) => { const m = suma3D(baseMod3D(q, i, antes), df); if (m.xl !== undefined && m.xlLado === undefined) m.xlLado = m.lado; antes.push(m); });
   const modulos = antes.map(m => ({...m, anchoPedido:m.anchoPedido === undefined ? m.ancho : m.anchoPedido}));
   const lucesOff3D = (x.lucesOff3D || []).filter(([i]) => modulos[i]).map(([i, p]) => `${modulos[i].nombre} (${modulos[i].id.slice(0, 4)}-${p})`);
-  return {n:o.n || 'Armoniza', l:o.l || '', t:o.t || '', s:o.s === 99 ? '__todo' : 'e' + (o.s || 0), m:o.m !== 0, b:o.b !== 0, f:o.f || 'sketchup', p:{...x, espacios, modulos, lucesOff3D}};
+  return {n:o.n === undefined ? 'Armoniza' : o.n, l:o.l || '', t:o.t || '', s:o.s === 99 ? '__todo' : 'e' + (o.s || 0), m:o.m !== 0, b:o.b !== 0, f:o.f || 'sketchup', p:{...x, espacios, modulos, lucesOff3D}};
 }
 const opEnlace = () => ({s:$('#v3dEsp').value, m:$('#v3dMeson').checked, b:$('#v3dBordes').checked, f:$('#v3dFondo').value});
 // Enchufes y apagadores que puso el usuario en Diseño, para el enlace (pedido del usuario 20-12-2026): [clase, cuántos, pared, x, y, tamaño, medidas] en mm
@@ -13918,7 +13918,7 @@ function datosCliente(pr, o){
     modulos:pr.modulos.map(m => limpio(m, ['notas', 'de', 'deL', 'deG', 'eraFijo']))};
   ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'lucesOff3D'].forEach(k => { if (pr[k] !== undefined) p[k] = pr[k]; });
   if (pr.cobros && pr.cobros.luzLed) p.cobros = {luzLed:true};   // solo si lleva luz, sin valores
-  const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', t:pr.proyecto || '', ...o, p};
+  const d = {v:1, n:cfg.empresa.nombre || '', t:pr.proyecto || '', ...o, p};
   if (okLogo(cfg.empresa.logoMini)) d.l = cfg.empresa.logoMini;   // logo pequeño de la empresa para la barra del cliente
   return d;
 }
@@ -13977,12 +13977,12 @@ $('#v3dEnviar').onclick = async () => {
   $('#c3dEnv').hidden = false; $('#c3dCopiar').textContent = 'Copiar enlace'; $('#c3dEnv').scrollIntoView({behavior:'smooth', block:'nearest'});
 };
 $('#c3dCopiar').onclick = async () => { const i = $('#c3dUrl'); try { await navigator.clipboard.writeText(i.value); } catch(err){ i.select(); document.execCommand('copy'); } $('#c3dCopiar').textContent = 'Copiado'; };
-$('#c3dWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`Hola, te comparto tu diseño en 3D de ${cfg.empresa.nombre || 'Armoniza'}. Puedes girarlo y tocar las puertas y gavetas para abrirlas:\n\n${$('#c3dUrl').value}`), '_blank');
+$('#c3dWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`Hola, te comparto tu diseño en 3D${cfg.empresa.nombre ? ' de ' + cfg.empresa.nombre : ''}. Puedes girarlo y tocar las puertas y gavetas para abrirlas:\n\n${$('#c3dUrl').value}`), '_blank');
 $('#c3dVer').onclick = () => window.open(location.href.split('#')[0] + $('#c3dUrl').value.replace(/^[^#]*#(c3d=)?/, (t, l) => l ? '#c3d=' : '#3d='), '_blank');   // con esta misma versión del cotizador
 $('#c3dVivoB').onclick = () => { const w0 = vivoDe(pr); if (!w0) return; const w = {...w0, on:!w0.on}; ponVivo(pr, w); guardar(); estadoVivo(w.on ? 'Poniéndolo al día…' : 'Pausado: ven la última versión que enviaste.'); programarVivo(50); };
 $('#c3dCerrar').onclick = () => { $('#c3dEnv').hidden = true; };
 async function iniciarCliente(){
-  const no = t => { $('#t-v3d').classList.add('on'); $('#c3dEmp').textContent = 'Armoniza'; $('#v3dMsg').style.display = 'flex'; $('#v3dMsg').textContent = t; };
+  const no = t => { $('#t-v3d').classList.add('on'); $('#c3dEmp').textContent = 'Tu diseño en 3D'; $('#v3dMsg').style.display = 'flex'; $('#v3dMsg').textContent = t; };
   const vv = /^#3d=([a-z2-9]{10})$/.exec(location.hash); if (vv && VIVO.url) return verVivo(vv[1], no);
   const h = /^#(c3d|3d)=([\w-]+)E/.exec(location.hash); if (!h) return no('El enlace está incompleto. Pide que te lo envíen de nuevo.');
   let d; try { d = h[1] === '3d' ? await alargar3D(h[2]) : JSON.parse(new TextDecoder().decode(await pasarPor(deB64u(h[2]), new DecompressionStream('deflate-raw')))); }
@@ -13991,7 +13991,7 @@ async function iniciarCliente(){
 }
 function ponerCliente(d, otra){
   pr = Object.assign(nuevoProyecto(), d.p, {abiertos3D:otra ? pr.abiertos3D || [] : []}); migrar(pr); calcular(pr);
-  document.title = `${d.t || 'Tu diseño'} · ${d.n}`; $('#c3dEmp').innerHTML = okLogo(d.l) ? `<img src="${d.l}" alt="${esc(d.n)}">` : d.n === 'Armoniza' ? logoSVG(false) : esc(d.n); $('#c3dTit').textContent = d.t || 'Tu diseño en 3D';
+  document.title = [d.t || 'Tu diseño en 3D', d.n].filter(Boolean).join(' · '); $('#c3dEmp').innerHTML = okLogo(d.l) ? `<img src="${d.l}" alt="${esc(d.n)}">` : d.n === 'Armoniza' ? logoSVG(false) : esc(d.n); $('#c3dTit').textContent = d.t || 'Tu diseño en 3D';
   $('#v3dMeson').checked = d.m !== false; $('#v3dBordes').checked = d.b !== false; if (AMBIENTES[d.f]) $('#v3dFondo').value = d.f;
   llenarSelector3D(); if ([...$('#v3dEsp').options].some(o => o.value === d.s)) $('#v3dEsp').value = d.s;
   if (otra) return;
@@ -15481,7 +15481,7 @@ function guiaCasa(){ const k = C.guia; if (!k) return `<button type="button" cla
 const SEP_BT = () => bt('sepNuevo', 'Separador de espacio<small>Divide dos espacios, con o sin TV</small>', 'class="cs-fu"');
 function panelAgregar(){
   const nor = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(), volv = `<div class="cs-b">${bt('gr', 'Volver', 'data-v=""')}</div>`; let x = '';
-  if (!ui.gr && !ui.q) x += pasosCasa() + guiaCasa() + `<button type="button" class="guia-add" data-cs="skpP" title="Los muros que mandaste con el botón de Armoniza en SketchUp entran a este piso, en Cómo está hoy. Si el piso ya tiene muros, se cambian por los de SketchUp">+ Muros de SketchUp a este piso (${esc(P().n || 'Piso ' + (ui.piso + 1))})</button><b class="cs-t">Espacios y muros</b><div class="cs-b">${bt('tool', 'Dibujar espacio', 'data-v="cuarto" class="cs-fu"')}${bt('tool', 'Muro', 'data-v="muro"')}${bt('tool', 'Medir', 'data-v="medir"')}${bt('tool', 'Línea guía', 'data-v="guia"')}${(P().guias || []).length ? bt('sinGuias', 'Borrar guías') : ''}</div><div class="cs-ch">${USOS.map(u => bt('uso', u, `data-v="${u}"`)).join('')}${bt('uso', 'Vacío', 'data-v="Vacío" title="Toca un espacio y queda todo vacío. O arrastra un rectángulo para dejar vacío solo ese pedazo"')}${bt('uso', 'Placa', 'data-v="Placa" title="Toca una esquina y después la otra: queda placa de piso solo en ese pedazo (cerrar un vacío, extender la placa)"')}${bt('uso', 'Techo', 'data-v="Techo" title="Toca una esquina y después la otra: queda techo solo en ese pedazo (un alero, un patio cubierto)"')}</div><b class="cs-t">Puertas y ventanas</b><div class="cs-ch">${nombres(ABER).map(([k, n]) => bt('ab', n, `data-v="${k}"`)).join('')}</div><b class="cs-t">Pasamanos</b><div class="cs-ch">${Object.entries(BAR_T).map(([k, n]) => bt('bar', n, `data-v="${k}" title="Toca donde va: escalera, vacío, balcón o terraza. Después le das el largo, el alto y el giro"`)).join('')}</div>`;
+  if (!ui.gr && !ui.q) x += pasosCasa() + guiaCasa() + `<button type="button" class="guia-add" data-cs="skpP" title="Los muros que mandaste con el botón de muros en SketchUp entran a este piso, en Cómo está hoy. Si el piso ya tiene muros, se cambian por los de SketchUp">+ Muros de SketchUp a este piso (${esc(P().n || 'Piso ' + (ui.piso + 1))})</button><b class="cs-t">Espacios y muros</b><div class="cs-b">${bt('tool', 'Dibujar espacio', 'data-v="cuarto" class="cs-fu"')}${bt('tool', 'Muro', 'data-v="muro"')}${bt('tool', 'Medir', 'data-v="medir"')}${bt('tool', 'Línea guía', 'data-v="guia"')}${(P().guias || []).length ? bt('sinGuias', 'Borrar guías') : ''}</div><div class="cs-ch">${USOS.map(u => bt('uso', u, `data-v="${u}"`)).join('')}${bt('uso', 'Vacío', 'data-v="Vacío" title="Toca un espacio y queda todo vacío. O arrastra un rectángulo para dejar vacío solo ese pedazo"')}${bt('uso', 'Placa', 'data-v="Placa" title="Toca una esquina y después la otra: queda placa de piso solo en ese pedazo (cerrar un vacío, extender la placa)"')}${bt('uso', 'Techo', 'data-v="Techo" title="Toca una esquina y después la otra: queda techo solo en ese pedazo (un alero, un patio cubierto)"')}</div><b class="cs-t">Puertas y ventanas</b><div class="cs-ch">${nombres(ABER).map(([k, n]) => bt('ab', n, `data-v="${k}"`)).join('')}</div><b class="cs-t">Pasamanos</b><div class="cs-ch">${Object.entries(BAR_T).map(([k, n]) => bt('bar', n, `data-v="${k}" title="Toca donde va: escalera, vacío, balcón o terraza. Después le das el largo, el alto y el giro"`)).join('')}</div>`;
   x += `<b class="cs-t">Muebles y accesorios</b><input id="csQ" type="search" placeholder="Buscar: cama, sofá, lavadora…" value="${esc(ui.q)}">`;
   if (ui.q) return x + (/^(sep|div|biom|bibl|repis)/.test(nor(ui.q)) ? `<div class="cs-gr">${SEP_BT()}</div>` : '') + (rejilla(Object.entries(CAT).filter(([, v]) => nor(v.n + ' ' + v.g).includes(nor(ui.q))).slice(0, 60)) || '<p class="cs-d">No hay nada con ese nombre.</p>');
   if (ui.gr === 'cots'){ const l = proyectos.filter(p => (p.modulos || []).length).flatMap(p => p.espacios.filter(e => p.modulos.some(m => m.espacio === e.id)).map(e => `<button type="button" class="cs-cot" data-cs="cot" data-v="${p.id}|${e.id}"><b>${esc(e.nombre || 'Mueble')}</b><small>${esc([p.numero, p.cliente, p.proyecto].filter(Boolean).join(' · '))}</small></button>`)); return x + volv + (l.join('') || '<p class="cs-d">Cuando hagas cotizaciones aparecen aquí para ponerlas dentro de la casa.</p>'); }
@@ -15610,7 +15610,7 @@ function elecCto(){ const E = C.elE || {}, ct = [], pk = (l, mx0, mk) => { let g
 // el diagrama unifilar, el resumen del cálculo y las notas de norma. Rótulo con casilla para la firma del ingeniero electricista (matrícula profesional, Ley 51 de 1986)
 function elecHojas(){ const r = elecCto(), hoy = new Date().toLocaleDateString('es-CO'), AZ = '#1f4e79', RJ = '#b3261e', va = n => Math.round(n).toLocaleString('es-CO');
   const pisos = C.pisos.map((pi, i) => ({pi, i, cs:grafo(pi, 'prop').caras.filter(c => c.q || c.area > 1)})).filter(x => x.cs.length), N = pisos.length + 2;
-  const rot = (t, n, sc) => `<div class="el-rot"><b>${esc(C.nombre || 'Casa')}</b><small>${C.cliente ? 'Cliente: ' + esc(C.cliente) + ' · ' : ''}${hoy}</small><p>${t}</p><div class="el-rg"><span>Escala<b>${sc}</b></span><span>Hoja<b>${n} de ${N}</b></span></div><small>Diseño: Armoniza, diseño interior. Instalación monofásica trifilar 120/240 V.</small><div class="el-firma"><small><b style="font-size:8pt">Revisó y aprobó: ingeniero electricista</b></small><p>Nombre:</p><p>Matrícula profesional N.º:</p><p>Firma:</p></div></div>`;
+  const rot = (t, n, sc) => `<div class="el-rot"><b>${esc(C.nombre || 'Casa')}</b><small>${C.cliente ? 'Cliente: ' + esc(C.cliente) + ' · ' : ''}${hoy}</small><p>${t}</p><div class="el-rg"><span>Escala<b>${sc}</b></span><span>Hoja<b>${n} de ${N}</b></span></div><small>${cfg.empresa.nombre ? `Diseño: ${esc(cfg.empresa.nombre)}. ` : ''}Instalación monofásica trifilar 120/240 V.</small><div class="el-firma"><small><b style="font-size:8pt">Revisó y aprobó: ingeniero electricista</b></small><p>Nombre:</p><p>Matrícula profesional N.º:</p><p>Firma:</p></div></div>`;
   const sym = (i, t) => `<svg viewBox="-12 -12 24 24">${i}</svg><span>${t}</span>`;
   const conv = `<h4>Convenciones</h4><div class="el-cv">${sym(`<circle r="7" fill="#fff8d6" stroke="${AZ}" stroke-width="1.6"/><path d="M-5-5L5 5M5-5L-5 5" stroke="${AZ}" stroke-width="1.3"/>`, `Salida de alumbrado en techo (${LUM.n}, ${LUM.lm} lm)`)}${sym(`<line x1="-9" y1="0" x2="9" y2="0" stroke="#b08a5a" stroke-width="2" stroke-dasharray="5 2"/>`, 'Luz indirecta: cinta LED en buña de cielo raso')}${sym(`<line x1="-9" y1="0" x2="9" y2="0" stroke="#d9822b" stroke-width="3"/>`, 'Cinta LED bajo los muebles superiores')}${sym(`<circle r="6" fill="#fff" stroke="#b08a5a" stroke-width="1.6"/><circle r="2.5" fill="#b08a5a"/>`, 'Lámpara colgante')}${sym(`<circle r="6" fill="#fff" stroke="${RJ}" stroke-width="1.6"/><path d="M-2 6V11M2 6V11" stroke="${RJ}" stroke-width="1.3"/>`, 'Toma doble con polo a tierra, 15 A, a 0,30 m')}${sym(`<circle r="6" fill="#fff" stroke="${RJ}" stroke-width="1.6"/><text y="3" font-size="7" text-anchor="middle" fill="${RJ}" font-weight="700">G</text>`, 'GFCI: toma con protección diferencial')}${sym(`<circle r="6" fill="#fff" stroke="${RJ}" stroke-width="1.6"/><text y="3" font-size="7" text-anchor="middle" fill="${RJ}" font-weight="700">M</text>`, 'Toma de mesón GFCI, a 1,10 m')}${sym(`<circle r="3.5" fill="${AZ}"/><path d="M0 0L7-8" stroke="${AZ}" stroke-width="1.6"/>`, 'Interruptor sencillo (S) o conmutable (S3), a 1,20 m')}${sym(`<path d="M-10 4Q0-8 10 4" fill="none" stroke="${AZ}" stroke-width="1.3" stroke-dasharray="3 2"/>`, 'Retorno del interruptor a las luces')}${sym(`<text y="4" font-size="10" text-anchor="middle" font-weight="700">C1</text>`, 'Circuito del tablero que alimenta el espacio')}</div>`;
   const hojas = pisos.map(({pi, i, cs}, j) => { const ms = pi.muros.filter(m => ve(m, 'prop')), xs = ms.flatMap(m => [m.a[0], m.b[0]]).concat(cs.flatMap(c => c.pts.map(p => p[0]))), zs = ms.flatMap(m => [m.a[1], m.b[1]]).concat(cs.flatMap(c => c.pts.map(p => p[1]))), pad = .6;
@@ -15759,7 +15759,7 @@ const nvCasa = () => `<select data-cproy aria-label="Casa abierta" title="Cambia
 function pintarPanel(){ const h = $('#csPanel'), mv = $('#csProy'); if (ui.cli){ h.hidden = true; mv.innerHTML = ''; return; } mv.innerHTML = nvCasa(); const y = h.scrollTop; h.innerHTML = `<div class="pnv">${nvCasa()}</div><div class="cs-tabs">${seg('panel', [['add', 'Agregar'], ['cant', 'Cantidades'], ['lista', 'Lista'], ['elec', 'Eléctrico'], ['rev', `Revisión${REV.filter(r => r.n === 'alto').length ? ` <i>${REV.filter(r => r.n === 'alto').length}</i>` : ''}`], ['casa', 'La casa']], ui.panel)}</div>` + {add:panelAgregar, cant:panelCant, lista:panelLista, rev:panelRev, elec:panelElec, casa:panelCasa}[ui.panel](); h.scrollTop = y; fotosCat(); }
 /* ---- Traer los muros de SketchUp (17-12-2026): archivo de sketchup/Armoniza Muros.rbz, con las caras verticales de cada grupo (m, y hacia arriba) ---- */
 // Muros de SketchUp al piso abierto (pedido del usuario 24-12-2026): se dibuja todo en el suelo y aquí se escoge el piso
-function skpAlPiso(d){ const r = d && d.armoniza_muros ? deSketchup(d) : null; if (!r){ ui.skpP = false; return avisoDeshacer(d && d.armoniza_muros ? 'No encontré muros en ese archivo. Cada muro debe ir en su propio grupo y con altura.' : 'Ese archivo no es de muros. Debe salir del botón de Armoniza en SketchUp.'); }
+function skpAlPiso(d){ const r = d && d.armoniza_muros ? deSketchup(d) : null; if (!r){ ui.skpP = false; return avisoDeshacer(d && d.armoniza_muros ? 'No encontré muros en ese archivo. Cada muro debe ir en su propio grupo y con altura.' : 'Ese archivo no es de muros. Debe salir del botón de muros en SketchUp.'); }
   const i0 = ui.piso; let antes = 0; ui.fase = 'hoy';
   cambiar(() => { if (!C.skp){ const ws = C.pisos.flatMap(q => q.muros), xs = ws.flatMap(m => [m.a[0], m.b[0]]), zs = ws.flatMap(m => [m.a[1], m.b[1]]); C.skp = xs.length ? {x:r3(r.x0 - Math.min(...xs)), z:r3(r.y0 - Math.min(...zs))} : {x:r3(r.x0), z:r3(r.y0)}; }   // el primero que llega se alinea con lo que ya hay; los demás, con el primero
     r.c.pisos.forEach((q, k) => { while (!C.pisos[i0 + k]) C.pisos.push(pisoNuevo('Piso ' + (C.pisos.length + 1))); const pi = C.pisos[i0 + k]; antes += pi.muros.length; q.muros.forEach(m => ['a', 'b'].forEach(e => { m[e] = [r3(m[e][0] + r.x0 - C.skp.x), r3(m[e][1] + r.y0 - C.skp.z)]; })); pi.muros = q.muros; pi.alto = q.alto; }); });
@@ -15806,7 +15806,7 @@ function deSketchup(d){
 }
 function traerSkp(d){
   if (ui.skpP && C){ ui.skpP = false; return skpAlPiso(d); }
-  const r = d && d.armoniza_muros ? deSketchup(d) : null; if (!r) return avisoDeshacer(d && d.armoniza_muros ? 'No encontré muros en ese archivo. Cada muro debe ir en su propio grupo y con altura.' : 'Ese archivo no es de muros. Debe salir del botón de Armoniza en SketchUp.');
+  const r = d && d.armoniza_muros ? deSketchup(d) : null; if (!r) return avisoDeshacer(d && d.armoniza_muros ? 'No encontré muros en ese archivo. Cada muro debe ir en su propio grupo y con altura.' : 'Ese archivo no es de muros. Debe salir del botón de muros en SketchUp.');
   const otra = C; ui.fase = 'hoy'; ui.vista = 'plano'; usar(r.c); marca(); guardarCasas();
   avisoDeshacer(`Llegaron ${r.n} muros y ${r.ab} puertas, ventanas o huecos.${r.niv.length ? ' Hay muros a otra altura del piso: quedaron al mismo nivel.' : ''}${r.av.curvos ? ` ${r.av.curvos} muro(s) curvos no pasaron.` : ''}${r.av.bordes ? ' Los muros inclinados por encima quedaron rectos.' : ''}`, () => { casas = casas.filter(x => x.id !== r.c.id); store.set('cotizador.casas', casas); if (otra) usar(otra); else { C = null; pintarIni(); pintar(); } });
 }
@@ -15856,7 +15856,7 @@ const AC = {
   delPiso:v => { cambiar(() => { const p = C.pisos[+v]; if (ui.fase === 'prop' && p.e !== 'n'){ p.muros.forEach(m => { m.e = 'q'; }); p.cosas.forEach(c => { c.e = 'q'; }); } else C.pisos.splice(+v, 1); ui.piso = Math.min(ui.piso, C.pisos.length - 1); ui.sel = null; }); avisoDeshacer('Piso eliminado.', () => volver(hist, fut)); },
   masPiso:() => { cambiar(() => { const u = C.pisos[C.pisos.length - 1], g = grafo(u, ui.fase), n = pisoNuevo('Piso ' + (C.pisos.length + 1), u.alto, eNuevo()); C.pisos.push(n); ui.piso = C.pisos.length - 1; ui.sel = null; ui.toda = false; ui.encaja = true; vb.lista = false; g.edges.filter(e => !e.h.c !== !e.g.c).forEach(e => agregarMuro(g.nodos[e.i], g.nodos[e.j], {t:e.m.t, g:e.m.g})); }); },
   enviar:() => enviarC(), copiarE:async () => { const i = $('#csUrl'); try { await navigator.clipboard.writeText(i.value); } catch(e){ i.select(); document.execCommand('copy'); } avisoDeshacer('Enlace copiado.'); },
-  waE:() => window.open('https://wa.me/?text=' + encodeURIComponent(`Hola, te comparto tu casa en 3D de ${cfg.empresa.nombre || 'Armoniza'}. Puedes girarla, recorrerla por dentro y comparar cómo está hoy con la propuesta:\n\n${$('#csUrl').value}`), '_blank'), verE:() => window.open(location.href.split('#')[0] + '#' + $('#csUrl').value.split('#')[1], '_blank'),
+  waE:() => window.open('https://wa.me/?text=' + encodeURIComponent(`Hola, te comparto tu casa en 3D${cfg.empresa.nombre ? ' de ' + cfg.empresa.nombre : ''}. Puedes girarla, recorrerla por dentro y comparar cómo está hoy con la propuesta:\n\n${$('#csUrl').value}`), '_blank'), verE:() => window.open(location.href.split('#')[0] + '#' + $('#csUrl').value.split('#')[1], '_blank'),
   ad:() => antesDespues(), abrirC:v => usar(casas.find(c => c.id === v)), otra:() => { if (ui.vista === 'andar') AC.vista('3d'); C = null; pintarIni(); }, lh:v => cambiar(() => { const h = C.hecho = C.hecho || {}; if (h[v]) delete h[v]; else h[v] = 1; }), lp:v => { ui.lp = v; pintarPanel(); },
   lv:v => { const [i, t, id, n] = v.split('|'); ui.lnum = n ? {n:+n, id} : null; let re = false; if (ui.piso !== +i){ ui.piso = +i; re = true; } if (ui.fase !== 'prop'){ ui.fase = 'prop'; re = true; } if (ui.vista === 'andar'){ ui.vista = 'plano'; re = true; } if (re){ ui.sel = null; pintar(); } elegir({t, id}); pintarPanel(); },
   lmas:v => { const o = {id:uid(), s:v, n:'', v:0}; cambiar(() => { (C.lista = C.lista || []).push(o); }); setTimeout(() => { const i = document.querySelector(`[data-lm="${o.id}|n"]`); if (i) i.focus(); }, 30); }, lq:v => cambiar(() => { C.lista = (C.lista || []).filter(o => o.id !== v); }),
@@ -15909,7 +15909,7 @@ async function textoC(C){
     cots[c.pid] = {s:await cortar3D({v:1, n:'Armoniza', t:'', s:(q.espacios[0] || {}).id, m:true, b:false, f:'sketchup', p:q}), e:p.espacios.map(e => e.id)}; }
   const pid = Object.keys(cots), casa = {nombre:C.nombre, cub:C.cub, fach:C.fach, pisos:C.pisos.map(p => ({n:p.n, alto:p.alto, e:p.e, placas:(p.placas || []).map(h => [h.a.map(r2), h.b.map(r2), h.e, h.piso || '']), muros:p.muros.map(m => [m.a.map(r2), m.b.map(r2), m.t, m.g, m.h || 0, m.e, (m.ab || []).map(a => [a.t, r2(a.p), a.w, a.h, a.s || 0, a.e, a.lado || 1, a.bis || 1, a.col || 0])]),
     cuartos:p.cuartos.map(({id, ...q}) => q), cosas:p.cosas.map(({id, hacer, cot, n, ...c}) => esCot(c) ? {...c, pid:pid.indexOf(c.pid), eid:(cots[c.pid] || {e:[]}).e.indexOf(c.eid)} : c)}))};
-  const d = {v:1, n:cfg.empresa.nombre || 'Armoniza', c:casa, q:pid.map(k => cots[k].s)}; return aB64u(await pasarPor(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream('deflate-raw')));
+  const d = {v:1, n:cfg.empresa.nombre || '', c:casa, q:pid.map(k => cots[k].s)}; return aB64u(await pasarPor(new TextEncoder().encode(JSON.stringify(d)), new CompressionStream('deflate-raw')));
 }
 /* Enlace de la casa en tiempo real (pedido del usuario 26-12-2026): como el de la cotización, C.vivo = {c: código, on}; en Firebase d/CÓDIGO = {u, v: 'K' + el mismo texto del enlace}.
    Cada vez que se guarda la casa se sube sola; el cliente la ve cambiar con el mismo enlace (3d/#casa=CÓDIGO). Si no cabe (veinte mil letras) o no hay internet, sale el enlace largo de antes. */
@@ -15948,7 +15948,7 @@ async function ponerC(t, otra){
       muros:p.muros.map(([a, b, t, g, al, e, ab]) => ({id:uid(), a:a.map(N), b:b.map(N), t:K(t), g:N(g) || .12, h:N(al) || undefined, e:e0(e), ab:ab.map(x => ({id:uid(), t:K(x[0]), p:N(x[1]), w:N(x[2]), h:N(x[3]), s:N(x[4]), e:e0(x[5]), lado:N(x[6]), bis:N(x[7]), col:X(x[8])}))})),
       placas:(p.placas || []).map(([a, b, e, ps]) => ({id:uid(), a:a.map(N), b:b.map(N), e:e0(e), piso:PISOS[ps] ? ps : undefined})), cuartos:p.cuartos.map(q => ({id:uid(), x:N(q.x), z:N(q.z), e:e0(q.e), ...ac(q), N:q.N ? Object.fromEntries(Object.entries(ac(q.N)).filter(([, v]) => v !== undefined)) : undefined})),
       cosas:p.cosas.map(c => ({id:uid(), k:K(c.k), x:N(c.x), z:N(c.z), y:c.y === undefined ? undefined : N(c.y), r:N(c.r) || 0, w:N(c.w) || undefined, d:N(c.d) || undefined, h:N(c.h) || undefined, e:e0(c.e), esp:!!c.esp, mov:c.mov ? 1 : undefined, col:X(c.col), ...(c.k === 'cot' ? {pid:N(c.pid), eid:'e' + N(c.eid)} : {})}))}))};
-    document.title = `${C.nombre} · ${S(d.n)}`; $('#csNom').innerHTML = `<b>${esc(S(d.n))}</b> ${esc(C.nombre)}`; $('#csNom').hidden = false; ui.color = false;
+    document.title = [C.nombre, S(d.n)].filter(Boolean).join(' · '); $('#csNom').innerHTML = `<b>${esc(S(d.n))}</b> ${esc(C.nombre)}`; $('#csNom').hidden = false; ui.color = false;
     if (otra){ ui.sel = null; ui.piso = Math.min(ui.piso, C.pisos.length - 1); } else ui.encaja = true; pintar();
   } }
 async function antesDespues(){
