@@ -248,7 +248,7 @@ table.tb td.n,table.tb th.n{text-align:right}
 .pl-svg text{font-size:var(--fs);text-anchor:middle;fill:#1d1b18;letter-spacing:.02em;font-family:'Segoe UI','Helvetica Neue',Arial,sans-serif}
 .pl-mu{stroke:#111;stroke-width:2.2}.pl-te{stroke:#111;stroke-width:1;stroke-dasharray:8 5}.pl-ha{stroke:#a59f93;stroke-width:1;vector-effect:non-scaling-stroke}
 .pl-mo{fill:#fff;stroke:#111;stroke-width:1.4}.pl-ob{stroke:#6d675d;stroke-width:1}.pl-li{fill:none;stroke:#b08a5a;stroke-width:1;stroke-dasharray:6 4}
-.pl-vi{stroke:#b08a5a;stroke-width:5;stroke-linecap:butt}
+.pl-vi{stroke:#b08a5a;stroke-width:2.5;stroke-linecap:butt}
 .pl-ex{stroke:#555;stroke-width:.8}.pl-dm{stroke:#111;stroke-width:1.1}.pl-ar{fill:#111}.pl-tk{stroke:#111;stroke-width:1.8}
 .pl-svg .pl-cod{font-weight:700}.pl-svg .pl-nt{fill:#5d574d;font-size:calc(var(--fs) * .8)}.pl-svg .pl-lib{fill:#9a7444;font-weight:700}.pl-svg .pl-gr{fill:#6d675d}.pl-svg .pl-tot{font-weight:700}
 .pl-bajo{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;margin-top:10px;font-size:11.5px}
@@ -2138,6 +2138,7 @@ function piezasEst(m, pz, hj, avisos, add){
   }
   return {pz, hj, avisos};
 }
+function conLuzEst(m, d){ if (!d || !(m.luzAb || m.luzNic)) return d; const t = tirasEst(m); d.g += [...(m.luzAb && t.ab ? [t.ab] : []), ...(m.luzNic ? t.int : [])].map(q => `<rect x="${q.x}" y="${Math.min(d.TH - 8, d.TH - q.z - 6)}" width="${q.w}" height="8" fill="#ffd27a"/>`).join(''); return d; }
 function dibujoEst(m, W, TH){
   if (esSep(m)) return dibujoSep(m, W, TH);
   const g = geoEst(m), q = (x, y, w, h, c = '#efebe3') => w > 0 && h > 0 ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" ${ST}/>` : '', z = Math.max(0, +m.zocalo || 0), H = TH - z; let s = '';
@@ -2332,10 +2333,10 @@ function cubiertaPegada(p){
 const detras = m => esPoyoPiso(m) || esViga(m) || (m.tipo === 'columna' && +m.prof > 0 && +m.prof <= COL_DELGADA);
 const detrasDe = (p, e, lado) => e.id ? p.modulos.filter(m => m.espacio === e.id && ladoDe(e, m) === lado && detras(m)) : [];
 // Horno suelto: no está en la fila, se pone donde uno quiera (pedido del usuario 18-12-2026): desde = de la izquierda, piso = altura, salePared = separado de la pared
-const esLibre = m => m.aparato === 'horno' || m.tipo === 'alistonado';   // sueltos: van donde uno los ponga en la pared, sobre lo que haya
+const esLibre = m => m.aparato === 'horno' || m.tipo === 'alistonado' || enLe(m);   // sueltos: van donde uno los ponga en la pared, sobre lo que haya
 function xLibre(p, e, m){ const l = ladoDe(e, m), mx = Math.max(0, largoLado(e, l) - (+m.ancho || 0)); if (m.desde !== '' && m.desde != null && isFinite(+m.desde)) return +m.desde;
   if (m.xlLado === l && m.xl != null && isFinite(m.xl)) return Math.min(+m.xl, mx); let x = 0; for (const q of p.modulos){ if (q === m) break; if (q.espacio === e.id && ladoDe(e, q) === l && !esLibre(q) && !detras(q) && filaDe(q) !== 'arriba') x += (+q.ancho || 0) * qty(q); } return Math.min(x, mx); }
-const libresDe = (p, e, lado) => e.id ? p.modulos.filter(m => m.espacio === e.id && esLibre(m) && ladoDe(e, m) === lado).map(m => ({m, x:xLibre(p, e, m), z0:Math.max(0, +m.piso || 0), f:'flota', lado})) : [];
+const libresDe = (p, e, lado) => e.id ? p.modulos.filter(m => m.espacio === e.id && esLibre(m) && !enLe(m) && ladoDe(e, m) === lado).map(m => ({m, x:xLibre(p, e, m), z0:Math.max(0, +m.piso || 0), f:'flota', lado})) : [];
 // A qué altura se puede apoyar algo en ese pedazo de pared: encima de cada mueble (con su mesón)
 const topesEn = (p, e, l, x, w, m) => [...disposicion(p, e, l), ...libresDe(p, e, l), ...detrasDe(p, e, l).filter(q => !esViga(q)).map(q => ({m:q, x:+q.desde || 0, z0:0}))].filter(o => o.m !== m && !esVacio(o.m) && !esDilat(o.m) && o.x < x + w - 30 && o.x + (+o.m.ancho || 0) > x + 30)
   .map(o => o.z0 + (+o.m.alto || 0) + (e.meson && o.f === 'abajo' && o.m.categoria === 'cocina_inf' ? gruesoMeson3D(e) : 0));
@@ -2486,7 +2487,7 @@ function anotarHistorial(){
   HIST.rehacer = []; HIST.ultimo = s; HIST.t = ahora;
 }
 // Qué se hizo entre dos copias de la cotización (pedido del usuario 21-12-2026: que el aviso de deshacer y rehacer lo diga), en palabras: "poner Puerta", "Gavetero: ancho 60 → 80 cm"
-const CAMPO_M = {ancho:'ancho', alto:'alto', prof:'fondo', zocalo:'zócalo', piso:'altura del piso', marco:'marco', altoCajon:'alto del cajón', bajaPuerta:'lo que baja la puerta', desde:'sitio', xl:'sitio', xlLado:'sitio', salePared:'sitio', giro:'giro', lado:'pared', fila:'fila', orden:'sitio', cant:'cantidad', nombre:'nombre', puertas:'puertas', cajones:'cajones', gavetas:'gavetas', entrepanos:'entrepaños', tipoPuerta:'tipo de puerta', vidrio:'vidrio', humo:'vidrio', matPropio:'color', matEstructura:'color', matFrente:'color', mismoFrente:'color', led:'luz', luzInt:'luz interna', luzInf:'luz inferior', riel:'riel', _riel:'riel'},
+const CAMPO_M = {ancho:'ancho', alto:'alto', prof:'fondo', zocalo:'zócalo', piso:'altura del piso', marco:'marco', altoCajon:'alto del cajón', bajaPuerta:'lo que baja la puerta', desde:'sitio', xl:'sitio', xlLado:'sitio', salePared:'sitio', giro:'giro', lado:'pared', fila:'fila', orden:'sitio', cant:'cantidad', nombre:'nombre', puertas:'puertas', cajones:'cajones', gavetas:'gavetas', entrepanos:'entrepaños', tipoPuerta:'tipo de puerta', vidrio:'vidrio', humo:'vidrio', matPropio:'color', matEstructura:'color', matFrente:'color', mismoFrente:'color', led:'luz', luzInt:'luz interna', luzInf:'luz inferior', luzAb:'luz inferior', luzNic:'luz de los nichos', unL:'unión en L', unA:'unión en L', unP:'sitio', riel:'riel', _riel:'riel'},
   CAMPO_E = {nombre:'nombre', ancho:'medida de la pared', ancho2:'medida de la pared 2', ancho3:'medida de la pared 3', altoPared:'alto de la pared', forma:'forma', esquina:'esquina', matEstructura:'color', matFrente:'color', mismoFrente:'color', filaMat:'color', meson:'mesón', gruesoMeson:'grueso del mesón', salpicadero:'salpicadero', isla:'isla', poyo:'poyo', poyoAlto:'poyo', riel:'rieles', items:'lista de muebles', foto:'foto', guia:'foto de guía', ref:'foto de referencia', guias:'guías del metro', alturaAltos:'altura de los superiores', notas:'notas'},
   CAMPO_P = {cliente:'cliente', proyecto:'nombre del proyecto', direccion:'dirección', fecha:'fecha', notas:'notas', matEstructura:'color', matFrente:'color', mismoFrente:'color', decoDis:'adornos', decor3D:'adornos', instalacion:'instalación', transporte:'transporte', cobros:'cobros', aplicarIva:'IVA', utilObj:'utilidad', pagos:'pagos', cuentas:'cuentas', txtProp:'textos de la propuesta', imgsProp:'fotos de la propuesta', mob:'muebles sueltos'};
 function queCambio(a, b){
@@ -2547,7 +2548,23 @@ function guardar(){
 
 /* ---------- Espacios: filas, lados (cocina en L) y ajuste de anchos ---------- */
 const FILAS = {abajo:'Abajo', arriba:'Arriba', completo:'Piso a techo'};
-const filaDe = m => m.fila || (m.categoria === 'cocina_sup' ? 'arriba' : (m.categoria === 'torre' || m.categoria === 'closet') ? 'completo' : 'abajo');
+const esEscr = m => esDesk(m) || (esEst(m) && m.clase === 'estFlot');
+// Escritorio en L (pedido del usuario 27-12-2026): no ocupa sitio en la fila de la pared. unL = lado por el que va, unA = el escritorio al que va unido (si no hay, quedó suelto donde lo dejaron).
+// Los que antes se pasaron a la fila de arriba para poder montarlos siguen donde estaban, pero cuentan como muebles de abajo
+const enLe = m => (esEscr(m) && m.fila === 'arriba') || (esDesk(m) && !!m.unL);
+const holgG = m => { const r = enLe(m) && rotDe(m); if (!r) return 0; const W = +m.ancho || 0; return Math.max(0, (W - W * Math.abs(Math.cos(r.a)) - (+m.prof || 580) * Math.abs(Math.sin(r.a))) / 2); };   // girado ocupa menos pared que su ancho: puede llegar hasta la esquina
+const firmaL = m => [+m.desde || 0, +m.salePared || 0, +m.giro || 0, +m.lado || 1, +m.piso || 0].join('|');
+const paraL = (p, e, m) => p.modulos.filter(a => a !== m && a.espacio === m.espacio && esEscr(a) && !enLe(a) && !+a.giro && ladoDe(e, a) < 4);
+function sincL(p){   // el unido sigue al otro escritorio; si lo movieron a mano, queda suelto ahí
+  (p.modulos || []).forEach(m => { if (!m.unA) return; const e = (p.espacios || []).find(q => q.id === m.espacio), a = e && paraL(p, e, m).find(q => q.id === m.unA), l = a && ladoDe(e, a), o = a && disposicion(p, e, l).find(q => q.m === a);
+    if (!o || (m.unP && m.unP !== firmaL(m))){ delete m.unA; delete m.unP; return; }
+    const W = +m.ancho || 0, D = +m.prof || 580, ini = (m.unL === 'izq') !== (paredDe(e, l) === 'izq');
+    m.lado = a.lado || 1; m.giro = m.unL === 'izq' ? 90 : 270; m.salePared = (+a.prof || 0) + Math.max(0, +a.salePared || 0); m.desde = Math.round(ini ? o.x + D / 2 - W / 2 : o.x + (+a.ancho || 0) - D / 2 - W / 2); m.unP = firmaL(m); }); }
+function unirL(m, v){
+  const e = espDis(), it = e && [...disposicion(pr, e, ladoDe(e, m))].find(o => o.m === m); ['unA', 'unP', 'unL', 'giro', 'salePared', 'xl', 'xlLado'].forEach(k => { delete m[k]; }); m.desde = ''; if (m.fila === 'arriba') delete m.fila; m.piso = '';
+  if (!v || !e) return; const l0 = ladoDe(e, m), d = a => { const o = disposicion(pr, e, ladoDe(e, a)).find(q => q.m === a); return (ladoDe(e, a) === l0 ? 0 : 1e6) + (o && it ? Math.abs(o.x - it.x) : 0); }, a = paraL(pr, e, m).sort((p, q) => d(p) - d(q))[0]; if (!a) return;
+  m.unL = v; m.unA = a.id; if (esDesk(a) && +a.piso > 0) m.piso = +a.piso; sincL(pr); }
+const filaDe = m => (m.fila === 'arriba' && esEscr(m) ? 'abajo' : m.fila) || (m.categoria === 'cocina_sup' ? 'arriba' : (m.categoria === 'torre' || m.categoria === 'closet') ? 'completo' : 'abajo');
 // Formas: recta (lado 1), L (lado 1 + lado 2 a la derecha o a la izquierda) y U (lado 1 al fondo, lado 2 a la derecha, lado 3 a la izquierda)
 const esL = e => !!e && e.forma === 'L';
 const esU = e => !!e && e.forma === 'U';
@@ -2582,7 +2599,8 @@ function luzDeEntrada(p){ const l = p.modulos.filter(m => m.luzNueva); if (!l.le
 function ponerLuzInf(p, m, si){ const co = p.cobros || (p.cobros = {}), l = p.modulos.filter(x => puedeLuzSup(x) && !esDilat(x));
   if (si){ if (!co.luzLed) l.forEach(x => { x.sinLuz = true; }); delete m.sinLuz; co.luzLed = co.rielLed = true; p.lucesOff3D = (p.lucesOff3D || []).filter(g => !g.includes(`(${m.id.slice(0, 4)}-`)); }
   else { m.sinLuz = true; if (!l.some(llevaLuzSup)){ co.luzLed = co.rielLed = false; todosConLuz(p); } } }
-const llevaLuzSup = m => puedeLuzSup(m) && !m.sinLuz;   // la campana y el de sobre la nevera no llevan luz
+const luzEstTxt = () => { const l = pr.modulos.filter(luzEst).map(m => ({m, t:tirasEst(m)})), q = [l.some(o => o.m.luzAb && o.t.ab) && 'debajo de los muebles', l.some(o => o.m.luzNic && o.t.int.length) && 'en los nichos abiertos'].filter(Boolean); return q.length ? `Luz LED cálida integrada ${q.join(' y ')}.` : ''; };
+const llevaLuzSup = m => puedeLuzSup(m) && !m.sinLuz && !(m.luzAb && luzEst(m));   // la campana y el de sobre la nevera no llevan luz
 const TIPOS_ESP = {cocina:'Cocina', escritorio:'Escritorio', closet:'Closet', separador:'Separador de espacio', tv:'Mueble de TV', mob:'Sofás, sillas y mesas'};
 // Propuesta: lo que cambia según el tipo de espacio (la cocina usa los textos de Precios → Propuesta)
 const TEXTOS_TIPO = {
@@ -2884,6 +2902,7 @@ function disposicion(p, e, lado = 1){
         .map(m => ({m, x:Math.max(0, Math.min(pos(m), L - (+m.ancho || 0))), z0:+m.elev || 0, f:'flota', lado})));
     }
   }
+  if (e.id) p.modulos.forEach(m => { if (m.espacio === e.id && enLe(m) && ladoDe(e, m) === lado) out.push({m, x:xLibre(p, e, m), z0:Math.max(0, +m.piso || 0), f:'flota', lado}); });   // escritorio en L: suelto, no corre a los demás
   // Nevera, lavadora, estufa y estructuras: si quedan sobre un poyo de piso, se montan encima (pedido del usuario 18-12-2026). Los muebles no: el poyo les queda metido en el zócalo.
   if (e.id){ const po = p.modulos.filter(m => esPoyoPiso(m) && m.espacio === e.id && ladoDe(e, m) === lado);
     if (po.length) out.forEach(o => { if (esElectro(o.m) && o.f !== 'arriba') po.forEach(q => { const a = +q.desde || 0; if (o.x < a + (+q.ancho || 0) - 20 && o.x + (+o.m.ancho || 0) > a + 20) o.z0 = Math.max(o.z0, +q.alto || 0); }); }); }
@@ -3101,7 +3120,22 @@ document.addEventListener('click', ev => { const b = ev.target.closest('[data-al
 document.addEventListener('change', ev => { const t = ev.target, h = t.dataset && t.dataset.alin && t.closest('[data-alm]'), m = h && pr.modulos.find(x => x.id === h.dataset.alm); if (!m) return; const v = Math.round(parseFloat(String(t.value).replace(',', '.')) * 100) / 10;
   if (t.dataset.alin === 'alAn' ? v >= 10 : v >= 0) m[t.dataset.alin] = v; refrescarAl(m); });
 function refrescarAl(m){ if (disOn()){ renderGrupos(); pintarEdDis(); } else refrescar(); }
-function generar(m){ LUZ = []; const out = generar0(m), luz = LUZ; piezasCorte(m, out); aplicarMC(m, out); out.luz = out.hj.ledRiel ? luz.slice() : []; return out; }   // el perfil de Madecentro ya trae su luz: sin riel aparte
+// Luz LED por mueble de estudio (pedido del usuario 27-12-2026): m.luzAb = debajo, m.luzNic = en cada nicho o entrepaño abierto, sin exigir vidrio (los superiores de puertas siguen con m.luzInt).
+// Medidas en mm desde la esquina de abajo del mueble, como se ve de frente (z incluye el zócalo). De aquí salen el dibujo, el 3D, el precio y las compras
+const luzEst = m => deEstudio(m) && !esSep(m);
+function tirasEst(m){
+  const r = {ab:null, int:[]}, W = +m.ancho || 0, D = +m.prof || 0, Ht = +m.alto || 0, z = Math.max(0, +m.zocalo || 0); if (!luzEst(m) || W < 150 || D < 150) return r;
+  const g = esEst(m) ? geoEst(m) : null, t = (x, y, zz, w) => ({x, y, z:zz, w}), Wl = W - 2*T - 20, en = (x, zz, w) => { if (w > 60) r.int.push(t(x, YF + 5, zz - 6, w)); };
+  if (g && esDesk(m)) r.ab = t((g.caj === 'izq' ? g.wc : T) + 10, 80, Ht - G_TAPA - 6, g.luz - 20);   // debajo de la tapa, en el espacio de las piernas
+  else if (g && (esBib(m) || m.clase === 'estArch')){ if (z >= 50) r.ab = t(T + 10, D - (+cfg.retroZocalo || 0) + 10, z - 8, Wl); else if (+m.piso > 0) r.ab = t(T + 10, LUZ_Y, z - 8, Wl); }   // en los de piso, delante del zócalo
+  else r.ab = t(T + 10, LUZ_Y, -8, Wl);
+  if (!g) return r;
+  if (m.clase === 'estRep') g.z.slice(1).forEach(v => r.int.push(t(T + 10, LUZ_Y, v - 6, Wl)));   // las demás repisas; la de más abajo es la luz inferior
+  else if (m.clase === 'estSup'){ const H = altoCaja(m); for (let k = 0; k <= g.nd; k++) for (let i = 1; i <= g.ne + 1; i++) en(T + k * (g.wi + T) + 5, z + (i > g.ne ? H - T : T/2 + i * (H - 2*T) / (g.ne + 1)), g.wi - 10); }
+  else if (esBib(m)){ if (!g.todo) [...g.ent.slice(g.ab), g.H - T].forEach(v => en(T + 5, z + v, W - 2*T - 10)); if (g.np && vidrioDe(m)) [...g.ent.slice(0, g.ab), g.todo ? g.H - T : g.zp].forEach(v => en(T + 5, z + v, W - 2*T - 10)); }   // detrás de la puerta solo si es de vidrio
+  return r; }
+function cobraLuzEst(m, out){ const t = tirasEst(m), l = [...(m.luzAb && t.ab ? [t.ab.w] : []), ...(m.luzNic ? t.int.map(q => q.w) : [])].filter(w => w > 0); if (!l.length) return; LUZ.push(...l); out.hj.ledRiel = (out.hj.ledRiel || 0) + Math.round(sum(l, w => w) / 100) / 10; }
+function generar(m){ LUZ = []; const out = generar0(m); if (luzEst(m)) cobraLuzEst(m, out); const luz = LUZ; piezasCorte(m, out); aplicarMC(m, out); out.luz = out.hj.ledRiel ? luz.slice() : []; return out; }   // el perfil de Madecentro ya trae su luz: sin riel aparte
 /* Riel de la luz LED (pedido del usuario 19-12-2026): toda luz LED lleva riel y solo se vende en tramos de 3 m. Cada medida sale entera de un tramo:
    lo que sobra sirve para otra medida que quepa completa, pero no se unen pedazos, salvo en medidas de más de 3 m. */
 const TRAMO_RIEL = 3000, CABLE_M = 7;   // CABLE_M: metros de cable por proyecto si no se escribe otro
@@ -4077,7 +4111,7 @@ function calcular0(p, kU, kP = {}, fP = {}){
     co.luzLed && !cotTV(p) && {k:'luzLed', n:nc('luzLed'), det:'1 rollo por proyecto', v:pc('luzLed')},
     (co.luzLed || rielInt.length) && !cotTV(p) && {k:'apagador', n:nc('apagador'), det:'1 por proyecto', v:pc('apagador')},
     (co.luzLed || rielInt.length) && !cotTV(p) && {k:'ledCable', n:nc('ledCable'), det:`${num(+co.cable || CABLE_M, 1)} m × ${fmt(pc('ledCable'))}`, v:(+co.cable || CABLE_M) * pc('ledCable')},   // en TV la luz va en cada repisa, nicho y panel
-    tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'}: ${[rielSup.length && 'debajo ' + listaRiel(rielSup), rielInt.length && (cotTV(p) ? '' : 'por dentro ') + listaRiel(rielInt)].filter(Boolean).join('; ')}`, v:tramosLed * pc('rielLed')},
+    tramosLed > 0 && {k:'rielLed', n:nc('rielLed'), det:`${tramosLed} tramo${tramosLed === 1 ? '' : 's'}: ${[rielSup.length && 'debajo ' + listaRiel(rielSup), rielInt.length && (cotTV(p) ? '' : mods.some(x => x.m.luzAb && x.luz.length) ? 'en los muebles ' : 'por dentro ') + listaRiel(rielInt)].filter(Boolean).join('; ')}`, v:tramosLed * pc('rielLed')},
     ...(p.costosExtra || []).filter(c => soloPu ? c.parte === p._parte : sinPu ? !String(c.parte).startsWith('pu-') : true).map(c => ({k:'ce_' + c.id, n:c.n || 'Costo adicional', det:'costo adicional', v:+c.v || 0, parte:c.parte}))   // pedido del usuario 22-12-2026
   ].filter(c => c && c.v > 0)
    // A los cobros también se les gana utilidad (pedido del usuario): v = lo que nos cuesta, precio = con su margen
@@ -4190,7 +4224,7 @@ function dibujo1(m){   // sin los listones; dibujo() se los pone encima
     if (m.tipo === 'dilatacion' && z > 0) g += `<rect x="0" y="${h}" width="${W}" height="${z}" fill="${m.poyo ? '#b9b6b0' : '#d9d3c7'}" ${ST}/>`;
     return {g, W, TH};   // arriba la tabla mide lo mismo que la caja del mueble
   }
-  if (esEst(m)) return W >= 150 && TH >= 30 ? dibujoEst(m, W, TH) : null;
+  if (esEst(m)) return W >= 150 && TH >= 30 ? conLuzEst(m, dibujoEst(m, W, TH)) : null;
   if (W < 50 || TH < 150) return null;
   let g = '';
   if (m.tipo === 'esqSup'){   // esquinero superior: frente ciego + L hacia la esquina, puerta al otro lado; los frentes bajan 2 cm
@@ -4948,6 +4982,7 @@ function descripcion0(m, mm){
     if (+m.puertas) d.push(bisTxt(m));
   }
   if (vidrioDe(m) && !d.some(x => /marco en/.test(x))) d.push(...vidTxt(m));
+  if (luzEst(m)){ const t = tirasEst(m); if (m.luzAb && t.ab) d.push('luz LED cálida debajo'); if (m.luzNic && t.int.length) d.push(m.clase === 'estRep' ? 'luz LED cálida entre las repisas' : 'luz LED cálida en cada nicho'); }
   return `${cm(m.ancho)} × ${cm(m.alto)} × ${cm(m.prof)} cm (ancho × alto × fondo). ${d.length ? d.join(', ') + '. ' : ''}${mm ? `En ${descMat(mm.est)}${mm.fre !== mm.est ? `; puertas y frentes en ${descMat(mm.fre)}` : ''}.` : ''}`;
 }
 
@@ -5262,7 +5297,7 @@ function editorHTML(m){
           ${conLados(e) ? `<label class="f"><span>Lado</span><select data-f="lado">${ladosTodos(e).map(l => `<option value="${l}" ${ladoDe(e, m) === l ? 'selected' : ''}>${nombreLado(e, l)}</option>`).join('')}</select></label>` : ''}
           <label class="f"><span>Va en la fila</span><select data-f="fila">
             <option value="" ${!m.fila ? 'selected' : ''}>Automático (${FILAS[filaDe({...m, fila:''})]})</option>
-            ${Object.entries(FILAS).map(([k, v]) => `<option value="${k}" ${m.fila === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+            ${Object.entries(FILAS).filter(([k]) => !(k === 'arriba' && esEscr(m))).map(([k, v]) => `<option value="${k}" ${m.fila === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
           ${m.espacio ? `<label class="chk"><input type="checkbox" data-f="ajusta" ${m.ajusta ? 'checked' : ''}> Se ajusta al espacio</label>` : ''}
           ${flex ? `${campo(m, 'min', 'Ancho mínimo', 'cm')}${campo(m, 'max', 'Ancho máximo', 'cm')}
             <label class="f"><span>Ancho final</span><input type="text" readonly data-fin value=""></label>` : ''}
@@ -6587,7 +6622,7 @@ function arribaTrasIn(p, e, l, F, notas){   // los superiores siguen a los de ab
     const n = ar.find(o => sobre(o) && o.m.tipo === 'utilElev' && anIn(o) >= min);
     if (n){ tipoIn(p, u.m, 'utilElev'); tipoIn(p, n.m, t); } else notas.add(`Revisa ${t === 'campana' ? 'la campana: no quedó encima de la estufa' : 'el platillero: no quedó encima de la poceta'}`); });
 }
-const chocaIn = (p, e) => ladosDe(e).some(l => ['abajo', 'arriba'].some(f => { const its = disposicion(p, e, l).filter(o => f === 'abajo' ? o.f !== 'arriba' : o.f !== 'abajo').sort((a, b) => a.x - b.x);
+const chocaIn = (p, e) => ladosDe(e).some(l => ['abajo', 'arriba'].some(f => { const its = disposicion(p, e, l).filter(o => !enLe(o.m) && (f === 'abajo' ? o.f !== 'arriba' : o.f !== 'abajo')).sort((a, b) => a.x - b.x);
   return its.some((o, i) => o.x + anIn(o) > largoLado(e, l) + 8 || (i && its[i - 1].x + anIn(its[i - 1]) > o.x + 8)); }));
 function estadoIn(p, e){ const dif = {}; ladosDe(e).forEach(l => ['abajo', 'arriba'].forEach(f => { dif[l + f] = difIn(p, e, l, f); })); return {dif, peg:cubiertaPegada(p).length, choca:chocaIn(p, e)}; }
 function fallaIn(p, e, antes){   // qué quedó mal después del cambio ('' = bien)
@@ -7294,7 +7329,7 @@ function imanesDe(e, lado, m){
 }
 // corrimiento hasta el imán más cercano de un mueble que va de x a x + w, o null si no hay ninguno a menos de max
 const aIman = (l, x, w, max) => l.reduce((mj, q) => [q.x - x, q.x - x - w].reduce((n, d) => Math.abs(d) <= max && (n === null || Math.abs(d) < Math.abs(n)) ? d : n, mj), null);
-const filaLibre = (o, f) => (o.f === 'arriba') === (f === 'arriba');
+const filaLibre = (o, f) => !enLe(o.m) && (o.f === 'arriba') === (f === 'arriba');
 function fijarFila(e, lado, f){   // guarda dónde está cada mueble de la fila, para que al mover uno los demás no se corran
   const its = disposicion(pr, e, lado).filter(o => filaLibre(o, f)), vistos = new Set();
   its.forEach(o => { if (vistos.has(o.m)) return; vistos.add(o.m); if (!anclado(o.m) && !esqFijo(o.m)){ o.m.xl = Math.round(o.x * 10) / 10; o.m.xlLado = lado; } });
@@ -7335,7 +7370,7 @@ function moverModulo(id, eid, lado, dx, dy = 0){
     mc.desde = Math.max(0, Math.min(Math.round((it ? it.x : 0) + dx), largoLado(e, lado) - (+mc.ancho || 0)));
     imanTV(e, lado, mc, true, false);
     renderGrupos(); return; }
-  if (mc && (detras(mc) || (esLibre(mc) && e.id))){ mc.desde = Math.max(0, Math.min(Math.round((esLibre(mc) ? xLibre(pr, e, mc) : +mc.desde || 0) + dx), largoLado(e, lado) - (+mc.ancho || 0))); renderGrupos(); return; }
+  if (mc && (detras(mc) || (esLibre(mc) && e.id))){ mc.desde = Math.max(-holgG(mc), Math.min(Math.round((esLibre(mc) ? xLibre(pr, e, mc) : +mc.desde || 0) + dx), largoLado(e, lado) - (+mc.ancho || 0) + holgG(mc))); renderGrupos(); return; }
   const items = disposicion(pr, e, lado), it = items.find(i => i.m.id === id);
   if (!it){ renderGrupos(); return; }
   const arriba = it.f === 'arriba', m = it.m;
@@ -7877,7 +7912,7 @@ $('#utilNor').onclick = () => ponerUtil(R.mob ? null : +cfg.utilMeta || null);
 function recalc(){
   if (pr.preciosCambio) pasarCambiosAlProyecto();
   tocaLista();   // la lista del equipo se pone al día sola
-  R = calcular(pr); { const b = $('#resumen'); if (b) b._orig = null; } pintarUtil(); pintarAntes(); if (!SOLO3D) pintarNav3D(); if (document.body.classList.contains('en-dis')) refrescarDis();
+  sincL(pr); R = calcular(pr); { const b = $('#resumen'); if (b) b._orig = null; } pintarUtil(); pintarAntes(); if (!SOLO3D) pintarNav3D(); if (document.body.classList.contains('en-dis')) refrescarDis();
   $$('[data-hsp]').forEach(d => { const e = pr.espacios.find(x => x.id === d.dataset.hsp), h = e ? herrajesEsp(e) : ''; if (d._h !== h){ d._h = h; d.innerHTML = h; } });   // precios según la medida de los muebles
   R.mods.forEach(x => {
     const row = document.querySelector(`.mrow[data-id="${x.m.id}"]`); if (!row) return;
@@ -8818,7 +8853,7 @@ function propuestaHTML(grupos, v3, fotos, opc = {}){
     ...R.mods.filter(x => x.m.tipo === 'mesonMel').map((x, j) => ({k:'mesonmel' + j, i:'meson', t:x.m.nombre, d:cap([...new Set(x.m._mel.map(q => q.mat))].map(lab).map(q => /^melamina/i.test(q) ? q : 'melamina RH ' + q).join(', ')) + '.'})),
     {k:'herr', i:'herraje', t:'Herrajes', d:hjTxt.length ? cap(hjTxt.join(', ')) + '.' + (gola ? ' Apertura con gola, sin tiradores.' : '') : (gola ? 'Apertura con gola, sin tiradores.' : '')},
     cotTV(pr) ? (pr.modulos.some(m => m.led) && {k:'luz', i:'foco', t:'Iluminación', d:'Luz LED cálida integrada' + (() => { const q = [...new Set(pr.modulos.filter(m => m.led).map(m => ({repisaTV:'en las repisas', nichoTV:'en los nichos', panelTV:'detrás del panel'})[m.tipo]).filter(Boolean))]; return q.length ? ' ' + q.join(', ').replace(/, ([^,]*)$/, ' y $1') : ''; })() + '.'})
-      : co.luzLed && {k:'luz', i:'foco', t:'Iluminación', d:`Luz LED cálida indirecta bajo ${pr.modulos.some(m => puedeLuzSup(m) && m.sinLuz) ? 'algunos de los' : 'los'} muebles superiores` + (pr.modulos.some(m => m.tipo === 'campana') ? ', excepto el de la campana.' : '.')},
+      : (co.luzLed || luzEstTxt()) && {k:'luz', i:'foco', t:'Iluminación', d:!co.luzLed ? luzEstTxt() : `Luz LED cálida indirecta bajo ${pr.modulos.some(m => puedeLuzSup(m) && m.sinLuz) ? 'algunos de los' : 'los'} muebles superiores` + (pr.modulos.some(m => m.tipo === 'campana') ? ', excepto el de la campana.' : '.') + (luzEstTxt() ? ' ' + luzEstTxt() : '')},
     R.especiales.length && {k:'esp', i:R.especiales.some(x => baseH(x.k) === 'torreAlacena') ? 'canasta' : 'herraje', t:'Herrajes especiales',
       d:R.especiales.map(x => `${TIT_ESP[baseH(x.k)] ? TIT_ESP[baseH(x.k)] + ': ' : ''}${x.n.replace(/\s*\(.*\)\s*$/, '').toLowerCase()}`).join(' · ') + '.'},
     R.wallpanel.length && {k:'wp', i:'mueble', t:'Wallpanel', d:R.wallpanel.map(x => x.n.replace(/\s*\(incluye[^)]*\)\s*$/, '')).join(' · ') + '.'},
@@ -9661,23 +9696,28 @@ function pintarNav3D(){ const t = tipoCotizacion(), coc = !t || enDis(pr.espacio
 // pocas cotas grandes por fuera del dibujo (medida máxima de la pared, ancho de cada tramo, alturas) y notas cortas con flecha:
 // luz LED en amarillo, costado a la vista, huecos de tomas y apagadores. Medidas de INSTALACIÓN en cm, no de cómo arma el carpintero.
 // Foto de frente (cámara sin perspectiva) de una pared del Diseño, sin los muebles de las otras paredes (salvo los que llegan a la esquina)
-function fotoPared(e, ld, Hd, W){
+function fotoPared(e, ld, Hd, W, fuera = []){
   const L = largoLado(e, ld) / 1000, H = Hd / 1000, k = ejesPared(e, ld), q = aMundo(e, ld, {x:0, y:0, z:0, dx:0, dy:0}, null), O = new THREE.Vector3((q.x + (V3.corr || 0)) / 1000, 0, q.y / 1000), ocultos = [];
   (DIS.obBajo || []).forEach(o => [o.alt, o.baj].forEach(g => { if (g.visible) ocultos.push(g); }));   // los muros sueltos se dibujan rayados encima, no como una mancha gris
   const otras = (DIS.cajas || []).filter(c => c.l !== ld && !(c.it && c.it.x < 5)).map(c => c.box.clone().expandByScalar(0.01)), b = new THREE.Box3(), ctr = new THREE.Vector3();
   V3.scene.traverse(o => { if (!(o.isMesh || o.isLine) || !o.visible) return; b.setFromObject(o); if (b.isEmpty()) return; b.getCenter(ctr); if (ctr.clone().sub(O).dot(k.out) > 0.95 || otras.some(x => x.containsPoint(ctr))) ocultos.push(o); });
   (DIS.deco || []).forEach(d => { if (d.G && d.G.visible && !/^(toma|tomas3|inter)$/.test(d.k || '')) ocultos.push(d.G); });   // sin adornos: solo tomas y apagadores
+  Object.entries(V3.scene.userData.rots || {}).forEach(([q, g]) => { if (g.visible && fuera.some(m => q.includes(m.id))) ocultos.push(g); });
   ocultos.forEach(o => o.visible = false);
+  const cjs = (DIS.cajas || []).filter(c => !esForro(c.m) && !esVacio(c.m)).map(c => ({b:c.box.clone().expandByScalar(.03), f:Math.max(c.box.min.dot(k.out), c.box.max.dot(k.out)), v:c.box.getSize(new THREE.Vector3()).lengthSq()})).sort((a, b) => a.v - b.v);
+  const frenteDe = o => { b.setFromObject(o); if (b.isEmpty()) return 0; b.getCenter(ctr); const c = cjs.find(c => c.b.containsPoint(ctr)); return c ? c.f - Math.max(b.min.dot(k.out), b.max.dot(k.out)) : 0; };   // cuánto queda por detrás del frente de su mueble (m)
   const planos = []; V3.scene.traverse(o => { if (o.isMesh && !o.esBorde && o.material && !Array.isArray(o.material) && o.visible){ const m = o.material; planos.push([o, m]);   // como SketchUp: color plano, sin luces ni sombras
-    o.material = new THREE.MeshBasicMaterial({color:m.color ? m.color.clone() : 0xffffff, map:m.map || null, transparent:!!m.transparent, opacity:m.opacity ?? 1, side:m.side}); }
-    else if (o.isLineSegments && o.material && o.visible){ planos.push([o, o.material]); o.material = new THREE.LineBasicMaterial({color:0x1d1b18}); } });   // todas las líneas negras, como SketchUp: así se ve cada módulo como es
+    const cl = m.color ? m.color.clone() : new THREE.Color(0xffffff), fr = frenteDe(o);   // lo que va hacia adentro (nichos, ranuras del alistonado) sale más oscuro, para que se note lo hondo
+    if (fr > .006) cl.multiplyScalar(1 - .14 - .2 * Math.min(1, fr / .35));
+    o.material = new THREE.MeshBasicMaterial({color:cl, toneMapped:false, map:m.map || null, transparent:!!m.transparent, opacity:m.opacity ?? 1, side:m.side}); }
+    else if (o.isLineSegments && o.material && o.visible){ planos.push([o, o.material]); o.material = new THREE.LineBasicMaterial({color:negroL(0x1d1b18), toneMapped:false}); } });   // todas las líneas negras, como SketchUp: así se ve cada módulo como es
   const sombra = V3.renderer.shadowMap.enabled; V3.renderer.shadowMap.enabled = false;
   const C = O.clone().addScaledVector(k.dir, L / 2); C.y = H / 2; const cam = new THREE.OrthographicCamera(-L / 2, L / 2, H / 2, -H / 2, 0.01, 30);
   cam.position.copy(C).addScaledVector(k.out, 2); cam.up.set(0, 1, 0); cam.lookAt(C); cam.updateMatrixWorld();
   const espejo = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0).dot(k.dir) < 0;   // la pared izquierda y la isla se ven al revés
-  const r = V3.renderer, prev = new THREE.Vector2(); r.getSize(prev); r.setSize(W, Math.round(W * H / L), false); r.render(V3.scene, cam);
+  const r = V3.renderer, prev = new THREE.Vector2(); r.getSize(prev); r.setSize(W, Math.round(W * H / L), false); const fondo = V3.scene.background; V3.scene.background = new THREE.Color(0xffffff); r.render(V3.scene, cam);   // fondo blanco: por los huecos sin espalda se veía el verdoso de la pantalla
   // líneas más gruesas: se vuelven a pintar solo las líneas, corridas un poco hacia cada lado (WebGL las hace de 1 píxel)
-  const ac = r.autoClear, px = L / W, fondo = V3.scene.background; r.autoClear = false; V3.scene.background = null; planos.forEach(([o]) => { if (o.isMesh) o.material.colorWrite = false; });
+  const ac = r.autoClear, px = L / W; r.autoClear = false; V3.scene.background = null; planos.forEach(([o]) => { if (o.isMesh) o.material.colorWrite = false; });
   [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].forEach(([dx, dy]) => { cam.left = -L / 2 + dx * px; cam.right = L / 2 + dx * px; cam.top = H / 2 + dy * px; cam.bottom = -H / 2 + dy * px; cam.updateProjectionMatrix(); r.render(V3.scene, cam); });
   r.autoClear = ac; V3.scene.background = fondo;
   const url = r.domElement.toDataURL('image/jpeg', 0.92); r.setSize(prev.x || 1, prev.y || 1, false); ocultos.forEach(o => o.visible = true); planos.forEach(([o, m]) => { o.material.dispose(); o.material = m; }); V3.renderer.shadowMap.enabled = sombra; ajustarVisor();
@@ -9762,19 +9802,21 @@ function planoPared(e, ld, hoja, nh){
   const tabs = tabPl(e, ld);
   const L = largoLado(e, ld), H = altoLado(e, ld) || techoEsp(e) || 0, pared = ld < 4 && !esSepD(e);
   const tipoIt = m => esDilat(m) ? 'dil' : esForro(m) ? 'obra' : esElectro(m) ? 'electro' : esVacio(m) ? 'libre' : 'mueble';
-  const its = disposicion(pr, e, ld).filter(o => !detras(o.m)).map(o => ({...o, w:+o.m.ancho || 0, h:+o.m.alto || 0, k:tipoIt(o.m)})).filter(o => o.w > 0);
-  const Hd = H || Math.max(...its.map(o => o.z0 + o.h), 1000) + 200, F = fotoPared(e, ld, Hd, Math.min(3600, Math.max(1800, Math.round(L * 1.05))));
+  const its = disposicion(pr, e, ld).filter(o => !detras(o.m)).map(o => ({...o, ...(enLe(o.m) ? {f:'abajo', le:true} : {}), w:+o.m.ancho || 0, h:+o.m.alto || 0, k:tipoIt(o.m)})).filter(o => o.w > 0);
+  its.forEach(o => { const q = o.k === 'mueble' && ld < 4 && rotDe(o.m); if (!q) return; const D = +o.m.prof || 580, C = Math.abs(Math.cos(q.a)), N = Math.abs(Math.sin(q.a)), w = o.w * C + D * N;   // mueble girado: en la pared ocupa lo que mide ya girado, no su ancho
+    o.sale = Math.round(D / 2 + q.sale + (o.w * N + D * C) / 2); o.x += (o.w - w) / 2; o.w = Math.round(w); o.gir = !!(+o.m.giro); o.fr = o.sale > 1000; });   // fr = sale mucho hacia el cuarto (el escritorio de un estudio en L): va punteado, para que se vea lo de atrás
+  const Hd = H || Math.max(...its.map(o => o.z0 + o.h), 1000) + 200, F = fotoPared(e, ld, Hd, Math.min(3600, Math.max(1800, Math.round(L * 1.05))), its.filter(o => o.fr).map(o => o.m));
   if (F.espejo) its.forEach(o => { o.x = L - o.x - o.w; });
   const obra = obraPl(e, ld); if (F.espejo) obra.forEach(o => { [o.a0, o.a1] = [L - o.a1, L - o.a0]; });
   // costados a la vista: no dan contra la pared, ni contra otro mueble, columna o dilatación que lo tape casi todo
   const filaOk = (a, b) => a.f === b.f || a.f === 'completo' || b.f === 'completo', solapa = (a, b) => Math.min(a.z0 + a.h, b.z0 + b.h) - Math.max(a.z0, b.z0);
   const oculto = (o, xe) => (pared && (xe < 5 || xe > L - 5)) || its.some(q => q !== o && q.k !== 'libre' && q.k !== 'electro' && filaOk(o, q) && (Math.abs(q.x - xe) < 5 || Math.abs(q.x + q.w - xe) < 5) && solapa(o, q) >= o.h * 0.9);
-  its.forEach(o => { if (o.k === 'mueble'){ o.vi = !oculto(o, o.x); o.vd = !oculto(o, o.x + o.w); } });
+  its.forEach(o => { if (o.k === 'mueble' && !o.gir){ o.vi = !oculto(o, o.x); o.vd = !oculto(o, o.x + o.w); } });
   // dibujo en mm: la foto ocupa la pared; las cotas y las notas van por fuera
   const fs = Math.max(60, (Math.max(L, Hd * 1.5) + 1400) / 58);
   // nombre de cada módulo por fuera del dibujo (como el plano de muestra del usuario): arriba los superiores y torres, abajo los demás; en filas que no se tocan
   const fzN = fs * 0.78, dils = its.filter(o => o.k === 'dil'), cgs = ciegosPl(e, ld, L, F.espejo), nms = its.filter(o => o.k === 'mueble' || o.k === 'electro' || o.k === 'dil').map(o => ({o, t:o.k === 'dil' ? `DILATACIÓN ${cm(o.w)} cm` : esc(String(o.m.nombre || '').replace(/\s*\(.*?\)\s*/g, ' ').trim().toUpperCase()), cx:o.x + o.w / 2, bd:o.f === 'abajo' ? 'abajo' : 'arriba'})).filter(n => n.t);
-  const filasN = {arriba:0, abajo:0}; ['arriba', 'abajo'].forEach(bd => { const fin = []; nms.filter(n => n.bd === bd).sort((a, b) => a.cx - b.cx).forEach(n => { n.w = n.t.length * fzN * 0.7 + fs * 0.9; n.izq = n.cx - n.w - fs * 0.6 > -fs * 7; const x0 = n.izq ? n.cx - n.w - fs * 0.6 : n.cx, x1 = n.izq ? n.cx : n.cx + n.w + fs * 0.6;
+  const filasN = {arriba:0, abajo:0}; ['arriba', 'abajo'].forEach(bd => { const fin = []; nms.filter(n => n.bd === bd).sort((a, b) => a.cx - b.cx).forEach(n => { n.w = n.t.length * fzN * 0.8 + fs * 0.9; n.izq = n.cx - n.w - fs * 0.6 > -fs * 7; const x0 = n.izq ? n.cx - n.w - fs * 0.6 : n.cx, x1 = n.izq ? n.cx : n.cx + n.w + fs * 0.6;
     let k = 0; while (fin[k] != null && x0 < fin[k] + fs * 0.6) k++; fin[k] = x1; n.k = k; }); filasN[bd] = fin.length; });
   // zócalos recortados por un poyo: en rojo, con su medida y lo que va sin zócalo
   const czs = its.filter(o => CORTES.has(o.m.id)).map(o => { const k = CORTES.get(o.m.id), v = ([a, b]) => F.espejo ? [o.x + o.w - b, o.x + o.w - a] : [o.x + a, o.x + b]; return {o, k, q:txtCorte(o.m, k), cx:k.cx.map(v), fr:k.fr.map(v)}; }), dz = czs.length ? 2.2 : 0, nfr = notasFr(e, ld);
@@ -9812,12 +9854,15 @@ function planoPared(e, ld, hoja, nh){
     s += ln(X(a), yc, X(b), yc, 'pl-dm') + fl(X(a), yc, -1, 0) + fl(X(b), yc, 1, 0) + (ang ? '' : tx(X((a + b) / 2), yc - fs * .4, mt, 'pl-vdt pl-halo')) + (aco ? tx(X((a + b) / 2), yc + fs * 1.5, 'TAPA CIEGA', 'pl-vdt pl-halo', `style="font-size:${r(fs * .85)}px"`) : tx(cx, cy, 'TAPA CIEGA' + (ang ? ' ' + mt : ''), 'pl-vdt pl-halo', `style="font-size:${r(fs * .85)}px" transform="rotate(-90 ${r(cx)} ${r(cy)})"`)); });
   tabs.forEach(q => { const a = F.espejo ? L - q.x1 : q.x0, w = q.x1 - q.x0, y = Y(q.z + q.h), an = w > fs * 15; s += `<rect x="${r(X(a))}" y="${r(y)}" width="${r(w)}" height="${r(q.h)}" class="pl-tab"/>`;
     s += tx(X(a + w / 2), y + fs * 1.5, 'TABLERO FRONTAL', 'pl-nt pl-tbt pl-halo', 'style="text-anchor:middle"') + tx(X(a + w / 2), y + fs * 2.6, `${cm(Math.round(w))} × ${cm(Math.round(q.h))} cm${an ? ` · sale ${cm(q.fo)} cm` : ''}`, 'pl-nt pl-tbt pl-halo', 'style="text-anchor:middle"'); });
+  its.filter(o => o.fr).forEach(o => { s += `<rect x="${r(X(o.x))}" y="${r(Y(o.z0 + o.h))}" width="${r(o.w)}" height="${r(o.h)}" fill="#fff" fill-opacity=".35" stroke="#111" stroke-width="2.2" stroke-dasharray="9 5" vector-effect="non-scaling-stroke"/>`; });
   dils.forEach(o => { const d = dilZ(o); s += `<rect x="${r(X(o.x))}" y="${r(Y(d.t))}" width="${r(o.w)}" height="${r(d.h)}" class="pl-dil"/>`; });
   // luz LED en amarillo: bajo los superiores y por dentro (en cada costado)
   const notas = [], co = pr.cobros || {};
   its.filter(o => o.k === 'mueble').forEach(o => {
     if (co.luzLed && o.f === 'arriba' && llevaLuzSup(o.m)){ s += ln(X(o.x + 15), Y(o.z0) + fs * 0.12, X(o.x + o.w - 15), Y(o.z0) + fs * 0.12, 'pl-led'); notas.push({t:'led', x:o.x + 60, z:o.z0, txt:[`Luz LED a ${cm(luzY(e, ld))} cm de la pared`, 'el cable sale por la espalda']}); }
-    if (o.m.luzInt){ [o.x + 40, o.x + o.w - 40].forEach(x => { s += ln(X(x), Y(o.z0 + o.h - 40), X(x), Y(o.z0 + 40), 'pl-led pl-ledi'); }); notas.push({t:'ledi', x:o.x + 40, z:o.z0 + o.h / 2, txt:['Luz LED por dentro (en los costados)', 'el cable sale por la espalda']}); }
+    if (luzEst(o.m)){ const t = tirasEst(o.m), li = [...(o.m.luzAb && t.ab ? [t.ab] : []), ...(o.m.luzNic ? t.int : [])]; if (!o.gir) li.forEach(q => { s += ln(X(o.x + q.x), Y(o.z0 + q.z), X(o.x + q.x + q.w), Y(o.z0 + q.z), 'pl-led'); });
+      if (li.length) notas.push({t:'ledE', x:o.x + 60, z:o.z0, txt:[`${esc(o.m.nombre)}: ${[o.m.luzAb && t.ab && 'debajo', o.m.luzNic && t.int.length && (o.m.clase === 'estRep' ? 'entre las repisas' : 'en cada nicho')].filter(Boolean).join(' y ')}`, '']}); }
+    if (o.m.luzInt && !esEst(o.m)){ [o.x + 40, o.x + o.w - 40].forEach(x => { s += ln(X(x), Y(o.z0 + o.h - 40), X(x), Y(o.z0 + 40), 'pl-led pl-ledi'); }); notas.push({t:'ledi', x:o.x + 40, z:o.z0 + o.h / 2, txt:['Luz LED por dentro (en los costados)', 'el cable sale por la espalda']}); }
     if (o.vi) s += ln(X(o.x), Y(o.z0 + o.h), X(o.x), Y(o.z0), 'pl-vi'); if (o.vd) s += ln(X(o.x + o.w), Y(o.z0 + o.h), X(o.x + o.w), Y(o.z0), 'pl-vi');
     if (o.vi || o.vd) notas.push({t:'vis', x:o.vd ? o.x + o.w : o.x, z:o.z0 + o.h * 0.6, txt:['Costado a la vista', 'sin tornillos a la vista']});
   });
@@ -9837,7 +9882,7 @@ function planoPared(e, ld, hoja, nh){
     if (Math.abs(p.dot(F.out)) > 0.2) return; let x = p.dot(F.dir) * 1000; if (x < -5 || x > L + 5) return; if (F.espejo) x = L - x; const z = p.y * 1000 + (d.h || 0.12) * 500;
     s += `<circle cx="${r(X(x))}" cy="${r(Y(z))}" r="${r(fs * 0.55)}" class="pl-hu"/>`; notas.push({t:d.k === 'inter' ? 'hua' : 'hut', x, z, txt:[d.k === 'inter' ? 'Hueco para apagador' : 'Hueco para toma', `a ${cm(z)} del piso · dejar paso al cable`]}); });
   // cotas: medida máxima de la pared arriba, cada tramo de los superiores y de los bajos, alturas a la izquierda
-  const rAb = its.filter(o => o.f !== 'arriba').sort((a, b) => a.x - b.x), rAr = its.filter(o => o.f !== 'abajo').sort((a, b) => a.x - b.x);
+  const rAb = its.filter(o => o.f !== 'arriba' && !o.le).sort((a, b) => a.x - b.x), rAr = its.filter(o => o.f !== 'abajo').sort((a, b) => a.x - b.x);
   const topAr = rAr.length ? Math.max(...rAr.map(o => o.z0 + o.h)) : Hd;
   s += dimH(0, L, Y(Hd) - fs * 4.4, Y(Hd), cm(L), 'pl-tot') + '';
   if (rAr.some(o => o.f === 'arriba')) s += cadena(rAr, Y(Hd) - fs * 1.7, Y(topAr), true);
@@ -9872,10 +9917,11 @@ function planoPared(e, ld, hoja, nh){
     s += `<polyline points="${r(xm)},${r(ym)} ${r(xm)},${r(y)} ${r(xd)},${r(y)}" class="pl-nl"/><circle cx="${r(xm)}" cy="${r(ym)}" r="${r(fs * 0.13)}" fill="#111"/><circle cx="${r(xd)}" cy="${r(y)}" r="${r(fs * 0.16)}" fill="#111"/>`
       + tx(xd + (n.izq ? -fs * 0.3 : fs * 0.3), y + fzN * 0.36, n.t, n.o.k === 'dil' ? 'pl-nmf pl-azt' : 'pl-nmf', `style="text-anchor:${n.izq ? 'end' : 'start'}" font-size="${r(fzN)}"`); });
   const alz = t => [...new Set((gr.find(g => g.t === t) || {pts:[]}).pts.map(n => Math.round(n.z / 10)))].join(' y '), hay = t => gr.some(g => g.t === t), pie = [];
+  its.filter(o => o.fr).forEach(o => pie.push(['#111', `${esc(o.m.nombre)} (punteado): sale ${cm(o.sale)} cm hacia el frente. Se ve completo en su hoja en 3D`]));
   czs.forEach(({o, q}) => pie.push(['zo', `${esc(o.m.nombre)}: CORTAR EL ZÓCALO${q.largo ? ` A ${q.largo} cm` : ': no lleva'} (el mueble mide ${cm(o.w)}). ${q.sin} cm van SIN zócalo.`], ['', `La caja se apoya en el poyo de la pared ${q.pared}. ${q.nivel}. Medir el poyo en obra antes de cortar.`]));
   obra.forEach(o => pie.push(['ob', obraTxt(e, o, ld)])); tabs.forEach(q => pie.push(['tab', tabTxt(e, q)])); dils.forEach(o => pie.push(['dil', dilTxt(o)])); cgs.forEach(k => pie.push(['cie', ciegoTxt(k)])); pie.push(...nfr);
   chocaCol(e, ld).forEach(q => { pie.push(['rj', `${esc(q.m.nombre)}: SE METE ${cm(q.n)} cm EN LA COLUMNA. Angostarlo por el lado de la columna antes de cortar`]); });
-  if (avisoLuz(pr, e, ld)) pie.push(['rj', avisoLuz(pr, e, ld)]); if (hay('led') || hay('ledi')) pie.push(['led', `Luz LED ${[hay('led') && 'bajo los superiores', hay('ledi') && 'por dentro, en los costados'].filter(Boolean).join(' y ')}: dejar el cable pasado y libre, que no lo pise ninguna pieza`]);
+  if (avisoLuz(pr, e, ld)) pie.push(['rj', avisoLuz(pr, e, ld)]); if (hay('ledE')) pie.push(['led', `Luz LED. ${[...new Set(notas.filter(n => n.t === 'ledE').map(n => n.txt[0]))].join('. ')}. Dejar el cable pasado y libre, que no lo pise ninguna pieza`]); if (hay('led') || hay('ledi')) pie.push(['led', `Luz LED ${[hay('led') && 'bajo los superiores', hay('ledi') && 'por dentro, en los costados'].filter(Boolean).join(' y ')}: dejar el cable pasado y libre, que no lo pise ninguna pieza`]);
   ptP.sort((a, b) => a.x - b.x).forEach(o => pie.push([o.P[2], `${o.P[0]}: a ${cm(Math.round(ld > 1 ? o.c : Math.min(o.x, L - o.x)))} cm ${ld > 1 ? 'de la pared 1' : `de la esquina ${o.x > L / 2 ? 'derecha' : 'izquierda'}`}, a ${cm(Math.round(o.z))} cm del piso`]));
   if (hay('hut')) pie.push(['hu', `Hueco para toma, a ${alz('hut')} cm del piso`]); if (hay('hua')) pie.push(['hu', `Hueco para apagador, a ${alz('hua')} cm del piso`]);
   if (hay('vis')) pie.push(['vi', 'Costado a la vista: sin tornillos a la vista']);
@@ -9902,7 +9948,7 @@ function fotoPlanta(x0, z0, x1, z1, W){
   (DIS.deco || []).forEach(d => { if (d.G && d.G.visible) ocultos.push(d.G); });
   ocultos.forEach(o => o.visible = false);
   const planos = []; V3.scene.traverse(o => { if (o.isMesh && !o.esBorde && o.material && !Array.isArray(o.material) && o.visible){ const m = o.material; planos.push([o, m]);
-    o.material = new THREE.MeshBasicMaterial({color:m.color ? m.color.clone() : 0xffffff, map:m.map || null, transparent:!!m.transparent, opacity:m.opacity ?? 1, side:m.side}); } });
+    o.material = new THREE.MeshBasicMaterial({toneMapped:false, color:m.color ? m.color.clone() : 0xffffff, map:m.map || null, transparent:!!m.transparent, opacity:m.opacity ?? 1, side:m.side}); } });
   const Lx = (x1 - x0) / 1000, Lz = (z1 - z0) / 1000, C = new THREE.Vector3((x0 + x1) / 2000 + (V3.corr || 0) / 1000, 0, (z0 + z1) / 2000);
   const cam = new THREE.OrthographicCamera(-Lx / 2, Lx / 2, Lz / 2, -Lz / 2, 0.01, 30); cam.position.set(C.x, 6, C.z); cam.up.set(0, 0, -1); cam.lookAt(C); cam.updateMatrixWorld();
   const r = V3.renderer, prev = new THREE.Vector2(); r.getSize(prev); const sombra = r.shadowMap.enabled, fondo = V3.scene.background; r.shadowMap.enabled = false; V3.scene.background = new THREE.Color(0xffffff);
@@ -10014,7 +10060,7 @@ function fotoLado(e, g, Dm, Hd, W){
   V3.scene.traverse(o => { if (!(o.isMesh || o.isLine) || !o.visible) return; if (deco.has(o)){ ocultos.push(o); return; } b.setFromObject(o); if (b.isEmpty()) return; b.getCenter(ctr); const [x0, x1] = enX(b), d = enD(b); if (cj.some((x, n) => x.containsPoint(ctr) && x1 - x0 < (+cs[n].m.ancho || 0) + 40)) return; if (g.a && !esEstD(e) && g.a.it.f === 'abajo' && b.min.y > tA - .004 && b.max.y < tA + .07 && d < .9 && d > .2 && b.max.y - b.min.y > .008 && xc.some(x => x0 < x && x1 > x)){ dM = Math.max(dM, d * 1000); zM = Math.max(zM, (b.max.y - tA) * 1000); return; }   // el mesón se queda
     ocultos.push(o); });
   if (DIS.marca) DIS.marca.traverse(o => { if (o.visible) ocultos.push(o); }); ocultos.forEach(o => o.visible = false);
-  const planos = []; V3.scene.traverse(o => { if (o.isMesh && !o.esBorde && o.material && !Array.isArray(o.material) && o.visible){ const m = o.material; planos.push([o, m]); o.material = new THREE.MeshBasicMaterial({color:m.color ? m.color.clone() : 0xffffff, map:m.map || null, transparent:!!m.transparent, opacity:m.opacity ?? 1, side:m.side}); }
+  const planos = []; V3.scene.traverse(o => { if (o.isMesh && !o.esBorde && o.material && !Array.isArray(o.material) && o.visible){ const m = o.material; planos.push([o, m]); o.material = new THREE.MeshBasicMaterial({toneMapped:false, color:m.color ? m.color.clone() : 0xffffff, map:m.map || null, transparent:!!m.transparent, opacity:m.opacity ?? 1, side:m.side}); }
     else if (o.isLineSegments && o.material && o.visible){ planos.push([o, o.material]); o.material = new THREE.LineBasicMaterial({color:0x1d1b18}); } });
   const w = Dm / 1000, h = Hd / 1000, mira = new THREE.Vector3(0, 1, 0).cross(k.out).normalize(), C = O.clone().addScaledVector(k.out, w / 2).addScaledVector(k.dir, sum(xc, x => x) / xc.length / 1000); C.y = h / 2;
   const cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, .01, 40); cam.position.copy(C).addScaledVector(mira, -15); cam.lookAt(C); cam.updateMatrixWorld();
@@ -10206,16 +10252,17 @@ function planoCables(e, l, hoja, nh){
   const IX = 640, IY = 70, IW = 550, IH = 360, ke = Math.min(IW / F.w, IH / F.h), wi = F.w * ke, xi = IX + (IW - wi) / 2, yi = IY + 20 + (IH - F.h * ke) / 2, Q = p => { const [a, b] = F.P(...p); return [xi + a * ke, yi + b * ke]; };
   tx(IX, IY - 10, 'POR DETRÁS, EN 3D', 'pl-nmf', 'font-size:15px'); s += `<image href="${F.url}" x="${r(xi)}" y="${r(yi)}" width="${r(wi)}" height="${r(F.h * ke)}"/>`;
   sup.forEach(o => { const [a, b] = Q([o.x + o.m.ancho / 2, 0, o.z0 + +o.m.alto - 120]); bola(a, b, nro.get(o), '#8a8378', 13); });
-  const nota = (p, q, ya) => { const [a, b] = Q(p), iz = a > xi + wi / 2, xe = a + (iz ? -120 : 120), yb = b + ya; s += `<polyline points="${r(a)},${r(b)} ${r(a + (iz ? -20 : 20))},${r(yb)} ${r(xe)},${r(yb)}" fill="none" class="pl-nl"/><circle cx="${r(a)}" cy="${r(b)}" r="3.5" fill="#111"/><text x="${r(xe + (iz ? -5 : 5))}" y="${r(yb + 6)}" class="pl-nmf pl-halo" style="text-anchor:${iz ? 'end' : 'start'};font-size:16px">${q}</text>`; };
+  // los letreros van por fuera del mueble, cada uno en su renglón, para que no se monten
+  const nota = (p, q, yb) => { const [a, b] = Q(p), iz = a > xi + wi / 2, xe = a + (iz ? -120 : 120); s += `<polyline points="${r(a)},${r(b)} ${r(a + (iz ? -20 : 20))},${r(yb)} ${r(xe)},${r(yb)}" fill="none" class="pl-nl"/><circle cx="${r(a)}" cy="${r(b)}" r="3.5" fill="#111"/><text x="${r(xe + (iz ? -5 : 5))}" y="${r(yb + 6)}" class="pl-nmf pl-halo" style="text-anchor:${iz ? 'end' : 'start'};font-size:16px">${q}</text>`; };
   tr.forEach(t => { const [a, b] = Q(ruta(t)[5]); bola(a + (t.izq ? 14 : -14), b - 10, t.n, '#b3261e'); });
-  nota([t0.sx + (t0.izq ? 10 : -10), 6, t0.z + 300], 'Cable detrás del fondo', -40); nota([t0.sx, 9, t0.z + 12], 'Hueco inclinado', 20); nota([(t0.a + t0.b) / 2, yl, t0.z], 'Luz', 30);
+  nota([t0.sx + (t0.izq ? 10 : -10), 6, t0.z + 300], 'Cable detrás del fondo', yi - 10); nota([t0.sx, 9, t0.z + 12], 'Hueco inclinado', yi + F.h * ke + 14); nota([(t0.a + t0.b) / 2, yl, t0.z], 'Luz', yi + F.h * ke + 36);
   // pasos
-  const y0 = Math.max(cy + 40, yi + F.h * ke + 40), uno = tr.length === 1, mh = t0.mh, nS = uno ? 'el punto S' : 'cada punto S'; s += `<line x1="14" y1="${r(y0 - 22)}" x2="1190" y2="${r(y0 - 22)}" class="pl-nl"/>`;
+  const y0 = Math.max(cy + 40, yi + F.h * ke + 84), uno = tr.length === 1, mh = t0.mh, nS = uno ? 'el punto S' : 'cada punto S'; s += `<line x1="14" y1="${r(y0 - 22)}" x2="1190" y2="${r(y0 - 22)}" class="pl-nl"/>`;
   const P = [['Electricista, antes de colgar', A ? ['Tubo por dentro del muro, del', `apagador A hasta ${nS}.`, 'Dejar 50 cm de cable sueltos.'] : ['Falta el apagador: ponerlo en', 'Diseño. Tubo por el muro hasta', `${nS}, con 50 cm sueltos.`]],
     [uno ? 'Punto S, escondido' : 'Puntos S, escondidos', uno ? [`${cm(Math.round(mx(t0.sx)))} cm de la izquierda,`, `${cm(t0.sz)} cm del piso: detrás del`, `superior ${nro.get(mh)}, en los 1,5 cm de atrás.`] : ['Medidas en el dibujo de frente.', 'Quedan detrás de los superiores,', 'en los 1,5 cm de atrás.']],
     ['Carpintero', [`Hueco inclinado en la base del`, uno ? `superior ${nro.get(mh)}, a 2,5 cm del final` : `superior ${tr.map(t => nro.get(t.mh)).join(' y ')}, a 2,5 cm del final`, '(hoja de la salida del cable).']],
     ['Al colgar', ['Pasar el cable por el hueco.', uno ? `Una sola cinta de ${cm(t0.b - t0.a - 30)} cm` : `Una cinta por tramo: ${tr.map(t => cm(t.b - t.a - 30)).join(' y ')} cm`, 'en el riel.']]];
-  P.forEach(([q, d], i) => { const x = 14 + i * 296; bola(x + 16, y0 - 7, i + 1, '#1d1b18', 16); tx(x + 40, y0, q, 'pl-nmf', 'font-size:18px'); d.forEach((z, j) => tx(x + 40, y0 + 22 + j * 20, z, 'pl-ns', 'font-size:15px')); });
+  P.forEach(([q, d], i) => { const x = 14 + i * 296; bola(x + 16, y0 - 7, i + 1, '#1d1b18', 16); tx(x + 40, y0, q, 'pl-nmf', 'font-size:16px'); d.forEach((z, j) => tx(x + 40, y0 + 22 + j * 20, z, 'pl-ns', 'font-size:15px')); });
   return `<div class="pl-hoja"><svg class="pl-svg" viewBox="-20 0 1220 ${r(y0 + 85)}" style="--fs:20px" xmlns="http://www.w3.org/2000/svg">${s}</svg>
     <div class="pl-fr">${logoPl()}
       <div class="pl-dat"><div><b>Proyecto</b>${esc(pr.cliente || '—')}</div><div><b>Mobiliario</b>Superiores${varios(e) ? ` · pared ${l}` : ''}</div><div><b>Para</b>Electricista e instaladores</div>
@@ -10275,7 +10322,7 @@ function fotoAngulo(e, l, arr, W){
   sol.position.copy(out).addScaledVector(der, -.35).multiplyScalar(5); sol.position.y = 7; V3.scene.add(luz, sol);
   // dilataciones: la tabla se pinta de azul y lleva nombre y medida (pedido del usuario 20-12-2026)
   const pz = cajas3D(pr, e, false).cajas, co = V3.corr || 0, tabs = new Map(cs.filter(c => esDilat(c.m)).map(c => [c, pz.filter(q => String(q.grupo || '').includes('(' + c.m.id.slice(0, 4))).reduce((x, q) => x.union(new THREE.Box3(new THREE.Vector3((q.x + co) / 1000, q.z / 1000, q.y / 1000), new THREE.Vector3((q.x + q.dx + co) / 1000, (q.z + q.dz) / 1000, (q.y + q.dy) / 1000))), new THREE.Box3())])), tb0 = [...tabs.values()].filter(x => !x.isEmpty()).map(x => x.clone().expandByScalar(.004)), azul = o => o.isMesh && tb0.length && !b.setFromObject(o).isEmpty() && tb0.some(x => x.containsBox(b));
-  const planos = []; vis.forEach(o => { if (o.esBorde || !o.material || Array.isArray(o.material)) return; const m = o.material; planos.push([o, m]); o.material = o.isMesh ? new THREE.MeshLambertMaterial(azul(o) ? {color:0x5b8fd0} : {color:m.color ? m.color.clone() : 0xffffff, map:m.map || null, transparent:!!m.transparent, opacity:m.opacity ?? 1, side:m.side}) : new THREE.LineBasicMaterial({color:0x1d1b18}); });
+  const planos = []; vis.forEach(o => { if (o.esBorde || !o.material || Array.isArray(o.material)) return; const m = o.material; planos.push([o, m]); o.material = o.isMesh ? new THREE.MeshLambertMaterial(azul(o) ? {color:0x5b8fd0, toneMapped:false} : {toneMapped:false, color:m.color ? m.color.clone() : 0xffffff, map:m.map || null, transparent:!!m.transparent, opacity:m.opacity ?? 1, side:m.side}) : new THREE.LineBasicMaterial({color:0x1d1b18}); });
   V3.scene.updateMatrixWorld(true); const C = new THREE.Vector3(); cs.forEach(c => C.add(c.box.getCenter(ctr))); C.multiplyScalar(1 / cs.length);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 40); cam.position.copy(C).addScaledVector(dir, 12); cam.lookAt(C); cam.updateMatrixWorld(); const inv = cam.matrixWorld.clone().invert(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), R = [1e9, 1e9, -1e9, -1e9];
   vis.forEach(o => { if (!o.isMesh || o.esBorde || !o.geometry) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const q = o.geometry.boundingBox; m4.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < 8; i++){ v.set(i & 1 ? q.max.x : q.min.x, i & 2 ? q.max.y : q.min.y, i & 4 ? q.max.z : q.min.z).applyMatrix4(m4); R[0] = Math.min(R[0], v.x); R[1] = Math.min(R[1], v.y); R[2] = Math.max(R[2], v.x); R[3] = Math.max(R[3], v.y); } });
@@ -10342,15 +10389,22 @@ function fotoProyecto(lado, W, H){
   V3.scene.traverse(o => { if (o.isLight && o.visible){ lu.push(o); return; } if (!(o.isMesh || o.isLine) || !o.visible) return; b.setFromObject(o); if (b.isEmpty()) return; b.getCenter(ctr); b.getSize(t);
     const dentro = cs.some(c => c.box.clone().expandByScalar(.05).containsPoint(ctr)), muro = !dentro && t.y > 1.2 && Math.min(t.x, t.z) < .3 && Math.max(t.x, t.z) > .5, piso = t.y < .05 && b.max.y < .03 && t.x * t.z > 1.5, techo = !dentro && b.min.y > B.max.y - .03;
     const tapa = muro && ctr.clone().sub(C).dot(dir) > 0 && (t.x < t.z ? (ctr.x - C.x) * dir.x > 0 : ctr.z > C.z); (deco.has(o) || (o.isLine && !dentro) || o.isInstancedMesh || techo || piso || tapa || (!dentro && !muro && !zona.containsPoint(ctr)) ? ocultos : vis).push(o); });
-  ocultos.forEach(o => o.visible = false); lu.forEach(o => o.visible = false); const luz = new THREE.AmbientLight(0xffffff, .8), sol = new THREE.DirectionalLight(0xffffff, .3); sol.position.set(-lado * 3, 7, 5); V3.scene.add(luz, sol);
-  const planos = []; vis.forEach(o => { if (o.esBorde || !o.material || Array.isArray(o.material)) return; const m = o.material; planos.push([o, m]); o.material = o.isMesh ? new THREE.MeshLambertMaterial({color:m.color ? m.color.clone() : 0xffffff, map:m.map || null, transparent:!!m.transparent, opacity:m.opacity ?? 1, side:m.side}) : new THREE.LineBasicMaterial({color:0x1d1b18}); });
+  ocultos.forEach(o => o.visible = false); lu.forEach(o => o.visible = false); 
+  // luz de estudio (pedido del usuario 27-12-2026: que la imagen no se vea mal): lo de encima claro, el frente en su color y el costado más oscuro; con sombra suave en los nichos y en el piso
+  const r = V3.renderer, luz = new THREE.AmbientLight(0xffffff, .6), sol = new THREE.DirectionalLight(0xffffff, .78), ra = B.getSize(t).length() / 2 + .3, sc = sol.shadow.camera, suelo = new THREE.Mesh(new THREE.PlaneGeometry(B.max.x - B.min.x, B.max.z - B.min.z), new THREE.ShadowMaterial({opacity:.16, toneMapped:false}));
+  sol.position.copy(C).add(new THREE.Vector3(-lado * 3, 7, 5).normalize().multiplyScalar(ra * 2)); sol.target.position.copy(C); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.radius = 3; sol.shadow.normalBias = .012; Object.assign(sc, {left:-ra, right:ra, top:ra, bottom:-ra, near:.05, far:ra * 4}); sc.updateProjectionMatrix();
+  suelo.rotation.x = -Math.PI / 2; suelo.position.set(C.x, -.002, C.z); suelo.receiveShadow = true; V3.scene.add(luz, sol, sol.target, suelo);
+  const m = .06, corte = [new THREE.Plane(new THREE.Vector3(1, 0, 0), m - B.min.x), new THREE.Plane(new THREE.Vector3(-1, 0, 0), B.max.x + m), new THREE.Plane(new THREE.Vector3(0, 0, -1), B.max.z + m)];   // las paredes llegan hasta donde llega la cocina
+  // la veta un poco más suave (mezclada con su color promedio), para que se distinga cada pieza; los colores oscuros, algo más claros para que no salgan negros en papel
+  const suave = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 vm = texture2D(map, vUv, 12.); diffuseColor *= mapTexelToLinear(mix(texture2D(map, vUv), vm, .35)); vec3 cm = diffuse * mapTexelToLinear(vm).rgb;\n#else\n vec3 cm = diffuse;\n#endif\n diffuseColor.rgb *= 1. + .5 * (1. - smoothstep(.03, .3, dot(cm, vec3(.3, .59, .11))));'); };
+  const planos = []; vis.forEach(o => { if (o.esBorde || !o.material || Array.isArray(o.material)) return; const m = o.material; planos.push([o, m, o.castShadow, o.receiveShadow]); if (o.isMesh){ b.setFromObject(o); b.getCenter(ctr); o.castShadow = !m.transparent && cs.some(c => c.box.clone().expandByScalar(.05).containsPoint(ctr)); o.receiveShadow = true; } o.material = o.isMesh ? new THREE.MeshLambertMaterial({toneMapped:false, color:m.color ? m.color.clone() : 0xffffff, map:m.map || null, transparent:!!m.transparent, opacity:m.opacity ?? 1, side:m.side, onBeforeCompile:suave}) : new THREE.LineBasicMaterial({color:0x1d1b18}); });
   // perspectiva suave; se acerca hasta que los muebles llenan el cuadro
   const cam = new THREE.PerspectiveCamera(28, W / H, .05, 60), v = new THREE.Vector3(), mide = d => { cam.position.copy(C).addScaledVector(dir, d); cam.lookAt(C); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); const R = [9, 9, -9, -9]; for (let i = 0; i < 8; i++){ v.set(i & 1 ? B.max.x : B.min.x, i & 2 ? B.max.y : B.min.y, i & 4 ? B.max.z : B.min.z).project(cam); R[0] = Math.min(R[0], v.x); R[1] = Math.min(R[1], v.y); R[2] = Math.max(R[2], v.x); R[3] = Math.max(R[3], v.y); } return R; };
   let d = 2; while (d < 30){ const R = mide(d); if (R[2] - R[0] < 1.86 && R[3] - R[1] < 1.86) break; d += .1; } const R = mide(d); cam.setViewOffset(W, H, (R[0] + R[2]) / 4 * W, -(R[1] + R[3]) / 4 * H, W, H);
-  const r = V3.renderer, prev = new THREE.Vector2(); r.getSize(prev); const sombra = r.shadowMap.enabled, fondo = V3.scene.background; r.shadowMap.enabled = false; V3.scene.background = new THREE.Color(0xffffff); r.setSize(W, H, false);
-  const cp = r.clippingPlanes, m = .06; r.clippingPlanes = [new THREE.Plane(new THREE.Vector3(1, 0, 0), m - B.min.x), new THREE.Plane(new THREE.Vector3(-1, 0, 0), B.max.x + m), new THREE.Plane(new THREE.Vector3(0, 0, -1), B.max.z + m)];   // las paredes llegan hasta donde llega la cocina
+  const prev = new THREE.Vector2(); r.getSize(prev); const sombra = r.shadowMap.enabled, fondo = V3.scene.background, tipoS = r.shadowMap.type, gr = [LINEA_G, LINEA_GC, LINEA_GL].filter(Boolean).map(l => [l, l.linewidth]); gr.forEach(([l, g]) => l.linewidth = g * 1.6); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.needsUpdate = true; V3.scene.background = new THREE.Color(0xffffff); r.setSize(W, H, false);
+  const cp = r.clippingPlanes; r.clippingPlanes = corte;
   r.render(V3.scene, cam); const url = r.domElement.toDataURL('image/jpeg', .92), P = (x, y, z) => { const q = new THREE.Vector3(x, y, z).project(cam); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H]; }; r.clippingPlanes = cp;
-  V3.scene.background = fondo; r.shadowMap.enabled = sombra; r.setSize(prev.x || 1, prev.y || 1, false); V3.scene.remove(luz, sol); lu.forEach(o => o.visible = true); ocultos.forEach(o => o.visible = true); planos.forEach(([o, m]) => { o.material.dispose(); o.material = m; }); mvs.forEach((q, i) => { q.t = antes[i]; aplicarMov(q); }); ajustarVisor(); return {url, P, B, w:Math.round(W * Math.min(1, (R[2] - R[0]) / 2 + .07))};   // w = ancho que ocupa la cocina en la foto (centrada)
+  V3.scene.background = fondo; r.shadowMap.enabled = sombra; r.shadowMap.type = tipoS; r.shadowMap.needsUpdate = true; gr.forEach(([l, g]) => l.linewidth = g); r.setSize(prev.x || 1, prev.y || 1, false); V3.scene.remove(luz, sol, sol.target, suelo); sol.shadow.map && sol.shadow.map.dispose(); suelo.geometry.dispose(); suelo.material.dispose(); lu.forEach(o => o.visible = true); ocultos.forEach(o => o.visible = true); planos.forEach(([o, m, ca, re]) => { o.material.dispose(); o.material = m; o.castShadow = ca; o.receiveShadow = re; }); mvs.forEach((q, i) => { q.t = antes[i]; aplicarMov(q); }); ajustarVisor(); return {url, P, B, w:Math.round(W * Math.min(1, (R[2] - R[0]) / 2 + .07))};   // w = ancho que ocupa la cocina en la foto (centrada)
 }
 function planoProyecto(e, hoja, nh){
   const W = 1800, H = 1150, u = [-1, 1].map(l => fotoProyecto(l, W, H)), fs = 46, gap = 70, VW = u[0].w + u[1].w + gap, x0 = [0, u[0].w + gap], tx = (x, y, t, c, ex = '') => `<text x="${x}" y="${y}" class="${c}" ${ex}>${t}</text>`, ms = [...new Set((pr.modulos || []).filter(m => m.espacioId === e.id || !m.espacioId).filter(m => !esForro(m) && !esElectro(m) && !esVacio(m)).flatMap(m => { const q = materialesDe(pr, m) || {}; return [q.est, q.fre]; }).filter(Boolean).map(id => { const c = CATALOGO.find(x => x.id === id); return c ? `${c.marca} ${c.nombre}` : ''; }).filter(Boolean))];
@@ -10755,6 +10809,9 @@ function cajas3D(p, e, conMeson){
         return;
       }
       if (!esTV(m) && !esEst(m) && (W < 120 || Ht < 150 || D < 150)) return;   // el panel y el TV son delgados
+      const abE = luzEst(m) && (m.luzAb || (!!(p.cobros && p.cobros.luzLed) && e.tipoEsp !== 'cocina' && lado < 4 && llevaLuzSup(m)));   // la suya, o la general de los de arriba
+      if (luzEst(m) && (abE || m.luzNic)){ const q = tirasEst(m), inv = paredDe(e, lado) === 'izq' || lado === 4, gL = `${m.nombre} (${m.id.slice(0, 4)}-${Math.round(X)})`, pon = (n, t) => add(gL, n, 'LED', X + (inv ? W - t.x - t.w : t.x), t.y, Z0 + t.z, t.w, 12, 6);
+        if (abE && q.ab) pon('Luz LED bajo superior', q.ab); if (m.luzNic) q.int.forEach(t => pon('Luz LED interior', t)); }
       if (esEst(m)){   // estudio: las mismas medidas de las piezas (geoEst)
         if (W < 150 || Ht < 30 || D < 150) return; const g = `${m.nombre} (${m.id.slice(0, 4)}-${Math.round(X)})`, q = geoEst(m), z = Math.max(0, +m.zocalo || 0), zc = Z0 + z, Wi = W - 2*T, inv = paredDe(e, lado) === 'izq' || lado === 4;   // en esos lados izquierda y derecha se ven al revés
         if (esSep(m)){   // de atrás hacia adelante: respaldo (0), caja, puertas a ras del frente. La parte de arriba va abierta de lado a lado
@@ -11443,9 +11500,25 @@ const MUESTRA_WP = {};
 const muestraWP = w => MUESTRA_WP[w.k] || (MUESTRA_WP[w.k] = lienzoWP(w).then(c => c.toDataURL('image/jpeg', 0.8)));
 /* Veta completa (pedido del usuario 16-12-2026): la muestra del catálogo mide 38 cm y al repetirla se veía el corte.
    Se empareja el tono, se funden los bordes para que empate consigo misma y, si tiene veta, se alarga: corre de seguido por todo el frente. */
-const LARGO_VETA = 2.6;   // cuántas veces se alarga la muestra a lo largo de la veta (38 cm → casi 1 m)
-function telaSinCorte(img, veta){
-  const N = Math.min(512, img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d', {willReadFrequently:true}); x.drawImage(img, 0, 0, N, N);
+// 27-12-2026: con veta ya no se repite la muestra; se arma un tablero de 2,3 × 3,4 m (tejerVeta) y cada pieza toma un pedazo distinto (uvCaja).
+const ANCHO_VETA = 1.5, LARGO_VETA = 2.25;   // cuánto se agranda la muestra a lo ancho y a lo largo de la veta (con 1 y 2,6 salían rayas de cebra). El catálogo no dice cuánto mide la muestra: es a la vista, para que se parezca a la foto del usuario
+// Arma un tablero de 1024 × 1024 recorriendo la muestra de ida y vuelta (al devolverse, la veta empata sola: no hay cortes ni parches),
+// con vueltas de largo distinto y una ondulación suave para que no se note la repetición. Empata consigo mismo en los cuatro bordes.
+function tejerVeta(a, N, sem){
+  const S = 1024, o = new Float32Array(S * S * 3), rnd = semillaRnd(sem), D = Math.PI * 2 / S; for (let i = 0; i < 5; i++) rnd();
+  const ruta = n => {   // n vueltas (par) entre puntos al azar de la muestra; el recorrido completo mide exactamente S
+    const v = []; for (let i = 0; i < n; i++) v.push(i % 2 ? .72 + rnd() * .26 : .02 + rnd() * .26); let L = 0; for (let i = 0; i < n; i++) L += Math.abs(v[(i + 1) % n] - v[i]);
+    const r = new Float32Array(S + 1); let q = 0, ini = 0; for (let i = 0; i <= S; i++){ const d = i / S * L; let l = Math.abs(v[(q + 1) % n] - v[q]); while (d > ini + l && q < n - 1){ ini += l; q++; l = Math.abs(v[(q + 1) % n] - v[q]); } r[i] = (v[q] + (v[(q + 1) % n] - v[q]) * Math.min(1, (d - ini) / l)) * (N - 1); }
+    return r; };
+  const U = ruta(6), V = ruta(6), en = (r, x) => { x = (x % S + S) % S; const i = Math.floor(x), f = x - i; return r[i] * (1 - f) + r[i + 1] * f; }, f = [...Array(8)].map(() => rnd() * 7);
+  for (let x = 0; x < S; x++){ const des = 150 * Math.sin(D * x + f[0]) + 95 * Math.sin(3 * D * x + f[1]) + 40 * Math.sin(7 * D * x + f[2]);   // cada franja va corrida a lo largo: los nudos no quedan en fila
+    for (let y = 0; y < S; y++){ const u = en(U, x + 9 * Math.sin(D * y + f[3]) + 5 * Math.sin(2 * D * y + D * x + f[4]) + 2 * Math.sin(5 * D * y + 2 * D * x + f[5])), v = en(V, y + des);
+      const i = Math.min(N - 2, Math.floor(u)), j = Math.min(N - 2, Math.floor(v)), p = u - i, q = v - j, h = (j * N + i) * 3, k = (y * S + x) * 3;
+      for (let c = 0; c < 3; c++) o[k + c] = (a[h + c] * (1 - p) + a[h + 3 + c] * p) * (1 - q) + (a[h + N * 3 + c] * (1 - p) + a[h + N * 3 + 3 + c] * p) * q; } }
+  return [o, S];
+}
+function telaSinCorte(img, veta, sem = ''){
+  const N = veta ? 257 : Math.min(512, img.width, img.height), cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d', {willReadFrequently:true}); x.drawImage(img, 0, 0, N, N);
   const d = x.getImageData(0, 0, N, N).data; let a = new Float32Array(N * N * 3); for (let i = 0; i < N * N; i++) for (let c = 0; c < 3; c++) a[i * 3 + c] = d[i * 4 + c];
   if (veta){
     let gx = 0, gy = 0; for (let y = 0; y < N - 1; y++) for (let k = 0; k < N - 1; k++){ const i = (y * N + k) * 3 + 1; gx += Math.abs(a[i + 3] - a[i]); gy += Math.abs(a[i + N * 3] - a[i]); }
@@ -11453,6 +11526,8 @@ function telaSinCorte(img, veta){
   }
   const M = [0, 0, 0]; for (let i = 0; i < a.length; i++) M[i % 3] += a[i] / (N * N);
   if (veta) for (let y = 0; y < N; y++) for (let c = 0; c < 3; c++){ let s = 0; for (let k = 0; k < N; k++) s += a[(y * N + k) * 3 + c]; s = M[c] - s / N; for (let k = 0; k < N; k++) a[(y * N + k) * 3 + c] += s; }   // mismo tono de arriba abajo
+  if (veta){ const [o, S] = tejerVeta(a, N, 'veta' + sem); cv.width = cv.height = S; const q = x.createImageData(S, S); for (let i = 0; i < S * S; i++){ for (let c = 0; c < 3; c++) q.data[i * 4 + c] = o[i * 3 + c]; q.data[i * 4 + 3] = 255; } x.putImageData(q, 0, 0);
+    const t = new THREE.CanvasTexture(cv); t.repeat.set(N / S / ANCHO_VETA, N / S / LARGO_VETA); return t; }
   // funde el final con el comienzo; k repone el contraste que se pierde al mezclar
   const funde = (a, W, H, ov, alto) => { const W2 = alto ? W : W - ov, H2 = alto ? H - ov : H, o = new Float32Array(W2 * H2 * 3), at = (p, q, c) => a[(alto ? p * W + q : q * W + p) * 3 + c], L = alto ? H2 : W2, T = alto ? W : H;
     let ab = 0, aa = 0, bb = 0; for (let p = 0; p < ov; p++) for (let q = 0; q < T; q++){ const u = at(p + L, q, 1) - M[1], v = at(p, q, 1) - M[1]; ab += u * v; aa += u * u; bb += v * v; } const co = Math.max(0, ab / (Math.sqrt(aa * bb) || 1));
@@ -11461,7 +11536,7 @@ function telaSinCorte(img, veta){
     return [o, W2, H2]; };
   let W = N, H = N; [a, W, H] = funde(a, W, H, Math.round(N * 0.3), true); [a, W, H] = funde(a, W, H, Math.round(N * 0.16), false);
   cv.width = W; cv.height = H; const o = x.createImageData(W, H); for (let i = 0; i < W * H; i++){ for (let c = 0; c < 3; c++) o.data[i * 4 + c] = a[i * 3 + c]; o.data[i * 4 + 3] = 255; } x.putImageData(o, 0, 0);
-  const t = new THREE.CanvasTexture(cv); t.repeat.set(N / W, N / H / (veta ? LARGO_VETA : 1)); return t;
+  const t = new THREE.CanvasTexture(cv); t.repeat.set(N / W, N / H); return t;
 }
 function texturaDe(id){
   if (String(id).startsWith('WP:')) return texCache[id] || (texCache[id] = texturaWP(id.slice(3)));
@@ -11469,7 +11544,7 @@ function texturaDe(id){
     const src = imagenDe(id);
     texCache[id] = !src ? Promise.resolve(null) : new Promise(ok => {
       const img = new Image();
-      img.onload = () => { let t; try { if (String(id).startsWith('MS:')) throw 0; t = telaSinCorte(img, (matInfo(id) || {}).veta); } catch(err){ t = new THREE.Texture(img); } t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      img.onload = () => { let t; try { if (String(id).startsWith('MS:')) throw 0; t = telaSinCorte(img, (matInfo(id) || {}).veta, id); } catch(err){ t = new THREE.Texture(img); } t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; t.needsUpdate = true; ok(t); };
       img.onerror = () => ok(null); img.src = src;
     });
@@ -11501,6 +11576,8 @@ async function materialDe(id){
     : {color:col('#dcd9d3'), roughness:0.18, clearcoat:0.5});
   return matCache[id] = std(t ? {map:t, roughness:0.58} : {color:col(matInfo(id).color || '#ddd8cf'), roughness:0.58});
 }
+// Fondo de las ranuras del alistonado: la misma melamina en sombra, para que los listones se distingan del tablero liso
+const matRanura = (id, m) => matCache['ranura ' + id] || (matCache['ranura ' + id] = Object.assign(m.clone(), {color:m.color.clone().multiplyScalar(.3)}));
 // Azulejo tipo metro (7,5 × 15 cm) blanco con boquilla gris, para el salpicadero
 function texturaAzulejo(){
   const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d', {willReadFrequently:true});
@@ -11515,16 +11592,16 @@ function texturaAzulejo(){
   return tx;   // la caja del salpicadero usa UV en metros (uvCaja): 512 px = 0,6 m de azulejo
 }
 // Luz de cuarto para los reflejos y la iluminación suave (como un estudio con ventanas): se hace una vez
-function entornoLuz(renderer){
+function entornoLuz(renderer, techo = 5, frente = 2.2){
   const s = new THREE.Scene(), caja = new THREE.BoxGeometry(1, 1, 1);
   const cuarto = new THREE.Mesh(caja, new THREE.MeshBasicMaterial({color:new THREE.Color(0.55, 0.53, 0.5), side:THREE.BackSide}));
   cuarto.scale.set(14, 7, 14); cuarto.position.set(0, 3.5, 0); s.add(cuarto);
   const luz = (x, y, z, sx, sy, sz, k) => { const m = new THREE.Mesh(caja, new THREE.MeshBasicMaterial({color:new THREE.Color(k, k * 0.98, k * 0.94)}));
     m.position.set(x, y, z); m.scale.set(sx, sy, sz); s.add(m); };
-  luz(0, 6.9, 1, 7, 0.1, 5, 5);      // techo
+  luz(0, 6.9, 1, 7, 0.1, 5, techo);      // techo
   luz(-6.9, 3.2, 2, 0.1, 2.6, 4, 4); // ventana a la izquierda
   luz(6.9, 3, 0, 0.1, 2.2, 3, 2);    // ventana a la derecha (más tenue)
-  luz(0, 3, 6.9, 6, 3, 0.1, 2.2);    // detrás de quien mira
+  luz(0, 3, 6.9, 6, 3, 0.1, frente);    // detrás de quien mira
   const pm = new THREE.PMREMGenerator(renderer), tex = pm.fromScene(s, 0.04).texture; pm.dispose();
   return tex;
 }
@@ -11534,27 +11611,32 @@ function uvCaja(geo, c, S, caja = {}){
   const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
   const p = geo.parameters, dims = [p.width, p.height, p.depth];
   const gr = caja.veta === 'v' ? 1 : caja.veta === 'w' ? (caja.muro || 0) : dims.indexOf(Math.max(...dims));
+  // Cada pieza sale de otro pedazo del tablero; las que van una sobre otra a lo largo de la veta (gavetas) siguen el mismo dibujo. Mesón, wallpanel y azulejo no se corren
+  let du = 0, dv = 0; if (c && caja.mat && caja.x != null && !/^(MS|WP):/.test(caja.mat) && (TEXTURAS[caja.mat] || (matInfo(caja.mat) || {}).veta)){ const r = semillaRnd([caja.x, caja.z, caja.y].map((v, i) => i === gr ? '' : Math.round(v)).join('|')); r(); du = r() * 7; dv = r() * 11; }
   for (let i = 0; i < pos.count; i++){
     const n = [Math.abs(nor.getX(i)), Math.abs(nor.getY(i)), Math.abs(nor.getZ(i))];
     const w = [pos.getX(i) + c.x, pos.getY(i) + c.y, pos.getZ(i) + c.z];
     const ej = [0, 1, 2].filter(a => n[a] < 0.5);
     let [a, b] = ej; if (ej.includes(gr)){ b = gr; a = ej.find(q => q !== gr); }
-    uv.setXY(i, w[a] / S, w[b] / S);
+    uv.setXY(i, w[a] / S + du, w[b] / S + dv);
   }
   uv.needsUpdate = true;
 }
 const ESCALA_TEX = 380;   // mm de tablero que cubre una muestra de textura
+// Tono "neutral" (como el PBR Neutral de Khronos): el color de la melamina se ve como en el catálogo; el de cine (ACES) lo oscurecía y le subía el contraste (27-12-2026)
+function tonoFiel(){ const k = 'tonemapping_pars_fragment', s = THREE.ShaderChunk[k], v = 'vec3 CustomToneMapping( vec3 color ) { return color; }'; if (!s.includes(v)) return;
+  THREE.ShaderChunk[k] = s.replace(v, `vec3 CustomToneMapping( vec3 color ) { color *= toneMappingExposure; float p = max(color.r, max(color.g, color.b)); if (p < .8) return color; float n = 1. - .04 / (p - .6); color *= n / p; return mix(color, vec3(n), 1. - 1. / (.15 * (p - n) + 1.)); }`); }
 const V3 = {renderer:null, scene:null, camera:null, controls:null, bounds:null, vista:'arriba'};   // arranca desde arriba y de lado, como en SketchUp
 function iniciarVisor(){
   if (V3.renderer) return;
   const host = $('#v3dLienzo');
   const r = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
   r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92;
+  r.outputEncoding = THREE.sRGBEncoding; tonoFiel(); r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = .86;
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.domElement.style.display = 'block';
   host.appendChild(r.domElement);
-  V3.renderer = r; { const rr = r.render.bind(r); r.render = (sc, cam) => { if (LINEA_G) r.getSize(LINEA_G.resolution); rr(sc, cam); }; }   // las líneas gruesas se miden en píxeles de la imagen
+  V3.renderer = r; { const rr = r.render.bind(r); r.render = (sc, cam) => { if (LINEA_G) [LINEA_G, LINEA_GC, LINEA_GL].forEach(l => r.getSize(l.resolution)); rr(sc, cam); }; }   // las líneas gruesas se miden en píxeles de la imagen
   V3.camera = new THREE.PerspectiveCamera(36, 1, 0.05, 200);
   V3.controls = new THREE.OrbitControls(V3.camera, r.domElement);
   V3.controls.enableDamping = false;   // al soltar el mouse se queda quieta (pedido del usuario 05-12-2026)
@@ -11634,10 +11716,13 @@ const PISOS_DIS = {madera:['Madera', '#b98f66', 'madera'], clara:['Madera clara'
 const ambienteDis = () => { const p = PISOS_DIS[pr.pisoDis] || PISOS_DIS.madera; return {...AMBIENTES.diseno, piso:p[1], tipoPiso:p[2]}; };
 let LINEA_DIS = null;
 // Bordes de Diseño gruesos y negros como en SketchUp (pedido del usuario 19-12-2026): LineSegments2 de three; sin ellas, líneas de 1 píxel
-let LINEA_G = null;
-function bordes3D(geo){ let ln;
-  if (V3.dis && THREE.LineSegments2 && THREE.LineMaterial){ LINEA_G = LINEA_G || new THREE.LineMaterial({color:0x14110e, linewidth:1.7, resolution:new THREE.Vector2(1000, 700)});
-    ln = new THREE.LineSegments2(new THREE.LineSegmentsGeometry().setPositions(geo.attributes.position.array), LINEA_G); ln.esBorde = true; geo.dispose(); }
+// Negro de verdad (sin pasar el color a lineal salía gris café); en melaminas muy oscuras la línea va gris clara para que se vea dónde termina cada pieza
+let LINEA_G = null, LINEA_GC = null, LINEA_GL = null;
+const negroL = h => new THREE.Color(h).convertSRGBToLinear();
+const esOscura = id => { const c = String(id || '') && !/^(MS|WP):/.test(id) && TEXTURAS[id] && matInfo(id).color; if (!c) return false; const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 < 48; };
+function bordes3D(geo, oscura, fina){ let ln;
+  if (V3.dis && THREE.LineSegments2 && THREE.LineMaterial){ if (!LINEA_G) [LINEA_G, LINEA_GC, LINEA_GL] = [[0x2a2520, 1.7], [0x8b867e, 1.7], [0x3a322a, 1]].map(([h, g]) => new THREE.LineMaterial({color:negroL(h), linewidth:g, resolution:new THREE.Vector2(1000, 700)}));
+    ln = new THREE.LineSegments2(new THREE.LineSegmentsGeometry().setPositions(geo.attributes.position.array), oscura ? LINEA_GC : fina ? LINEA_GL : LINEA_G); ln.esBorde = true; geo.dispose(); }
   else ln = new THREE.LineSegments(geo, linea3D());
   ln.raycast = () => {}; return ln; }
 const linea3D = () => V3.dis ? LINEA_DIS || (LINEA_DIS = new THREE.LineBasicMaterial({color:0x2e2620, transparent:true, opacity:0.75}))   // en Diseño (más marcadas desde el 19-12-2026: pedido del usuario, que se note dónde termina cada mueble)
@@ -11795,7 +11880,7 @@ async function construirEscena(sel){
   if (V3.scene) V3.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   const amb = V3.dis ? ambienteDis() : AMBIENTES[$('#v3dFondo').value] || AMBIENTES.sketchup;
   const sc = new THREE.Scene(); sc.background = new THREE.Color(amb.fondo);
-  if (!V3.env) V3.env = entornoLuz(V3.renderer);
+  if (!V3.env) V3.env = entornoLuz(V3.renderer, 2.6, 3.4);   // menos luz de techo: el piso y las tapas no se ven quemados
   sc.environment = V3.env;   // reflejos y luz suave de cuarto en todos los materiales
   if (!cajas.length){ V3.scene = sc; V3.bounds = null; return false; }
   const losas = {}, resto = [], contornos = [];   // las losas del mesón van juntas, con un solo contorno
@@ -11818,10 +11903,10 @@ async function construirEscena(sel){
     const ctr = {x:(c.x + c.dx/2) / 1000, y:(c.z + c.dz/2) / 1000, z:(c.y + c.dy/2) / 1000};
     const wpM = String(c.mat).startsWith('WP:') && WALLPANELES.find(w => 'WP:' + w.k === c.mat);
     uvCaja(geo, ctr, (wpM ? wpM.ancho : ESCALA_TEX) / 1000, c);
-    const me = new THREE.Mesh(geo, mats[c.mat]); me.position.set(ctr.x, ctr.y, ctr.z);
+    const me = new THREE.Mesh(geo, c.nombre === 'Respaldo del alistonado' ? matRanura(c.mat, mats[c.mat]) : mats[c.mat]); me.position.set(ctr.x, ctr.y, ctr.z);
     me.castShadow = me.receiveShadow = true;
     if (bordes && !c.sinBorde){   // bordes negros de cada pieza, como en SketchUp (no reciben clics)
-      me.add(bordes3D(new THREE.EdgesGeometry(geo))); }
+      me.add(bordes3D(new THREE.EdgesGeometry(geo), esOscura(c.mat), /list[oó]n/i.test(c.nombre || ''))); }   // en los listones la línea va delgada: lo que los separa es la sombra
     if (c.grupo && conLuz.has(c.grupo) && !c.mov){   // luz LED (siempre cálida): un clic en la luz o en su mueble la enciende o la apaga
       const lz = V3.luces[c.grupo] || (V3.luces[c.grupo] = {mat:mats.LED.clone(), focos:[]});
       if (c.mat === 'LED'){ me.material = lz.mat;
@@ -11896,12 +11981,12 @@ async function construirEscena(sel){
   // Luces: la luz del cuarto (entorno) hace casi todo; el "sol" cálido da las sombras suaves y una luz de relleno las aclara
   sc.add(new THREE.HemisphereLight(0xfffaf2, 0x9c9488, 0.22));
   if (esS){ const lt = new THREE.DirectionalLight(0xfff1e0, 0.75); lt.position.set(L * 0.6, H + 1.5, -D - 3); lt.target.position.set(L / 2, H * 0.4, 0); sc.add(lt, lt.target); }   // la cara de atrás también se ve
-  const sol = new THREE.DirectionalLight(0xfff1e0, 1.05);
+  const sol = new THREE.DirectionalLight(0xfffaf3, .8);
   sol.position.set(L * 0.35 - 1.2, H + 2.6, D + 2.8); sol.target.position.set(L/2, H * 0.3, 0);
   sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096); sol.shadow.bias = -0.00025; sol.shadow.normalBias = 0.015;
   const sh = sol.shadow.camera, R0 = Math.max(L, H, D) / 2 + 1.6; sh.left = -R0; sh.right = R0; sh.top = R0; sh.bottom = -R0; sh.near = 0.1; sh.far = 25;
   sc.add(sol, sol.target);
-  const relleno = new THREE.DirectionalLight(0xeef2ff, 0.28); relleno.position.set(L + 2, H + 1, D + 3); sc.add(relleno);
+  const relleno = new THREE.DirectionalLight(0xffffff, .5); relleno.position.set(L + 2, H + 1, D + 3); sc.add(relleno);
   V3.scene = sc;
   return true;
 }
@@ -12256,9 +12341,12 @@ function pintarBarrasDis(){
   ladosDe(e).forEach(l => malFr(e, l).forEach(({o, q}) => { const d = cm(Math.ceil(LIBRE_FR - q.libre)); av.unshift({t:`"${o.m.nombre}" queda muy pegado ${q.viga ? 'a la viga' : 'al techo'}: faltan los 2 cm libres para el gancho (anclaje francés). Bájalo ${d} cm o hazlo ${d} cm menos alto.`, m:o.m}); }));
   ladosDe(e).forEach(l => { const t = avisoLuz(pr, e, l); if (t) av.push({t:t + '. Ya se corrió sola; díselo al carpintero.', m:disposicion(pr, e, l).find(o => llevaLuzSup(o.m)).m}); });
   ladosDe(e).forEach(l => (window.THREE ? chocaCol(e, l) : []).forEach(q => av.unshift({t:`"${q.m.nombre}" se mete ${cm(q.n)} cm en la columna (pared ${l}). Angóstalo ${cm(q.n)} cm por el lado de la columna.`, m:q.m})));
+  pr.modulos.filter(m => m.espacio === e.id && m.unA).forEach(m => { const a = pr.modulos.find(q => q.id === m.unA); if (!a) return;
+    if (esDesk(a) ? a.caj === m.unL : +a.gavetas > 0) av.push({t:`"${m.nombre}" le tapa las gavetas a "${a.nombre}": ${esDesk(a) ? 'pasa la cajonera al otro lado' : 'quítale las gavetas o únelo a otro escritorio'}.`, m:a});
+    const h = (+m.piso || 0) + (+m.alto || 0) - (+a.piso || 0) - (+a.alto || 0); if (Math.abs(h) >= 1) av.push({t:`Los dos escritorios en L quedan a distinta altura: ${cm(Math.abs(h))} cm.`, m}); });
   if (clo && !varios(e)) disposicion(pr, e, 1).filter(o => esEsqAr(o.m)).forEach(o => av.unshift({t:`El esquinero es para ${esEst(o.m) ? 'estudios' : 'closets'} en L o en U: escoge la forma arriba.`, m:o.m}));
-  if (clo && pr.casa){ const hs = CASA.huecosCoc(pr, e); disposicion(pr, e, 1).filter(o => !esHueco(o.m) && !esForro(o.m)).forEach(o => { const h = hs.find(q => Math.min(q.b, o.x + (+o.m.ancho || 0)) - Math.max(q.a, o.x) >= 5); if (h) av.unshift({t:`"${o.m.nombre}" tapa la ${h.t} de la casa: esa ${h.t} va de ${cm(h.a)} a ${cm(h.b)} cm desde la izquierda.`, m:o.m}); }); }
-  if (clo) ladosDe(e).filter(l => l > 1).forEach(l => { const iz = paredDe(e, l) === 'izq', L = +e.ancho || 0, W = o => +o.m.ancho || 0, F = o => +o.m.prof || 0, est = esEstD(e), va = o => !esHueco(o.m) && !esForro(o.m) && !esDilat(o.m);   // closets en L o U: dos módulos no se pueden montar en la esquina
+  if (clo && pr.casa){ const hs = CASA.huecosCoc(pr, e); disposicion(pr, e, 1).filter(o => !esHueco(o.m) && !esForro(o.m) && !enLe(o.m)).forEach(o => { const h = hs.find(q => Math.min(q.b, o.x + (+o.m.ancho || 0)) - Math.max(q.a, o.x) >= 5); if (h) av.unshift({t:`"${o.m.nombre}" tapa la ${h.t} de la casa: esa ${h.t} va de ${cm(h.a)} a ${cm(h.b)} cm desde la izquierda.`, m:o.m}); }); }
+  if (clo) ladosDe(e).filter(l => l > 1).forEach(l => { const iz = paredDe(e, l) === 'izq', L = +e.ancho || 0, W = o => +o.m.ancho || 0, F = o => +o.m.prof || 0, est = esEstD(e), va = o => !enLe(o.m) && !esHueco(o.m) && !esForro(o.m) && !esDilat(o.m);   // closets en L o U: dos módulos no se pueden montar en la esquina
     disposicion(pr, e, 1).filter(va).forEach(a => { const d = iz ? a.x : L - a.x - W(a); disposicion(pr, e, l).filter(va).forEach(b => { if (est && (a.z0 >= b.z0 + +b.m.alto || b.z0 >= a.z0 + +a.m.alto)) return; const tapa = (q, z) => !est && av.unshift({t:`"${q.m.nombre}" queda en la esquina y "${z.m.nombre}" le tapa el frente: pon ahí el Esquinero.`, m:q.m});   // el de la esquina no abre
       if (!esEsqTaller(a.m) && b.x >= F(a) - 5 && b.x < F(a) + 500 && d < F(b) - 20) tapa(a, b); else if (!esEsqTaller(b.m) && d >= F(b) - 5 && d < F(b) + 500 && b.x < F(a) - 20) tapa(b, a);
       const n = Math.min(F(b) - d, F(a) - b.x); if (n >= 5) av.unshift({t:`"${a.m.nombre}" y "${b.m.nombre}" se montan ${cm(Math.round(n))} cm en la esquina: corre uno.`, m:b.m}); }); }); });
@@ -12277,6 +12365,7 @@ const cambiosDe = m => listaDis().filter(([, v]) => disGrupo(v) === grupoMod(m) 
 function cambiarPor(m, k){
   const n = nuevoModulo(k), i = pr.modulos.indexOf(m); if (i < 0) return;
   ['id', 'espacio', 'lado', 'fila', 'cant', 'ancho', 'anchoPedido', 'alto', 'prof', 'piso', 'xl', 'xlLado', 'salePared', 'poyo', 'patas', 'matPropio', 'matEstructura', 'matFrente', 'mismoFrente', 'notas'].forEach(q => { if (m[q] !== undefined && !(esEst(n) && filaDe(n) === 'abajo' && /^(alto|prof|piso|poyo|patas)$/.test(q))) n[q] = clone(m[q]); });   // entre muebles de estudio de abajo cada uno conserva su alto y su fondo
+  if (n.fila === 'arriba' && enLe(m)) delete n.fila; if (luzEst(m) && luzEst(n)){ if (m.luzAb) n.luzAb = true; if (m.luzNic || (m.luzInt && !esEst(m))) n[esEst(n) ? 'luzNic' : 'luzInt'] = true; }
   if (!esEst(n)) ['zocalo', 'bajaPuerta'].forEach(q => { if (m[q] !== undefined && n[q] !== undefined) n[q] = m[q]; }); if (m.giro && giraMod(espDis(), n)) n.giro = m.giro;
   if (llevaPuertaV(m) && llevaPuertaV(n)) ['vidrio', 'humo', 'marco'].forEach(q => { if (m[q] !== undefined) n[q] = m[q]; }); if (m.luzInt && (esAltoMP(n) || n.tipo === 'esqSup' || esAlacena(n))) n.luzInt = true; if (puedeLuzSup(m)){ delete n.luzNueva; if (m.sinLuz && puedeLuzSup(n)) n.sinLuz = true; }
   if (m.piso === undefined && n.clase !== 'estFlot') delete n.piso; n.anchoPedido = n.ancho; if (m.xl == null) ['xl', 'xlLado'].forEach(q => delete n[q]); else if (esEsqTaller(n) && m.xlLado === (m.lado || 1)) n.esqSuelto = true;
@@ -12313,8 +12402,9 @@ function pintarEdDis(){
     ...((esAltoMP(m) || m.tipo === 'alacena' || m.tipo === 'bajoPuertas' || m.tipo === 'cajonPuerta' || (esq && !esClo(m) && !magicaEsq(m))) ? [['entrepanos', 'Entrepaños', +m.entrepanos || 0, 0, 10]] : [])];
   const medH = med.length + cant.length ? `<div class="ds-eo ds-md">${med.map(([k, t, v]) => F(t, `<input type="number" step="0.1" min="0" data-dmed="${k}" value="${cmVal(v ?? (+m[k] || 0))}" aria-label="${t} en cm">`)).join('')}${cant.map(([k, t, v, a, b]) => F(t, `<input type="number" step="1" min="${a}" max="${b}" data-dcant="${k}" value="${v}" aria-label="${t}">`)).join('')}</div>` : '';
   const pv = llevaPuertaV(m) ? `<div class="ds-pu">${F('Material de la puerta', `<div class="ds-op ds-pv">${[['', 'Melamina'], ['mel', 'Marco melamina y vidrio'], ['alu', 'Marco aluminio y vidrio']].map(([a, t]) => `<button type="button" data-ded="vidrio" data-v="${a}" class="${tipoVid(m) === a ? 'on' : ''}">${t}</button>`).join('')}</div>`)}${vidrioDe(m) ? F('Vidrio', ops('humo', m.humo ? 1 : '', [['', 'Claro'], [1, 'Ahumado']])) : ''}</div>` : '';
-  if (e && !esEsqTaller(m)){ const im = imanesDe(e, ladoDe(e, m), m), bo = [...(esLibre(m) && it && topesEn(pr, e, ladoDe(e, m), it.x, +m.ancho || 0, m).length ? [['encima', 'Encima del mueble']] : []), ...bordesDis(e, m).flatMap(([q, i]) => [['pizq' + q.id, `${q.nombre}${i}, izquierda`], ['pder' + q.id, `${q.nombre}${i}, derecha`], ...(esViga(q) && filaDe(m) === 'arriba' ? [['pbaj' + q.id, `Debajo de la ${q.nombre.toLowerCase()}${i}`]] : [])]), ...(im.some(q => q.t === 'guia') ? [['guia', 'Guía']] : []), ...(filaDe(m) === 'arriba' && guiasAlto(e).length ? [['alto', 'Altura de la guía']] : [])]; if (bo.length) o += `<div class="ds-pu">${F('Pegar a', ops('pegar', '-', bo))}</div>`; }
+  if (e && !esEsqTaller(m)){ const im = imanesDe(e, ladoDe(e, m), m), bo = [...(esLibre(m) && !enLe(m) && it && topesEn(pr, e, ladoDe(e, m), it.x, +m.ancho || 0, m).length ? [['encima', 'Encima del mueble']] : []), ...bordesDis(e, m).flatMap(([q, i]) => [['pizq' + q.id, `${q.nombre}${i}, izquierda`], ['pder' + q.id, `${q.nombre}${i}, derecha`], ...(esViga(q) && filaDe(m) === 'arriba' ? [['pbaj' + q.id, `Debajo de la ${q.nombre.toLowerCase()}${i}`]] : [])]), ...(im.some(q => q.t === 'guia') ? [['guia', 'Guía']] : []), ...(filaDe(m) === 'arriba' && guiasAlto(e).length ? [['alto', 'Altura de la guía']] : [])]; if (bo.length) o += `<div class="ds-pu">${F('Pegar a', ops('pegar', '-', bo))}</div>`; }
   if (esSep(m)) o += `<div class="ds-pu">${F('TV en el centro', ops('tv', m.tv ? 1 : '', [['', 'No'], [1, 'Sí']]))}${m.tv ? F('Pulgadas', ops('pulgadas', +m.pulgadas || 55, PULG.filter(v => v < 90).map(v => [v, v]))) + F('Base del TV', ops('base', m.base || 'taller', [['taller', 'Nosotros'], ['cliente', 'Cliente'], ['no', 'Sin']])) : ''}${F('Columna de nichos', ops('nicho', m.nicho || '', [['', 'Sin'], ['izq', 'Izquierda'], ['der', 'Derecha']]))}${m.nicho ? F('Luz en los nichos', ops('led', m.led ? 1 : '', [['', 'No'], [1, 'Sí']])) : ''}${F('Panel alto', ops('panelAlto', m.panelAlto || '', [['', 'Sin'], ['puerta', 'Puerta'], ['fijo', 'Fijo']]))}${F('Costado final', ops('remate', m.remate || '', [['', 'Sin'], ['izq', 'Izquierda'], ['der', 'Derecha'], ['ambos', 'Los dos']]))}</div>`;
+  if (esDesk(m) && e && (enLe(m) || paraL(pr, e, m).length)) o += `<div class="ds-pu">${F('Unir en L a otro escritorio', ops('unir', m.unA ? m.unL : enLe(m) ? 'suelto' : '', [['', 'No'], ...(paraL(pr, e, m).length ? [['izq', 'Por la izquierda'], ['der', 'Por la derecha']] : []), ...(enLe(m) && !m.unA ? [['suelto', 'Suelto']] : [])]))}</div>`;
   if (esDesk(m)) o += `<div class="ds-pu">${F('Cajonera', ops('caj', m.caj || '', [['', 'Sin'], ['izq', 'Izquierda'], ['der', 'Derecha']]))}</div>`;
   if (it && m.tipo === 'dilatacionSup') o += `<div class="ds-pu">${F('Forma', ops('enL', m.enL ? 1 : '', [['', 'Recta'], [1, 'En L']]))}</div>`;
   if (it && esDilat(m)){ const r = frenteVecino(e, m); if (r && Math.abs(r - frenteDilat(m)) > 3) o += `<div class="ds-pu">${F('Hacia adelante o atrás', ops('ras', '-', [['si', 'Al ras del mueble']]))}</div>`; }
@@ -12324,7 +12414,9 @@ function pintarEdDis(){
   if (llevaZoc(m)) o += `<div class="ds-pu">${F('Base', ops('zocOp', baseDe(m), OPS_BASE(m)))}</div>`;
   if (m.tipo === 'estructura') o += `<div class="ds-pu">${F('Quién la pone', ops('pone', m.pone || '', [['', 'Nosotros'], ['tubo', 'Cliente'], ['todo', 'Todo él']]))}<p class="muted" style="margin:4px">Cliente: él pone el metal y nosotros el tablero. Todo él: no se cobra nada.</p></div>`;
   const luI = e && e.tipoEsp === 'cocina' && ladoDe(e, m) < 4 && puedeLuzSup(m) && !esDilat(m), luB = (a, t, on) => `<button type="button" data-ded="${a}" data-v="${on ? '' : 1}" aria-pressed="${on}" class="${on ? 'on' : ''}">${t}</button>`;
-  if (luI || (vid && filaDe(m) === 'arriba')) o += `<div class="ds-pu">${F('Luz LED', `<div class="ds-op">${luI ? luB('luzInf', 'Inferior', !!(pr.cobros && pr.cobros.luzLed) && !m.sinLuz) : ''}${vid ? luB('luzInt', 'Interna', !!m.luzInt) : ''}</div>`)}</div>`;
+  const tE = tirasEst(m), abE = !!tE.ab, inE = tE.int.length > 0;
+  if (abE || inE) o += `<div class="ds-pu">${F('Luz LED', `<div class="ds-op">${abE ? luB('luzAb', 'Inferior', !!m.luzAb || (!!(pr.cobros && pr.cobros.luzLed) && llevaLuzSup(m))) : ''}${inE ? luB('luzNic', m.clase === 'estRep' ? 'Entre repisas' : 'En cada nicho', !!m.luzNic) : vid ? luB('luzInt', 'Interna', !!m.luzInt) : ''}</div>`)}</div>`;
+  else if (luI || (vid && filaDe(m) === 'arriba')) o += `<div class="ds-pu">${F('Luz LED', `<div class="ds-op">${luI ? luB('luzInf', 'Inferior', !!(pr.cobros && pr.cobros.luzLed) && !m.sinLuz) : ''}${vid ? luB('luzInt', 'Interna', !!m.luzInt) : ''}</div>`)}</div>`;
   else if (vid) o += F('Luz interior', ops('luzInt', m.luzInt ? 1 : '', [['', 'No'], [1, 'Sí']]));
   if (m.tipo === 'cajonPuerta') o += F('Alto de la gaveta', ops('cajonMitad', m.cajonMitad ? 1 : '', [['', 'Medida'], [1, 'Mitad y mitad']]));
   if (m.tipo === 'esqGola') o += F('Adentro', ops('interior', magicaEsq(m) ? 'magica' : 'entrepano', [['entrepano', 'Entrepaño'], ['magica', 'Canasta']]));
@@ -13308,15 +13400,15 @@ function letreroDis(ev, t){ let r = $('#disEsc'); if (!r){ r = document.createEl
 /* Mover con libertad: el horno por toda la pared (a los lados y en altura, se pega encima de los muebles); un mueble girado o separado de la pared, por el piso */
 function ejesPared(e, l){ const P = (x, y) => { const q = aMundo(e, l, {x, y, z:0, dx:0, dy:0}, null); return new THREE.Vector3(q.x, 0, q.y); }, o = P(0, 0); return {dir:P(1000, 0).sub(o).normalize(), out:P(0, 1000).sub(o).normalize()}; }
 function agarreLibre(g, ev){ const e = espDis(); if (g.l > 3 || !(esLibre(g.m) || g.g)) return null; const r = rayoDis(ev), k = ejesPared(e, g.l), p0 = r.intersectBox(g.box, new THREE.Vector3()) || g.box.getCenter(new THREE.Vector3());
-  const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(esLibre(g.m) || Math.abs(r.direction.y) <= .16 ? k.out : new THREE.Vector3(0, 1, 0), p0), q = r.intersectPlane(pl, new THREE.Vector3()); return q && {...k, pl, p0:q}; }
+  const pl = new THREE.Plane().setFromNormalAndCoplanarPoint((esLibre(g.m) && !enLe(g.m)) || Math.abs(r.direction.y) <= .16 ? k.out : new THREE.Vector3(0, 1, 0), p0), q = r.intersectPlane(pl, new THREE.Vector3()); return q && {...k, pl, p0:q}; }
 function moverLib(a, ev){ if (!a.va && Math.hypot(ev.clientX - a.x, ev.clientY - a.y) <= 5) return; if (!a.va){ a.va = true; if (a.nuevo) ponerSel([a.c.m.id]); } const F = a.fl, ob = a.pt && !ev.altKey ? puntaEn(ev, [a.c.m.id], ev.pointerType === 'touch' ? 30 : 18) : null, q = ob ? ob.p.clone().sub(a.pt).add(F.p0) : rayoDis(ev).intersectPlane(F.pl, new THREE.Vector3()); puntoDis(ob && ob.p, 'Punta con punta'); if (!q || !DIS.marca) return; const li = ob ? null : aLaLinea(a, ev); if (li) puntoDis(li.p, 'En la línea');
   const e = espDis(), c = a.c, m = c.m, W = +m.ancho || 0, L = largoLado(e, c.l), D = q.sub(F.p0), dx = D.dot(F.dir) * 1000, al = ev.altKey || !!ob, cerca = (v, l, t) => al ? undefined : l.filter(z => Math.abs(z - v) <= t).sort((p, r) => Math.abs(p - v) - Math.abs(r - v))[0]; let peg = false, ds = 0, dz = 0;
-  if (esLibre(m)){ let x = c.it.x + (li && li.dx !== undefined ? li.dx : dx); const bo = [0, L, ...DIS.cajas.filter(o => o.m !== m && o.l === c.l).flatMap(o => [o.it.x, o.it.x + (+o.m.ancho || 0)]), ...imanesDe(e, c.l, m).map(z => z.x)], nx = cerca(x, bo.flatMap(b => [b, b - W]), 40);
+  if (esLibre(m) && !enLe(m)){ let x = c.it.x + (li && li.dx !== undefined ? li.dx : dx); const bo = [0, L, ...DIS.cajas.filter(o => o.m !== m && o.l === c.l).flatMap(o => [o.it.x, o.it.x + (+o.m.ancho || 0)]), ...imanesDe(e, c.l, m).map(z => z.x)], nx = cerca(x, bo.flatMap(b => [b, b - W]), 40);
     if (nx !== undefined){ x = nx; peg = true; } x = Math.max(0, Math.min(L - W, Math.round(x))); const te = altoLado(e, c.l) || techoEsp(e) || 2600; let z = c.it.z0 + (li && li.dz !== undefined ? li.dz : D.y * 1000); const nz = cerca(z, [0, ...topesEn(pr, e, c.l, x, W, m), ...alturasIman(e, c.l).flatMap(h => [h, h - (+m.alto || 0)])], 70);
     if (nz !== undefined){ z = nz; peg = true; } else z = ob || li && li.dz !== undefined ? Math.round(z) : Math.round(z / 10) * 10; z = Math.max(0, Math.min(Math.max(0, te - (llevaFr(m) ? LIBRE_FR : 0) - (+m.alto || 0)), z)); a.x1 = x; a.z1 = z; a.dx = x - c.it.x; dz = z - c.it.z0; letreroDis(ev, `A ${cm(z)} cm del piso${txtTecho(e, c.l, z + (+m.alto || 0), m)}`); }
   else { a.dx = pegarGuia(c, dx, al); peg = !al && a.dx !== dx; const s0 = +m.salePared || 0; let v = Math.max(0, s0 + D.dot(F.out) * 1000); if (li && li.dx !== undefined) a.dx = li.dx; if (li && li.ds !== undefined) v = s0 + li.ds; v = ob || li && li.ds !== undefined ? Math.round(v) : v < 40 && !al ? 0 : Math.round(v / 10) * 10; a.s1 = v; ds = v - s0; letreroDis(ev, `A ${cm(v)} cm de la pared`); }
   if (ob || li) peg = true; a.gu = peg; if (!a.base) a.base = DIS.marca.position.clone(); DIS.marca.position.copy(a.base).addScaledVector(F.dir, a.dx / 1000).addScaledVector(F.out, ds / 1000); DIS.marca.position.y += dz / 1000; DIS.marca.traverse(o => { if (o.material && !o.isSprite) o.material.color.set(peg ? 0x2e9e5b : 0xc98a2b); }); }
-function soltarLib(a, ev){ letreroDis(); const m = a.c.m; if (ev.type === 'pointercancel' || !a.va || a.dx === undefined) return marcarDis(); if (a.cop){ marcarDis(); return copiaDe([{m:m.id, l:a.c.l, x:a.c.it.x, k:1, pon:esLibre(m) ? {piso:a.z1} : {salePared:a.s1 || 0}}], a.dx, ev); } if (esLibre(m)){ m.desde = a.x1; m.piso = a.z1; renderGrupos(); return pintarEdDis(); }
+function soltarLib(a, ev){ letreroDis(); const m = a.c.m; if (ev.type === 'pointercancel' || !a.va || a.dx === undefined) return marcarDis(); if (a.cop){ marcarDis(); return copiaDe([{m:m.id, l:a.c.l, x:a.c.it.x, k:1, pon:esLibre(m) && !enLe(m) ? {piso:a.z1} : {salePared:a.s1 || 0}}], a.dx, ev); } if (esLibre(m) && !enLe(m)){ m.desde = a.x1; m.piso = a.z1; renderGrupos(); return pintarEdDis(); }
   if (a.s1) m.salePared = a.s1; else delete m.salePared; if (Math.abs(a.dx) < 5) renderGrupos(); else { DIS.enGuia = a.gu || ev.altKey; moverModulo(m.id, DIS.eid, a.c.l, a.dx); DIS.enGuia = false; } pintarEdDis(); }
 /* --- Herramientas como en SketchUp (pedido del usuario 18-12-2026): flecha (Espacio), mover (M) y escala (S); también T metro, O orbitar, H mano.
    DIS.tool = sel | mover | escala | orbita | mano. Selección: DIS.sel es el primero y DIS.mas los demás (solo vale mientras DIS.sel sea el mismo). --- */
@@ -13409,10 +13501,10 @@ function altoGrupo(G, c, dy, dxr, libre){
   let dz = Math.round(dy / 10) * 10; if (!libre){ let b = null; S.forEach(o => { const h = +o.m.alto || 0; [0, ...alturasIman(e, o.l).flatMap(z => [z, z - h]), ...DIS.cajas.filter(q => !ids.includes(q.m.id) && q.l === o.l && !esVacio(q.m)).flatMap(q => { const a = q.it.z0, t = a + (+q.m.alto || 0); return [a, t, a - h, t - h]; })].forEach(z => { const d = z - o.it.z0; if (Math.abs(d - dy) <= (G.tol || 25) && (b === null || Math.abs(d - dy) < Math.abs(b - dy))) b = d; }); }); if (b !== null){ dz = b; G.pz = true; } }
   const mn = Math.max(...S.map(o => -o.it.z0)), mx = Math.max(0, Math.min(...S.map(o => (altoLado(e, o.l) || +e.altoPared || 2400) - (llevaFr(o.m) ? LIBRE_FR : 0) - (+o.m.alto || 0) - o.it.z0))); return Math.max(mn, Math.min(dz, mx)); }
 function prepGrupo(ids, l0){ const e = espDis(), d0 = dirPared(e, l0), filas = []; let fijos = 0;
-  ladosTodos(e).forEach(l => { const k = Math.round(dirPared(e, l).dot(d0)), L = largoLado(e, l), dis = disposicion(pr, e, l), vis = new Set(), todos = dis.filter(o => !vis.has(o.m) && vis.add(o.m)).map(o => ({m:o.m, f:o.f, x:o.x, w:(+o.m.ancho || 0) * qty(o.m), s:ids.includes(o.m.id)}));
+  ladosTodos(e).forEach(l => { const k = Math.round(dirPared(e, l).dot(d0)), L = largoLado(e, l), dis = disposicion(pr, e, l).filter(o => !enLe(o.m)), vis = new Set(), todos = dis.filter(o => !vis.has(o.m) && vis.add(o.m)).map(o => ({m:o.m, f:o.f, x:o.x, w:(+o.m.ancho || 0) * qty(o.m), s:ids.includes(o.m.id)}));
     fijos += todos.filter(o => o.s && esqFijo(o.m)).length; if (!k) return;
     detrasDe(pr, e, l).filter(m => ids.includes(m.id)).forEach(m => filas.push({l, k, L, f:'fondo', it:[{m, x:+m.desde || 0, w:+m.ancho || 0, s:true}]}));
-    libresDe(pr, e, l).filter(o => ids.includes(o.m.id)).forEach(o => filas.push({l, k, L, f:'fondo', it:[{m:o.m, x:o.x, w:+o.m.ancho || 0, s:true}]}));
+    [...libresDe(pr, e, l), ...disposicion(pr, e, l).filter(o => enLe(o.m))].filter(o => ids.includes(o.m.id)).forEach(o => filas.push({l, k, L, f:'fondo', it:[{m:o.m, x:o.x, w:+o.m.ancho || 0, s:true}]}));
     ['abajo', 'arriba'].forEach(f => { const it = todos.filter(o => (o.f === 'arriba') === (f === 'arriba') || (f === 'arriba' && o.f === 'completo' && !o.s)).map(o => ({...o, s:o.s && !esqFijo(o.m), fijo:anclado(o.m) || esEsqTaller(o.m) || (f === 'arriba' && o.f === 'completo')}));
       if (it.some(o => o.s)) filas.push({l, k, L, f, it, bor:[0, L, ...todos.filter(o => !o.s).flatMap(o => [o.x, o.x + o.w]), ...imanesDe(e, l, it.find(o => o.s).m).map(q => q.x)]}); }); });
   return {filas, fijos}; }
@@ -13764,7 +13856,7 @@ function llenarEsq(e, m){
 }
 function pasoDis(m, sent){   // un puesto a la izquierda (−1) o a la derecha (+1), como se ve de frente
   const e = espDis(), l = ladoDe(e, m); if (alIzqIn(e, l)) sent = -sent;
-  if (detras(m) || esLibre(m)){ m.desde = Math.max(0, Math.min((esLibre(m) ? xLibre(pr, e, m) : +m.desde || 0) + sent * 50, largoLado(e, l) - (+m.ancho || 0))); return renderGrupos(); }   // poyo o columna delgada: no están en la fila
+  if (detras(m) || esLibre(m)){ m.desde = Math.max(-holgG(m), Math.min((esLibre(m) ? xLibre(pr, e, m) : +m.desde || 0) + sent * 50, largoLado(e, l) - (+m.ancho || 0) + holgG(m))); return renderGrupos(); }   // poyo o columna delgada: no están en la fila
   const its = disposicion(pr, e, l), yo = its.find(o => o.m === m); if (!yo) return; const ctr = o => o.x + (+o.m.ancho || 0) / 2;
   const v = its.filter(o => o.m !== m && (o.f === 'arriba') === (yo.f === 'arriba') && (ctr(o) - ctr(yo)) * sent > 0).sort((a, b) => (ctr(a) - ctr(b)) * sent)[0], W = o => +o.m.ancho || 0;
   if (esqFijo(m)) return v ? moverModulo(m.id, e.id, l, ctr(v) - ctr(yo) + sent) : avisoDeshacer('Ya está en la punta.');
@@ -13961,6 +14053,8 @@ function edicionDis(a, v, m){
   else if (esSep(m) && (a === 'tv' || a === 'led')) m[a] = !!v;
   else if (a === 'pulgadas') m.pulgadas = +v;
   else if (a === 'enL'){ if (v) m.enL = true; else delete m.enL; }
+  else if (a === 'unir'){ if (v === 'suelto') return; unirL(m, v); }
+  else if (a === 'luzAb' || a === 'luzNic'){ if (v){ m[a] = true; pr.lucesOff3D = (pr.lucesOff3D || []).filter(g => !g.includes(`(${m.id.slice(0, 4)}-`)); } else { delete m[a]; if (a === 'luzAb' && pr.cobros && pr.cobros.luzLed && puedeLuzSup(m)){ ponerLuzInf(pr, m, false); renderDatos(); } } }
   else if (a === 'luzInt') m.luzInt = !!v;
   else if (a === 'luzInf'){ ponerLuzInf(pr, m, !!v); chkDe(pr).luzSup = 1; renderDatos(); }
   else if (a === 'pone'){ if (v) m.pone = v; else delete m.pone; }
@@ -13982,7 +14076,7 @@ const C3D_K = ('t n s m b f e x k d id v tipo cant zocalo techo entrepanos divis
   + 'secciones frente acabado desde pulgadas base repisas sep led conRack hastaTab puertasT matPuertaT altoPuerta gavetas altoCajon bajaPuerta interior hueco hornoGas microondas anchoPedido poyo tipoPuerta '
   + 'canecas puertasProv tpArriba tpHorno tpMicro ladoCiego puertasAbajo abre matPropio matEstructura mismoFrente matFrente altoAuto doble tapaSup matTapa tipoEsp alinear forma ancho2 ancho3 esquina calHerr '
   + 'alturaAltos altoPared meson salpicadero poyoAlto altoTotal gruesoMeson barra barraFondo barraLargo arribaBarra altoPared1 altoPared2 altoPared3 filaMat isla arriba completo activo activa largo pasillo corrimiento '
-  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt cajonMitad piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared pone riel a it par obra xl xlLado medMan h w l fondo izq der esqSuelto sinLuz relleno pega tomas alZ alAn alSep alMat alResp alNo sinResp').split(' ');
+  + 'salp3D decor3D lucesOff3D cobros luzLed estufa poceta campana nevera hornos platillero cajonAbajo vidrio marco luzInt cajonMitad piso dosHojas ciegoFijo aparato humo tapas tapaToda hojaN apElec zocOp patas giro salePared pone riel a it par obra xl xlLado medMan h w l fondo izq der esqSuelto sinLuz relleno pega tomas alZ alAn alSep alMat alResp alNo sinResp luzAb luzNic unL').split(' ');
 const C3D_V = ('poceta esqGola cubiertaCub nevera gavetero utilElev campana esqSup condAlto platillero cubiertaGola bajoPuertas gavCub alacena torreHornos condGola basurero cubiertaHorno cajonPuerta alacenaRiel '
   + 'base cajonera cubierta condimentero torre closet tv escritorio esqBajo esqAlto caja rackTV panelWP televisor panelTV repisaTV nichoTV torreTV hueco huecoSup dilatacion dilatacionSup columna antepecho '
   + 'L U recta izq der centro cocina mob normal alto barra inox eco completo travesanos entrepano abajo arriba cocina_inf cocina_sup otro wallpanel taller abatible abatible1 plegable gaveta azulejo meson ninguno '
@@ -14064,7 +14158,7 @@ function datosCliente(pr, o){
   // Solo lo que se dibuja: ni cliente, ni precios, ni notas, ni fotos
   const limpio = (o, fuera) => Object.fromEntries(Object.entries(o).filter(([k, v]) => !k.startsWith('_') && !fuera.includes(k) && v !== undefined && v !== null && v !== ''));
   const p = {espacios:pr.espacios.map(e => limpio(e, ['foto', 'instr', 'abierto', 'notas', 'obra', 'auto', 'dz', 'dzF', 'dzPide', 'formTexto', 'guias', 'ref', 'refNo'])).map((o, i) => { const b = pr.espacios[i].obra; if (b && ((b.it || []).length || Object.keys(b.par || {}).length)) o.obra = {it:clone(b.it || []), par:clone(b.par || {})}; const t = tomasDe(pr, o.id); if (t.length) o.tomas = t; return o; }),   // con sus muros, puertas, ventanas, enchufes y apagadores
-    modulos:pr.modulos.map(m => limpio(m, ['notas', 'de', 'deL', 'deG', 'eraFijo']))};
+    modulos:pr.modulos.map(m => limpio(m, ['notas', 'de', 'deL', 'deG', 'eraFijo', 'unA', 'unP']))};
   ['matEstructura', 'mismoFrente', 'matFrente', 'salp3D', 'decor3D', 'lucesOff3D'].forEach(k => { if (pr[k] !== undefined) p[k] = pr[k]; });
   if (pr.cobros && pr.cobros.luzLed) p.cobros = {luzLed:true};   // solo si lleva luz, sin valores
   const d = {v:1, n:cfg.empresa.nombre || '', t:pr.proyecto || '', ...o, p};
@@ -14863,7 +14957,7 @@ async function cotG(c){ const p = cotP(c); if (!p) return null; const k = c.pid 
   const movs = {}, lin = new Map(), conLuz = new Set(todo.filter(x => x.mat === 'LED' && x.grupo).map(x => x.grupo)), off = new Set(p.lucesOff3D || []), led = {};
   const raya = (par, a, o) => { if (!lin.has(par)) lin.set(par, []); const l = lin.get(par); for (let i = 0; i < a.length; i += 3) l.push(a[i] + o.x, a[i + 1] + o.y, a[i + 2] + o.z); };
   todo.forEach(x => { const ge = new THREE.BoxGeometry(x.dx / 1000, x.dz / 1000, x.dy / 1000), ct = {x:(x.x + x.dx / 2) / 1000, y:(x.z + x.dz / 2) / 1000, z:(x.y + x.dy / 2) / 1000}, wp = String(x.mat).startsWith('WP:') && WALLPANELES.find(w => 'WP:' + w.k === x.mat);
-    uvCaja(ge, ct, (wp ? wp.ancho : ESCALA_TEX) / 1000, x); let ma = mt[x.mat];
+    uvCaja(ge, ct, (wp ? wp.ancho : ESCALA_TEX) / 1000, x); let ma = x.nombre === 'Respaldo del alistonado' ? matRanura(x.mat, mt[x.mat]) : mt[x.mat];
     if (x.mat === 'LED' && x.grupo && conLuz.has(x.grupo) && !x.mov && !off.has(x.grupo) && ma){ if (!led.m){ led.m = ma.clone(); prenderLuz({mat:led.m, focos:[]}, true); } ma = led.m; }
     const m = new THREE.Mesh(ge, ma); m.position.set(ct.x, ct.y, ct.z); m.castShadow = m.receiveShadow = true; let par = hostRot(g, x.rot);
     if (x.mov){ let mv = movs[x.mov.key]; if (!mv){ const gr = new THREE.Group(); gr.position.set(x.mov.piv[0] / 1000, x.mov.piv[2] / 1000, x.mov.piv[1] / 1000); par.add(gr); mv = movs[x.mov.key] = {gr, suma:new THREE.Vector3(), n:0, d:{key:x.mov.key, tipo:x.mov.tipo, out:x.mov.out, dir:x.mov.dir, tope:topes[x.mov.key]}}; }
