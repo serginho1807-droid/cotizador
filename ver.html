@@ -14825,7 +14825,7 @@ const casaNueva = (n = 'Casa nueva') => ({id:uid(), v:1, nombre:n, cliente:'', f
 function guardarCasas(){ if (ui.cli) return; const i = casas.findIndex(x => x.id === C.id); if (i < 0){ casas.unshift(C); ligarCasaNueva(C); } else casas[i] = C; store.set('cotizador.casas', casas); store.set('cotizador.casaId', C.id); programarC(); }
 let antes = '';
 const marca = () => { antes = JSON.stringify(C); };
-function listo(){ if (ui.cli) return; let h = JSON.stringify(C); if (h !== antes){ const v = antes; C.mod = Date.now(); h = JSON.stringify(C);   // hora de modificación (pedido del usuario 25-12-2026)
+function listo(){ if (ui.cli) return; try { vigaPareja(C); } catch(x){} let h = JSON.stringify(C); if (h !== antes){ const v = antes; C.mod = Date.now(); h = JSON.stringify(C);   // hora de modificación (pedido del usuario 25-12-2026)
     hist.push(antes); if (hist.length > 60) hist.shift(); fut = []; antes = h; guardarCasas(); pasarHoy(v); } pintar(); }
 /* Propuestas de una misma casa (pedido del usuario 23-12-2026): lo de "Cómo está hoy" es uno solo. Si cambia en una propuesta, pasa a las otras;
    cada una conserva lo suyo: lo nuevo (e 'n') y lo que quita o corre (e 'q', mov, par). */
@@ -15009,6 +15009,12 @@ function abrirTramo(){ const s = ui.sel; if (!s || !s.o) return; const m = s.t =
   const a = {id:uid(), t:'vano', p:r3((t[0] + t[1]) / 2), w:r3(t[1] - t[0]), h:r3(Math.min(2.1, Math.max(H - .2, .5))), s:0, e:eNuevo(), lado:1, vg:1}, d = q => q.p > t[0] && q.p < t[1];
   cambiar(() => { m.ab = (m.ab || []).filter(q => !(d(q) && (ui.fase === 'hoy' || q.e === 'n'))); m.ab.forEach(q => { if (d(q)) q.e = 'q'; }); m.ab.push(a); }); elegir({t:'ab', id:a.id});
   avisoDeshacer(`Abierto ${cm(a.w)} cm. Queda viga de ${cm(H - a.h)} cm arriba: cambia "Alto" para dejarla más o menos gruesa.`, () => volver(hist, fut)); }
+// La viga de arriba pasa pareja (pedido del usuario 28-12-2026: "aquí debería continuar la viga superior"): un vano nuevo no se sale por encima del muro y los unidos terminan todos a la misma altura
+const topeA = a => (+a.s || 0) + +a.h;
+function unidosA(m, a){ const r = [a]; if (!a.vg) return r; for (let i = 0; i < r.length; i++) (m.ab || []).forEach(q => { if (q.vg && q.t === 'vano' && q.e !== 'q' && !r.includes(q) && Math.abs(Math.abs(q.p - r[i].p) - (q.w + r[i].w) / 2) < .006) r.push(q); }); return r; }
+const vigaPareja = c => (c.pisos || []).forEach(pi => (pi.muros || []).forEach(m => { const H = altM(m, 'prop') || +pi.alto || 2.4, vs = (m.ab || []).filter(a => a.t === 'vano' && (a.e === 'n' || a.vg) && a.e !== 'q'); if (m.e === 'q' || H < 1.5) return;
+  vs.forEach(a => { if (topeA(a) > H + .005 && H - .2 - (+a.s || 0) > .3) a.h = r3(H - .2 - (+a.s || 0)); });
+  vs.filter(a => a.vg).forEach(a => { const l = unidosA(m, a), t = Math.min(...l.map(topeA)); l.forEach(q => { if (topeA(q) > t + .005 && t - (+q.s || 0) > .1) q.h = r3(t - (+q.s || 0)); }); }); }));
 // Unir dos huecos vecinos del mismo muro (pedido del usuario 28-12-2026): sale la tira de muro del medio, cada uno conserva su murito de abajo y la viga queda pareja arriba
 function vecinoAb(m, o){ if (!m || o.t !== 'vano' || !ve(o)) return null; const t = tramoDe(m, o.p); if (!t) return null; return (m.ab || []).filter(q => q !== o && q.t === 'vano' && ve(q) && q.p > t[0] && q.p < t[1]).map(q => ({q, d:Math.abs(q.p - o.p) - (q.w + o.w) / 2})).filter(x => x.d < .6 && !(Math.abs(x.d) < .004 && x.q.vg && o.vg)).sort((a, b) => a.d - b.d).map(x => x.q)[0] || null; }
 function unirAb(){ const s = ui.sel, m = s && s.m, o = s && s.o, q = s && s.t === 'ab' && vecinoAb(m, o); if (!q) return; const H = altM(m) || +P().alto || 2.4, sue = x => +x.s || 0, techo = Math.max(Math.max(sue(o), sue(q)) + .3, Math.min(sue(o) + +o.h, sue(q) + +q.h, H - .2)); let id = o.id;
@@ -16444,7 +16450,7 @@ async function imprimirPlanta(){ const p = $('#print'), old = [...p.childNodes],
 let vuelve = null;   // dónde estaba la casa antes de actualizar la página
 const UI_V = ['fase', 'vista', 'toda', 'color', 'techo', 'med', 'muros', 'panel', 'gr'];
 const libreN = n => { let k = 1, t = n; while (casas.some(c => c.nombre === t)) t = `${n} ${++k}`; return t; };   // sin dos casas con el mismo nombre
-function usar(c){ C = c; try { repMov(C); } catch(x){} C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []; fut = []; ui.sel = null; ui.piso = 0; ui.tool = 'sel'; vb.lista = false; ui.encaja = true; if (vuelve && vuelve.id === c.id){ UI_V.forEach(k => { if (vuelve[k] !== undefined) ui[k] = vuelve[k]; }); ui.piso = Math.min(vuelve.piso || 0, C.pisos.length - 1); if (vuelve.vb) Object.assign(vb, vuelve.vb); } marca(); guardarCasas(); store.set('cotizador.abierto', 'casa'); pintar(); }
+function usar(c){ C = c; try { repMov(C); vigaPareja(C); } catch(x){} C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []; fut = []; ui.sel = null; ui.piso = 0; ui.tool = 'sel'; vb.lista = false; ui.encaja = true; if (vuelve && vuelve.id === c.id){ UI_V.forEach(k => { if (vuelve[k] !== undefined) ui[k] = vuelve[k]; }); ui.piso = Math.min(vuelve.piso || 0, C.pisos.length - 1); if (vuelve.vb) Object.assign(vb, vuelve.vb); } marca(); guardarCasas(); store.set('cotizador.abierto', 'casa'); pintar(); }
 
 /* ---- Acciones ---- */
 const AC = {
@@ -16526,7 +16532,7 @@ function campo(k, v){
   if (k === 'reja') return editar(x => { const r = num(v) / 100; if (r > 0) x.reja = r3(Math.min(r, 3)); else delete x.reja; }); if (k === 'pm') return editar(x => { x.pm = v; });
   if (s.t === 'muro' && k === 'h' && !v.trim()) return editar(x => { delete x.h; }); if (!isFinite(n) || n < 0 || (n === 0 && !/^[syp]$/.test(k))) return pintarFicha();
   if (k === 'largo') return cambiar(() => { const u = dirM(o), b0 = [...o.b], b1 = [r3(o.a[0] + u[0] * n), r3(o.a[1] + u[1] * n)]; P().muros.forEach(m => ['a', 'b'].forEach(q => { if ((m === o || ui.fase === 'hoy' || m.e === 'n') && dist(m[q], b0) < TOL) m[q] = [...b1]; })); });
-  editar(x => { if (s.t === 'ab' && k === 'p') x.p = r3(n + x.w / 2); else x[k] = r3(n); if (s.t === 'ab'){ const L = largo(s.m); const mg = x.vg ? 0 : .05; x.w = Math.min(x.w, L - mg * 2); x.p = r3(Math.max(x.w / 2 + mg, Math.min(L - x.w / 2 - mg, x.p))); } }); }
+  editar(x => { const t0 = s.t === 'ab' && x.vg ? topeA(x) : 0, jun = t0 ? unidosA(s.m, x) : []; if (t0 && k === 's' && t0 - n > .1) x.h = r3(t0 - n); if (t0 && k === 'h') jun.forEach(q => { const h = (+x.s || 0) + n - (+q.s || 0); if (h > .1) q.h = r3(h); }); if (s.t === 'ab' && k === 'p') x.p = r3(n + x.w / 2); else x[k] = r3(n); if (s.t === 'ab'){ const L = largo(s.m); const mg = x.vg ? 0 : .05; x.w = Math.min(x.w, L - mg * 2); x.p = r3(Math.max(x.w / 2 + mg, Math.min(L - x.w / 2 - mg, x.p))); } }); }
 
 /* ---- Enlace del cliente: sin costos, sin el nombre del cliente y sin la foto del plano ---- */
 async function enlaceC(cs = C){ return URL_3D + '#casa=' + await textoC(cs) + 'E'; }
