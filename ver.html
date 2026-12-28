@@ -2398,7 +2398,7 @@ const txtBloque = t => t === 'arriba' ? 'puerta que abre hacia arriba con gato' 
 // Etiqueta para la lista de muebles: qué puertas lleva (para ver de un vistazo lo que se eligió)
 function etiquetaPuerta(m){
   const corto = t => t === 'nicho' ? 'sin puertas (nicho)' : t === 'arriba' ? '↑ gato' : t === 'abatible2' ? 'abatible ×2' : t === 'plegable' ? 'plegable ↑' : 'abatible';
-  if (esAltoMP(m)){ const t = puertaSup(m), n = Math.max(1, Math.floor(+m.puertas || 1)); return `Puerta: ${corto(t)}${t === 'abatible' && n > 1 ? ' ×' + n : ''}`; }
+  if (esAltoMP(m)){ const t = puertaSup(m), n = Math.max(1, Math.floor(+m.puertas || 1)); return `Puerta: ${corto(t)}${t === 'abatible' && n > 1 ? ' ×' + n : nPleg(m) === 2 ? ' ×2' : ''}`; }
   if (m.tipo === 'nevera') return `Puerta: ${corto(tipoBloque(m.tipoPuerta, 'arriba'))}`;
   if (m.tipo === 'torreHornos') return `Arriba: ${corto(tipoBloque(m.tpArriba, 'arriba'))}` + (m.puertasProv
     ? ` · Provisionales: horno ${corto(tipoBloque(m.tpHorno, 'abatible1'))}, micro ${corto(tipoBloque(m.tpMicro, 'abatible1'))}` : '');
@@ -2419,6 +2419,8 @@ const ALTO_TORRE = [1650, 1950];                                                
 // Superiores: tipo de puerta — 'abatible' (bisagra al lado), 'arriba' (1 puerta, gato normal), 'plegable' (2 hojas, gato especial).
 // El mueble útil arranca en plegable; los demás en abatible.
 const puertaSup = m => ['abatible', 'arriba', 'plegable', 'nicho'].includes(m.tipoPuerta) ? m.tipoPuerta : (m.tipo === 'utilElev' ? 'plegable' : 'abatible');
+// Dos plegables, una al lado de la otra (pedido del usuario 28-12-2026). Con un par de gatos por puerta va una división en la mitad, para atornillar los de adentro; con 1 gato por puerta van en los costados
+const nPleg = m => puertaSup(m) === 'plegable' && +m.nPleg === 2 ? 2 : 1, divPleg = m => nPleg(m) === 2 && +m.gatoUnid !== 1;
 const huecoCampana = m => m.tipo === 'campana' ? Math.max(0, +m.hueco || 0) : 0;                     // hueco abajo para la campana (mm)                                                       // superiores de puertas (MALT1PU…)
 Object.assign(PLANTILLAS, MIS_MODULOS);
 const nuevoModulo = k => { const m = Object.assign({id:uid()}, clone(BASE), clone(PLANTILLAS[k].d)); m.anchoPedido = m.ancho; if (m.tipo === 'columna' || m.tipo === 'antepecho' || m.tipo === 'viga') m.tapas = ''; if (filaDe(m) === 'arriba') m.luzNueva = true; return m; };   // la columna nueva llega en cemento, sin tapas
@@ -3358,7 +3360,8 @@ function generarPiezas(m){
     pz.push(P('Base', 'M15', Wi, D - 20, 1, 1, 0));                  // (ancho − 3) × (fondo − 2)
     }
     // En la campana esa pieza es una tapa fija (atornillada), no lleva soportes de entrepaño
-    if (ne > 0){ pz.push(P(hu ? 'Repisa fija' : 'Repisa', 'M15', Wi, fondoRep(m), ne, 1, 0)); if (!hu) add('soporte', 4*ne); }
+    const dvP = divPleg(m) ? 2 : 1; if (dvP === 2) pz.push(P('División', 'M15', H - hu - 2*T, fondoRep(m), 1, 1, 0));
+    if (ne > 0){ pz.push(P(hu ? 'Repisa fija' : 'Repisa', 'M15', (Wi - (dvP - 1) * T) / dvP, fondoRep(m), ne * dvP, 1, 0)); if (!hu) add('soporte', 4*ne*dvP); }
     if (!sobreNev(m)){ pz.push(P('Amarre', 'M15', Wi, 100, 2, 1, 0));
     pz.push(P('Listón', 'M15', H - 16, 20, 2, 1, 0)); }               // PInt1 2 cm
     const tp = puertaSup(m);
@@ -3367,10 +3370,10 @@ function generarPiezas(m){
     } else if (tp === 'plegable'){
       // Puerta elevable plegable (la del mueble útil): 2 hojas (ancho − 0,3) × (alto − 0,4)/2; la de abajo además baja lo de
       // bajaPuerta. 2 bisagras arriba (al techo) + 2 en la unión de las hojas; 1 par de gatos especiales.
-      const hh = (H - hu - 4) / 2;
-      piezasPuerta(m, pz, add, avisos, hh, W - GAP, 1, 'Puerta hoja arriba');
-      piezasPuerta(m, pz, add, avisos, hh + baja, W - GAP, 1, 'Puerta hoja abajo');
-      add('bisagra', 4); add('gatoEspecial', +m.gatoUnid === 1 ? 0.5 : 1);   // en pares; m.gatoUnid = 1: una sola unidad en la puerta
+      const hh = (H - hu - 4) / 2, n2 = nPleg(m), w2 = (W - GAP * n2) / n2;
+      piezasPuerta(m, pz, add, avisos, hh, w2, n2, 'Puerta hoja arriba');
+      piezasPuerta(m, pz, add, avisos, hh + baja, w2, n2, 'Puerta hoja abajo');
+      add('bisagra', 4 * n2); add('gatoEspecial', n2 * (+m.gatoUnid === 1 ? 0.5 : 1));   // en pares; m.gatoUnid = 1: una sola unidad en la puerta
     } else if (tp === 'arriba'){
       // 1 puerta a todo el ancho que abre hacia arriba con gato normal (bisagras arriba, al techo)
       piezasPuerta(m, pz, add, avisos, hp, W - GAP, 1);
@@ -3382,7 +3385,7 @@ function generarPiezas(m){
     if (m.luzInt){ LUZ.push(H - hu - 2*T, H - hu - 2*T); add('ledRiel', Math.round(2 * (H - hu - 2*T) / 100) / 10); }   // un riel en cada costado, por dentro
     if (m.fondo !== false) pz.push(P('Fondo', 'FON', H - hu - 16, W - 16, 1, 0, 0));
     if (wp > 600 && tp === 'abatible') avisos.push('Puertas de más de 60 cm de ancho: considera poner más puertas.');
-    if (tp !== 'abatible' && W - GAP > 1200) avisos.push('Puerta hacia arriba de más de 120 cm de ancho: revisa que el gato la aguante.');
+    if (tp !== 'abatible' && W / nPleg(m) - GAP > 1200) avisos.push('Puerta hacia arriba de más de 120 cm de ancho: revisa que el gato la aguante.');
     add('kit', 1); anclajeFr(m, W, pz);   // sin colgadores: se cuelgan con anclaje francés (19-12-2026)
     if (m.tipo === 'platillero') add('platillero', 1);
     return {pz, hj, avisos};
@@ -4315,9 +4318,8 @@ function dibujo1(m){   // sin los listones; dibujo() se los pone encima
       return {g, W, TH};
     }
     if (tp === 'plegable'){   // 2 hojas una encima de la otra
-      const hh = (Hc - 4) / 2;
-      g += rectV(m, GAP/2, 2, W - GAP, hh);
-      g += rectV(m, GAP/2, 4 + hh, W - GAP, hh + baja) + flecha(Hc * 0.75);
+      const hh = (Hc - 4) / 2, n2 = nPleg(m), w2 = W / n2;
+      for (let j = 0; j < n2; j++) g += rectV(m, j*w2 + GAP/2, 2, w2 - GAP, hh) + rectV(m, j*w2 + GAP/2, 4 + hh, w2 - GAP, hh + baja) + `<g transform="translate(${(j + .5) * w2 - W/2} 0)">${flecha(Hc * 0.75)}</g>`;
       return {g, W, TH};
     }
     if (tp === 'arriba'){   // 1 puerta a todo el ancho
@@ -4933,7 +4935,7 @@ function descripcion0(m, mm){
     d.push(bisTxt(m), 'apertura con sistema push (sin tirador)', `${txtBase(m)} ${cm(+m.zocalo || 0)} cm`);
   } else if (esAltoMP(m)){
     const np = Math.max(1, Math.floor(+m.puertas || 1)), tp = puertaSup(m);
-    const pu = tp === 'nicho' ? 'nicho abierto sin puertas, para decoración' : tp === 'plegable' ? 'puerta elevable de 2 hojas (se pliega hacia arriba) con gato especial'
+    const pu = tp === 'nicho' ? 'nicho abierto sin puertas, para decoración' : tp === 'plegable' ? (nPleg(m) === 2 ? '2 puertas elevables de 2 hojas cada una (se pliegan hacia arriba) con gato especial' : 'puerta elevable de 2 hojas (se pliega hacia arriba) con gato especial')
       : tp === 'arriba' ? 'puerta que abre hacia arriba con gato' : pl(np, 'puerta abatible', 'puertas abatibles');
     if (m.tipo === 'campana') d.push(`Mueble superior para la campana con ${pu}`,
       `hueco abajo de ${cm(huecoCampana(m))} cm de alto y ${cm((+m.ancho || 0) - 30)} cm de ancho por dentro para la campana`, ...(m.luzInt ? ['luz LED interior a los lados'] : []));
@@ -5216,7 +5218,7 @@ function editorHTML(m){
       <option value="arriba" ${puertaSup(m) === 'arriba' ? 'selected' : ''}>Hacia arriba con gato normal (1 puerta)</option>
       <option value="plegable" ${puertaSup(m) === 'plegable' ? 'selected' : ''}>Plegable de 2 hojas con gato especial</option>
       <option value="nicho" ${puertaSup(m) === 'nicho' ? 'selected' : ''}>Sin puertas (nicho abierto)</option></select></label>
-    ${puertaSup(m) === 'plegable' ? `<label class="f"><span>Gatos especiales en la puerta</span><select data-f="gatoUnid"><option value="2">Un par (2 unidades)</option><option value="1" ${+m.gatoUnid === 1 ? 'selected' : ''}>1 unidad</option></select><small class="hint">se compran por pares</small></label>` : ''}
+    ${puertaSup(m) === 'plegable' ? `<label class="f"><span>Cuántas puertas plegables</span><select data-f="nPleg"><option value="1">1, a todo el ancho</option><option value="2" ${nPleg(m) === 2 ? 'selected' : ''}>2, una al lado de la otra</option></select></label><label class="f"><span>Gatos especiales en cada puerta</span><select data-f="gatoUnid"><option value="2">Un par (2 unidades)</option><option value="1" ${+m.gatoUnid === 1 ? 'selected' : ''}>1 unidad</option></select><small class="hint">se compran por pares</small></label>` : ''}
     ${m.tipo === 'campana' ? campo(m, 'hueco', 'Alto del hueco de la campana', 'cm') : ''}${puertaSup(m) === 'abatible' ? campo(m, 'puertas', 'Puertas') : ''}${campo(m, 'entrepanos', 'Repisas')}${campo(m, 'bajaPuerta', 'La puerta baja más que el mueble', 'cm')}
     <span class="muted" style="grid-column:span 3;padding-bottom:6px">Sin gola ni tirador: la puerta sobresale abajo para abrirla · fondo 3 mm</span>`;
   else if (esGavetero(m)) campos = `${campo(m, 'zocalo', nomBase(m), 'cm')}${campo(m, 'gavetas', 'Número de gavetas')}
@@ -6955,7 +6957,7 @@ function textoDeModulo(m){
   if (m.tipo === 'basurero') p.push(m.canecas ? 'con canecas' : 'sin canecas');
   if (m.tipo === 'esqGola' && magicaEsq(m)) p.push('con canasta mágica');
   if ((m.tipo === 'esqGola' || m.tipo === 'esqSup') && m.ladoCiego) p.push(`ciego ${m.ladoCiego === 'izq' ? 'izquierda' : 'derecha'}`);
-  if (esAltoMP(m)){ const t = puertaSup(m); p.push(t === 'nicho' ? 'sin puertas' : t === 'plegable' ? 'plegable' : t === 'arriba' ? 'hacia arriba' : 'abatible'); if (t === 'abatible') p.push(`${Math.max(1, +m.puertas || 1)} puertas`); if (t === 'plegable' && +m.gatoUnid === 1) p.push('1 gato'); }
+  if (esAltoMP(m)){ const t = puertaSup(m); p.push(t === 'nicho' ? 'sin puertas' : t === 'plegable' ? (nPleg(m) === 2 ? '2 plegables' : 'plegable') : t === 'arriba' ? 'hacia arriba' : 'abatible'); if (t === 'abatible') p.push(`${Math.max(1, +m.puertas || 1)} puertas`); if (t === 'plegable' && +m.gatoUnid === 1) p.push('1 gato'); }
   if (m.tipo === 'bajoPuertas' && +m.puertas) p.push(`${m.puertas} puertas`);
   if (m.tipo === 'torreHornos'){ if (m.hornoGas) p.push('con horno'); if (m.microondas) p.push('microondas'); if (m.puertasProv) p.push('puertas provisionales'); }
   return p.join(' ');
@@ -7136,7 +7138,7 @@ $('#grupos').addEventListener('input', ev => {
   // Mueble útil con puertas abatibles: 2 puertas (a todo el ancho de 70 una sola no sirve); se puede cambiar
   if (f === 'tipoPuerta' && m.tipo === 'utilElev' && m.tipoPuerta === 'abatible' && (+m.puertas || 1) < 2) m.puertas = 2;
   if (f === 'alto' && (usaAltoAuto(m) || m.tipo === 'columna') && m.altoAuto !== false){ m.altoAuto = false; const c = row.querySelector('[data-f="altoAuto"]'); if (c) c.checked = false; }   // la editó a mano: queda fija
-  if (['espacio', 'ajusta', 'altoAuto', 'categoria', 'fila', 'matPropio', 'lado', 'tipoPuerta', 'gatoUnid', 'canecas', 'hornoGas', 'microondas', 'puertasProv', 'tpArriba', 'tpHorno', 'tpMicro', 'interior', 'ladoCiego', 'pulgadas', 'base', 'frente', 'secciones', 'tubo', 'puertasAbajo', 'puertasT', 'matPuertaT', 'repisas', 'sep', 'led', 'conRack', 'hastaTab', 'acabado', 'tapaSup', 'refWP'].includes(f) || /^(fs|ep)\d$/.test(f)){ refrescar(); return; }
+  if (['espacio', 'ajusta', 'altoAuto', 'categoria', 'fila', 'matPropio', 'lado', 'tipoPuerta', 'gatoUnid', 'nPleg', 'canecas', 'hornoGas', 'microondas', 'puertasProv', 'tpArriba', 'tpHorno', 'tpMicro', 'interior', 'ladoCiego', 'pulgadas', 'base', 'frente', 'secciones', 'tubo', 'puertasAbajo', 'puertasT', 'matPuertaT', 'repisas', 'sep', 'led', 'conRack', 'hastaTab', 'acabado', 'tapaSup', 'refWP'].includes(f) || /^(fs|ep)\d$/.test(f)){ refrescar(); return; }
   if (f === 'nombre'){ const b = row.querySelector('.nm b'); if (b) b.textContent = m.nombre; }
   recalc();
 });
@@ -7835,8 +7837,8 @@ function itemsAntes(){
     add('salp', 'Salpicadero', tab ? 'tablero de melamina' : alto ? 'alto, 60 cm' : 'normal, 7 cm', tab || alto || c.salp, [['normal', 'Normal 7 cm', !tab && !alto && c.salp], ...(piedra ? [['alto', 'Alto 60 cm', alto]] : []), ['mel', 'Tablero melamina', tab]]); }
   const tel = todos(e => e.riel === 'tel');
   add('riel', 'Rieles de los cajones', tel ? 'telescópicos' : 'según la calidad', tel || c.riel, [['tel', 'Telescópicos', tel], ['', 'Ocultos, según la calidad', !tel && c.riel]]);
-  const pl = hay(m => esAltoMP(m) && puertaSup(m) === 'plegable'), n = sum(pl, m => qty(m)), uno = pl.length && pl.every(m => +m.gatoUnid === 1);
-  if (n){ const pares = Math.ceil(sum(pl, m => qty(m) * (+m.gatoUnid === 1 ? 0.5 : 1)) - 1e-9);
+  const pl = hay(m => esAltoMP(m) && puertaSup(m) === 'plegable'), n = sum(pl, m => qty(m) * nPleg(m)), uno = pl.length && pl.every(m => +m.gatoUnid === 1);
+  if (n){ const pares = Math.ceil(sum(pl, m => qty(m) * nPleg(m) * (+m.gatoUnid === 1 ? 0.5 : 1)) - 1e-9);
     add('gato', 'Puertas plegables hacia arriba', `${n} puerta${n === 1 ? '' : 's'} · se compra${pares === 1 ? ' 1 par' : `n ${pares} pares`} de gatos`, c.gato || pl.every(m => m.gatoUnid), [['1', '1 gato por puerta', uno], ['2', 'Un par por puerta', (c.gato || pl.every(m => m.gatoUnid)) && pl.every(m => +m.gatoUnid !== 1)]]); }
   else add('sinGato', 'Puertas plegables hacia arriba', 'ninguna', c.sinGato, [['ok', 'No lleva', c.sinGato], ['mod', 'Sí lleva']]);
   const ba = hay(m => m.tipo === 'basurero');
@@ -9834,7 +9836,9 @@ function planoPared(e, ld, hoja, nh){
     let k = 0; while (fin[k] != null && x0 < fin[k] + fs * 0.6) k++; fin[k] = x1; n.k = k; }); filasN[bd] = fin.length; });
   // zócalos recortados por un poyo: en rojo, con su medida y lo que va sin zócalo
   const czs = its.filter(o => CORTES.has(o.m.id)).map(o => { const k = CORTES.get(o.m.id), v = ([a, b]) => F.espejo ? [o.x + o.w - b, o.x + o.w - a] : [o.x + a, o.x + b]; return {o, k, q:txtCorte(o.m, k), cx:k.cx.map(v), fr:k.fr.map(v)}; }), dz = czs.length ? 2.2 : 0, nfr = notasFr(e, ld);
-  const ML = fs * 7, MR = fs * 8, MT = fs * (9.2 + filasN.arriba * 1.5), MB = fs * (9.4 + dz + filasN.abajo * 1.5 + (obra.length + dils.length + cgs.length + tabs.length) * 1.2 + czs.length * 2.4 + nfr.length * 1.2), VW = L + ML + MR, VH = Hd + MT + MB;
+  // montados encima de otro (pedido del usuario 28-12-2026): cada piso lleva su propia raya de medidas, desde la izquierda, y las alturas salen por separado
+  const pisosE = []; its.filter(o => o.enc).sort((a, b) => a.z0 - b.z0 || a.x - b.x).forEach(o => { const q = pisosE.find(p => p.every(u => u.x + u.w <= o.x + 5 || u.x >= o.x + o.w - 5)); if (q) q.push(o); else pisosE.push([o]); }); pisosE.forEach(p => p.sort((a, b) => a.x - b.x)); const xE = pisosE.length * 2.4;
+  const ML = fs * 7, MR = fs * 8, MT = fs * (9.2 + xE + filasN.arriba * 1.5), MB = fs * (9.4 + dz + filasN.abajo * 1.5 + (obra.length + dils.length + cgs.length + tabs.length) * 1.2 + czs.length * 2.4 + nfr.length * 1.2), VW = L + ML + MR, VH = Hd + MT + MB;
   const X = x => ML + x, Y = z => MT + Hd - z, r = v => +v.toFixed(1);
   const ln = (x1, y1, x2, y2, c) => `<line x1="${r(x1)}" y1="${r(y1)}" x2="${r(x2)}" y2="${r(y2)}" class="${c}"/>`;
   const tx = (x, y, t, c, ex = '') => `<text x="${r(x)}" y="${r(y)}" class="${c}" ${ex}>${t}</text>`;
@@ -9896,15 +9900,18 @@ function planoPared(e, ld, hoja, nh){
     if (Math.abs(p.dot(F.out)) > 0.2) return; let x = p.dot(F.dir) * 1000; if (x < -5 || x > L + 5) return; if (F.espejo) x = L - x; const z = p.y * 1000 + (d.h || 0.12) * 500;
     s += `<circle cx="${r(X(x))}" cy="${r(Y(z))}" r="${r(fs * 0.55)}" class="pl-hu"/>`; notas.push({t:d.k === 'inter' ? 'hua' : 'hut', x, z, txt:[d.k === 'inter' ? 'Hueco para apagador' : 'Hueco para toma', `a ${cm(z)} del piso · dejar paso al cable`]}); });
   // cotas: medida máxima de la pared arriba, cada tramo de los superiores y de los bajos, alturas a la izquierda
-  const rAb = its.filter(o => o.f !== 'arriba' && !o.le).sort((a, b) => a.x - b.x), rAr = its.filter(o => o.f !== 'abajo').sort((a, b) => a.x - b.x);
+  const rAb = its.filter(o => o.f !== 'arriba' && !o.le).sort((a, b) => a.x - b.x), rAr = its.filter(o => o.f !== 'abajo' && !o.enc).sort((a, b) => a.x - b.x);
   const topAr = rAr.length ? Math.max(...rAr.map(o => o.z0 + o.h)) : Hd;
-  s += dimH(0, L, Y(Hd) - fs * 4.4, Y(Hd), cm(L), 'pl-tot') + '';
+  s += dimH(0, L, Y(Hd) - fs * (4.4 + xE), Y(Hd), cm(L), 'pl-tot') + '';
   if (rAr.some(o => o.f === 'arriba')) s += cadena(rAr, Y(Hd) - fs * 1.7, Y(topAr), true);
+  pisosE.forEach((p, i) => { s += cadena(p, Y(Hd) - fs * (4.1 + i * 2.4), Y(Math.max(...p.map(o => o.z0 + o.h))), true); });
   if (rAb.length) s += cadena(rAb, Y(0) + fs * 1.9, Y(0));
   const mu = its.filter(o => o.k === 'mueble'), ab = mu.filter(o => o.f === 'abajo'), ar = mu.filter(o => o.f === 'arriba');
   // alturas a la derecha con el número derecho, como en la vista de lado; lo libre en dorado. El total, a la izquierda
   const el = its.filter(o => o.k === 'electro' && o.f !== 'arriba'), tAb = ab.length ? Math.max(...ab.map(o => o.z0 + o.h)) : !ar.length && el.length ? Math.max(...el.map(o => o.z0 + o.h)) : 0, zMe = ab.length && !esEstD(e) ? zMesonPl(ld) : 0, zAr = ar.length ? Math.min(...ar.map(o => o.z0)) : 0;
-  const zs = [[0], tAb && [tAb], zMe && [tAb + zMe], zAr && [zAr, 'pl-lib'], ar.length && [Math.max(...ar.map(o => o.z0 + o.h))], ...alturasObra(obra, ar.length ? Math.max(...ar.map(o => o.z0 + o.h)) : tAb, H)].filter(Boolean).filter((z, i, q) => !i || z[0] - q[i - 1][0] > 8), xv = X(L) + fs * 2.9;
+  const zE = [], tE = ar.length ? Math.max(...ar.map(o => o.z0 + o.h)) : 0; if (pisosE.length){ const jun = ar.filter(o => o.enc || ar.some(q => q.enc && q.x < o.x + o.w - 5 && q.x + q.w > o.x + 5)), ct = [...new Set(jun.flatMap(o => [o.z0, o.z0 + o.h]))].filter(z => z > zAr + 8 && z < tE - 8).sort((a, b) => a - b); let z0 = zAr;
+    ct.forEach(z => { const m = (z0 + z) / 2; zE.push(ar.some(o => o.z0 < m && o.z0 + o.h > m) ? [z] : [z, 'pl-lib']); z0 = z; }); }
+  const zs = [[0], tAb && [tAb], zMe && [tAb + zMe], zAr && [zAr, 'pl-lib'], ...zE, ar.length && [Math.max(...ar.map(o => o.z0 + o.h))], ...alturasObra(obra, ar.length ? Math.max(...ar.map(o => o.z0 + o.h)) : tAb, H)].filter(Boolean).filter((z, i, q) => !i || z[0] - q[i - 1][0] > 8), xv = X(L) + fs * 2.9;
   if (zs.length > 2) s += cadenaAlt(zs, xv, X(L) + fs * 1.4, Y, fs, ln, tx, fl);
   if (H){ const xt = X(0) - fs * 2.4; s += ln(X(0) - fs * 1.4, Y(0), xt - fs * .3, Y(0), 'pl-ex') + ln(X(0) - fs * 1.4, Y(H), xt - fs * .3, Y(H), 'pl-ex') + ln(xt, Y(0), xt, Y(H), 'pl-dm') + fl(xt, Y(0), 0, 1) + fl(xt, Y(H), 0, -1) + tx(xt - fs * .5, Y(H / 2), cm(H) + ' cm', 'pl-dt pl-tot', 'style="text-anchor:end"'); }
   // ¿cabe? lo que suman los muebles de cada fila contra la pared
@@ -9927,7 +9934,7 @@ function planoPared(e, ld, hoja, nh){
     const an = der ? 'start' : 'end', xt = xl + (der ? fs * 0.45 : -fs * 0.45);
     s += `<circle cx="${r(xl)}" cy="${r(y)}" r="${r(fs * 0.2)}" fill="${rj ? '#b3261e' : '#111'}"/>` + tx(xt, y + fs * 0.35, g.txt[0], 'pl-nb pl-halo' + (rj ? ' pl-rj' : ''), `style="text-anchor:${an}"`)
       + tx(xt, y + fs * 1.3, g.txt[1], 'pl-ns pl-halo', `style="text-anchor:${an}"`); });
-  nms.forEach(n => { const y = n.bd === 'arriba' ? Y(Hd) - fs * (6.4 + n.k * 1.5) : Y(0) + fs * (3.6 + dz + n.k * 1.5), xm = X(n.cx), ym = Y(n.o.z0 + n.o.h / 2), xd = xm + (n.izq ? -fs * 0.6 : fs * 0.6);
+  nms.forEach(n => { const y = n.bd === 'arriba' ? Y(Hd) - fs * (6.4 + xE + n.k * 1.5) : Y(0) + fs * (3.6 + dz + n.k * 1.5), xm = X(n.cx), ym = Y(n.o.z0 + n.o.h / 2), xd = xm + (n.izq ? -fs * 0.6 : fs * 0.6);
     s += `<polyline points="${r(xm)},${r(ym)} ${r(xm)},${r(y)} ${r(xd)},${r(y)}" class="pl-nl"/><circle cx="${r(xm)}" cy="${r(ym)}" r="${r(fs * 0.13)}" fill="#111"/><circle cx="${r(xd)}" cy="${r(y)}" r="${r(fs * 0.16)}" fill="#111"/>`
       + tx(xd + (n.izq ? -fs * 0.3 : fs * 0.3), y + fzN * 0.36, n.t, n.o.k === 'dil' ? 'pl-nmf pl-azt' : 'pl-nmf', `style="text-anchor:${n.izq ? 'end' : 'start'}" font-size="${r(fzN)}"`); });
   const alz = t => [...new Set((gr.find(g => g.t === t) || {pts:[]}).pts.map(n => Math.round(n.z / 10)))].join(' y '), hay = t => gr.some(g => g.t === t), pie = [];
@@ -11170,7 +11177,8 @@ function cajas3D(p, e, conMeson){
         add(g, 'Costado', est, X + W - T, 0, Z0 + b0, T, Dc, Ht - T - b0);
         add(g, 'Base', est, hu ? X + T : X, 0, Zb, hu ? Wi : W, Dc, T);
         add(g, 'Techo', est, X, 0, Z0 + Ht - T, W, Dc, T); }
-        for (let i = 1; i <= ne; i++) add(g, 'Repisa', est, X + T, sobreNev(m) ? Dc - fondoRep(m) - 1 : YF, Zb + T + i * (Hb - 2*T) / (ne + 1) - T/2, Wi, fondoRep(m), T);
+        const dvP = divPleg(m) ? 2 : 1, wR = (Wi - (dvP - 1) * T) / dvP; if (dvP === 2) add(g, 'División', est, X + T + wR, sobreNev(m) ? Dc - fondoRep(m) - 1 : YF, Zb + T, T, fondoRep(m), Hb - 2*T);
+        for (let i = 1; i <= ne; i++) for (let j = 0; j < dvP; j++) add(g, 'Repisa', est, X + T + j * (wR + T), sobreNev(m) ? Dc - fondoRep(m) - 1 : YF, Zb + T + i * (Hb - 2*T) / (ne + 1) - T/2, wR, fondoRep(m), T);
         if (m.fondo !== false) sobreNev(m) ? add(g, 'Fondo', 'FON', X + T, Math.max(0, Dc - Math.max(T, D - 26 - AIRE_NEVERA) + RET_F), Zb + T, Wi, F, Hb - 2*T) : add(g, 'Fondo', 'FON', X + T, RET_F, Zb + T, Wi, F, Hb - 2*T);
         if (m.luzInt) [X + T, X + W - T - 8].forEach(x => add(g, 'Luz LED interior', 'LED', x, Dc / 2 - 6, Zb + T + 5, 8, 12, Hb - 2*T - 10));   // un riel en cada costado, a mitad del fondo: se ve por el vidrio (pedido del usuario 19-12-2026)
         const tp = puertaSup(m);
@@ -11178,11 +11186,12 @@ function cajas3D(p, e, conMeson){
         if (tp === 'plegable'){   // 2 hojas una encima de la otra (la de abajo baja un poco más)
           // Como el gato especial real: la hoja de arriba sube girando en el techo y la de abajo, unida en la mitad,
           // se dobla y queda colgando debajo de ella (no suben al mismo nivel). Pedido del usuario.
-          const hh = (Hb - 4) / 2, k = llave('p0');
-          movAct = {key:k, tipo:'plegable', px:X, py:Dc, pz:Zb + Hb};
-          add(g, 'Puerta', fre, X + GAP/2, Dc, Zb + hh + 2, W - GAP, T, hh);              // hoja de arriba
-          movAct = {key:k, tipo:'plegable', px:X, py:Dc, pz:Zb + Hb, pz2:Zb + hh + 1};    // hoja de abajo: gira en la unión
-          add(g, 'Puerta', fre, X + GAP/2, Dc, Zb - baja, W - GAP, T, hh + baja);
+          const hh = (Hb - 4) / 2, n2 = nPleg(m), w2 = W / n2;
+          for (let q = 0; q < n2; q++){ const k = llave('p' + q), x2 = X + q * w2;
+            movAct = {key:k, tipo:'plegable', px:x2, py:Dc, pz:Zb + Hb};
+            add(g, 'Puerta', fre, x2 + GAP/2, Dc, Zb + hh + 2, w2 - GAP, T, hh);              // hoja de arriba
+            movAct = {key:k, tipo:'plegable', px:x2, py:Dc, pz:Zb + Hb, pz2:Zb + hh + 1};    // hoja de abajo: gira en la unión
+            add(g, 'Puerta', fre, x2 + GAP/2, Dc, Zb - baja, w2 - GAP, T, hh + baja); }
           movAct = null;
           return;
         }
@@ -14108,7 +14117,7 @@ function accionDis(a, e){
 function hojaDe(m){
   if (m.tipo === 'electro' && m.aparato === 'nevera') return {v:hojasNev(m), l:[[1, '1 hoja'], [2, '2 hojas']]};
   if (abreAbajo(m)) return {v:m.apElec === 'lado' ? 'lado' : 'abajo', l:[['abajo', 'Hacia abajo'], ['lado', 'De lado']]};
-  if (esAltoMP(m)){ const t = puertaSup(m); return {v:t === 'abatible' ? Math.max(1, +m.puertas || 1) : t, l:[[1, '1 hoja'], [2, '2 hojas'], ['arriba', 'Hacia arriba'], ['plegable', 'Plegable'], ['nicho', 'Sin puertas']]}; }
+  if (esAltoMP(m)){ const t = puertaSup(m); return {v:t === 'abatible' ? Math.max(1, +m.puertas || 1) : nPleg(m) === 2 ? 'plegable2' : t, l:[[1, '1 hoja'], [2, '2 hojas'], ['arriba', 'Hacia arriba'], ['plegable', 'Plegable'], ['plegable2', '2 plegables'], ['nicho', 'Sin puertas']]}; }
   if (esClo(m) && m._cor) return null;
   if (esEsqClo(m)) return {v:nPuClo(m), l:[[1, '1 hoja'], [2, '2 hojas']]};
   if (esEsqEst(m)) return {v:npBib(m), l:[[1, '1 hoja'], [2, '2 hojas']]};
@@ -14123,6 +14132,7 @@ function ponerHoja(m, v){
   if (m.tipo === 'electro'){ if (m.aparato === 'nevera') m.hojaN = +v; else m.apElec = v; return; }
   if (esEsqTaller(m)){ m.dosHojas = +v === 2; return; }
   if (m.tipo === 'nevera') m.tipoPuerta = v; else if (m.tipo === 'torreHornos') m.tpArriba = v;
+  else if (esAltoMP(m) && /^plegable/.test(v)){ m.tipoPuerta = 'plegable'; if (v === 'plegable2') m.nPleg = 2; else delete m.nPleg; }
   else if (esAltoMP(m) && (v === 'arriba' || v === 'plegable' || v === 'nicho')) m.tipoPuerta = v; else { if (esAltoMP(m)) m.tipoPuerta = 'abatible'; m.puertas = +v; }
 }
 function bisVista(e, m){   // lado de la bisagra como se ve de frente, aunque esté en automático
@@ -14729,7 +14739,7 @@ const PAREDES = {blanco:['Blanco', '#f6f3ec'], crema:['Crema', '#eadfca'], gris:
 const TECHOS = {losa:['Losa pintada', '#f7f5f0'], drywall:['Cielo raso en drywall', '#fbfaf7'], luz:['Drywall con luz indirecta', '#fff3dc'], madera:['Madera', '#b98a5c'], obra:['Losa a la vista', '#a9a6a0'], no:['Sin techo', null]};
 const MURO_T = {ladrillo:['Ladrillo', .12], bloque:['Bloque', .15], drywall:['Drywall', .1], concreto:['Concreto', .15], superboard:['Superboard', .1]};
 const ABER = {puerta:['Puerta', .8, 2.05, 0], doble:['Puerta doble', 1.5, 2.1, 0], corrediza:['Corrediza de vidrio', 2, 2.1, 0], vano:['Vano sin puerta', 1.2, 2.1, 0], ventana:['Ventana', 1.4, 1.2, .9], ventanal:['Ventanal', 2.2, 2, .1], alta:['Ventana alta', .6, .45, 1.65], garaje:['Portón de garaje', 2.6, 2.2, 0]};
-const USOS = ['Sala', 'Comedor', 'Cocina', 'Habitación', 'Baño', 'Estudio', 'Ropas', 'Pasillo', 'Garaje', 'Terraza', 'Patio', 'Escalera', 'Depósito', 'Vestier', 'Balcón'];
+const USOS = ['Sala', 'Sala auxiliar', 'Comedor', 'Cocina', 'Habitación', 'Baño', 'Estudio', 'Ropas', 'Pasillo', 'Garaje', 'Terraza', 'Patio', 'Escalera', 'Depósito', 'Vestier', 'Balcón'];
 const HUM = /ba[ñn]o|cocina|ropas/i;
 const KNOM = `Sala|sofa-3=Sofá de 3 puestos|sofa-2=Sofá de 2 puestos|lounge-sectional-l=Sofá en L|lounge-pit-u=Sofá en U|lounge-sofa-curved=Sofá curvo|lounge-sofa-midcentury=Sofá patas altas|lounge-sofa-chesterfield=Sofá Chesterfield|lounge-loveseat-cloud=Sofá nube|lounge-mod-single=Módulo de sofá|lounge-mod-corner=Módulo esquinero|lounge-mod-chaise=Módulo chaise|lounge-daybed=Diván|lounge-chaise-longue=Chaise longue|armchair=Poltrona|lounge-chair-wingback=Poltrona orejera|lounge-chair-tub=Poltrona redonda|lounge-chair-swivel-ottoman=Poltrona con reposapiés|lounge-chair-papasan=Silla papasan|lounge-chair-rocking=Mecedora|lounge-chair-hanging-pod=Silla colgante|lounge-pouf-round=Puf redondo|lounge-pouf-knitted=Puf tejido|lounge-ottoman-storage=Baúl tapizado|coffee-table-round=Mesa de centro redonda|lounge-table-coffee-wood=Mesa de centro madera|lounge-table-nesting=Mesas nido|lounge-table-stone-round=Mesa de centro piedra|lounge-table-live-edge=Mesa tronco|lounge-table-glass=Mesa de vidrio|lounge-table-tripod=Mesa auxiliar|lounge-table-console=Consola con espejo|lounge-fireplace-electric=Chimenea eléctrica|store-credenza=Credenza|store-sideboard=Bufetero|decor-record-console=Consola baja|decor-bar-cart=Carrito bar
 Comedor|seat-dining=Silla de comedor|seat-spindle=Silla de madera|seat-bentwood=Silla vienesa|seat-shell-dowel=Silla Eames|seat-bench-180=Banca de madera|kitchen-cafe-table-2=Mesa para 2|kitchen-bistro-round-3=Mesa redonda para 3|kitchen-communal-table-8=Mesa con bancas para 8|kitchen-booth-4=Comedor con bancas tapizadas|stool-bar=Butaco alto|seat-stool-bar-back=Butaco con espaldar|seat-stool-counter=Butaco de barra
@@ -14895,7 +14905,15 @@ function huecosCol(pi, f = ui.fase){ const W = pi.muros.filter(m => ve(m, f) && 
     if (W.some(x => x !== m && x !== o && (() => { const qa = pr(x.a), qb = pr(x.b); return Math.abs(qa[1]) < .03 && Math.abs(qb[1]) < .03 && Math.min(qa[0], qb[0]) < t1 - .01 && Math.max(qa[0], qb[0]) > t0 + .01; })())) return;
     R.push(muda(m) ? {m, k:km, p:o[ko], d} : {m:o, k:ko, p:m[km], d}); })); return R; }
 function cerrarHuecos(pi = P(), f = ui.fase, solo){ let n = 0; huecosCol(pi, f).forEach(h => { if (solo && !solo.includes(h.m)) return; const m = h.m, L0 = largo(m); if (h.k === 'a'){ m.a = [...h.p]; const dl = largo(m) - L0; (m.ab || []).forEach(a => { a.p = r3(a.p + dl); }); } else m.b = [...h.p]; n++; }); return n; }
-function agregarCuarto(x0, z0, x1, z1, n){ [x0, x1] = [Math.min(x0, x1), Math.max(x0, x1)]; [z0, z1] = [Math.min(z0, z1), Math.max(z0, z1)]; if (x1 - x0 < .4 || z1 - z0 < .4) return;
+// Recuadro sobre muros que ya existen (pedido del usuario 28-12-2026): cada lado que cae a menos de 50 cm de un muro paralelo se pega a él, y si el recuadro
+// es un espacio que ya está cerrado, solo cambia el nombre: no se hacen muros. Con la medida escrita (exacto) los lados no se corren.
+function pegaMuros(x0, z0, x1, z1){ const lado = (v, a, b, ej, dim) => { const o = 1 - ej, l = new Map(); G.edges.forEach(e => { const A = G.nodos[e.i], B = G.nodos[e.j]; if (Math.abs(A[ej] - B[ej]) > .03 || Math.abs(A[ej] - v) > Math.min(.5, dim * .2)) return; const k = Math.round(A[ej] * 50), t = Math.min(b, Math.max(A[o], B[o])) - Math.max(a, Math.min(A[o], B[o])); if (t <= 0) return; const q = l.get(k) || {v:A[ej], t:0}; q.t += t; l.set(k, q); });
+    const c = [...l.values()].filter(q => q.t >= (b - a) * .5).sort((p, q) => Math.abs(p.v - v) - Math.abs(q.v - v))[0]; return c ? r3(c.v) : v; };
+  const w = x1 - x0, h = z1 - z0; return [lado(x0, z0, z1, 0, w), lado(z0, x0, x1, 1, h), lado(x1, z0, z1, 0, w), lado(z1, x0, x1, 1, h)]; }
+const nomLibre = (n, yo) => n === 'Sala' && G.caras.some(c => c !== yo && /^sala/i.test(c.nom || '')) ? 'Sala auxiliar' : n;   // ya hay sala: la otra es la auxiliar
+function agregarCuarto(x0, z0, x1, z1, n, exacto){ [x0, x1] = [Math.min(x0, x1), Math.max(x0, x1)]; [z0, z1] = [Math.min(z0, z1), Math.max(z0, z1)]; if (x1 - x0 < .4 || z1 - z0 < .4) return;
+  if (G){ if (!exacto) [x0, z0, x1, z1] = pegaMuros(x0, z0, x1, z1); const R = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], ya = G.caras.find(c => parteSi(c.pts, (x, z) => dentro(x, z, R)) >= .9 && parteSi(R, (x, z) => dentro(x, z, c.pts)) >= .9); n = nomLibre(n, ya);
+    if (ya){ const vac = pisoC(ya, ui.fase) === 'vacio', q = cuartoDe(ya), pon = (o, k, v) => { if (ui.fase === 'prop' && o.e !== 'n') (o.N = o.N || {})[k] = v; else o[k] = v; }; pon(q, 'n', n || 'Cuarto'); if (ui.fase === 'hoy') ya.todos.forEach(o => { o.n = q.n; }); if (vac) pon(q, 'piso', pisoBase({nom:n})); conPlaca(x0, z0, x1, z1); return q; } }
   agregarMuro([x0, z0], [x1, z0]); agregarMuro([x1, z0], [x1, z1]); agregarMuro([x1, z1], [x0, z1]); agregarMuro([x0, z1], [x0, z0]);
   const cx = r3((x0 + x1) / 2), cz = r3((z0 + z1) / 2), q = {id:uid(), x:cx, z:cz, n:n || 'Cuarto', e:eNuevo()}; P().cuartos.push(q); conPlaca(x0, z0, x1, z1); return q; }
 // Un espacio nuevo queda con placa: los vacíos que lo tapan se recortan, y losaEn cuenta con placa la cara donde hay un espacio nuevo (pedido del usuario 24-12-2026)
@@ -14983,7 +15001,7 @@ function vcbMover(v){ const u = ultMov; if (!u) return avisoDeshacer(dedo() ? 'P
   if (u.t === 'muro'){ if (!(L > 0)) return; C = JSON.parse(u.base); const q = P(), m = q.muros.find(w => w.id === u.id); if (!m){ C = JSON.parse(antes); return; } const d = u.s * L; let id = m.id; if (ui.fase === 'prop' && m.e === 'h') id = tumbarYCorrer(m, d).id; else correrMuro(m, d, {a:u.a, b:u.b, base:JSON.stringify(q.muros)}); ui.sel = {t:'muro', id}; G = grafo(P(), ui.fase); buscarSel(); listo(); return avisoDeshacer(`Muro corrido ${cm(L)} cm.`, () => volver(hist, fut)); }
   if (u.t === 'ab'){ const m = pi.muros.find(w => (w.ab || []).some(x => x.id === u.id)), o = m && m.ab.find(x => x.id === u.id); if (!o) return; const Lm = largo(m); cambiar(() => { o.p = r3(Math.max(o.w / 2 + .05, Math.min(Lm - o.w / 2 - .05, u.p0 + u.s * L))); }); } }
 function aplicarVcb(){ const i = $('#csVcb'), j = $('#csVcb2'); if (!i) return; if (j && j.value){ if (!i.value) return avisoDeshacer('Escribe también el ancho.'); i.value += ';' + j.value; j.value = ''; } if (ui.tool === 'mover'){ const v = i.value; i.value = ''; return vcbMover(v); } if (ui.tool === 'tam'){ const v = i.value; i.value = ''; return vcbEscala(v); } const ns = i.value.trim().split(/\s*[;x×*]\s*|\s+/).map(v => parseFloat(v.replace(',', '.')) / 100).filter(v => v > 0), t = ui.tool, no = m => avisoDeshacer(m); i.value = ''; if (!ns.length) return;
-  if (t === 'cuarto'){ if (ns.length < 2) return no('Para un espacio escribe el ancho y el fondo, así: 400;300'); if (!ultP) return no('Pon el mouse donde va la esquina y escribe otra vez.'); const a = iman([...ultP]); let c; cambiar(() => { c = agregarCuarto(a[0], a[1], a[0] + ns[0], a[1] + ns[1], ui.arg || 'Cuarto'); }); if (!c) return; poner('sel'); return elegir({t:'cuarto', p:[c.x, c.z]}); }
+  if (t === 'cuarto'){ if (ns.length < 2) return no('Para un espacio escribe el ancho y el fondo, así: 400;300'); if (!ultP) return no('Pon el mouse donde va la esquina y escribe otra vez.'); const a = iman([...ultP]); let c; cambiar(() => { c = agregarCuarto(a[0], a[1], a[0] + ns[0], a[1] + ns[1], ui.arg || 'Cuarto', true); }); if (!c) return; poner('sel'); return elegir({t:'cuarto', p:[c.x, c.z]}); }
   if (!inicio) return no(t === 'muro' ? 'Primero toca donde empieza el muro, apunta hacia donde va y escribe el largo.' : 'Primero toca un muro (o un punto), aleja el mouse hacia donde va la guía y escribe la medida.');
   const L = ns[0], e = previa && previa.l && previa.l[1];
   if (t === 'muro'){ const d = e ? dist(inicio, e) : 0; if (d < .01) return no('Mueve el mouse hacia donde va el muro y escribe el largo.'); return clicTool([r3(inicio[0] + (e[0] - inicio[0]) / d * L), r3(inicio[1] + (e[1] - inicio[1]) / d * L)], {exacto:1}); }
@@ -15514,7 +15532,7 @@ function arriba(ev){
   const p = punto(ev);
   if (a.t === 'cuarto'){ const q = p && pR(p), i = inicio, vac = ui.arg === 'Vacío'; if (!a.dos && (!q || Math.abs(q[0] - i[0]) < .4 || Math.abs(q[1] - i[1]) < .4)){ ui.r2 = 1; avisoCorto('Ahora toca la otra esquina', ev); return; }   // un clic y otro clic, sin sostener (pedido del usuario 24-12-2026)
     ui.r2 = 0; inicio = null; previa = null; if (!q || Math.abs(q[0] - i[0]) < .4 || Math.abs(q[1] - i[1]) < .4){ pintarPrevia(); const cr = vac && G.caras.find(c => dentro(i[0], i[1], c.pts)); if (cr){ cambiar(() => ponVac(cr.q || cuartoDe(cr))); avisoCorto('Vacío: sin piso, abierto al piso de abajo. Toca otro o Esc', ev); } return; } if (ui.arg === 'Techo' || ui.arg === 'Placa'){ const L = ui.arg === 'Techo' ? 'techos' : 'placas', h = {id:uid(), a:[r3(Math.min(i[0], q[0])), r3(Math.min(i[1], q[1]))], b:[r3(Math.max(i[0], q[0])), r3(Math.max(i[1], q[1]))], e:eNuevo()}; const llenos = L === 'placas' ? G.caras.filter(c => pisoC(c, ui.fase) === 'vacio' && parteSi(c.pts, (x, z) => dentro(x, z, rectH(h))) >= .8) : []; cambiar(() => { (P()[L] ||= []).push(h); llenos.forEach(c => { const qq = c.q || cuartoDe(c), v = pisoBase(c); if (ui.fase === 'prop' && qq.e !== 'n'){ qq.N = qq.N || {}; qq.N.piso = v; } else qq.piso = v; }); }); if (L === 'techos') ui.techos = true; poner('sel'); return elegir({t:L === 'techos' ? 'techo' : 'placa', id:h.id}); } if (vac){ const h = {id:uid(), a:[r3(Math.min(i[0], q[0])), r3(Math.min(i[1], q[1]))], b:[r3(Math.max(i[0], q[0])), r3(Math.max(i[1], q[1]))], e:eNuevo()}; cambiar(() => { (P().huecos ||= []).push(h); }); poner('sel'); return elegir({t:'hueco', id:h.id}); }
-    let c; cambiar(() => { c = agregarCuarto(...i, ...q, ui.arg || 'Cuarto'); }); poner('sel'); return elegir({t:'cuarto', p:[c.x, c.z]}); }
+    let c, ya; cambiar(() => { const n0 = P().muros.length; c = agregarCuarto(...i, ...q, ui.arg || 'Cuarto'); ya = P().muros.length === n0; }); if (!c) return; poner('sel'); if (ya) avisoDeshacer('Quedó con los muros que ya había: no se hicieron nuevos.'); return elegir({t:'cuarto', p:[c.x, c.z]}); }
   if (a.t === 'clic'){ if (Math.hypot(ev.clientX - a.x, ev.clientY - a.y) > 8 || !p) return; return clicTool(p, ev); }
   if (ui.tool === 'mover' && !a.mv && !a.fin && /^(cosa|ab|muro)$/.test(a.t) && ev.pointerType !== 'touch'){ elegir(a.h || null); arr = {...a, sk:1}; avisoCorto('Agarrado: mueve y toca para soltar. Esc cancela.', ev); return; }
   if (a.pan && a.mv && a.ojo && !ojoMov){ ojoMov = 1; avisoDeshacer('Para mover algo usa Mover: la tecla M o el botón Mover de abajo, como en SketchUp.'); }
@@ -16362,7 +16380,7 @@ const AC = {
     casas = casas.filter(x => grp(x) !== g); store.set('cotizador.casas', casas); if (abierta){ C = null; if (casas.length) usar(casas[0]); else pintar(); } else pintar();
     avisoDeshacer(`Se eliminó ${c.nombre}.`, () => { casas = antes; store.set('cotizador.casas', casas); usar(c); if (typeof renderProyectos === 'function') renderProyectos(); }); },
   ini:v => { if (v === 'ej'){ ui.vista = '3d'; ui.fase = 'prop'; const j = ejemplo(); j.nombre = libreN(j.nombre); return usar(j); } const c = casaNueva(libreN('Casa nueva')); ui.fase = 'hoy'; ui.vista = 'plano'; ui.piso = 0;
-    if (v === 'cero'){ const w = num($('#csAn').value) / 100, d = num($('#csFo').value) / 100; if (!(w > 1 && d > 1)) return avisoDeshacer('Escribe el ancho y el fondo en cm.'); C = c; agregarCuarto(0, 0, w, d, 'Espacio'); usar(c); } else { ui.panel = 'casa'; usar(c); $('#csFoto').click(); } }
+    if (v === 'cero'){ const w = num($('#csAn').value) / 100, d = num($('#csFo').value) / 100; if (!(w > 1 && d > 1)) return avisoDeshacer('Escribe el ancho y el fondo en cm.'); C = c; G = grafo(P(), ui.fase); agregarCuarto(0, 0, w, d, 'Espacio', true); usar(c); } else { ui.panel = 'casa'; usar(c); $('#csFoto').click(); } }
 };
 function usarTool(v, arg){
   let re = false; if (ui.vista === 'andar'){ if (T.r) salir(); ui.vista = '3d'; re = true; } if (ui.toda){ ui.toda = false; re = true; } if ((v === 'escala' || v === 'fmov') && P().fondo && P().fondo.oc){ cambiar(() => { delete P().fondo.oc; }); re = true; } if ((v === 'escala' || v === 'fmov' || v === 'guia' || (/^(muro|cuarto)$/.test(v) && P().fondo)) && ui.vista !== 'plano'){ ui.vista = 'plano'; re = true; }
