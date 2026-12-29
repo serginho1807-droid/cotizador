@@ -8719,6 +8719,27 @@ function renderProyectos(){
 }
 /* Duplicar una casa (pedido del usuario 29-12-2026: "hacer modificaciones en otro proyecto para dejar el que llevo igual"): copia todas sus propuestas y todas sus cotizaciones,
    cada una con su id y su número, sin nada compartido con la primera (ni enlaces del cliente, ni marcas de la nube o del socio, ni abonos, pagos y compras). Abre la copia */
+const mueblesDe = c => { const ids = new Set([...CASA.cotsDe(c.id), ...c.pisos.flatMap(q => (q.cosas || []).filter(o => o.e !== 'q').flatMap(o => [o.pid, o.cot]))].filter(Boolean)); return proyectos.filter(p => ids.has(p.id)); };   // las cotizaciones de esa propuesta
+// La copia quedó en una propuesta sin muebles (pedido del usuario 29-12-2026: "que traiga los muebles y todo como estaba el original"). De la misma casa: se abre la propuesta que los tiene.
+// De otra casa: entra completa (muros y muebles) como una propuesta más, con cotizaciones nuevas; la primera y lo que ya hay aquí no cambian
+function deDondeTraer(cA){ const l = CASA.lista().filter(c => c !== cA && mueblesDe(c).length), g = CASA.prinDe(cA), raiz = t => String(t || '').toLowerCase().replace(/ · opción \d+$/, '').replace(/^nueva\s+/, '').trim();
+  const mias = l.filter(c => CASA.prinDe(c) === g); return mias.length ? mias : l.filter(c => raiz(CASA.prinDe(c).nombre) === raiz(g.nombre)); }
+function traerMuebles(id){
+  const cA = CASA.lista().find(x => x.id === store.get('cotizador.casaId', null)), c0 = CASA.lista().find(x => x.id === id); if (!cA || !c0) return;
+  const ir = c => { store.set('cotizador.casaId', c); store.set('cotizador.abierto', 'casa'); CASA.abrir(); mostrarTab('dis'); };
+  if (CASA.prinDe(c0) === CASA.prinDe(cA)) return ir(id);
+  const g = CASA.prinDe(cA), pid = new Map(), antes = pr, n = clone(c0), pgA = cA.pg, pnA = cA.pn;
+  delete n.vivo; delete n.cu; n.id = uid(); n.nombre = cA.nombre; n.cliente = cA.cliente; n.mod = Date.now(); cA.pg = n.pg = g.pg || g.id; g.pg = n.pg; if (!cA.pn) cA.pn = 'Propuesta 1';
+  const usados = CASA.lista().filter(x => CASA.prinDe(x) === g).map(x => x.pn); let pn = 'Como la original', k = 2; while (usados.includes(pn)) pn = `Como la original ${k++}`; n.pn = pn;
+  const nuevas = mueblesDe(c0).map(p => { const c = sinMarcaN(clone(p)), sn = siguienteNumero(); for (const x of ['vivo', '_sr', '_sh', 'socio', 'cuentas', 'pagos', 'compras']) delete c[x];
+    c.id = uid(); pid.set(p.id, c.id); c._n = sn.n; c.numero = sn.txt; store.set('cotizador.consecutivo', sn.n); c.casa = n.id; if (c.proyecto && c0.nombre) c.proyecto = c.proyecto.replace(c0.nombre, () => cA.nombre); return c; });
+  n.pisos.forEach(q => (q.cosas || []).forEach(o => { if (pid.has(o.pid)) o.pid = pid.get(o.pid); if (pid.has(o.cot)) o.cot = pid.get(o.cot); }));
+  proyectos.unshift(...nuevas); store.set('cotizador.proyectos', proyectos); CASA.nube.agregar(n); ir(n.id);
+  avisoDeshacer(`Llegó todo como en "${c0.nombre}": ${nuevas.length} ${nuevas.length === 1 ? 'diseño' : 'diseños'}, en la propuesta "${pn}". La original no cambia.`, () => {
+    nuevas.forEach(x => { const i = proyectos.indexOf(x); if (i >= 0) proyectos.splice(i, 1); borroNube(x); }); store.set('cotizador.proyectos', proyectos);
+    store.set('cotizador.casaId', cA.id); CASA.nube.quitar(n.id); if (pgA) cA.pg = pgA; else delete cA.pg; if (pnA) cA.pn = pnA; else delete cA.pn; store.set('cotizador.casas', CASA.lista());
+    pr = proyectos.includes(antes) ? antes : proyectos[0] || nuevoProyecto(); store.set('cotizador.actualId', pr.id); renderTodo(); ir(cA.id); });
+}
 function duplicarCasa(id){
   const todas = CASA.lista(), c0 = todas.find(x => x.id === id); if (!c0) return;
   const g = CASA.prinDe(c0), cs = todas.filter(x => CASA.prinDe(x) === g), ids = new Set(cs.flatMap(c => [...CASA.cotsDe(c.id), ...c.pisos.flatMap(q => (q.cosas || []).flatMap(o => [o.pid, o.cot]))]).filter(Boolean));
@@ -8730,7 +8751,9 @@ function duplicarCasa(id){
     n.pisos.forEach(q => (q.cosas || []).forEach(o => { if (pid.has(o.pid)) o.pid = pid.get(o.pid); if (pid.has(o.cot)) o.cot = pid.get(o.cot); })); return n; });
   proyectos.unshift(...nuevas); store.set('cotizador.proyectos', proyectos); casasN.forEach(n => CASA.nube.agregar(n));
   if (nuevas.length){ pr = nuevas[Math.max(0, cot.indexOf(antes))]; store.set('cotizador.actualId', pr.id); renderTodo(); }   // que Diseño y Cotización no se queden en un mueble de la primera
-  abrirCasa(pg); renderProyectos();
+  // se abre en la misma propuesta en que estaba trabajando; si esa no tiene muebles, en la primera que sí
+  const enUso = cs.find(c => c.id === casaAntes), conM = c => c && mueblesDe(c).length, quien = conM(enUso) ? enUso : cs.find(conM) || enUso || g;
+  abrirCasa(nid.get(quien.id)); renderProyectos();
   avisoDeshacer(`Estás en la copia: "${nom}"${nuevas.length ? `, con ${nuevas.length} ${nuevas.length === 1 ? 'mueble' : 'muebles'}` : ''}. "${g.nombre}" queda como estaba.`, () => {
     nuevas.forEach(n => { const i = proyectos.indexOf(n); if (i >= 0) proyectos.splice(i, 1); borroNube(n); }); store.set('cotizador.proyectos', proyectos); casasN.forEach(n => CASA.nube.quitar(n.id));
     pr = proyectos.includes(antes) ? antes : proyectos[0] || nuevoProyecto(); store.set('cotizador.actualId', pr.id); store.set('cotizador.abierto', abAntes); store.set('cotizador.casaId', casaAntes); renderTodo(); renderProyectos(); mostrarTab('proy'); });
@@ -12356,7 +12379,8 @@ function casaDis(){   // con una casa abierta, Diseño muestra su cocina o nada 
   const q = proyectos.find(p => p.casa === cA.id && p.espacios.some(e => e.deCasa)) || proyectos.find(p => CASA.cotsDe(cA.id).has(p.id) && cotEnDis(p));
   if (q){ pr = q; store.set('cotizador.actualId', q.id); renderTodo(); const e = q.espacios.find(x => x.deCasa); if (e) DIS.eid = e.id; return true; }
   const ini = $('#disIni'); ini.hidden = false; document.querySelector('.ds').classList.add('ini'); DIS.sel = null; $('#disEd').hidden = true; ['#disMed', '#disCol', '#disPie', '#disCat', '#disGr'].forEach(s => { $(s).innerHTML = ''; });
-  ini.innerHTML = `<div><h2>Los muebles de ${esc(cA.nombre || 'la casa')}</h2><p class="muted" style="margin-top:0">Esta casa todavía no tiene muebles diseñados. En Casa toca el espacio (cocina, habitación o estudio) y luego "Diseñar": trae sus paredes aquí.</p><button class="pri" data-dis="irCasa">Ir a la casa</button></div>`; return false; }
+  ini.innerHTML = `<div><h2>Los muebles de ${esc(cA.nombre || 'la casa')}</h2><p class="muted" style="margin-top:0">${CASA.prinDe(cA) !== cA || cA.pg ? 'Esta propuesta' : 'Esta casa'} todavía no tiene muebles diseñados. En Casa toca el espacio (cocina, habitación o estudio) y luego "Diseñar": trae sus paredes aquí.</p>${(l => l.length ? `<p class="muted">${CASA.prinDe(l[0]) === CASA.prinDe(cA) ? 'Los muebles están en otra propuesta de esta casa:' : 'O trae todo como está en la original, y de ahí mueves y quitas:'}</p><div class="bar" style="flex-wrap:wrap;margin-bottom:10px">${l.map(c => { const otra = CASA.prinDe(c) !== CASA.prinDe(cA); return `<button class="pri" data-traer="${c.id}">${otra ? 'Traer todo de ' + esc(c.nombre) + (c.pn ? ' · ' + esc(c.pn) : '') : 'Abrir ' + esc(c.pn || 'Propuesta 1')}</button>`; }).join('')}</div>` : '')(deDondeTraer(cA))}<button ${deDondeTraer(cA).length ? '' : 'class="pri" '}data-dis="irCasa">Ir a la casa</button></div>`;
+  ini.querySelectorAll('[data-traer]').forEach(b => { b.onclick = () => traerMuebles(b.dataset.traer); }); return false; }
 function quitarAuto(){ const e = pr.espacios[0]; if (pr.espacios.length !== 1 || !e.auto || e.auto !== firmaAuto(e) || e.obra || pr.modulos.length || Object.keys((pr.decoDis || {})[e.id] || {}).length) return; pr.espacios = []; renderGrupos(); }
 function abrirDis(){
   if (!casaDis()) return;
