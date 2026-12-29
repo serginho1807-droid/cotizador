@@ -114,7 +114,7 @@ function cuentas(x){   // resumen + lo anotado aquí que el cotizador todavía n
   const pend = Object.entries(Q).filter(([, e]) => e.pid === x.id).map(([id, e]) => ({id, ...e.o, tipo:e.tipo, pend:1, f:e.f ? id : null, anoto:e.quien}));
   const pagos = [...x.pagos, ...pend.filter(e => e.tipo !== 'abono')], abonos = [...x.abonos, ...pend.filter(e => e.tipo === 'abono')];
   const filas = x.C.map(c => { const ps = pagos.filter(p => (p.cc || 'otros') === c.k).sort((a, b) => b.en - a.en); return {...c, ps, pg:ps.reduce((s, p) => s + (+p.v || 0), 0)}; }).filter(c => c.v > 0 || c.ps.length);
-  const ab = abonos.reduce((s, a) => s + (+a.v || 0), 0), pag = filas.reduce((s, c) => s + c.pg, 0), pres = filas.reduce((s, c) => s + c.v, 0), falta = filas.reduce((s, c) => s + Math.max(0, c.v - c.pg), 0), ut = x.valor - pag - falta;
+  const ab = abonos.reduce((s, a) => s + (+a.v || 0), 0), pag = filas.reduce((s, c) => s + c.pg, 0), pres = filas.reduce((s, c) => s + c.v, 0), falta = filas.reduce((s, c) => s + Math.max(0, c.v - c.pg), 0), ut = x.cer ? x.valor - (x.cer.iva || 0) - pag : x.valor - pag - falta;
   return {filas, abonos:abonos.sort((a, b) => b.en - a.en), ab, debe:x.valor - ab, pag, pres, ut, pct:x.valor ? Math.round(100 * ut / x.valor) : 0};
 }
 const fotoHTML = o => o.f ? `<img data-f="${esc(o.f)}" alt="Soporte">` : o.foto && o.foto.startsWith('lf:') ? `<img data-lf="${esc(o.foto.slice(3))}" alt="Factura">` : o.foto && o.foto.startsWith('sop_') ? `<img data-f="${esc(o.foto.slice(4))}" alt="Soporte">` : '';
@@ -122,7 +122,7 @@ const linea = o => `<div class="ln${o.pend ? ' pend' : ''}">${plata(o.v)} · ${e
 function pintar(){
   if (!abierto){ $('sub').textContent = 'Toca un proyecto para ver sus cuentas o anotar un pago.';
     app.innerHTML = P.map((x, i) => { const c = cuentas(x); return `<button class="proy" data-i="${i}"><b>${esc(x.cliente || 'Sin cliente')}</b>${x.proyecto ? ' · ' + esc(x.proyecto) : ''} <small>${esc(x.numero)}</small>
-      <div class="tot"><div><small>Valor</small><b>${plata(x.valor)}</b></div><div><small>Debe el cliente</small><b class="${c.debe > 0 ? 'rj' : ''}">${plata(c.debe)}</b></div><div><small>Utilidad estimada</small><b>${c.pct} %</b></div></div></button>`; }).join('') + `<p class="nota">¿Otra clave? <a href="#" id="salir">Salir</a></p>`;
+      <div class="tot"><div><small>Valor</small><b>${plata(x.valor)}</b></div><div><small>Debe el cliente</small><b class="${c.debe > 0 ? 'rj' : ''}">${plata(c.debe)}</b></div><div><small>${x.cer ? 'Utilidad real' : 'Utilidad estimada'}</small><b>${c.pct} %</b></div></div></button>`; }).join('') + `<p class="nota">¿Otra clave? <a href="#" id="salir">Salir</a></p>`;
     $('salir').onclick = e => { e.preventDefault(); ls('cuentas.clave', ''); L = null; P = []; pantallaClave(); }; return; }
   const x = P.find(p => p.id === abierto); if (!x){ abierto = null; return pintar(); } const c = cuentas(x);
   if (!cat || !x.C.some(q => q.k === cat)) cat = 'mo';
@@ -130,7 +130,7 @@ function pintar(){
   app.innerHTML = `<button class="volver" id="volver">← Todos los proyectos</button>
   <div class="card"><h2>Cliente</h2><div class="tot"><div><small>Valor del proyecto</small><b>${plata(x.valor)}</b></div><div><small>Ha abonado</small><b>${plata(c.ab)}</b></div><div><small>Debe el cliente</small><b class="${c.debe > 0 ? 'rj' : ''}">${plata(c.debe)}</b></div></div>
     ${c.abonos.map(linea).join('')}<div class="acc"><button class="btn2" data-modo="abono">+ Abono del cliente</button></div>${modo === 'abono' ? form('abono', x) : ''}</div>
-  <div class="card"><h2>Gastos</h2><div class="tot"><div><small>Presupuestado</small><b>${plata(c.pres)}</b></div><div><small>Pagado</small><b>${plata(c.pag)}</b></div><div><small>Utilidad estimada</small><b class="${c.pct < x.plan - 3 ? 'rj' : ''}">${plata(c.ut)} · ${c.pct} %</b></div></div>
+  <div class="card"><h2>Gastos</h2><div class="tot"><div><small>Presupuestado</small><b>${plata(c.pres)}</b></div><div><small>Pagado</small><b>${plata(c.pag)}</b></div><div><small>${x.cer ? 'Utilidad real' : 'Utilidad estimada'}</small><b class="${c.pct < x.plan - 3 ? 'rj' : ''}">${plata(c.ut)} · ${c.pct} %</b></div></div>
     <p class="nota">En la cotización era ${x.plan} %.${x.fal ? ` En la lista del equipo faltan ${x.fal} renglones por comprar.` : ''}</p>
     <div class="acc"><button class="btn2" data-modo="pago">+ Pago</button></div>${modo === 'pago' ? form('pago', x) : ''}
     ${c.filas.map(f => `<div class="cat"><div class="h">${esc(f.t)}<span>${f.pg ? plata(f.pg) + ' de ' : ''}${plata(f.v)}${f.pg > f.v ? ` <b class="rj">se pasó ${plata(f.pg - f.v)}</b>` : f.pg ? ` · falta ${plata(f.v - f.pg)}` : ''}</span></div>${f.ps.map(linea).join('')}</div>`).join('')}</div>`;
