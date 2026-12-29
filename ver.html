@@ -1450,14 +1450,26 @@ const POR_PEST = new Set(['cotizador.actualId', 'cotizador.abierto', 'cotizador.
 if (!SOLO3D) try { const m = /^#abrir=(casa|cot):([\w-]+)$/.exec(location.hash);   // "Otra pestaña" en Proyectos
   if (m){ sessionStorage.removeItem('cotizador.hist'); sessionStorage.setItem('cotizador.abierto', JSON.stringify(m[1])); sessionStorage.setItem(m[1] === 'casa' ? 'cotizador.casaId' : 'cotizador.actualId', JSON.stringify(m[2]));
     sessionStorage.setItem('cotizador.lugar', JSON.stringify({t:m[1]})); history.replaceState(null, '', location.pathname + location.search); } } catch(e){}
+// El nombre de lo que se está editando sale en la dirección (…/cotizador/#CASA-DIAMANTE-2) y en la pestaña del navegador (pedido del usuario 29-12-2026).
+// Sin el nombre del cliente en la dirección. Si se pega en una pestaña nueva, abre ese proyecto si está en este equipo
+const enDir = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70);
+if (!SOLO3D && location.hash.length > 1 && !sessionStorage.getItem('cotizador.lugar')) try { const h = decodeURIComponent(location.hash.slice(1)), L = k => JSON.parse(localStorage.getItem(k) || '[]');
+  const c = L('cotizador.casas').find(x => enDir(x.nombre) === h), p = !c && L('cotizador.proyectos').find(x => h.includes('/') && enDir(x.numero || x.id) === h.split('/').pop()), x = c || p;
+  if (x){ const t = c ? 'casa' : 'cot'; sessionStorage.setItem('cotizador.abierto', JSON.stringify(t)); sessionStorage.setItem(c ? 'cotizador.casaId' : 'cotizador.actualId', JSON.stringify(x.id)); sessionStorage.setItem('cotizador.lugar', JSON.stringify({t})); } } catch(e){}
+let tituloP = document.title, tNom = 0;
+function ponerNombreP(){ if (SOLO3D) return; clearTimeout(tNom); tNom = setTimeout(() => { try {
+  const enC = store.get('cotizador.abierto', 'cot') === 'casa', c = enC ? CASA.lista().find(x => x.id === store.get('cotizador.casaId', null)) : null, e = (pr.espacios || [])[0], tt = e && TIPOS_ESP[tipoEsp(e)] || 'Cotización', cc = c || casaDe(pr);
+  const nom = c ? c.nombre || 'Casa' : [cc ? cc.nombre : pr.proyecto || pr.cliente, tt, cc || pr.proyecto || pr.cliente ? '' : pr.numero].filter(Boolean).join(' · '), h = '#' + (c ? enDir(c.nombre) || 'Casa' : enDir(cc ? cc.nombre : tt) + '/' + enDir(pr.numero || pr.id));
+  if (document.title === tituloP) document.title = tituloP = nom;   // mientras se imprime, el título es el nombre del archivo: no tocarlo
+  if (location.hash !== h) history.replaceState(history.state, '', location.pathname + location.search + h); } catch(x){} }, 250); }
 if (!SOLO3D) try { POR_PEST.forEach(k => { const v = localStorage.getItem(k); if (sessionStorage.getItem(k) === null && v !== null) sessionStorage.setItem(k, v); }); } catch(e){}   // la pestaña nueva arranca en lo último, y de ahí sigue por su cuenta
 const store = {
   get(k, d){ if (SOLO3D) return d; try { const v = (POR_PEST.has(k) ? sessionStorage.getItem(k) : null) ?? localStorage.getItem(k); if (LISTAS.has(k)) SINC.ult[k] = v; return v ? JSON.parse(v) : d; } catch(e){ return d; } },
-  set(k, v){ if (SOLO3D) return; try { LISTAS.has(k) ? SINC.guardar(k, v) : localStorage.setItem(k, JSON.stringify(v)); if (POR_PEST.has(k)) sessionStorage.setItem(k, JSON.stringify(v)); } catch(e){} if (k === 'cotizador.proyectos' || k === 'cotizador.config') tocoNube(); }
+  set(k, v){ if (SOLO3D) return; try { LISTAS.has(k) ? SINC.guardar(k, v) : localStorage.setItem(k, JSON.stringify(v)); if (POR_PEST.has(k)) sessionStorage.setItem(k, JSON.stringify(v)); } catch(e){} if (k === 'cotizador.proyectos' || k === 'cotizador.config') tocoNube(); if (LISTAS.has(k) || POR_PEST.has(k)) ponerNombreP(); }
 };
 const SINC = {ult:{},   // ult[lista]: lo último que esta pestaña leyó o escribió
-  txt:o => JSON.stringify(o, (k, v) => k === 'actualizado' || k === '_nr' || k === '_nh' || k === '_sr' || k === '_sh' ? undefined : v),
-  marcas(a, b){ for (const [r, h] of [['_nr', '_nh'], ['_sr', '_sh']]) if ((+b[r] || 0) > (+a[r] || 0)){ a[r] = b[r]; if (b[h] === undefined) delete a[h]; else a[h] = b[h]; } return a; },   // hasta qué versión va en la nube: siempre la más nueva
+  txt:o => JSON.stringify(o, (k, v) => k === 'actualizado' || k === '_ed' || k === '_nr' || k === '_nh' || k === '_sr' || k === '_sh' ? undefined : v),
+  marcas(a, b){ for (const [r, h] of [['_nr', '_nh'], ['_sr', '_sh']]) if ((+b[r] || 0) > (+a[r] || 0)){ a[r] = b[r]; if (b[h] === undefined) delete a[h]; else a[h] = b[h]; } if ((b._ed || '') > (a._ed || '')) a._ed = b._ed; return a; },   // hasta qué versión va en la nube: siempre la más nueva
   abierto:(k, id) => k === 'cotizador.casas' ? CASA.nube.abierta() === id : pr.id === id,
   // Junta "mia" con lo que hay guardado. Deja en su sitio los objetos de esta pestaña y devuelve lo que llegó de otra
   juntar(k, mia, hay, deFuera){
@@ -2533,7 +2545,7 @@ let pr = proyectos.find(p => p.id === store.get('cotizador.actualId', null)) || 
    Se guarda una copia de la cotización cada vez que cambia (los cambios seguidos, como escribir en un campo, cuentan
    como uno solo). Los últimos 25 pasos quedan en sessionStorage: al recargar la página se puede seguir deshaciendo. No incluye la pestaña Precios. */
 const HIST = {pila:[], rehacer:[], ultimo:null, pid:null, t:0, restaurando:false};
-const textoHist = () => JSON.stringify(pr, (k, v) => k === 'resCostos' || k === 'vivo' || k === '_nr' || k === '_nh' || k === '_sr' || k === '_sh' ? undefined : v);   // las marcas de la nube y del socio tampoco (21-12-2026: al deshacer volvían atrás y lo deshecho se bajaba otra vez); los precios especiales del resumen no entran en el deshacer del diseño
+const textoHist = () => JSON.stringify(pr, (k, v) => k === 'resCostos' || k === '_ed' || k === 'vivo' || k === '_nr' || k === '_nh' || k === '_sr' || k === '_sh' ? undefined : v);   // las marcas de la nube y del socio tampoco (21-12-2026: al deshacer volvían atrás y lo deshecho se bajaba otra vez); los precios especiales del resumen no entran en el deshacer del diseño
 const sinFecha = t => String(t).replace(/"actualizado":"[^"]*",?/, '');
 function histGuardado(){ try { const g = JSON.parse(sessionStorage.getItem('cotizador.hist') || 'null'); return g && g.pid === pr.id && Array.isArray(g.pila) ? {...g, n:g.pila.length} : null; } catch(e){ return null; } }
 // Al recargar la página no se pierde la flecha de deshacer (pedido del usuario 18-12-2026)
@@ -2596,6 +2608,7 @@ document.addEventListener('keydown', ev => {
   if (a && (a.isContentEditable || (/^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|button|file)$/.test(a.type)))) return;
   ev.preventDefault(); deshacerCambio(esY);
 });
+const EDI = {id:null, t:''}, editadoP = p => Date.parse(p._ed || p.actualizado || p.fecha || '') || 0;
 function guardar(){
   anotarHistorial();
   if (!proyectos.includes(pr)){
@@ -2604,6 +2617,8 @@ function guardar(){
     proyectos.unshift(pr);
     if (pr._n) store.set('cotizador.consecutivo', Math.max(pr._n, store.get('cotizador.consecutivo', 0) || 0));
   }
+  // _ed: cuándo se editó de verdad, para el orden de Proyectos (pedido del usuario 29-12-2026). Abrir o volver a pintar también guarda, pero no cuenta
+  { const t = SINC.txt(pr), ya = new Date().toISOString(); if (EDI.id === pr.id ? EDI.t !== t : !pr.actualizado) pr._ed = ya; else if (!pr._ed) pr._ed = pr.actualizado || ya; EDI.id = pr.id; EDI.t = t; }
   pr.actualizado = new Date().toISOString();
   store.set('cotizador.proyectos', proyectos);
   store.set('cotizador.actualId', pr.id); programarVivo();
@@ -7633,7 +7648,7 @@ document.addEventListener('change', ev => { if (ev.target.id === 'socNom'){ cfg.
 const SX = {va:false, mas:false, t:0, R:{}, txt:'', fotos:store.get('cotizador.socFotos', {}) || {}, vis:store.get('cotizador.socVistos', {}) || {}};
 const miNombreS = () => { if (cfg.socNombre) return cfg.socNombre; try { return (NU.n.correo || '').split('@')[0] || 'Yo'; } catch (x) { return 'Yo'; } };
 const delSocio = p => !!(p.socio && p.socioDe && p.socioDe !== miNombreS());
-const fueraS = new Set(['_nr', '_nh', '_sr', '_sh', 'vivo']), cuerpoS = p => JSON.parse(JSON.stringify(p, (k, v) => fueraS.has(k) ? undefined : v));
+const fueraS = new Set(['_ed', '_nr', '_nh', '_sr', '_sh', 'vivo']), cuerpoS = p => JSON.parse(JSON.stringify(p, (k, v) => fueraS.has(k) ? undefined : v));
 const fotosS = p => [...[...(p.espacios || []).flatMap(e => [e.foto, e.guia, e.ref]), (p.imgsProp || {}).hero, ...((p.imgsProp || {}).g || [])].filter(Boolean).map(k => [k, 'k_' + k.replace(/[.#$\[\]\/]/g, '_')]),
   ...[...(p.pagos || []), ...((p.cuentas || {}).abonos || [])].map(x => x.foto).filter(k => k && k.startsWith('sop_')).map(k => [k, k.slice(4)])];
 const cifZ = async (L, x) => { const iv = crypto.getRandomValues(new Uint8Array(12)), z = await pasarPor(bytesN(JSON.stringify(x)), new CompressionStream('deflate-raw')); return aB64u(iv) + '.' + aB64u(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, L.k, z))); };
@@ -8654,7 +8669,7 @@ function casaDe(p){ try { return p && CASA.lista().find(c => CASA.cotsDe(c.id).h
 // La cotización usa sus propias cuentas (cu.vendida, valor cerrado, abonos, pagos y su lista de compras); la obra civil va en la casa (c.cu, CASA.cuObra).
 const FS = {k:{}, q:{}, abiertas:new Set(store.get('cotizador.fsAb', []) || [])};   // fase elegida y si se anota abono o pago, por casa
 function conPr(p, fn){ const p0 = pr, R0 = R; pr = p; try { R = calcular(p); return fn(); } finally { pr = p0; R = R0; } }
-const guardaP = p => { if (p === pr) return guardar(); p.actualizado = new Date().toISOString(); store.set('cotizador.proyectos', proyectos); programarVivo(); };
+const guardaP = p => { if (p === pr) return guardar(); p._ed = p.actualizado = new Date().toISOString(); store.set('cotizador.proyectos', proyectos); programarVivo(); };
 function fasesCasa(c, ps, ob){
   const L = ps.map(x => { const p = x.p, cu = p.cuentas || {}, q = conPr(p, () => ({vc:valorCerrado(), pp:partesCu().length > 0}));
     return {k:p.id, n:(x.t ? TIPOS_ESP[x.t] : 'Sin escoger') + ' · ' + p.numero, p, cot:Math.round(x.v), vend:!!cu.vendida, vc:q.vc, pp:q.pp, ab:sum(cu.abonos || [], a => +a.v || 0), pag:sum(p.pagos || [], a => +a.v || 0) + sum((p.compras || {}).it || [], a => +a.pago || 0)}; });
@@ -8744,9 +8759,9 @@ function renderProyectos(){
   const cap = (i, n, v) => `<div class="pc-c"><span><i>${i}</i>${n}</span><b>${v ? fmt(v) : '—'}</b></div>`, sub = (n, v, nota) => `<div class="pc-s"><span>${n}${nota ? `<small>${nota}</small>` : ''}</span><b>${v ? fmt(v) : '—'}</b></div>`;
   const masP = p => `<details class="pj-mas" data-fsd="m|${p.id}"${FS.abiertas.has('m|' + p.id) ? ' open' : ''}><summary>Guardar, duplicar o eliminar</summary><div class="bar"><button data-pa="guardaArch" title="Escribe el archivo en la carpeta que escojas">Guardar</button><button data-pa="guardaArchComo">Guardar como</button><button data-pa="dup">Duplicar</button><button data-pa="del" class="danger">Eliminar</button></div></details>`;
   const fila = x => `<div data-id="${x.p.id}"><div class="pc-i"><span><b>${x.t ? TIPOS_ESP[x.t] : 'Sin escoger'}</b> · ${esc(x.p.numero)}</span><b>${fmt(x.v)}</b><button data-pa="abrir">Abrir</button></div>${masP(x.p)}</div>`;
-  const raiz = n => String(n || '').replace(/ · opción \d+$/, ''), base = t => raiz(t).toLowerCase().replace(/^nueva\s+/, '').trim(), modC = c => Math.max(0, ...cs.filter(x => CASA.prinDe(x) === c).map(x => x.mod || 0));
-  const prs = cs.filter(c => CASA.prinDe(c) === c), modG = c => Math.max(...prs.filter(x => base(x.nombre) === base(c.nombre)).map(modC)), nOp = c => +(/ · opción (\d+)$/.exec(c.nombre) || [])[1] || (/^nueva\s/i.test(c.nombre || '') ? 1.5 : 1);
-  prs.sort((a, b) => modG(b) - modG(a) || base(a.nombre).localeCompare(base(b.nombre)) || nOp(a) - nOp(b));   // la más reciente primero; las copias, al lado de su original
+  const raiz = n => String(n || '').replace(/ · opción \d+$/, ''), base = t => raiz(t).toLowerCase().replace(/^nueva\s+/, '').trim(), modC = c => Math.max(0, ...cs.filter(x => CASA.prinDe(x) === c).map(x => x.mod || 0), ...proyectos.filter(p => deC[p.id] === c).map(editadoP));   // cambiar un mueble también es editar su casa
+  const prs = cs.filter(c => CASA.prinDe(c) === c), nOp = c => +(/ · opción (\d+)$/.exec(c.nombre) || [])[1] || (/^nueva\s/i.test(c.nombre || '') ? 1.5 : 1);
+  prs.sort((a, b) => modC(b) - modC(a));   // lo último que se editó, de primero (pedido del usuario 29-12-2026)
   const enCasaA = store.get('cotizador.abierto', 'cot') === 'casa', idA = store.get('cotizador.casaId', null), abierta = c => enCasaA ? cs.some(x => x.id === idA && CASA.prinDe(x) === c) : deC[pr.id] === c;
   const mini = c => { const l = ((c.pisos[0] || {}).muros || []).filter(m => m.e !== 'q' && m.a && m.b); if (!l.length) return '<div class="pj-min"></div>'; const xs = l.flatMap(m => [m.a[0], m.b[0]]), ys = l.flatMap(m => [m.a[1], m.b[1]]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1, h = Math.max(...ys) - y0 || 1, g = Math.max(w, h) / 34;
     return `<div class="pj-min"><svg viewBox="${x0 - g} ${y0 - g} ${w + 2 * g} ${h + 2 * g}" aria-hidden="true"><path d="${l.map(m => `M${m.a[0]} ${m.a[1]}L${m.b[0]} ${m.b[1]}`).join('')}" fill="none" stroke="#3b3833" stroke-width="${g}" stroke-linecap="square"/></svg></div>`; };
@@ -8770,9 +8785,9 @@ function renderProyectos(){
       ${cap(4, 'Supervisión de obra', 0)}
       <div class="pc-f"><span>Total de la casa</span><b>${fmt(mob + ob.obra)}</b></div>${ps.length || ob.n ? '<div class="bar" style="margin-top:8px"><button data-pa="resCasa" class="pri">Ver resumen en una hoja</button></div>' : ''}${fasesHtml(c, ps, ob)}</details></div>`; }).join('')}</div>` : '';
   if (!proyectos.length){ $('#listaProy').innerHTML = hc + '<p class="muted">Aún no hay proyectos guardados.</p>'; return; }
-  const sueltas = proyectos.filter(p => !deC[p.id]);   // las que son de una casa ya salen en su tarjeta
+  const sueltas = proyectos.filter(p => !deC[p.id]).sort((a, b) => editadoP(b) - editadoP(a));   // las que son de una casa ya salen en su tarjeta
   $('#listaProy').innerHTML = hc + (sueltas.length ? `<h3 class="pc-t">Cotizaciones sin casa</h3><div class="pc-g">${sueltas.map(p => { const t = tipoDe(p), tt = t ? TIPOS_ESP[t] : 'Sin escoger', nom = p.cliente || p.proyecto, n = p.modulos.length + sum(itemsMob(p), x => qty(x.it)), ab = !enCasaA && p === pr;
-    return `<div class="pj-r${ab ? ' pj-on' : ''}" data-id="${p.id}" data-q="${esc([p.numero, p.cliente, p.proyecto, tt].join(' ').toLowerCase())}"><div class="pj-tx">${ab ? '<span class="pj-et on">Abierta ahora</span>' : ''}<b>${tt} · ${nom ? esc(nom) : 'sin nombre'}</b><small>${[p.cliente && p.proyecto ? esc(p.proyecto) : '', esc(p.numero), esc(p.fecha), n + (n === 1 ? ' mueble' : ' muebles')].filter(Boolean).join(' · ')}</small>${compartido(p) ? `<small>${delSocio(p) ? 'Compartido por ' + esc(p.socioDe) : 'Compartido con mi socio'}</small>` : ''}</div>
+    return `<div class="pj-r${ab ? ' pj-on' : ''}" data-id="${p.id}" data-q="${esc([p.numero, p.cliente, p.proyecto, tt].join(' ').toLowerCase())}"><div class="pj-tx">${ab ? '<span class="pj-et on">Abierta ahora</span>' : ''}<b>${tt} · ${nom ? esc(nom) : 'sin nombre'}</b><small>${[p.cliente && p.proyecto ? esc(p.proyecto) : '', esc(p.numero), n + (n === 1 ? ' mueble' : ' muebles')].filter(Boolean).join(' · ')}</small><small>${horaCambio(editadoP(p)).replace(/^<br>/, '')}</small>${compartido(p) ? `<small>${delSocio(p) ? 'Compartido por ' + esc(p.socioDe) : 'Compartido con mi socio'}</small>` : ''}</div>
       <div class="pj-bt"><b>${fmt(calcular(p).total)}</b><button data-pa="pest" title="La abre en otra pestaña del navegador, para trabajar en varias a la vez">Otra pestaña</button><button data-pa="abrir" class="pri">Abrir</button></div>${masP(p)}</div>`; }).join('')}</div>` : '') + '<p class="muted" id="pjNada" hidden>No hay ningún proyecto con ese nombre.</p>';
   filtrarProy();
 }
@@ -10831,6 +10846,7 @@ async function imprimirPlano(){
   p.replaceChildren(...h.childNodes); addEventListener('afterprint', fin); await new Promise(r => setTimeout(r, 400)); print();
 }
 function mostrarTab(t){
+  ponerNombreP();
   if (!SOLO3D && t !== 'dis' && t !== 'v3d') quitarAuto();
   if (!SOLO3D){ const coc = pintarNav3D(); if (t === 'v3d' && coc) t = 'dis'; }
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t || (b.dataset.t === 'cot' && SUB_COT.includes(t))));
@@ -14693,7 +14709,7 @@ function avisoDeshacer(msg, deshacer, otra){   // otra = [texto, acción]: un se
 const NU = {n:store.get('cotizador.nube', {}) || {}, del:store.get('cotizador.nubeDel', {}) || {}, R:{}, vistos:{}, k:null, tok:null, es:null, va:false, mas:false, listo:false, conf:null, t:0, toque:0, abajo:false, fallos:0, txt:'', candado:false};
 const hayNube = () => !!(VIVO.url && VIVO.llave && !SOLO3D && window.crypto && crypto.subtle);
 const enTel = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
-const fueraN = new Set(['_nr', '_nh', '_sr', '_sh']);
+const fueraN = new Set(['_ed', '_nr', '_nh', '_sr', '_sh']);
 const cuerpoN = x => JSON.parse(JSON.stringify(x, (k, v) => fueraN.has(k) ? undefined : v));
 function huellaN(x){   // no cambia con el orden de los datos ni con la fecha de guardado
   const t = JSON.stringify(x, (k, v) => fueraN.has(k) || k === 'actualizado' ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(q => [q, v[q]])) : v);
@@ -14702,7 +14718,7 @@ function huellaN(x){   // no cambia con el orden de los datos ni con la fecha de
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 const limpioN = p => !!p._nh && huellaN(p) === p._nh;
-const sinMarcaN = p => { delete p._nr; delete p._nh; return p; };
+const sinMarcaN = p => { delete p._ed; delete p._nr; delete p._nh; return p; };
 const bytesN = t => new TextEncoder().encode(t);
 async function derivarN(correo, clave){
   const b = await crypto.subtle.importKey('raw', bytesN(clave.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
