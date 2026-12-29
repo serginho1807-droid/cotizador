@@ -16174,6 +16174,7 @@ function bajarCsv(){
   const q = cuentas(), nu = n => String(Math.round(n * 100) / 100).replace('.', ','), rows = [['Adecuaciones', C.nombre], ['Cliente', C.cliente || ''], [], ['Grupo', 'Concepto', 'Dónde', 'Cantidad', 'Unidad', 'Costo unitario', 'Costo', 'Venta']];
   ORDEN_G.forEach(g => q.l.filter(x => x.g === g).forEach(x => rows.push([g, x.n, x.d.join(', '), nu(x.c), x.u, nu(+obra.p[x.k] || 0), nu((+obra.p[x.k] || 0) * x.c), Math.round(ventaDe(x))])));
   q.cots.forEach(x => rows.push(['Muebles cotizados', nomDe(x.c), C.pisos[x.i].n, 1, 'und', '', '', x.p ? Math.round(totCot(x.p)) : '']));
+  proyectos.filter(p => p.casa === C.id && !q.cots.some(x => x.p === p) && totCot(p) > 0).forEach(p => rows.push(['Muebles cotizados', nomSu(p), '', 1, 'und', '', '', Math.round(totCot(p))]));
   q.fab.forEach(x => { const m = medC(x.c); rows.push(['Muebles por cotizar', `${x.n} (${cm(m.w)} × ${cm(m.d)} × ${cm(m.h)} cm)`, C.pisos[x.i].n, 1, 'und', '', '', '']); });
   rows.push([], ...[['Total adecuaciones', q.obra], ['Total muebles cotizados', q.mueb], ['TOTAL', q.total]].map(([t, v]) => ['', t, '', '', '', '', '', Math.round(v)]));
   descargar(archivo(`Adecuaciones ${C.nombre}.csv`), csv(rows), 'text/csv');
@@ -16187,7 +16188,6 @@ const peldanos = (k, H) => { const n = Math.max(3, Math.ceil(H / .18 - 1e-6)); r
 function tamEsc(k, H = altoPiso(ui.piso)){ if (!ESC_K[k]) return {}; const n = peldanos(k, H), hu = Math.max(.28, Math.ceil((.62 - 2 * H / n) * 100) / 100), a = .9, n1 = Math.ceil((n - 2) / 2), h = r3(H + .9);
   return k === 'fix-stair-straight' ? {w:a, d:r3((n - 1) * hu), h} : k === 'fix-stair-u' ? {w:1.9, d:r3(a + n1 * hu), h} : {w:r3(a + (n - 2 - n1) * hu), d:r3(a + n1 * hu), h, a}; }
 function datosEsc(c, H){ const m = medC(c), a = anchoT(c), n = peldanos(c.k, H), ch = H / n; if (c.k === 'fix-stair-straight') return {n, ch, a, n1:n - 1, n2:0, hu:m.d / (n - 1)};
-  proyectos.filter(p => p.casa === C.id && !q.cots.some(x => x.p === p) && totCot(p) > 0).forEach(p => rows.push(['Muebles cotizados', nomSu(p), '', 1, 'und', '', '', Math.round(totCot(p))]));
   if (c.k === 'fix-stair-u') return {n, ch, a, n1:(n - 2) / 2, n2:(n - 2) / 2, hu:(m.d - a) / ((n - 2) / 2)}; const s1 = m.d - a, s2 = m.w - a, n1 = Math.max(1, Math.min(n - 3, Math.round((n - 2) * s1 / (s1 + s2)))), n2 = n - 2 - n1; return {n, ch, a, n1, n2, hu:Math.min(s1 / n1, s2 / n2), h1:s1 / n1, h2:s2 / n2}; }
 const pasDe = o => o.pas != null ? +o.pas : o.k === 'fix-stair-straight' ? 2 : 1;   // pasamanos (pedido del usuario 22-12-2026)
 function tramosEsc(c, H){   // cajas [x0, x1, z0, z1, nivel] y barandas [x, z, y, x, z, y]
@@ -16664,6 +16664,7 @@ function panelCant(){
   ORDEN_G.forEach(g => { const l = q.l.filter(z => z.g === g); if (l.length) x += `<b class="cs-t">${g}</b>` + l.map(z => `<div class="cs-it"><div><b>${esc(z.n)}</b><small>${cantTx(z)} ${z.u}${z.d.length ? ' · ' + esc(z.d.join(', ')) : ''}</small></div><div><input data-costo="${esc(z.k)}" inputmode="numeric" placeholder="Costo por ${z.u}" aria-label="Costo por ${z.u}" value="${+obra.p[z.k] ? Math.round(obra.p[z.k]).toLocaleString('es-CO') : ''}"><small>${+obra.p[z.k] ? 'Venta ' + fmt(ventaDe(z)) : ''}</small></div></div>`).join(''); });
   if (q.fab.length) x += '<b class="cs-t">Muebles que falta cotizar</b>' + q.fab.map(z => `<div class="cs-it"><div><b>${esc(z.n)}</b><small>${esc(C.pisos[z.i].n)} · ${cm(medC(z.c).w)} cm de ancho</small></div><div>${bt('cotizar', cotDe(z.c) ? 'Abrir' : 'Cotizar', `data-v="${z.c.id}"`)}</div></div>`).join('');
   if (q.cots.length) x += '<b class="cs-t">Muebles cotizados</b>' + q.cots.map(z => `<div class="cs-it"><div><b>${esc(nomDe(z.c))}</b><small>${z.p ? esc(z.p.numero) : 'La cotización ya no está'}</small></div><div><b>${z.p ? fmt(totCot(z.p)) : '—'}</b></div></div>`).join('');
+  if (q.su.length) x += '<b class="cs-t">Muebles cotizados sin poner en el plano</b>' + q.su.map(p => `<div class="cs-it"><div><b>${esc(nomSu(p))}</b><small>${esc(p.numero)}</small></div><div><b>${fmt(totCot(p))}</b></div></div>`).join('');
   return x + `<div class="cs-tot">${aj('Utilidad de la obra (%)', `<input data-casa="util" inputmode="decimal" value="${C.util}">`, 'Sobre el precio de venta')}<p><span>Adecuaciones</span><b>${fmt(q.obra)}</b></p><p><span>Muebles cotizados</span><b>${fmt(q.mueb)}</b></p><p class="cs-gt"><span>Total</span><b>${fmt(q.total)}</b></p>${q.falta ? `<small>Falta el costo de ${q.falta} ${q.falta === 1 ? 'concepto' : 'conceptos'}.</small>` : ''}</div><div class="cs-b">${bt('csv', 'Descargar para Excel')}</div>`;
 }
 // Lista de obra (pedido del usuario 24-12-2026): renglón por renglón lo que se tumba y lo que se fabrica, con su precio y "Hecho"
@@ -16677,7 +16678,6 @@ function listaObra(){ const T = [], F = [], pr = x => x.k ? ventaDe(x) : 0;
       if (m.e === 'h' && +m.hN > 0 && (+m.h || H) - m.hN > .005) it(T, 'b' + m.id, `Bajar ${m2(L)} m de muro a ${cm(m.hN)} cm de alto`, `${dn} · ${entre(gP, m)}`, i, {t:'muro', id:m.id}, 'tumbar|' + m.t, L * ((+m.h || H) - m.hN), 'm²');
       if (m.e === 'n') it(F, 'm' + m.id, `Muro nuevo en ${mt} de ${m2(L)} m`, `${dn} · ${entre(gP, m)}`, i, {t:'muro', id:m.id}, 'muro|' + m.t, L * hm(m) - huecos(m, 'prop'), 'm²');
       (m.ab || []).forEach(a => { const nm = ((ABER[a.t] || [a.t])[0] || '').toLowerCase();
-  if (q.su.length) x += '<b class="cs-t">Muebles cotizados sin poner en el plano</b>' + q.su.map(p => `<div class="cs-it"><div><b>${esc(nomSu(p))}</b><small>${esc(p.numero)}</small></div><div><b>${fmt(totCot(p))}</b></div></div>`).join('');
         if (a.t !== 'vano' && (a.e === 'q' || (m.e === 'q' && a.e !== 'n'))) it(T, 'a' + a.id, `Quitar ${a.s > .2 ? 'ventana' : 'puerta'} de ${cm(a.w)} cm`, `${dn} · ${entre(gH, m)}`, i, null, 'desm|' + (a.s > .2 ? 'v' : 'p'), 1, 'und');
         if (a.e === 'n' && m.e !== 'q' && a.t !== 'vano') it(F, 'a' + a.id, `${(ABER[a.t] || [a.t])[0]} de ${cm(a.w)} × ${cm(a.h)} cm`, `${dn} · ${entre(gP, m)}`, i, {t:'ab', id:a.id}, 'ab|' + a.t + cm(a.w) + 'x' + cm(a.h), 1, 'und');
         if (a.e === 'n' && m.e === 'h' && a.t === 'vano' && porAbrir(a, m.ab, hm(m)) > .01) it(T, 'a' + a.id, `Abrir vano de ${cm(a.w)} cm`, `${dn} · ${entre(gP, m)}`, i, {t:'ab', id:a.id}, 'abrir', porAbrir(a, m.ab, hm(m)), 'm²');
