@@ -193,7 +193,8 @@ app.addEventListener('change', async ev => {
   catch (e) { $('fEst').innerHTML = `<img src="${foto}" alt="Soporte"> No pude leerla. Escribe el valor; la foto se guarda igual.`; }
 });
 (async () => { const c = ls('cuentas.clave'); if (!c) return pantallaClave(); $('sub').textContent = 'Abriendo…';
-  try { L = await llave(c); await cargar(false); } catch (e) { err('No se pudo abrir. Revisa el internet y recarga.'); } setInterval(() => { if (L && !modo) cargar(false).catch(() => {}); }, 60000); })();
+  try { L = await llave(c); await cargar(false); } catch (e) { err('No se pudo abrir. Revisa el internet y recarga.'); } setInterval(() => { if (L && !modo) cargar(false).catch(() => {}); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && L && !modo) cargar(false).catch(() => {}); }); })();
 }
 </script>
 </body>

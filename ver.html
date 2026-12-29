@@ -7606,9 +7606,13 @@ async function socioSync(){
     if (p !== pr){ if (cambio) guardar(); return; }   // se abrió otro proyecto mientras tanto: sus valores no son de este
     const CP = presProy(), res = conVendido(() => ({id:p.id, cliente:p.cliente || '', proyecto:p.proyecto || '', numero:p.numero || '', valor:valorCerrado() || Math.round(R.total || 0), plan:R.total ? Math.round(100 * ((R.utilidad || 0) + menosCosto(CP)) / R.total) : 0,
       C:(CP || concProy()).map(c => ({k:c.k, t:c.t, v:c.v})), pagos:[...(p.pagos || []).map(x => ({...x, cc:ccDe(x.cc)})), ...eq], abonos:cu.abonos || [], fal:(p.compras || {}).fal || 0}));
-    const h = huellaN(res); if (h !== cu.sh){ await pideVivo((await rutaS(L, 'p/' + p.id)).replace('.json?', '.json?print=silent&'), {method:'PUT', body:JSON.stringify(await cifS(L, {...res, t:Date.now()}))}); cu.sh = h; cambio = true; }
+    // Se compara con lo que el socio ve de verdad, no con una marca guardada: la marca viajaba en la cotización, y si otro equipo escribía encima aquí seguía diciendo "al día" (29-12-2026)
+    const ed = editadoP(p), sv = await pideVivo(await rutaS(L, 'p/' + p.id)); let ve = null; if (sv) try { ve = await abrS(L, sv); } catch (x) {}
+    const {t:_t, ed:edV, ...veR} = ve || {}, igual = ve && huellaN(veR) === huellaN(res), vieja = ve && !igual && (+edV || 0) > ed;   // vieja: en otro equipo se editó después
+    if (!igual && !vieja && compartido(p)) await pideVivo((await rutaS(L, 'p/' + p.id)).replace('.json?', '.json?print=silent&'), {method:'PUT', body:JSON.stringify(await cifS(L, {...res, t:Date.now(), ed}))});
+    if (cu.sh !== undefined){ delete cu.sh; cambio = true; }
     if (cambio){ guardar(); if (p === pr) renderPagos(); }
-    const e = $('#socEst'); if (e) e.textContent = 'Compartido · al día';
+    const e = $('#socEst'); if (e && p === pr) e.textContent = vieja ? `Tu socio ve ${fmt(ve.valor)}: esta cotización se cambió después en otro equipo. Cambia algo aquí si esta es la buena` : `Compartido · tu socio ve ${fmt(res.valor)}`;
   } catch (x) { console.warn('socio', x); const e = $('#socEst'); if (e) e.textContent = 'No se pudo compartir: revisa internet.'; }
   finally { SOC.va = false; }
 }
@@ -14797,7 +14801,7 @@ async function bajarN(){
     else {   // cambió en los dos equipos: quedan las dos versiones
       if (!n._sr && p._sr){ n._sr = p._sr; n._sh = p._sh; } delete p._sr; delete p._sh; if (p.socio) p.socio = false;   // la copia no se comparte
       sinMarcaN(p); delete p.vivo; p.id = uid(); p.proyecto = `${p.proyecto || 'Sin nombre'} (versión ${enTel() ? 'del teléfono' : 'del PC'})`; proyectos.push(n); nuevos++;
-      if (p === pr){ store.set('cotizador.actualId', p.id); renderDatos(); }
+      if (p === pr){ store.set('cotizador.actualId', p.id); renderDatos(); SOC.ot = null; renderPagos(); }   // Cuentas no puede seguir diciendo que esta copia está compartida
       avisoDeshacer(`${p.numero} cambió en dos equipos a la vez: quedaron las dos versiones en Proyectos.`); }
   }
   if (nuevos) proyectos.sort((a, b) => (+b._n || 0) - (+a._n || 0));
