@@ -9406,13 +9406,30 @@ function logoSVG(claro){
 // La propuesta debe caber en UNA hoja (carta o A4): se mide fuera de la pantalla y, si se pasa, primero se baja
 // la foto grande y, si aún no cabe, se achica todo un poco.
 // (Para el PDF descargado no se usa zoom: la imagen de la hoja se encoge al tamaño de la página.)
+// La foto con luz real viene en varias formas (CASA.fotoLuz.fs): se pone la que mejor llena el espacio, de lado a lado y sin franjas (pedido del usuario 29-12-2026)
+const urlFondo = el => (/url\(["']?(.*?)["']?\)/.exec(el.style.backgroundImage || '') || [])[1] || '';
+const esFotoLuz = el => { const u = urlFondo(el); return !!u && (CASA.fotoLuz.fs || []).some(f => f.url === u); };
+function formaFoto(el){
+  if (!esFotoLuz(el)) return;
+  const a = 190 / (parseFloat(el.style.height) || 104), f = CASA.fotoLuz.fs.reduce((b, q) => Math.abs(Math.log(q.as / a)) < Math.abs(Math.log(b.as / a)) ? q : b);
+  el.style.backgroundImage = `url('${f.url}')`; el.style.backgroundSize = 'cover';
+}
+// html2canvas pinta los fondos al tamaño de la pantalla y quedan borrosos: se vuelven a pintar encima con toda su calidad
+async function fotosNitidas(canvas, pp, esc){
+  const x = canvas.getContext('2d'), R0 = pp.getBoundingClientRect(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  for (const el of pp.querySelectorAll('.pp-img')){
+    const u = urlFondo(el); if (!u) continue; const im = new Image(); im.src = u; try { await im.decode(); } catch (err){ continue; }
+    const q = el.getBoundingClientRect(), st = getComputedStyle(el), X = (q.left - R0.left) * esc, Y = (q.top - R0.top) * esc, W = q.width * esc, H = q.height * esc, k = (st.backgroundSize === 'contain' ? Math.min : Math.max)(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k, [px, py] = st.backgroundPosition.split(' ').map(v => (parseFloat(v) || 0) / 100);
+    x.save(); x.beginPath(); x.roundRect(X, Y, W, H, (parseFloat(st.borderTopLeftRadius) || 0) * esc); x.clip(); x.fillStyle = '#fff'; x.fillRect(X, Y, W, H); x.fillStyle = st.backgroundColor; x.fillRect(X, Y, W, H); x.drawImage(im, X + (W - w) * px, Y + (H - h) * py, w, h); x.restore();
+  }
+}
 function ajustarHoja(conZoom = true){
   const pv = $('#print'), pp = pv.querySelector('.pp'); if (!pp) return;
   const antes = pv.style.cssText, mm = px => px / 3.7795, LIM = 250;
   pv.style.cssText = 'display:block;position:absolute;left:-9999px;top:0;width:190mm;font-size:12px';
   let h = mm(pp.getBoundingClientRect().height);
   const img = pp.querySelector('.pp-hero .pp-img');
-  if (h > LIM && img){ img.style.height = Math.max(52, mm(img.getBoundingClientRect().height) - (h - LIM)) + 'mm'; h = mm(pp.getBoundingClientRect().height); }
+  if (h > LIM && img){ img.style.height = Math.max(esFotoLuz(img) ? 62 : 52, mm(img.getBoundingClientRect().height) - (h - LIM)) + 'mm'; formaFoto(img); h = mm(pp.getBoundingClientRect().height); }
   const duo = [...pp.querySelectorAll('.pp-duo .pp-img')];
   if (h > LIM && duo.length){ const a = Math.max(45, mm(duo[0].getBoundingClientRect().height) - (h - LIM)) + 'mm'; duo.forEach(i => { i.style.height = a; }); h = mm(pp.getBoundingClientRect().height); }
   if (h > LIM && conZoom) pp.style.zoom = (LIM / h).toFixed(3);
@@ -9601,7 +9618,7 @@ $('#btnPdf').onclick = async () => {
     window.scrollTo(0, 0);
     pv.style.cssText = 'display:block;position:absolute;left:0;top:0;width:190mm;font-size:12px;background:#fff;z-index:-1';
     let canvas;
-    try { canvas = await html2canvas(pv.querySelector('.pp'), {scale:2.5, backgroundColor:'#ffffff', logging:false, scrollX:0, scrollY:0}); }
+    try { canvas = await html2canvas(pv.querySelector('.pp'), {scale:3, backgroundColor:'#ffffff', logging:false, scrollX:0, scrollY:0}); await fotosNitidas(canvas, pv.querySelector('.pp'), 3); }
     finally { pv.style.cssText = antes; window.scrollTo(0, y0); }
     const doc = new window.jspdf.jsPDF({unit:'mm', format:'letter'});
     const W = 215.9, H = 279.4, M = 10;
@@ -17362,16 +17379,18 @@ async function fotoLuz(p, eid){
   const busca = c => { if (!c) return null; for (let i = 0; i < c.pisos.length; i++){ const o = (c.pisos[i].cosas || []).find(o => esCot(o) && o.pid === p.id && o.eid === eid && o.e !== 'q'); if (o) return {c, i, o}; } return null; };
   const ab = casaAbierta(), h = busca(C) || busca(ab) || casas.map(busca).find(Boolean) || null, e = (p.espacios || []).find(x => x.id === eid); if (!e) return '';
   const kf = JSON.stringify([h && [h.c.pisos, h.c.cub], e.id, p.id, p.espacios, p.modulos, p.abiertos3D, p.cobros, p.lucesOff3D, p.decor3D, p.salp3D]); if (fotoLuz.k === kf) return fotoLuz.v;
-  const C0 = C, a = {fase:ui.fase, vista:ui.vista, piso:ui.piso, toda:ui.toda, sel:ui.sel, color:ui.color}, q0 = REAL.quiere, len = REAL.lento, abi = new Set(T.abiertos), W = 1900, H = 1040; let url = '', tam = null, pr0 = 1;
+  const C0 = C, a = {fase:ui.fase, vista:ui.vista, piso:ui.piso, toda:ui.toda, sel:ui.sel, color:ui.color}, q0 = REAL.quiere, len = REAL.lento, abi = new Set(T.abiertos), W = 2200, FORMAS = [1.83, 2.4, 3.05]; let url = '', tam = null, pr0 = 1;
   T.foto = true; try {
     REAL.quiere = 0; if (h) C = h.c; else C = {pisos:[pisoNuevo('Piso 1', 2.4)], cub:{t:'no'}}; Object.assign(ui, {fase:'prop', vista:'andar', piso:0, toda:false, sel:null, color:false}); await iniciar3D(); tam = T.r.getSize(new THREE.Vector2()); pr0 = T.r.getPixelRatio();
     for (const q of h ? [h, null] : [null]){ let o = q && q.o;
       try {
         if (q){ C = q.c; ui.piso = q.i; } else { o = {id:'zzfoto', k:'cot', pid:p.id, eid, x:0, z:0, r:0, e:'n', n:e.nombre}; const g = await cotG(o); if (!g) break; const m = g.userData.med; Object.assign(o, {w:m.w, d:m.d, h:m.h}); ui.piso = 0; cuartoFoto(o, e, m); }
         G = grafo(P(), ui.fase); T.abiertos.clear(); await construir(); (p.abiertos3D || []).forEach(k => { const id = 'coc' + o.id + ':' + k; if (T.movs[id]) T.abiertos.add(id); }); pasoAb(true); T.mundo.updateMatrixWorld(true);
-        if (!T.cosas[o.id] || !verDesde(o, W / H)) continue;
-        T.r.setPixelRatio(1); T.r.setSize(W, H, false); await REAL.encender(); if (!REAL.on) continue;
-        REAL.lento = false; if (T.fl) T.fl.visible = false; if (T.aro) T.aro.visible = false; T.r.toneMappingExposure *= 1.3; T.r.render(T.sc, T.cam); url = T.r.domElement.toDataURL('image/jpeg', .92); fotoLuz.k = kf; fotoLuz.v = url; break;
+        if (!T.cosas[o.id] || !verDesde(o, FORMAS[0])) continue;
+        T.r.setPixelRatio(1); T.r.setSize(W, Math.round(W / FORMAS[0]), false); await REAL.encender(); if (!REAL.on) continue;
+        REAL.lento = false; if (T.fl) T.fl.visible = false; if (T.aro) T.aro.visible = false; T.r.toneMappingExposure *= 1.3;
+        const fs = []; for (const as of FORMAS){ if (as !== FORMAS[0] && !verDesde(o, as)) continue; T.r.setSize(W, Math.round(W / as), false); T.r.render(T.sc, T.cam); fs.push({as, url:T.r.domElement.toDataURL('image/jpeg', .93)}); }   // la misma foto en tres formas: la hoja usa la que llena el ancho
+        url = fs[0].url; fotoLuz.fs = fs; fotoLuz.k = kf; fotoLuz.v = url; break;
       } catch(err){ console.warn('foto con luz real', err); } finally { REAL.apagar(); } }
   } finally {
     REAL.apagar(); REAL.quiere = q0; REAL.lento = len; if (tam){ T.r.setPixelRatio(pr0); T.r.setSize(tam.x || 1, tam.y || 1); } T.abiertos.clear(); abi.forEach(k => T.abiertos.add(k));
