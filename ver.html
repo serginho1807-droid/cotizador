@@ -546,7 +546,7 @@ body.en-dis main{max-width:none;padding:12px 14px 14px}
 #disMas{position:absolute;right:12px;bottom:72px;z-index:5;width:min(340px,calc(100% - 24px));max-height:calc(100% - 90px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 10px 34px #1c18122e;padding:14px;animation:dsIn .18s ease-out}#disMas[hidden]{display:none}
 #disMas h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}#disMas>button{display:block;width:100%;margin-bottom:8px}#disMas summary{cursor:pointer;font-size:13px;color:#8a6a3c;padding:6px 2px}
 #disMas .card{box-shadow:none;background:#f7f4ee;padding:12px;margin:4px 0 8px}#disMas .card h2{font-size:15px;margin:0 0 4px}#disMas .card p{font-size:12.5px}#disMas .card .bar{gap:6px}#disMas .card .bar button{font-size:12.5px;padding:7px 11px}
-.ds-hola{position:absolute;left:50%;bottom:84px;translate:-50% 0;z-index:2;background:#fffffff5;border-radius:20px;box-shadow:0 10px 34px #1c18122e;padding:16px 20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;width:max-content;max-width:calc(100% - 32px);animation:dsIn .18s ease-out}@media (min-width:641px) and (max-width:1100px){.ds-hola{bottom:136px}}.ds-hola[hidden]{display:none}.ds-hola b{font-size:17px}.ds-hola span{font-size:13.5px;color:#68635b;line-height:1.5}
+.ds-hola{position:absolute;left:50%;bottom:84px;translate:-50% 0;z-index:2;background:#fffffff5;border-radius:20px;box-shadow:0 10px 34px #1c18122e;padding:16px 20px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;width:max-content;max-width:calc(100% - 32px);animation:dsIn .18s ease-out}@media (min-width:641px) and (max-width:1400px){.ds-hola{bottom:176px}}.ds-hola[hidden]{display:none}.ds-hola b{font-size:17px}.ds-hola span{font-size:13.5px;color:#68635b;line-height:1.5}
 .ds-ini{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:#f5f4f0;padding:20px}
 .ds-ini>div{background:#fff;border-radius:24px;padding:26px;max-width:440px;width:100%;box-shadow:0 8px 30px #00000012}.ds-ini h2{margin:0 0 4px}
 @media (max-width:1100px){.ds{grid-template-columns:218px minmax(0,1fr);height:calc(100dvh - 140px)}.ds-m i{height:76px}.ds-p em{display:none}.ds-cols button{text-transform:capitalize}.ds-p input{width:70px;padding:6px 4px;-moz-appearance:textfield}.ds-p input::-webkit-inner-spin-button{display:none}.ds-p button{padding:6px 10px}}
@@ -776,7 +776,14 @@ select[data-pills]{display:none !important}
 .inicio{padding:22px}
 .inicio h2{font-size:22px;margin-bottom:16px}
 .inicio h3{font-size:17px;margin:22px 0 12px}
-.ini-tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.ini-tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+/* Empezar (29-12-2026): primero para quién es y después qué es; mientras tanto no se ve nada más */
+.ini-q{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}.ini-casa{display:flex;align-items:center;gap:16px;width:100%;text-align:left;padding:16px 20px;border-radius:20px;border:2px solid #ece5da;background:#faf8f4;margin-bottom:12px}.ini-casa:hover{border-color:var(--ink);background:#fff}.ini-casa svg{width:46px;height:46px;flex:none;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ini-casa b{display:block;font-size:16px;color:var(--ink)}.ini-casa span{font-size:13.5px;font-weight:400;color:#68635b;line-height:1.45}.ini-pie{margin:18px 0 0;display:flex;gap:10px;flex-wrap:wrap}
+#t-cot:has(#inicio.solo:not([hidden])) :is(.layout>div>.card:not(#inicio),aside,#parteNav){display:none!important}#t-cot:has(#inicio.solo:not([hidden])) .layout{grid-template-columns:minmax(0,860px);justify-content:center}body:has(#inicio:not([hidden])) #fab{display:none}
+/* Qué sigue (29-12-2026) */
+.qs{background:#fff;border-radius:18px;box-shadow:0 1px 3px #0000000d,0 8px 24px #0000000a;padding:14px 18px;margin:0 0 16px}.qs[hidden]{display:none}.qs-f{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.qs-t{flex:1;min-width:200px}.qs-t small{display:block;color:#68635b;font-size:12.5px}.qs-t b{font-size:16px}.qs-l{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.qs-l button{border:0;background:#f3efe8;color:#68635b;font-size:12.5px;padding:6px 12px;border-radius:99px;font-weight:500}.qs-l button.ya{background:#f6eee2;color:#7d5c30}.qs-l button.ya::before{content:"✓ "}.qs-l button.va{background:var(--ink);color:#fff}
+.falta-l{margin:10px 0 18px;padding-left:20px;line-height:1.7}
+@media (max-width:600px){.ini-tipos{grid-template-columns:1fr 1fr}.ini-q{grid-template-columns:1fr}.qs{padding:12px 14px}.qs-t{min-width:0;flex-basis:100%}.qs-l{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.qs-l button{flex:none}}
 .ini-tipos button{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 10px;border-radius:20px;border:2px solid #ece5da;background:#faf8f4;font-size:16px}
 .ini-tipos button svg{width:54px;height:54px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ini-tipos button:hover,.ini-tipos button.on{border-color:var(--ink);background:#fff}
@@ -885,7 +892,7 @@ body.en-casa main{max-width:none}
 .cs-pi input{width:100%;min-width:0;border-radius:10px;padding:7px 9px;font-size:13px}.cs-pi label{display:flex;align-items:center;gap:6px;flex:none;color:#76716a}.cs-pi label input{width:62px;text-align:center}
 .cs-tot{background:#f7f4ee;border-radius:16px;padding:8px 14px 12px;margin-top:16px}.cs-tot p{display:flex;justify-content:space-between;margin:6px 0;font-size:13.5px}.cs-tot .cs-gt{border-top:1px solid var(--line);padding-top:8px;font-size:16px}.cs-tot small{color:#8a5a10;font-size:12px}
 #csUrl{width:100%;border-radius:10px;font-size:12px}
-#csIni{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:auto}.cs-ini{background:#fff;border-radius:24px;box-shadow:0 8px 30px #00000012;padding:26px;max-width:640px;width:100%;margin:auto}.cs-ini h2{margin:0 0 4px}.cs-ini p{color:#76716a;margin:0 0 16px}.cs-op{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cs-op button{border-radius:16px;padding:16px 14px;text-align:left}.cs-op small{display:block;color:#8a857c;margin-top:4px;font-weight:400}.cs-2{display:flex;gap:22px;margin-top:14px;flex-wrap:wrap}
+#csIni{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:auto}.cs-ini{background:#fff;border-radius:24px;box-shadow:0 8px 30px #00000012;padding:26px;max-width:640px;width:100%;margin:auto}.cs-ini h2{margin:0 0 4px}.cs-ini p{color:#76716a;margin:0 0 16px}.cs-op{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cs-cero{display:flex;flex-wrap:wrap;align-items:end;gap:10px;background:#faf8f4;border-radius:16px;padding:14px;margin:6px 0 10px}.cs-cero>div{flex:1;min-width:170px;align-self:center}.cs-cero small{display:block;color:#68635b}.cs-cero label{font-size:12.5px;display:grid;gap:4px}.cs-cero input{width:92px;background:#fff}.cs-ini>.cs-2 .cs-f{display:grid;gap:4px;justify-items:stretch}.cs-ini>.cs-2 .cs-f input{width:100%}@media (max-width:600px){.cs-cero>div{flex-basis:100%}}.cs-op button{border-radius:16px;padding:16px 14px;text-align:left}.cs-op small{display:block;color:#8a857c;margin-top:4px;font-weight:400}.cs-2{display:flex;gap:22px;margin-top:14px;flex-wrap:wrap}
 #csPad{position:absolute;right:18px;bottom:66px;z-index:3;display:grid;grid-template-columns:repeat(3,52px);gap:6px;touch-action:none}#csPad button{height:52px;border-radius:16px;padding:0;font-size:18px;background:#fffffff0;border:0;box-shadow:0 2px 12px #00000022;touch-action:none}#csPad button:first-child{grid-column:2}#csPad button:nth-child(2){grid-column:1}
 #csNom{position:absolute;left:16px;bottom:66px;z-index:2;background:#ffffffe8;border-radius:999px;padding:7px 15px;font-size:13.5px}.cs-no{max-width:420px;margin:30vh auto;text-align:center;padding:0 20px}
 body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocasa main>*:not(#t-casa){display:none!important}body.solocasa main{max-width:none;margin:0;padding:0}body.solocasa .cs{display:block;height:100vh;height:100dvh;min-height:0}body.solocasa .cs-c{height:100%;border-radius:0}body.solocasa .cs-top{flex-wrap:wrap}
@@ -930,7 +937,10 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
     <div>
       <!-- Inicio a prueba de errores: en una cotización nueva, lo primero que se ve -->
       <div class="card inicio" id="inicio" hidden>
-        <h2>¿Qué vas a cotizar?</h2>
+        <h2>Empecemos</h2>
+        <div class="ini-q"><label class="f"><span>¿Para quién es?</span><input id="iniCli" type="text" placeholder="Nombre del cliente"></label><label class="f"><span>¿Cómo se llama el proyecto?</span><input id="iniPro" type="text" placeholder="Ej: Apto 502"></label></div>
+        <h3>¿Qué vas a cotizar?</h3>
+        <button type="button" class="ini-casa" data-ini="casa"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 23 24 8l18 15M11 20v20h26V20M20 40V28h8v12"/></svg><span><b>Una casa o apartamento completo</b>Dibujas los muros y diseñas adentro cocina, closets y demás</span></button>
         <div class="ini-tipos">
           <button data-ini="cocina"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="24" width="36" height="16" rx="2"/><rect x="6" y="8" width="36" height="10" rx="2"/><path d="M14 30h6M28 30h6M22 21v-3"/></svg><b>Cocina</b></button>
           <button data-ini="closet"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="32" height="36" rx="2"/><path d="M24 6v36M20 22v4M28 22v4"/></svg><b>Closet</b></button>
@@ -942,17 +952,18 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         <div id="iniCocina" hidden>
           <h3>¿Cómo quieres armar la cocina?</h3>
           <div class="ini-modos">
-            <button class="ini-rec" data-inimodo="disenar"><b>Diseñar por mí</b><span>Escribes las medidas y te proponemos 3 cocinas armadas</span><i>Recomendado</i></button>
+            <button class="ini-rec" data-inimodo="disenar"><b>Diseño automático</b><span>Escribes las medidas y te proponemos 3 cocinas armadas</span><i>Recomendado</i></button>
             <button data-inimodo="yo"><b>Armarla yo</b><span>Mueble por mueble, arrastrándolos a la pared</span></button>
             <button data-inimodo="texto"><b>Escribirla en texto</b><span>Una lista con los muebles de cada pared</span></button>
           </div>
         </div>
+        <div class="ini-pie"><button type="button" data-guia>Aprender a usarlo</button><button type="button" id="iniProy" hidden>Ver lo que ya tengo guardado</button></div>
       </div>
       <div class="bar" id="barIni" style="margin:0 0 14px">
         <button id="nuevaCot" title="Empieza una cotización vacía: sale &quot;¿Qué vas a cotizar?&quot;. La de ahora queda guardada en Proyectos.">+ Nueva cotización</button>
-        <button id="nuevoEsp" class="pri">+ Nuevo espacio ▾</button>
+        <button id="nuevoEsp" class="pri"title="Para este mismo cliente. Si es de otro tipo, se abre como otra cotización suya">+ Otro mueble ▾</button>
         <button id="desdeTexto">Crear desde texto</button>
-        <button id="disenar" hidden>Diseñar por mí</button>
+        <button id="disenar" hidden>Diseño automático</button>
         <button id="misDisenos" title="Los diseños que guardaste con &quot;Guardar diseño&quot;, para usarlos en otra cotización">Mis diseños</button>
       </div>
       <div id="menuEsp" class="bar" hidden style="margin:-6px 0 14px">
@@ -971,7 +982,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         <div class="bar" style="margin-top:12px"><button id="misDzCerrar">Cerrar</button></div>
       </div>
       <div id="dzTV" class="card" hidden>
-        <h2>Diseñar por mí · Mueble de TV</h2>
+        <h2>Diseño automático · Mueble de TV</h2>
         <p class="hint" style="margin:-8px 0 14px">Escribe la medida de la pared y lo que pide el cliente. El cotizador te propone 3 muebles armados; escoges uno y lo ajustas. El que escojas reemplaza el mueble de TV de esta cotización.</p>
         <div class="g-blq"><div class="g-tit">Pared y televisor</div><div class="grid">
           <label class="f"><span>Ancho de la pared (cm)</span><input type="number" id="dztAncho" min="150" value="376"></label>
@@ -1007,7 +1018,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         <div id="dztRes"></div>
       </div>
       <div id="disenoCard" class="card" hidden>
-        <h2>Diseñar por mí</h2>
+        <h2>Diseño automático</h2>
         <p class="hint" style="margin:-8px 0 14px">Escribe las medidas y lo básico. El cotizador te propone 3 cocinas armadas con los módulos del taller; escoges una y la ajustas. La que escojas reemplaza la cocina de esta cotización.</p>
         <div class="g-blq"><div class="g-tit">Forma y paredes</div>
           <div class="bar" style="margin-bottom:12px">
@@ -1181,7 +1192,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         <div id="resumen" data-plgc="resumen"></div>
         <p id="antesPdf"></p>
         <p class="muted" id="resNota" hidden></p>
-        <div class="bar" style="margin-top:12px">
+        <div class="bar" id="resBot" style="margin-top:12px">
           <button class="pri" id="btnPdf">Descargar PDF para el cliente</button>
           <button id="btnPrint">Imprimir</button>
           <button id="btnSocio" title="Una hoja sencilla con los costos de esta pestaña, para mandarla como imagen">Costos para el socio</button>
@@ -1222,7 +1233,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         <button type="button" class="pri" data-dis="enviar">Enviar al cliente</button><button type="button" data-dis="imagen">Descargar imagen</button><button type="button" data-dis="skp">Descargar para SketchUp</button>
         <div id="disMasEnv"></div>
         <details><summary>Opciones del dibujo</summary><div id="disMasOp"></div></details></div>
-      <div class="ds-hola" id="disHola" hidden><b>Empieza a diseñar tu cocina</b><span>Escribe arriba cuánto miden tus paredes y escoge cómo armarla.</span><div class="ds-op"><button type="button" class="pri" data-crea="disenar">Diseñar por mí</button><button type="button" data-crea="texto">Escribirla</button><button type="button" data-dis="armar">Armarla yo</button></div></div>
+      <div class="ds-hola" id="disHola" hidden><b>Empieza a diseñar tu cocina</b><span>Escribe arriba cuánto miden tus paredes y escoge cómo armarla.</span><div class="ds-op"><button type="button" class="pri" data-crea="disenar">Diseño automático</button><button type="button" data-crea="texto">Escribirla</button><button type="button" data-dis="armar">Armarla yo</button></div></div>
       <div class="ds-ini" id="disIni" hidden></div>
     </div>
   </div>
@@ -1260,7 +1271,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
     <div class="bar" style="justify-content:space-between">
       <h2 style="margin:0">Despiece y corte</h2>
       <div class="bar">
-        <button class="pri" id="csvCons">Descargar despiece para el corte (CSV)</button>
+        <button class="pri" id="csvCons">Descargar para la empresa de corte (Excel)</button>
         <button id="csvMod">CSV por módulo</button>
       </div>
     </div>
@@ -1274,7 +1285,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
 
 <!-- CUENTAS: lo contable, después de cerrar el negocio (pedido del usuario 21-12-2026) -->
 <section class="tab" id="t-cuentas">
-  <div class="card" id="pagosCard"><h2>Pagos del proyecto</h2><div id="pagosBox"></div></div>
+  <div class="card" id="pagosCard"><h2>Cuentas</h2><div id="pagosBox"></div></div>
 </section>
 
 <!-- PRECIOS -->
@@ -1363,6 +1374,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
       <h2 style="margin:0">Proyectos guardados</h2>
       <div class="bar">
         <button class="pri" id="nuevo">+ Nueva cotización</button>
+        <button type="button" id="nuevaCasa" title="Para una casa o apartamento completo: dibujas los muros y diseñas adentro">+ Casa nueva</button>
         <button type="button" id="importarBtn" title="Trae un proyecto que guardaste con Guardar en una carpeta. Si ya estaba aquí, solo lo abre; no borra nada.">Abrir un archivo</button><input type="file" id="importar" accept=".json" hidden>
       </div>
     </div>
@@ -1373,7 +1385,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
   <div class="card" id="nube" hidden>
     <h2 style="margin:0 0 4px">Los mismos proyectos en el PC y el teléfono</h2>
     <form id="nuForm">
-      <p class="muted">Entra con la misma cuenta en cada equipo. Pasan las cotizaciones y los precios, cifrados. Las fotos, la pestaña Casa y "Mis diseños" se quedan en cada equipo.</p>
+      <p class="muted">Entra con la misma cuenta en cada equipo. Pasan las cotizaciones y los precios, cifrados. También las casas. Las fotos y "Mis diseños" se quedan en cada equipo.</p>
       <div class="grid">
         <label class="f"><span>Correo</span><input id="nuCorreo" type="email" autocomplete="username"></label>
         <label class="f"><span>Contraseña</span><input id="nuClave" type="password" autocomplete="current-password"></label>
@@ -3927,7 +3939,7 @@ function grupoMob(e){
       <input class="g-nom" data-e="nombre" value="${esc(e.nombre)}" aria-label="Nombre del espacio"><span class="tag gris">${TIPOS_ESP.mob}</span>
       <span class="g-sum" data-gsum></span>
       ${e.foto ? `<img class="g-foto" data-foto="${esc(e.foto)}" alt="Foto de ${esc(e.nombre)}" title="Foto para la propuesta (PDF)"><button data-ea="foto">Cambiar foto</button><button data-ea="sinfoto">Quitar foto</button>`
-        : '<button data-ea="foto" title="La foto sale grande arriba en la propuesta (PDF)">Subir foto</button>'}
+        : '<button data-ea="foto" title="La foto sale grande arriba en la propuesta (PDF)">Foto para la propuesta</button>'}
       <button data-ea="del" class="danger">Eliminar</button>
     </div>
     <div ${abierto ? '' : 'hidden'}>
@@ -5457,10 +5469,10 @@ function grupoHTML(e){
       ${suelto ? '<b style="flex:1;font-size:16px">Muebles sin espacio</b>' : `<input class="g-nom" data-e="nombre" value="${esc(e.nombre)}" aria-label="Nombre del espacio"><span class="tag gris">${TIPOS_ESP[tipoEsp(e)]}</span>`}
       <span class="g-sum" data-gsum></span>
       ${suelto ? '' : e.foto ? `<img class="g-foto" data-foto="${esc(e.foto)}" alt="Foto de ${esc(e.nombre)}" title="Foto para la propuesta (PDF)"><button data-ea="foto">Cambiar foto</button><button data-ea="sinfoto">Quitar foto</button>`
-        : '<button data-ea="foto" title="La foto sale grande arriba en la propuesta (PDF)">📷 Subir foto</button>'}
-      ${coc ? `<button data-ea="irdis" class="pri" title="Muebles, paredes, colores y mesón se cambian en Diseño">Editar en Diseño</button>${mods.length ? '<button data-ea="plano" title="Una hoja en imagen con las paredes, sus medidas, la lista de muebles y los materiales. Sin precios">Plano de taller</button>' : ''}` : ''}
+        : '<button data-ea="foto" title="La foto sale grande arriba en la propuesta (PDF)">Foto para la propuesta</button>'}
+      ${coc ? `<button data-ea="irdis" class="pri" title="Muebles, paredes, colores y mesón se cambian en Diseño">Editar en Diseño</button>${mods.length ? '<button data-ea="plano" title="Una hoja en imagen con las paredes, sus medidas, la lista de muebles y los materiales. Sin precios">Imagen para el cliente</button>' : ''}` : ''}
       ${suelto ? '' : '<button data-ea="guardardz" title="Guarda este espacio con sus muebles y materiales en Mis diseños, para usarlo en otra cotización">Guardar diseño</button>'}
-      ${!suelto && tipoEsp(e) === 'tv' ? '<button data-ea="disenartv" class="pri" title="Propuestas de mueble de TV armadas con la medida de esta pared">Diseñar por mí</button>' : ''}
+      ${!suelto && tipoEsp(e) === 'tv' ? '<button data-ea="disenartv" class="pri" title="Propuestas de mueble de TV armadas con la medida de esta pared">Diseño automático</button>' : ''}
       ${suelto ? '' : '<button data-ea="del" class="danger">Eliminar</button>'}
     </div>
     ${!suelto && DZ.eid === e.id ? '<div data-dzslot></div>' : ''}${!suelto && DZT.eid === e.id ? '<div data-dztslot></div>' : ''}
@@ -5546,6 +5558,7 @@ function renderGrupos(){
   ubicarDz(); ubicarDzTV();
   const vacia = !pr.espacios.length && !pr.modulos.length;   // cotización nueva: la tarjeta grande de inicio y nada más
   $('#inicio').hidden = !vacia || !$('#disenoCard').hidden || !$('#dzTV').hidden || !$('#misDzCard').hidden || !$('#textoCard').hidden; $('#barIni').hidden = vacia;
+  if (vacia){ $('#inicio').classList.toggle('solo', !hayCot(pr)); $('#iniProy').hidden = !proyectos.length && !(store.get('cotizador.casas', []) || []).length; [['#iniCli', 'cliente'], ['#iniPro', 'proyecto']].forEach(([q, k]) => { if (document.activeElement !== $(q)) $(q).value = pr[k] || ''; }); }
   const soloCoc = !!pr.espacios.length && enDis(pr.espacios[0]); $('#desdeTexto').hidden = soloCoc; $('#fab').hidden = soloCoc && !document.querySelector('#grupos .paleta');   // la cocina se arma en Diseño
   recalc();
 }
@@ -5555,8 +5568,13 @@ const EXTRA_EST = {est:1, alturaAltos:1300};   // estudio: se arma en Diseño y 
 const EXTRA_SEP = {matEstructura:'pelikano-fresno-europeo', matFrente:'pelikano-niebla', mismoFrente:false};   // separador: madera y frentes claros, como la foto que mandó el usuario
 function ponSep(){ const e = pr.espacios[pr.espacios.length - 1], m = nuevoModulo('estSep'); m.espacio = e.id; m.lado = 1; e.ancho = m.ancho; pr.modulos.push(m); }   // nace ya armado
 function cocinaEnDis(t = 'cocina'){ nuevoEspacio(t, t === 'escritorio' ? EXTRA_EST : t === 'separador' ? EXTRA_SEP : {}); if (t === 'separador'){ ponSep(); renderGrupos(); } DIS.eid = pr.espacios[pr.espacios.length - 1].id; mostrarTab('dis'); scrollTo(0, 0); }   // las cocinas se arman en Diseño
+$('#iniProy').onclick = () => mostrarTab('proy');
+document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('[data-guia]')) window.open('guia.html', '_blank', 'noopener'); });
 $('#inicio').addEventListener('click', ev => {
   const t = ev.target.closest('[data-ini]'), m = ev.target.closest('[data-inimodo]');
+  const cl = $('#iniCli').value.trim(), py = $('#iniPro').value.trim();
+  if (t && t.dataset.ini === 'casa') return CASA.nueva({n:py, cl});
+  if (t || m){ pr.cliente = cl; pr.proyecto = py; renderDatos(); }
   if (t){ $$('#inicio [data-ini]').forEach(b => b.classList.toggle('on', b === t));
     if (/^(cocina|closet|escritorio|separador)$/.test(t.dataset.ini)) return cocinaEnDis(t.dataset.ini);
     if (t.dataset.ini === 'tv'){ INI_TIPO = t.dataset.ini; const tv = INI_TIPO === 'tv', c = $('#iniCocina');
@@ -5588,7 +5606,7 @@ function pildoras(raiz = document){
     sel.after(d);
   });
 }
-// "Diseñar por mí" se abre dentro de la cocina donde se tocó (o abajo, si la cotización aún no tiene cocina)
+// "Diseño automático" se abre dentro de la cocina donde se tocó (o abajo, si la cotización aún no tiene cocina)
 var DZ = {eid:null, card:null, ancla:null};
 function ubicarDz(){
   if (!DZ.card){ DZ.card = document.getElementById('disenoCard'); if (!DZ.card) return; DZ.ancla = document.createElement('div'); DZ.ancla.hidden = true; DZ.card.before(DZ.ancla); }
@@ -5727,7 +5745,7 @@ function nuevoEspacio(tipo = 'cocina', extra = {}){
 $('#nuevaCot').onclick = () => { $('#nuevo').click(); window.scrollTo({top:0, behavior:'smooth'}); };
 $('#nuevoEsp').onclick = () => { $('#menuEsp').hidden = !$('#menuEsp').hidden; };
 
-/* ---------- Diseñar por mí: 3 propuestas de cocina armadas con reglas de diseño (sin IA) ----------
+/* ---------- Diseño automático: 3 propuestas de cocina armadas con reglas de diseño (sin IA) ----------
    Reglas: poceta en el agua; mesón libre de 45–80 cm entre poceta y estufa; la estufa no queda contra la pared ni la nevera
    (mín. 30 cm) ni bajo la ventana; torres (nevera, alacena, hornos) en el extremo; esquinero en las esquinas; basurero junto
    a la poceta; condimentero junto a la estufa; arriba: platillero sobre la poceta, campana sobre la cubierta, nada sobre la ventana. */
@@ -6246,7 +6264,7 @@ $('#misDzLista').addEventListener('click', ev => {
   const el = document.querySelector(`.grupo[data-eid="${e.id}"]`); if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
   avisoDeshacer(`Se agregó el diseño "${d.nombre}" (${mods.length} muebles).`, () => { pr.espacios = antesE; pr.modulos = antesM; renderGrupos(); });
 });
-/* ---------- "Diseñar por mí" para mueble de TV (sin IA: reglas del taller) ----------
+/* ---------- "Diseño automático" para mueble de TV (sin IA: reglas del taller) ----------
    Propone 3 muebles (básico, equilibrado, completo) con los módulos de TV; lo que pide el cliente manda sobre el nivel. */
 var DZT = {eid:null, foto:'', card:null, ancla:null};
 function ubicarDzTV(){   // la tarjeta se guarda aparte: #grupos se vuelve a dibujar y la borraría
@@ -7794,7 +7812,7 @@ const vendidas = () => { const no = (pr.cuentas || {}).noVende || []; return par
 function valorCerrado(){ const cu = pr.cuentas || {}, vp = cu.valorP || {}; if (!partesCu().length || +cu.valor) return +cu.valor || 0;
   const si = vendidas(); return si.some(p => +vp[p.k]) ? Math.round(sum(si, p => +vp[p.k] || valParte(p.k))) : 0; }
 function valoresParteHtml(){ const cu = pr.cuentas || {}, vp = cu.valorP || {};
-  return `<div class="grid">${vendidas().map(p => `<label class="f"><span>Valor cerrado · ${esc(p.n)}</span><input data-cuvp="${p.k}" type="number" min="0" value="${+vp[p.k] || ''}" placeholder="${Math.round(valParte(p.k))} (el de la cotización)"></label>`).join('')}</div>${+cu.valor ? `<small class="muted" style="display:block;margin:-4px 0 8px">Tenía un valor cerrado de todo junto: $ ${Math.round(cu.valor).toLocaleString('es-CO')}. Escribe el de cada parte y ese se quita.</small>` : ''}`; }
+  return `<div class="grid">${vendidas().map(p => `<label class="f"><span>Valor cerrado · ${esc(p.n)}</span><input data-cuvp="${p.k}" data-plata type="number" min="0" value="${+vp[p.k] || ''}" placeholder="${fmt(Math.round(valParte(p.k)))}"><small class="hint">Vacío: el de la cotización</small></label>`).join('')}</div>${+cu.valor ? `<small class="muted" style="display:block;margin:-4px 0 8px">Tenía un valor cerrado de todo junto: $ ${Math.round(cu.valor).toLocaleString('es-CO')}. Escribe el de cada parte y ese se quita.</small>` : ''}`; }
 function conVendido(fn){ const Rv = rVendido(); if (!Rv) return fn(); const R0 = R; R = Rv; RCu = R0; try { return fn(); } finally { R = R0; RCu = null; } }
 function vendHtml(){ const ps = partesCu(); if (!ps.length) return ''; const no = (pr.cuentas || {}).noVende || [];
   return `<div style="margin:2px 0 12px"><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Qué se vendió</span><div class="cs-seg" style="width:fit-content;max-width:100%;flex-wrap:wrap">${ps.map(p => `<button type="button" data-vende="${p.k}" class="${no.includes(p.k) ? '' : 'on'}">${esc(p.n)}</button>`).join('')}</div><small class="muted" style="display:block;margin-top:4px">Toca para marcar o quitar. Lo que no se vendió no cuenta aquí ni le sale a tu socio; sigue en la cotización.</small></div>`; }
@@ -7816,24 +7834,24 @@ function renderPagos0(kP = 'todo', VV = null, CP = null){
   const vCer = kP === 'todo' ? valorCerrado() : +(cu.valorP || {})[kP] || 0, tot0 = VV ? VV.tot : Math.round(R.total || 0), tot = vCer || tot0, ab = sum(abs, x => x.v), debe = tot - ab, cer = cu.cerrada, ut = cer ? tot - pag - (pr.aplicarIva ? Math.round(tot - tot / (1 + (+cfg.iva || 0) / 100)) : 0) : tot - pag - falta, pct = tot ? Math.round(100 * ut / tot) : 0, plan = VV ? Math.round(VV.plan + (VV.tot ? 100 * menosCosto(CP) / VV.tot : 0)) : R.total ? Math.round(100 * ((R.utilidad || 0) + menosCosto(CP)) / R.total) : 0;
   if (!catElegida || !C.some(c => c.k === catElegida)) catElegida = 'mo';
   const lin = x => `<div class="muted" style="font-size:12px">${fmt(x.v)} · ${esc(x.d)}${tP(x)}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.por || x.src)}${x.en ? ' · ' + esc(f(x.en)) : ''}${x.anoto && x.anoto !== x.por ? ' · anotó ' + esc(x.anoto) : ''}${sopHTML(x.foto)}${x.src === 'Tú' ? ` <a href="#" data-pgdel="${esc(x.id)}">Quitar</a>` : ''}</div>`;
-  box.innerHTML = `<p class="muted" style="margin-top:-6px">Lo contable del proyecto ya cerrado. Solo para ti (y tu socio, si lo compartes): no sale en el PDF del cliente.</p>${socioHTML()}
+  box.innerHTML = `<p class="muted" style="margin-top:-6px">Lo contable del proyecto ya cerrado. Solo para ti (y tu socio, si lo compartes): no sale en el PDF del cliente.</p>${cfg.socios ? socioHTML() : ''}
     ${pesCu([['cli', 'Cliente y abonos'], ['gas', 'Gastos'], ...(kP === 'todo' ? [['cie', cer ? 'Terminado' : 'Cierre']] : [])], qC, 'data-cupes')}<div${qC === 'cli' ? '' : ' hidden'}>
-    ${kP === 'todo' ? vendHtml() : ''}${kP === 'todo' && partesCu().length ? valoresParteHtml() : `<div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" type="number" min="0" value="${vCer || ''}" placeholder="${tot0} (el de la cotización)"></label></div>${kP === 'todo' ? adicHtml(pr, Math.round(calcular(pr).total)) : ''}`}
+    ${kP === 'todo' ? vendHtml() : ''}${kP === 'todo' && partesCu().length ? valoresParteHtml() : `<div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" data-plata type="number" min="0" value="${vCer || ''}" placeholder="${fmt(tot0)}"><small class="hint">Vacío: el de la cotización</small></label></div>${kP === 'todo' ? adicHtml(pr, Math.round(calcular(pr).total)) : ''}`}
     <div class="pg-t" style="margin-top:8px"><div><small>Valor del proyecto</small><b>${fmt(tot)}</b></div><div><small>Ha abonado</small><b>${fmt(ab)}</b></div><div><small>Debe el cliente</small><b style="color:${debe > 0 ? '#b3261e' : 'inherit'}">${fmt(debe)}</b></div></div>
     ${abs.length ? `<div style="margin-top:8px">${abs.slice().sort((a, b) => b.en - a.en).map(x => `<div class="muted" style="font-size:13px">${fmt(x.v)} · ${esc(x.t || 'Abono')}${tP(x)}${x.por ? ' · ' + esc(x.por) : ''} · ${esc(f(x.en))}${sopHTML(x.foto)} <a href="#" data-abdel="${esc(x.id)}">Quitar</a></div>`).join('')}</div>` : ''}
-    <div class="grid" style="margin-top:8px"><label class="f"><span>Valor del abono</span><input id="abV" type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="abT" type="text" placeholder="Ej: Anticipo 50 %, transferencia"></label><label class="f"><span>Quién recibió</span><input id="abP" type="text" placeholder="Ej: Sergio"></label><label class="f"><span>Fecha</span><input id="abF" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>${queParteHtml()}
+    <div class="grid" style="margin-top:8px"><label class="f"><span>Valor del abono</span><input id="abV" data-plata type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="abT" type="text" placeholder="Ej: Anticipo 50 %, transferencia"></label><label class="f"><span>Quién recibió</span><input id="abP" type="text" placeholder="Ej: Sergio"></label><label class="f"><span>Fecha</span><input id="abF" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>${queParteHtml()}
     <div class="bar" style="margin-top:8px"><button type="button" data-sopsel="ab">Foto de soporte</button><button type="button" data-abadd>+ Agregar abono del cliente</button></div><div class="sop-e muted" id="abSop">${SOP.pend && SOP.pend.q === 'ab' ? `<img src="${SOP.pend.v}" class="sop-m" alt="Soporte"> Foto lista: se guarda con el abono` : ''}</div>
     </div><div${qC === 'gas' ? '' : ' hidden'}>
     <div class="pg-t"><div><small>Presupuestado</small><b>${fmt(pres)}</b></div><div><small>Pagado</small><b>${fmt(pag)}</b></div><div><small>${cer ? 'Utilidad real' : 'Utilidad estimada'}</small><b style="color:${pct < plan - 3 ? '#b3261e' : 'inherit'}">${fmt(ut)} · ${pct} %</b></div></div>
     <p class="muted" style="margin:4px 0 10px">${cer ? 'Proyecto terminado: utilidad real = valor del proyecto − lo pagado.' : 'Utilidad estimada = valor del proyecto − lo pagado − lo que falta según el presupuesto.'} En la cotización era ${plan} %. Las compras del equipo (lista de compras${listasPr(pr).length ? '' : ', se crea en Plano taller → Compras'}) llegan solas a su categoría.${(pr.compras || {}).fal ? ` En la lista faltan ${pr.compras.fal} renglones por marcar.` : ''}</p>
     <h3>Agregar un pago</h3>
-    <div class="grid"><label class="f"><span>Valor</span><input id="pgV" type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="pgT" type="text" placeholder="Ej: Abono al carpintero"></label>
+    <div class="grid"><label class="f"><span>Valor</span><input id="pgV" data-plata type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="pgT" type="text" placeholder="Ej: Abono al carpintero"></label>
       <label class="f"><span>Dónde o a quién</span><input id="pgL" type="text" placeholder="Ej: Carpintero Luis"></label><label class="f"><span>Quién pagó</span><input id="pgP" type="text" placeholder="Ej: Sergio"></label><label class="f"><span>Fecha</span><input id="pgF" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>
     ${queParteHtml()}<div class="pg-cat" style="margin-top:8px"><span class="muted" style="font-size:12px">Categoría (se elige sola según la descripción):</span> ${C.map(c => `<button type="button" class="pill${c.k === catElegida ? ' on' : ''}" data-pgcat="${c.k}">${esc(c.t.replace(/:.*$/, ''))}</button>`).join(' ')}</div>
     <div class="bar" style="margin-top:8px"><button type="button" data-sopsel="pg">Foto de soporte</button><button type="button" data-pgadd>+ Agregar pago</button>${listasPr(pr).length ? '<button type="button" data-pgtraer>Traer compras del equipo</button>' : ''}<span class="muted" id="pgEst">${pr.compras ? 'Lista del equipo leída: ' + esc(f(pr.compras.leido)) : ''}</span></div><div class="sop-e muted" id="pgSop">${SOP.pend && SOP.pend.q === 'pg' ? `<img src="${SOP.pend.v}" class="sop-m" alt="Soporte"> Foto lista: se guarda con el pago` : ''}</div>
     <div class="scroll" style="margin-top:12px"><table class="tb"><tr><th>Categoría</th><th class="n">Presupuestado</th><th class="n">Pagado</th><th class="n">Se pasó</th></tr>${filas.map(c => { const df = c.pg - c.v;
-      return `<tr><td><b>${esc(c.t)}</b>${c.ps.length ? `<details class="pg-ls" data-pgls="${c.k}"${PESC.ab.has(c.k) ? ' open' : ''}><summary>Ver ${c.ps.length === 1 ? 'el pago' : `los ${c.ps.length} pagos`}</summary>${c.ps.map(lin).join('')}</details>` : ''}</td><td class="n">${fmt(c.v)}</td><td class="n">${c.pg ? fmt(c.pg) + (c.v > c.pg ? `<div class="muted" style="font-size:12px">falta ${fmt(c.v - c.pg)}</div>` : '') : '—'}</td><td class="n" style="${df > 0 ? 'color:#b3261e;font-weight:600' : ''}">${df > 0 ? '+' + fmt(df) : c.pg ? '<span class="muted">Va bien</span>' : ''}</td></tr>`; }).join('')}</table></div><input type="file" id="sopFile" accept="image/*" hidden></div>${qC === 'cie' ? cierreHtml([{n:'', q:cierreP(pr)}], pr.id) : ''}`;
-  pintarSop(); mirarSocOtra(); clearTimeout(SOC.t); SOC.t = setTimeout(socioSync, 1500);
+      return `<tr><td><b>${esc(c.t)}</b>${c.ps.length ? `<details class="pg-ls" data-pgls="${c.k}"${PESC.ab.has(c.k) ? ' open' : ''}><summary>Ver ${c.ps.length === 1 ? 'el pago' : `los ${c.ps.length} pagos`}</summary>${c.ps.map(lin).join('')}</details>` : ''}</td><td class="n">${fmt(c.v)}</td><td class="n">${c.pg ? fmt(c.pg) + (c.v > c.pg ? `<div class="muted" style="font-size:12px">falta ${fmt(c.v - c.pg)}</div>` : '') : '—'}</td><td class="n" style="${df > 0 ? 'color:#b3261e;font-weight:600' : ''}">${df > 0 ? '+' + fmt(df) : c.pg ? '<span class="muted">Va bien</span>' : ''}</td></tr>`; }).join('')}</table></div><input type="file" id="sopFile" accept="image/*" hidden></div>${qC === 'cie' ? cierreHtml([{n:'', q:cierreP(pr)}], pr.id) : ''}${cfg.socios ? '' : `<details style="margin-top:18px"><summary class="muted" style="cursor:pointer">Llevar estas cuentas con un socio</summary><div style="margin-top:10px">${socioHTML()}</div></details>`}`;
+  pintarQS(); pintarSop(); mirarSocOtra(); clearTimeout(SOC.t); SOC.t = setTimeout(socioSync, 1500);
 }
 document.addEventListener('input', ev => {
   if (ev.target.id === 'pgT'){ const C = concProy(); catElegida = catDe(ev.target.value, C); $$('[data-pgcat]').forEach(b => b.classList.toggle('on', b.dataset.pgcat === catElegida)); }
@@ -7846,9 +7864,9 @@ document.addEventListener('click', ev => {
   const pp = ev.target.closest('[data-pgparte]'); if (pp){ PGP.k = pp.dataset.pgparte; $$('[data-pgparte]').forEach(b => b.classList.toggle('on', b === pp)); return; }
   if (ct){ catElegida = ct.dataset.pgcat; $$('[data-pgcat]').forEach(b => b.classList.toggle('on', b === ct)); return; }
   if (tr){ $('#pgEst').textContent = 'Trayendo…'; traerCompras(false); return; }
-  if (a){ const v = +$('#pgV').value || 0; if (!v){ $('#pgV').focus(); return; } const o = {id:uid(), cc:catElegida, t:$('#pgT').value.trim() || 'Pago', v, por:$('#pgP').value.trim(), en:fecha('#pgF'), lugar:$('#pgL').value.trim()}; if (parteNueva()) o.parte = parteNueva();
+  if (a){ const v = plataN('#pgV'); if (!v){ $('#pgV').focus(); return; } const o = {id:uid(), cc:catElegida, t:$('#pgT').value.trim() || 'Pago', v, por:$('#pgP').value.trim(), en:fecha('#pgF'), lugar:$('#pgL').value.trim()}; if (parteNueva()) o.parte = parteNueva();
     guardarSop('pg').then(k => { if (k) o.foto = k; (pr.pagos = pr.pagos || []).push(o); guardar(); renderPagos(); }); return; }
-  if (aa){ const v = +$('#abV').value || 0; if (!v){ $('#abV').focus(); return; } const cu = pr.cuentas = pr.cuentas || {abonos:[]};
+  if (aa){ const v = plataN('#abV'); if (!v){ $('#abV').focus(); return; } const cu = pr.cuentas = pr.cuentas || {abonos:[]};
     const o = {id:uid(), v, t:$('#abT').value.trim(), por:$('#abP').value.trim(), en:fecha('#abF')}; if (parteNueva()) o.parte = parteNueva(); guardarSop('ab').then(k => { if (k) o.foto = k; (cu.abonos = cu.abonos || []).push(o); guardar(); renderPagos(); }); return; }
   if (q || ad){ ev.preventDefault(); const L = q ? (pr.pagos || []) : (pr.cuentas.abonos || []), i = L.findIndex(x => x.id === (q || ad).dataset[q ? 'pgdel' : 'abdel']); if (i < 0) return; if (ad && L[i].gr) return quitarGr(L[i].gr, renderPagos); const [x] = L.splice(i, 1); guardar(); renderPagos();
     avisoDeshacer(`Quitado: ${x.t || 'Abono'} · ${fmt(x.v)}`, () => { L.splice(i, 0, x); guardar(); renderPagos(); }); }
@@ -8040,7 +8058,7 @@ $('#utilNor').onclick = () => ponerUtil(R.mob ? null : +cfg.utilMeta || null);
 function recalc(){
   if (pr.preciosCambio) pasarCambiosAlProyecto();
   tocaLista(); tocaSocio();   // la lista del equipo y la página de Cuentas se ponen al día solas
-  sincL(pr); R = calcular(pr); { const b = $('#resumen'); if (b) b._orig = null; } pintarUtil(); pintarAntes(); if (!SOLO3D) pintarNav3D(); if (document.body.classList.contains('en-dis')) refrescarDis();
+  sincL(pr); R = calcular(pr); { const b = $('#resumen'); if (b) b._orig = null; } pintarUtil(); pintarAntes(); if (!SOLO3D){ pintarNav3D(); pintarQS(); } if (document.body.classList.contains('en-dis')) refrescarDis();
   $$('[data-hsp]').forEach(d => { const e = pr.espacios.find(x => x.id === d.dataset.hsp), h = e ? herrajesEsp(e) : ''; if (d._h !== h){ d._h = h; d.innerHTML = h; } });   // precios según la medida de los muebles
   R.mods.forEach(x => {
     const row = document.querySelector(`.mrow[data-id="${x.m.id}"]`); if (!row) return;
@@ -8153,7 +8171,7 @@ function renderHero(){
     <div class="hero-tot">${fmt(hay ? R.total : 0)}</div>
     ${pr.aplicarIva && hay ? `<div class="hero-iva">Incluye IVA ${cfg.iva}%</div>` : ''}
     ${hay ? `<div class="hero-bars">${partes.map(x => `<div class="hero-bar hb-${x.c}"><div style="height:${Math.max(38, x.v / max * 100)}%"><b>${corto(x.v)}</b><span>${x.n}</span></div></div>`).join('')}</div>`
-      : `<p class="hero-vacio">Empieza con <b>+ Nuevo espacio</b> (cocina, closet, escritorio o TV) y agrega los muebles con el botón <b>+</b>.</p>`}`;
+      : `<p class="hero-vacio">Empieza con <b>+ Otro mueble</b> (cocina, closet, escritorio o TV) y agrega los muebles con el botón <b>+</b>.</p>`}`;
 }
 // Pestanas de Cotizacion: Todo y cada cosa que se cotiza (la cocina, sus puertas...) por separado (pedido del usuario 21-12-2026)
 const SUB_COT = ['cot', 'desp', 'plano', 'cuentas'];
@@ -8161,11 +8179,46 @@ const parteSel = () => (($('#grupos') || {}).dataset || {}).ver || 'todo';
 // Despiece, plano y cuentas de una sola parte: se calcula esa parte sola mientras se dibuja
 function conParte(fn){ const k = parteSel(); if (k === 'todo' || typeof R === 'undefined' || !R || !(R.partes && Object.keys(R.partes).length)) return fn(); const R0 = R; try { R = calcular({...pr, _parte:k}); return fn(); } finally { R = R0; } }
 function ponerParteNav(t){
-  let nv = $('#parteNav'); if (!nv){ nv = document.createElement('div'); nv.id = 'parteNav'; nv.innerHTML = '<div id="deCasa"></div><div id="partesBar" class="cs-seg partes-bar"></div><div class="sub-cot" id="subCot"></div>'; }
+  let nv = $('#parteNav'); if (!nv){ nv = document.createElement('div'); nv.id = 'parteNav'; nv.innerHTML = '<div id="deCasa"></div><div class="sub-cot" id="subCot"></div><div class="qs" id="qSigue" hidden></div><div id="partesBar" class="cs-seg partes-bar"></div>'; }
   const sec = $('#t-' + t); if (sec && nv.parentNode !== sec) sec.prepend(nv);
   $('#subCot').innerHTML = [['cot', 'Cotización'], ['desp', 'Despiece y corte'], ['plano', 'Plano taller y compras'], ['cuentas', 'Cuentas']].map(([k, n]) => `<button type="button" data-subcot="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('');
-  const cs = casaDe(pr); $('#deCasa').innerHTML = cs ? `<span>Parte de la casa <b>${esc(cs.nombre)}</b></span><button type="button" data-vcasa="${cs.id}">Volver a la casa</button>` : '';
+  const cs = casaDe(pr); $('#deCasa').innerHTML = cs ? `<span>Parte de la casa <b>${esc(cs.nombre)}</b></span><button type="button" data-vcasa="${cs.id}">Volver a la casa</button>` : ''; pintarQS();
 }
+/* Qué sigue (29-12-2026, pedido del usuario: "lo que lleve muchos pasos inconexos hay que mejorarlo"): una sola tira con el paso que toca y un botón que lo hace.
+   No bloquea nada. pr.hechos guarda cuándo se sacó el PDF y el plano; un paso posterior ya hecho da por hechos los de antes (cotizaciones viejas) */
+function pasosQS(){
+  const cu = pr.cuentas || {}, hay = hayCot(pr), ant = itemsAntes(), f = (ant || []).filter(x => !x.ok).length, h = pr.hechos || {}, ab = (cu.abonos || []).length > 0, vp = Object.values(cu.valorP || {}).some(v => +v);
+  const L = [{k:'cli', n:'Cliente', ok:!!(pr.cliente || pr.proyecto), t:'Escribe para quién es', b:'Escribirlo'}, {k:'mue', n:'Muebles', ok:hay, t:'Agrega los muebles', b:'Agregarlos'}];
+  if (ant) L.push({k:'conf', n:'Confirmar', ok:!f, t:f === 1 ? 'Falta confirmar una cosa que mueve el precio' : `Faltan ${f} cosas por confirmar que mueven el precio`, b:'Revisar'});
+  L.push({k:'pdf', n:'PDF al cliente', ok:!!h.pdf, t:'Descarga la propuesta y mándasela al cliente', b:'Descargar PDF', d:1}, {k:'ven', n:'Vendida', ok:!!(cu.vendida || +cu.valor || vp), t:'¿El cliente ya la aprobó?', b:'Marcar vendida', d:1}, {k:'abo', n:'Abono', ok:ab, t:'Anota el primer abono del cliente', b:'Anotar abono', d:1});
+  if (!esMob(pr)) L.push({k:'pla', n:'Plano y compras', ok:!!h.plano, t:'Saca el plano para el carpintero y la lista de compras', b:'Ver plano', d:1});
+  L.push({k:'cie', n:'Cierre', ok:!!cu.cerrada, t:'Al entregar, revisa cuánto ganaste y cierra', b:'Ir al cierre', d:1});
+  let u = -1; L.forEach((x, i) => { if (x.d && x.ok) u = i; }); const i = L.findIndex((x, j) => j > u && !x.ok); return {L, i, u}; }
+function pintarQS(){
+  const c = $('#qSigue'); if (!c) return; const v = !pr.espacios.length && !hayCot(pr); c.hidden = v; $('#resBot').hidden = !hayCot(pr); if (v) return;
+  const {L, i, u} = pasosQS(), x = L[i], h = `<div class="qs-f"><div class="qs-t"><small>${x ? `Qué sigue · paso ${i + 1} de ${L.length}` : 'Todo hecho'}</small><b>${x ? x.t : 'Proyecto terminado'}</b></div>${x ? `<button type="button" class="pri" data-qs="${x.k}">${x.b}</button>` : ''}</div><div class="qs-l">${L.map((p, j) => `<button type="button" data-qs="${p.k}" data-ir="1" class="${p.ok || j < u ? 'ya' : j === i ? 'va' : ''}">${p.n}</button>`).join('')}</div>`;
+  if (c._h !== h){ c._h = h; c.innerHTML = h; const l = c.querySelector('.qs-l'), va = c.querySelector('.va'); if (va) l.scrollLeft = va.offsetLeft - l.offsetLeft - 60; } }
+const marcaQS = (k, p = pr) => { (p.hechos = p.hechos || {})[k] = Date.now(); if (p === pr) guardar(); else guardaP(p); pintarQS(); };
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-qs]'); if (!b) return; const k = b.dataset.qs, ir = b.dataset.ir;
+  const cot = () => { if (!$('#t-cot').classList.contains('on')) mostrarTab('cot'); }, foco = (q, f) => setTimeout(() => { const n = document.querySelector(q); if (n){ n.scrollIntoView({behavior:'smooth', block:'center'}); if (f) n.focus({preventScroll:true}); } }, 80);
+  if (k === 'cli'){ cot(); return foco('#datos [data-p="cliente"]', 1); }
+  if (k === 'mue'){ if (pr.espacios.length && enDis(pr.espacios[0])) return mostrarTab('dis'); cot(); return foco('#grupos'); }
+  if (k === 'conf'){ cot(); $('#antesBox').open = true; return foco('#antesBox .falta, #antesBox'); }
+  if (k === 'pdf'){ cot(); if (ir) return foco('#btnPdf'); return $('#btnPdf').click(); }
+  if (k === 'pla') return mostrarTab('plano');
+  if (k === 'ven' && !ir){ const p = pr, cu = p.cuentas = p.cuentas || {abonos:[]}; cu.vendida = true; delete cu.sh; venderP(p, Math.round(R.total)); guardar(); renderPagos(); pintarQS();
+    return avisoDeshacer(`Vendida en ${fmt(valorCerrado() || R.total)}. Ese valor queda quieto aunque cambies el diseño; se corrige en Cuentas.`, () => { delete cu.vendida; delete cu.sh; noVenderP(p); if (p === pr){ guardar(); renderPagos(); pintarQS(); } else guardaP(p); }); }
+  PESC.q = k === 'cie' ? 'cie' : 'cli'; mostrarTab('cuentas'); if (k === 'abo') foco('#abV', 1); });
+document.addEventListener('change', ev => { if (ev.target.matches && ev.target.matches('[data-p]')) pintarQS(); });
+// Antes de sacar el PDF o el plano dice qué falta, una sola vez por lo mismo; se puede seguir igual
+const plataN = q => +String($(q).value).replace(/[^\d]/g, '') || 0;   // campos de plata que se leen al tocar un botón: '$ 1.000' es 1000
+const FALTA_OK = {};
+function faltantes(){ const L = []; if (!pr.cliente && !pr.proyecto) L.push('Nombre del cliente'); return [...L, ...(itemsAntes() || []).filter(x => !x.ok).map(x => x.t)]; }
+function avisarFalta(que){ const L = faltantes(), k = L.join('|'); if (!L.length || FALTA_OK[pr.id] === k) return Promise.resolve(true);
+  return new Promise(res => { const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="modal-c" role="dialog" aria-modal="true" aria-labelledby="faTit" style="max-width:440px"><h2 id="faTit" style="margin:0">Antes de sacar ${que}</h2><p class="muted" style="margin:6px 0 0">Esto todavía no lo has confirmado. Puede cambiar el precio o lo que se fabrica.</p><ul class="falta-l">${L.map(t => `<li>${esc(t)}</li>`).join('')}</ul><div class="bar"><button type="button" class="pri" data-v="r">Revisarlo</button><button type="button" data-v="s">Seguir así</button></div></div>`;
+    const fin = v => { m.remove(); removeEventListener('keydown', tec, true); res(v); }, tec = e => { if (e.key === 'Escape'){ e.stopPropagation(); fin(false); } }; addEventListener('keydown', tec, true);
+    m.addEventListener('click', e => { if (e.target === m) return fin(false); const v = e.target.dataset.v; if (v === 's'){ FALTA_OK[pr.id] = k; fin(true); } if (v === 'r'){ fin(false); const b = document.createElement('button'); b.dataset.qs = !pr.cliente && !pr.proyecto ? 'cli' : 'conf'; b.dataset.ir = 1; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); } });
+    document.body.appendChild(m); m.querySelector('[data-v="r"]').focus(); }); }
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-vcasa]'); if (b) abrirCasa(b.dataset.vcasa); });
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-subcot]'); if (b) mostrarTab(b.dataset.subcot); });
 function pintarPartes(){
@@ -8305,7 +8358,7 @@ function actualizarGrupos(){
     const mods = e.id ? pr.modulos.filter(m => m.espacio === e.id) : modsDe(pr, e, 1);
     const sub = sum(R.mods.filter(x => !x.m._pu && (e.id ? x.m.espacio === e.id : mods.includes(x.m))), x => x.precio) + sum(R.mesones.filter(x => x.e === e), x => x.precio);
     const sm = box.querySelector('[data-gsum]'), pc = e.id && document.querySelector(`[data-pucard="${e.id}"]`); if (pc){ const h = puertasCot(e); pc.innerHTML = h; pc.hidden = !h; }
-    if (sm) sm.textContent = `${mods.length} mueble(s)${e.id ? ` · ${ladosDe(e).map(l => cm(largoLado(e, l))).join(' + ')} cm${esU(e) ? ' (U)' : esL(e) ? ' (L)' : ''}` : ''}${e.meson && mesonInfo(e.meson) ? ` · mesón ${num(mlMeson(pr, e), 2)} ml` : ''} · ${fmt(sub)}`;
+    if (sm) sm.textContent = `${mods.length} ${mods.length === 1 ? 'mueble' : 'muebles'}${e.id ? ` · ${ladosDe(e).map(l => cm(largoLado(e, l))).join(' + ')} cm${esU(e) ? ' (U)' : esL(e) ? ' (L)' : ''}` : ''}${e.meson && mesonInfo(e.meson) ? ` · mesón ${num(mlMeson(pr, e), 2)} ml` : ''} · ${fmt(sub)}`;
     const st = R.esp[e.id], est = box.querySelector('[data-est]');
     if (est){
       const AL = {izq:'a la izquierda', der:'a la derecha', centro:'centrados', libre:'corridos a mano: arrastra el rack para moverlos'};
@@ -8332,7 +8385,7 @@ function actualizarGrupos(){
     const el = box.querySelector('[data-eel]');
     if (el){
       el.style.display = mods.length ? '' : 'none';
-      el.innerHTML = mods.length ? (e.id && !enDis(e) ? '<button class="guia-add" data-ea="plano" title="Una hoja en imagen con las paredes, sus medidas, la lista de muebles y los materiales. Sin precios">Descargar plano de taller</button>' : '') + ladosTodos(e).filter(l => l < 4 || modsDe(pr, e, l).length).map(lado => `<div class="elev">${conLados(e) ? `<p class="elev-t">${nombreLado(e, lado)}${lado === 4 ? ' — vista desde la cocina' : lado === 5 ? ' — vista desde el comedor' : lado > 1 ? ' — visto de frente, la esquina es la zona gris' : ''}</p>` : ''}${elevacion(e, lado)}</div>`).join('')
+      el.innerHTML = mods.length ? (e.id && !enDis(e) ? '<button class="guia-add" data-ea="plano" title="Una hoja en imagen con las paredes, sus medidas, la lista de muebles y los materiales. Sin precios">Descargar imagen para el cliente (sin precios)</button>' : '') + ladosTodos(e).filter(l => l < 4 || modsDe(pr, e, l).length).map(lado => `<div class="elev">${conLados(e) ? `<p class="elev-t">${nombreLado(e, lado)}${lado === 4 ? ' — vista desde la cocina' : lado === 5 ? ' — vista desde el comedor' : lado > 1 ? ' — visto de frente, la esquina es la zona gris' : ''}</p>` : ''}${elevacion(e, lado)}</div>`).join('')
         + '<p class="muted" style="margin:0">Arrastra un mueble a izquierda o derecha para cambiarlo de lugar; tócalo para editarlo.</p>'
         + (e.id ? `<div class="planta"><p class="elev-t">Plano visto desde arriba (planta)</p>${plantaSVG(e)}</div>` : '') : '';
     }
@@ -8877,9 +8930,9 @@ function renderProyectos(){
       ${cap(3, 'Iluminación', 0)}${sub('Directa', 0, 'Por cotizar')}${sub('Indirecta', 0, 'Por cotizar')}
       ${cap(4, 'Supervisión de obra', 0)}
       <div class="pc-f"><span>Total de la casa</span><b>${fmt(mob + ob.obra)}</b></div>${ps.length || ob.n ? '<div class="bar" style="margin-top:8px"><button data-pa="resCasa" class="pri">Ver resumen en una hoja</button></div>' : ''}</details></div>`; }).join('')}</div>` : '';
-  if (!proyectos.length){ $('#listaProy').innerHTML = hc + '<p class="muted">Aún no hay proyectos guardados.</p>'; return; }
+  if (!proyectos.length){ $('#listaProy').innerHTML = hc + (hc ? '' : '<p class="muted">Aquí van quedando solas las casas y cotizaciones que hagas. Empieza con "+ Nueva cotización" para un mueble, o "+ Casa nueva" para una casa completa.</p><div class="bar"><button type="button" data-guia>Aprender a usarlo</button></div>'); return; }
   const sueltas = proyectos.filter(p => !deC[p.id]).sort((a, b) => editadoP(b) - editadoP(a));   // las que son de una casa ya salen en su tarjeta
-  $('#listaProy').innerHTML = hc + (sueltas.length ? `<h3 class="pc-t">Cotizaciones sin casa</h3><div class="pc-g">${sueltas.map(p => { const t = tipoDe(p), tt = t ? TIPOS_ESP[t] : 'Sin escoger', nom = p.cliente || p.proyecto, n = p.modulos.length + sum(itemsMob(p), x => qty(x.it)), ab = !enCasaA && p === pr;
+  $('#listaProy').innerHTML = hc + (sueltas.length ? `<h3 class="pc-t">Cotizaciones de un solo mueble</h3><div class="pc-g">${sueltas.map(p => { const t = tipoDe(p), tt = t ? TIPOS_ESP[t] : 'Sin escoger', nom = p.cliente || p.proyecto, n = p.modulos.length + sum(itemsMob(p), x => qty(x.it)), ab = !enCasaA && p === pr;
     return `<div class="pj-r${ab ? ' pj-on' : ''}" data-id="${p.id}" data-q="${esc([p.numero, p.cliente, p.proyecto, tt].join(' ').toLowerCase())}"><div class="pj-tx">${ab ? '<span class="pj-et on">Abierta ahora</span>' : ''}<b>${tt} · ${nom ? esc(nom) : 'sin nombre'}</b><small>${[p.cliente && p.proyecto ? esc(p.proyecto) : '', esc(p.numero), n + (n === 1 ? ' mueble' : ' muebles')].filter(Boolean).join(' · ')}</small><small>${horaCambio(editadoP(p)).replace(/^<br>/, '')}</small>${compartido(p) ? `<small>${delSocio(p) ? 'Compartido por ' + esc(p.socioDe) : 'Compartido con mi socio'}</small>` : ''}</div>
       <div class="pj-bt"><b>${fmt(totP(p))}</b><button data-pa="pest" title="La abre en otra pestaña del navegador, para trabajar en varias a la vez">Otra pestaña</button><button data-pa="abrir" class="pri">Abrir</button></div>${masP(p)}</div>`; }).join('')}</div>` : '') + '<p class="muted" id="pjNada" hidden>No hay ningún proyecto con ese nombre.</p>';
   filtrarProy();
@@ -8902,7 +8955,7 @@ function traerMuebles(id){
   const g = CASA.prinDe(cA), pid = new Map(), antes = pr, n = clone(c0), pgA = cA.pg, pnA = cA.pn;
   delete n.vivo; delete n.cu; n.id = uid(); n.nombre = cA.nombre; n.cliente = cA.cliente; n.mod = Date.now(); cA.pg = n.pg = g.pg || g.id; g.pg = n.pg; if (!cA.pn) cA.pn = 'Propuesta 1';
   const usados = CASA.lista().filter(x => CASA.prinDe(x) === g).map(x => x.pn); let pn = 'Como la original', k = 2; while (usados.includes(pn)) pn = `Como la original ${k++}`; n.pn = pn;
-  const nuevas = mueblesDe(c0).map(p => { const c = sinMarcaN(clone(p)), sn = siguienteNumero(); for (const x of ['vivo', '_sr', '_sh', 'socio', 'cuentas', 'pagos', 'compras']) delete c[x];
+  const nuevas = mueblesDe(c0).map(p => { const c = sinMarcaN(clone(p)), sn = siguienteNumero(); for (const x of ['vivo', '_sr', '_sh', 'socio', 'cuentas', 'pagos', 'compras', 'hechos']) delete c[x];
     c.id = uid(); pid.set(p.id, c.id); c._n = sn.n; c.numero = sn.txt; store.set('cotizador.consecutivo', sn.n); c.casa = n.id; if (c.proyecto && c0.nombre) c.proyecto = c.proyecto.replace(c0.nombre, () => cA.nombre); return c; });
   n.pisos.forEach(q => (q.cosas || []).forEach(o => { if (pid.has(o.pid)) o.pid = pid.get(o.pid); if (pid.has(o.cot)) o.cot = pid.get(o.cot); }));
   proyectos.unshift(...nuevas); store.set('cotizador.proyectos', proyectos); CASA.nube.agregar(n); ir(n.id);
@@ -8916,7 +8969,7 @@ function duplicarCasa(id){
   const g = CASA.prinDe(c0), cs = todas.filter(x => CASA.prinDe(x) === g), ids = new Set(cs.flatMap(c => [...CASA.cotsDe(c.id), ...c.pisos.flatMap(q => (q.cosas || []).flatMap(o => [o.pid, o.cot]))]).filter(Boolean));
   const base = (g.nombre || 'Casa').replace(/ · opción \d+$/, ''); let k = 2; while (todas.some(x => x.nombre === `${base} · opción ${k}`)) k++; const nom = `${base} · opción ${k}`;
   const nid = new Map(cs.map(c => [c.id, uid()])), pid = new Map(), pg = nid.get(g.id), antes = pr, abAntes = store.get('cotizador.abierto', 'cot'), casaAntes = store.get('cotizador.casaId', null), cot = proyectos.filter(p => ids.has(p.id));
-  const nuevas = cot.map(p => { const c = sinMarcaN(clone(p)), sn = siguienteNumero(); for (const x of ['vivo', '_sr', '_sh', 'socio', 'cuentas', 'pagos', 'compras']) delete c[x];
+  const nuevas = cot.map(p => { const c = sinMarcaN(clone(p)), sn = siguienteNumero(); for (const x of ['vivo', '_sr', '_sh', 'socio', 'cuentas', 'pagos', 'compras', 'hechos']) delete c[x];
     c.id = uid(); pid.set(p.id, c.id); c._n = sn.n; c.numero = sn.txt; store.set('cotizador.consecutivo', sn.n); if (p.casa) c.casa = nid.get(p.casa) || pg; if (c.proyecto && g.nombre) c.proyecto = c.proyecto.replace(g.nombre, () => nom); return c; });
   const casasN = cs.map(c => { const n = clone(c); delete n.vivo; delete n.cu; n.id = nid.get(c.id); n.nombre = nom; n.mod = Date.now(); if (cs.length > 1 || n.pg) n.pg = pg;
     n.pisos.forEach(q => (q.cosas || []).forEach(o => { if (pid.has(o.pid)) o.pid = pid.get(o.pid); if (pid.has(o.cot)) o.cot = pid.get(o.cot); })); return n; });
@@ -8949,7 +9002,7 @@ $('#listaProy').addEventListener('click', e => {
   if (a === 'pest') return otraPest('cot', p.id);
   if (a === 'dup'){
     const c = clone(p), sn = siguienteNumero(); delete c.resCostos; delete c.preciosP;   // los precios especiales son de ese cliente
-    sinMarcaN(c); delete c.vivo; c.id = uid(); c._n = sn.n; c.numero = sn.txt; c.fecha = new Date().toISOString().slice(0,10);
+    sinMarcaN(c); for (const x of ['vivo', 'cuentas', 'pagos', 'compras', 'hechos']) delete c[x]; c.id = uid(); c._n = sn.n; c.numero = sn.txt; c.fecha = new Date().toISOString().slice(0,10);
     const mapa = {}; c.espacios.forEach(es => { const n = uid(); mapa[es.id] = n; es.id = n; });
     c.modulos.forEach(m => { m.id = uid(); if (m.espacio) m.espacio = mapa[m.espacio] || ''; });
     pr = c; guardar(); abrir(c);
@@ -8967,6 +9020,7 @@ $('#listaProy').addEventListener('click', e => {
     });
   }
 });
+$('#nuevaCasa').onclick = () => CASA.nueva({});
 $('#nuevo').onclick = () => { store.set('cotizador.abierto', 'cot'); pr = nuevoProyecto(); renderTodo(); mostrarTab('cot'); };
 $('#exportar').onclick = async () => {
   // La copia lleva también las fotos de los espacios (están guardadas aparte, en IndexedDB)
@@ -9406,6 +9460,7 @@ async function cargarImgsProp(){
 }
 async function prepararPropuesta(btn){
   if (!hayCot(pr)){ avisoDeshacer('Agrega al menos un módulo para sacar la propuesta.'); return false; }
+  if (!(await avisarFalta('la propuesta'))) return false;
   const d = await datosPropuesta(btn);
   $('#print').innerHTML = propuestaHTML(d.grupos, d.v3, d.fotos, {imgs:await cargarImgsProp(), herr:await fotosHerrDe(pr)});
   await fotoHero($('#print'));
@@ -9536,7 +9591,7 @@ $('#btnPdf').onclick = async () => {
     if (h > H - 2*M){ h = H - 2*M; w = canvas.width * h / canvas.height; }
     doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (W - w) / 2, M, w, h);
     doc.save(nombreArchivo('propuesta') + '.pdf');
-    avisoDeshacer('Listo: el PDF quedó en tu carpeta de Descargas.');
+    marcaQS('pdf'); avisoDeshacer('Listo: el PDF quedó en tu carpeta de Descargas. Mándaselo al cliente; cuando lo apruebe, toca "Marcar vendida" arriba.');
   } catch (err){
     avisoDeshacer('No se pudo crear el PDF (' + (err && err.message || err) + '). Prueba con "Imprimir" y elige "Guardar como PDF".');
   } finally { btn.textContent = 'Descargar PDF para el cliente'; btn.disabled = false; }
@@ -9971,7 +10026,7 @@ $('#btnPrint').onclick = async () => {
   catch (err){ avisoDeshacer('No se pudo preparar la propuesta (' + (err && err.message || err) + ').'); return; }
   ajustarHoja();
   const t = document.title; document.title = nombreArchivo('cotizacion');
-  window.print(); document.title = t;
+  window.print(); document.title = t; marcaQS('pdf');
 };
 
 /* ---------- Pestañas ---------- */
@@ -11051,16 +11106,18 @@ function renderPlano0(){
 }
 // Se MUEVEN las hojas a la zona de impresión, no se copian: copiadas, el navegador imprimía antes de cargar los dibujos y las tramas (url(#…)) apuntaban a la copia oculta. Salía todo en blanco (PDF del usuario, 20-12-2026)
 async function imprimirPlano(){
+  if (!(await avisarFalta('el plano para el taller'))) return;
   renderPlano(); const p = $('#print'), h = $('#plHojas'), b = $('#plPrint'); if (!h.querySelector('.pl-hoja')) return; b.disabled = true;
   await Promise.race([Promise.all([...h.querySelectorAll('image')].map(i => { const m = new Image(); m.src = i.getAttribute('href'); return m.decode().catch(() => 0); })), new Promise(r => setTimeout(r, 8e3))]);
   const old = [...p.childNodes], fin = () => { removeEventListener('afterprint', fin); h.replaceChildren(...p.childNodes); p.replaceChildren(...old); b.disabled = false; };
-  p.replaceChildren(...h.childNodes); addEventListener('afterprint', fin); await new Promise(r => setTimeout(r, 400)); print();
+  p.replaceChildren(...h.childNodes); addEventListener('afterprint', fin); await new Promise(r => setTimeout(r, 400)); print(); marcaQS('plano');
 }
 function mostrarTab(t){
   ponerNombreP();
   if (!SOLO3D && t !== 'dis' && t !== 'v3d') quitarAuto();
   if (!SOLO3D){ const coc = pintarNav3D(); if (t === 'v3d' && coc) t = 'dis'; }
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t || (b.dataset.t === 'cot' && SUB_COT.includes(t))));
+  { const n = $('#nav'), b = n.querySelector('.on'); if (b && n.scrollWidth > n.clientWidth) n.scrollLeft = b.offsetLeft - n.offsetLeft - 60; }   // en el teléfono la pestaña abierta queda a la vista
   if (SUB_COT.includes(t)) ponerParteNav(t);
   $$('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
   if (t === 'desp') renderDespiece();
@@ -11079,6 +11136,7 @@ $('#plPrint').addEventListener('click', imprimirPlano);
 // PDF directo del plano taller (pedido del usuario 21-12-2026): hojas oficio horizontales de 33 × 21,6 cm sin pasar por la impresora (con "Microsoft Print to PDF" salían de lado).
 // Cada hoja se pasa un momento a una caja del ancho de la hoja (1247 px = 33 cm) y se toma como imagen; a los dibujos se les mete su estilo para que salgan igual que en pantalla
 async function pdfPlano(){
+  if (!(await avisarFalta('el plano para el taller'))) return;
   const b = $('#plPdf'), h = $('#plHojas'); renderPlano(); const hs = [...h.querySelectorAll('.pl-hoja')]; if (!hs.length) return;
   b.disabled = true; b.textContent = 'Creando el PDF…'; const caja = document.createElement('div'), y0 = scrollY;
   try {
@@ -11093,7 +11151,7 @@ async function pdfPlano(){
         onclone:d => d.querySelectorAll('svg.pl-svg').forEach(v => { const st = d.createElementNS('http://www.w3.org/2000/svg', 'style'); st.textContent = css; v.prepend(st); })});
       if (i) doc.addPage([330, 216], 'landscape'); doc.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, 330, 216);
     }
-    doc.save(nombreArchivo('plano-taller') + '.pdf'); avisoDeshacer('Listo: el PDF del plano quedó en tu carpeta de Descargas.');
+    doc.save(nombreArchivo('plano-taller') + '.pdf'); marcaQS('plano'); avisoDeshacer('Listo: el PDF del plano quedó en tu carpeta de Descargas.');
   } catch (x){ avisoDeshacer('No se pudo crear el PDF (' + (x && x.message || x) + '). Prueba con "Imprimir".'); }
   finally { h.replaceChildren(...hs); caja.remove(); scrollTo(0, y0); b.disabled = false; b.textContent = 'Descargar PDF'; }
 }
@@ -12690,14 +12748,14 @@ const cs = proyectos.filter(p => p !== pr && cotEnDis(p) && p.modulos.length).fi
   $('#disHola').hidden = esCloD(e) || DIS.arma === e.id || pr.modulos.some(m => m.espacio === e.id);
   pintarCrear(); if (DIS.par) pintarPanOb(); else pintarCatDis(); pintarBarrasDis(); pintarEdDis(); pintarRef(); escenaDis();
 }
-/* Crear la cocina sin salir de Diseño (pedido del usuario 16-12-2026): "Diseñar por mí" con las paredes que ya están puestas
+/* Crear la cocina sin salir de Diseño (pedido del usuario 16-12-2026): "Diseño automático" con las paredes que ya están puestas
    (empieza en la intermedia y se pasa a económica o completa), el formulario de "Crear desde texto", y cambios escritos. Sin precios. */
 const NIV_DIS = [['eco', 'Económica'], ['equi', 'Intermedia'], ['comp', 'Completa']];
 function pintarCrear(){
   const h = $('#disCrear'), e = espDis(), hay = pr.modulos.some(m => m.espacio === e.id); if (h.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; const tips = e.dz && DIS.tips && DIS.tips.id === e.id ? DIS.tips.l : [];
   if (esCloD(e)){ h.innerHTML = (hay ? '<button type="button" data-dis="vaciar" title="Quita todos los módulos para empezar de nuevo">Vaciar ' + nomDis(e) + '</button>' : '') + (puedeTraer(e) ? '<button type="button" data-dis="traer">Recuperar lo que vacié</button>' : ''); return; }
-  h.innerHTML = `${hay && e.dz ? `<div class="cs-seg">${NIV_DIS.map(([k, t]) => `<button type="button" data-crea="nivel" data-v="${k}" class="${e.dz === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : `<div class="ds-cr"><button type="button" data-crea="disenar">Diseñar por mí</button><button type="button" data-crea="texto">Escribirla</button></div>`}
-    <input type="text" id="disPide" placeholder="${manoDis(e) ? 'Escribe: gavetero de 60' : hay ? 'Escribe un cambio: estufa de 80' : 'Escribe un mueble o cómo la quieres'}" aria-label="Escribe qué quieres en la cocina" title="${manoDis(e) ? 'Pone solo el mueble que escribas: gavetero de 60 con 4 cajones, 2 superiores de 80, nevera a la derecha' : ''}" value="${esc(INSTR.txt[e.id] || '')}">
+  h.innerHTML = `${hay && e.dz ? `<div class="cs-seg">${NIV_DIS.map(([k, t]) => `<button type="button" data-crea="nivel" data-v="${k}" class="${e.dz === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : `<div class="ds-cr"><button type="button" data-crea="disenar">Diseño automático</button><button type="button" data-crea="texto">Escribirla</button></div>`}
+    <input type="text" id="disPide" placeholder="${manoDis(e) ? 'Escribe: gavetero de 60' : hay ? 'Escribe un cambio' : 'Escribe cómo la quieres'}" aria-label="Escribe qué quieres en la cocina" title="${manoDis(e) ? 'Pone solo el mueble que escribas: gavetero de 60 con 4 cajones, 2 superiores de 80, nevera a la derecha' : ''}" value="${esc(INSTR.txt[e.id] || '')}">
     ${pr.modulos.some(m => m.espacio === e.id && !esForro(m)) ? '<button type="button" data-dis="vaciar" title="Quita todos los muebles para empezar de nuevo. Las paredes, columnas y colores quedan">Vaciar cocina</button>' : ''}${puedeTraer(e) ? '<button type="button" data-dis="traer" title="Vuelve a poner los muebles que tenía antes de vaciarla">Recuperar lo que vacié</button>' : ''}
     <div class="dz-pide">${hay ? pillsIn(INSTR.res[e.id], true) : ''}</div>${tips.length ? `<details class="cs-pl"><summary><span>Qué tuve en cuenta</span></summary><ul>${tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}`;
 }
@@ -12718,7 +12776,7 @@ function disenarDis(nivel){
   const k = (e.instr || []).length && instrEn(e.id, e.instr.join(', ')), p = k ? pr.espacios.findIndex(x => x.id === e.id) : -1; if (k && k.ok.length && p >= 0){ pr.espacios[p] = k.e; pr.modulos = k.p.modulos; pr.cobros = k.p.cobros; renderGrupos(); }   // lo que pidió por escrito se conserva al cambiar de nivel
   const z = espDis(); z.dzF = firmaDz(z); guardar(); return true;
 }
-const manoDis = e => pr.modulos.some(m => m.espacio === e.id && !esForro(m)) ? !e.dz : DIS.arma === e.id;   // la está armando el usuario, no "Diseñar por mí"
+const manoDis = e => pr.modulos.some(m => m.espacio === e.id && !esForro(m)) ? !e.dz : DIS.arma === e.id;   // la está armando el usuario, no "Diseño automático"
 const NUM_TX = {un:1, una:1, uno:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8};
 // "2 gaveteros de 60 con cuatro cajones a la derecha" → {k, n, w, gavetas…} · null si la frase no es un mueble para poner
 function muebleEscrito(t, e){
@@ -12855,6 +12913,7 @@ function pintarBarrasDis(){
     if (esDesk(a) ? a.caj === m.unL : +a.gavetas > 0) av.push({t:`"${m.nombre}" le tapa las gavetas a "${a.nombre}": ${esDesk(a) ? 'pasa la cajonera al otro lado' : 'quítale las gavetas o únelo a otro escritorio'}.`, m:a});
     const h = (+m.piso || 0) + (+m.alto || 0) - (+a.piso || 0) - (+a.alto || 0); if (Math.abs(h) >= 1) av.push({t:`Los dos escritorios en L quedan a distinta altura: ${cm(Math.abs(h))} cm.`, m}); });
   if (clo && !varios(e)) disposicion(pr, e, 1).filter(o => esEsqAr(o.m)).forEach(o => av.unshift({t:`El esquinero es para ${esEst(o.m) ? 'estudios' : 'closets'} en L o en U: escoge la forma arriba.`, m:o.m}));
+  if (pr.casa){ const L = CASA.paredLib(pr, e), D = disposicion(pr, e, 1).filter(o => !esHueco(o.m)), W = varios(e) ? +e.ancho || 0 : D.length ? Math.max(...D.map(o => o.x + (+o.m.ancho || 0))) - Math.min(...D.map(o => o.x)) : 0; if (L && W > L + 20) av.unshift({t:`El mueble mide ${cm(W)} cm y la pared de la casa donde está puesto mide ${cm(L)} cm: no cabe.`}); }
   if (clo && pr.casa){ const hs = CASA.huecosCoc(pr, e); disposicion(pr, e, 1).filter(o => !esHueco(o.m) && !esForro(o.m) && !enLe(o.m)).forEach(o => { const h = hs.find(q => Math.min(q.b, o.x + (+o.m.ancho || 0)) - Math.max(q.a, o.x) >= 5); if (h) av.unshift({t:`"${o.m.nombre}" tapa la ${h.t} de la casa: esa ${h.t} va de ${cm(h.a)} a ${cm(h.b)} cm desde la izquierda.`, m:o.m}); }); }
   if (clo) ladosDe(e).filter(l => l > 1).forEach(l => { const iz = paredDe(e, l) === 'izq', L = +e.ancho || 0, W = o => +o.m.ancho || 0, F = o => +o.m.prof || 0, est = esEstD(e), va = o => !enLe(o.m) && !esHueco(o.m) && !esForro(o.m) && !esDilat(o.m);   // closets en L o U: dos módulos no se pueden montar en la esquina
     disposicion(pr, e, 1).filter(va).forEach(a => { const d = iz ? a.x : L - a.x - W(a); disposicion(pr, e, l).filter(va).forEach(b => { if (est && (a.z0 >= b.z0 + +b.m.alto || b.z0 >= a.z0 + +a.m.alto)) return; const tapa = (q, z) => !est && av.unshift({t:`"${q.m.nombre}" queda en la esquina y "${z.m.nombre}" le tapa el frente: pon ahí el Esquinero.`, m:q.m});   // el de la esquina no abre
@@ -12959,7 +13018,7 @@ function cajasTablero(e){   // dónde quedó cada tablero frontal, para tocarlo;
   (DIS.deco || []).forEach(d => { if (d.tipo !== 'pared') return; const c = new THREE.Box3().setFromObject(d.G).getCenter(new THREE.Vector3()), t = DIS.tabs.find(q => q.fo > T && q.box.clone().expandByVector((o => new THREE.Vector3(Math.abs(o.x), 0, Math.abs(o.z)).multiplyScalar(.06))(ejesPared(e, q.l).out)).containsPoint(c)); if (t){ d.G.position.addScaledVector(ejesPared(e, t.l).out, (t.fo - T) / 1000); d.G.updateMatrixWorld(true); } });
 }
 // Con qué se dibujó el 3D de Diseño (29-12-2026): el plano taller sacaba las fotos del último mueble visto cuando la cotización se abría desde Proyectos
-const claveDib = e => { const {cuentas, pagos, compras, lista, actualizado, _ed, _nr, _nh, _sr, _sh, vivo, socio, ...q} = pr; return pr.id + '|' + (e && e.id) + '|' + JSON.stringify(q); };
+const claveDib = e => { const {hechos, cuentas, pagos, compras, lista, actualizado, _ed, _nr, _nh, _sr, _sh, vivo, socio, ...q} = pr; return pr.id + '|' + (e && e.id) + '|' + JSON.stringify(q); };
 async function escenaDis(){
   if (DIS.busy){ DIS.otra = true; return; }
   const e = espDis(); if (!e) return; DIS.busy = true; const cl0 = claveDib(e);
@@ -14379,7 +14438,7 @@ function pasoDis(m, sent){   // un puesto a la izquierda (−1) o a la derecha (
 }
 // Los datos del espacio se cambian con las mismas reglas de la pestaña Cotización (ponerCampoEsp)
 // Al cambiar la forma o el largo de una pared, los muebles deben seguir cabiendo (aviso del usuario 16-12-2026: de L a Recta la pared 2 se pegaba a la 1).
-// Cocina armada con "Diseñar por mí" y sin cambios a mano: se vuelve a armar sola. Si la armó o la cambió a mano no se toca: solo se avisa.
+// Cocina armada con "Diseño automático" y sin cambios a mano: se vuelve a armar sola. Si la armó o la cambió a mano no se toca: solo se avisa.
 const firmaDz = e => pr.modulos.filter(m => m.espacio === e.id).map(m => [m.tipo, Math.round(+m.ancho), m.lado || 1].join(':')).join();
 function paredDis(k, v){
   const e = espDis(), hay = pr.modulos.some(m => m.espacio === e.id); if (!hay) return campoEsp(k, v);
@@ -14388,7 +14447,7 @@ function paredDis(k, v){
   const volver = () => { const i = pr.espacios.findIndex(y => y.id === id); if (i < 0) return; pr.espacios[i] = antes.e; pr.modulos = antes.m; pr.cobros = antes.c; DIS.sel = null; renderGrupos(); };
   if (suya){ if (disenarDis(x.dz)) avisoDeshacer('La cocina se volvió a armar para que quepa en las paredes nuevas.', volver); return; }
   const mal = Object.entries(((R.esp || {})[id] || {lados:{}}).lados).map(([l, q]) => [l, Math.min(0, ...['abajo', 'arriba'].map(f => q[f] && q[f].n ? q[f].dif : 0))]).filter(q => q[1] <= -1);
-  if (mal.length) avisoDeshacer(`Los muebles no caben: se pasan ${cm(-mal[0][1])} cm de la pared${varios(x) ? ' ' + mal[0][0] : ''}. Quita los que sobran o ${x.dz ? 'toca Económica, Intermedia o Completa para volver a armarla' : 'toca "Diseñar por mí"'}.`, volver);
+  if (mal.length) avisoDeshacer(`Los muebles no caben: se pasan ${cm(-mal[0][1])} cm de la pared${varios(x) ? ' ' + mal[0][0] : ''}. Quita los que sobran o ${x.dz ? 'toca Económica, Intermedia o Completa para volver a armarla' : 'toca "Diseño automático"'}.`, volver);
 }
 function ponerReTab(l, re){ const e = espDis(); if (!e) return; const M = e.salpMed = {...(e.salpMed || {})}, c = M[l] = {...(M[l] || {})}; re = [...'abid'].filter(k => re.includes(k)).join(''); if (re === 'abid') delete c.re; else c.re = re; if (!Object.keys(c).length) delete M[l]; refrescar(); pintarEdDis(); }
 function ponerTab(k, v){ const e = espDis(), [l, f] = k.split('|'); if (!e) return; const M = e.salpMed = {...(e.salpMed || {})}, c = M[l] = {...(M[l] || {})}; if (v === '' || (f !== 'de' && f !== 'su' && !(+v > 0))) delete c[f]; else c[f] = f === 'fo' ? Math.max(RE_MIN, Math.min(RE_MAX, Math.round(+v * 10))) : Math.max(0, Math.round(+v * 10)); if (f === 'su' && c.su != null && !c.al){ const t = (DIS.tabs || []).find(q => q.l === +l); if (t) c.al = Math.round(t.h); } if (!Object.keys(c).length) delete M[l]; refrescar(); pintarEdDis(); }
@@ -15802,7 +15861,8 @@ async function construir(){
   });
   if (!ui.toda && ui.piso > 0 && T.suelo){ T.suelo.visible = false; const cir = Array.from({length:64}, (_, k) => [120 * Math.cos(k / 32 * Math.PI), 120 * Math.sin(k / 32 * Math.PI)]), g = new THREE.ShapeGeometry(forma(cir, tapa)); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, T.suelo.material); m.position.y = -.03; m.receiveShadow = true; m.userData.sinB = true; w.add(m);
     const so = matCol('#000000', {transparent:true, opacity:.38, depthWrite:false}); tapa.forEach(h => { const gh = new THREE.ShapeGeometry(forma(h, [])); gh.rotateX(-Math.PI / 2); const sh = new THREE.Mesh(gh, so); sh.position.y = -.24; sh.renderOrder = 2; sh.userData.sinB = true; w.add(sh); }); }   // sombra en el hueco: se nota que es hondo y que el piso es el de abajo
-  for (const [c, g] of cotPend){ const t = await cotG(c); if (yo !== turno) return; if (t){ g.add(movCoc(t.clone(), c)); const m = t.userData.med; if (c.coc) ponerCoc(C, c, t.userData.b); else if (['w', 'd', 'h'].some(q => Math.abs((+c[q] || 0) - m[q]) > .004)){ if (+c.d){ const q = (m.d - c.d) / 2, a = (+c.r || 0) * R2D; c.x = r3(c.x + Math.sin(a) * q); c.z = r3(c.z + Math.cos(a) * q); }   /* la espalda se queda en su pared y crece hacia el cuarto (usuario 28-12-2026) */ c.w = r3(m.w); c.d = r3(m.d); c.h = r3(m.h); }   /* si cambió en Diseño, el plano también */ if (!c.coc) sacarDePared(C, c); g.userData.real = m; } else if (c.coc) ponerCoc(C, c); ubicar(c, g, 2.4); }
+  let camb = false; for (const [c, g] of cotPend){ const t = await cotG(c); if (yo !== turno) return; if (t){ g.add(movCoc(t.clone(), c)); const m = t.userData.med; if (c.coc) ponerCoc(C, c, t.userData.b); else if (['w', 'd', 'h'].some(q => Math.abs((+c[q] || 0) - m[q]) > .004)){ const eraW = +c.w; if (+c.d){ const q = (m.d - c.d) / 2, a = (+c.r || 0) * R2D, l = corrLib(c, t.userData.b); c.x = r3(c.x + Math.sin(a) * q + Math.cos(a) * l); c.z = r3(c.z + Math.cos(a) * q - Math.sin(a) * l); }   /* la espalda se queda en su pared y crece hacia el cuarto (usuario 28-12-2026); a lo largo se queda quieta su pared, no su centro (29-12-2026) */ c.w = r3(m.w); c.d = r3(m.d); c.h = r3(m.h); if (eraW && Math.abs(eraW - c.w) > .004) encajarLib(C, c); camb = true; }   /* si cambió en Diseño, el plano también */ if (!c.coc){ sacarDePared(C, c); const b = [r3(t.userData.b[0]), r3(t.userData.b[1])]; if (JSON.stringify(c.b) !== JSON.stringify(b)){ c.b = b; camb = true; } } g.userData.real = m; } else if (c.coc) ponerCoc(C, c); ubicar(c, g, 2.4); }
+  if (camb) guardarCasas();
   if (T.mundo){ T.sc.remove(T.mundo); T.mundo.traverse(o => { if (o.geometry && !Object.values(T.geo).some(l => l.some(p => p.g === o.geometry)) && !o.userData.fijo) { let p = o, ct = false; while (p){ if (p.userData && p.userData.real) ct = true; p = p.parent; } if (!ct) o.geometry.dispose(); } }); }
   bordesC(w); T.mundo = w; T.sc.add(w); flechas(); marcar3D(); luz(); T.sucio = true; if (ui.vista === 'andar' && REAL.quiere) REAL.encender();
 }
@@ -15813,10 +15873,21 @@ const ctxC = {};
 // sin cambiarle ninguna medida (pedido del usuario 26-12-2026)
 function marcoLib(cs, o, p, e){ const Pi = pisoDe(cs, o); if (!Pi) return null; const th = (+o.r || 0) * R2D, ux = [Math.cos(th), -Math.sin(th)], n = [Math.sin(th), Math.cos(th)], ds = disposicion(p, e, 1).filter(q => !esHueco(q.m)), L1 = (+e.ancho || 0) / 1000;
   const a = ds.length ? Math.min(...ds.map(q => q.x)) / 1000 : 0, b = ds.length ? Math.max(...ds.map(q => q.x + (+q.m.ancho || 0))) / 1000 : L1, d = +o.d || (defDe(o.k) ? medC(o).d : .6), P0 = [o.x - n[0] * d / 2, o.z - n[1] * d / 2]; let s = null, ms = [];
+  // En L o U las alas llegan hasta la esquina aunque el lado del fondo empiece después. o.b = de dónde a dónde iba el mueble en su pared cuando se dibujó en Casa:
+  // así, al agregar o ensanchar módulos en Diseño, los muros de la casa no se corren (29-12-2026)
+  const ala = q => ladosDe(e).some(l => l > 1 && paredDe(e, l) === q && disposicion(p, e, l).some(x => !esHueco(x.m))), a1 = ala('izq') ? 0 : a, b1 = ala('der') ? L1 : b;
+  if (!o.b && Math.abs(b1 - a1 - (+o.w || 0)) < .03) o.b = [r3(a1), r3(b1)]; const md = o.b ? (o.b[0] + o.b[1]) / 2 : (a1 + b1) / 2;
   const G = grafo(Pi, 'prop'), c = G.caras.find(x => dentro(o.x, o.z, x.pts));
   if (c) ladosQ(Pi, c).forEach(q => { const h = (P0[0] - q.Q0[0]) * q.n[0] + (P0[1] - q.Q0[1]) * q.n[1], t = (P0[0] - q.Q0[0]) * q.d[0] + (P0[1] - q.Q0[1]) * q.d[1]; if (q.n[0] * n[0] + q.n[1] * n[1] > .99 && Math.abs(h) < .15 && t > -.05 && t < q.L + .05 && (!s || Math.abs(h) < Math.abs(s.h))) s = {h, q}; });
   if (s){ P0[0] -= n[0] * s.h; P0[1] -= n[1] * s.h; ms = s.q.ms; }   /* pegado a esa pared */
-  return {o:[r3(P0[0] - ux[0] * (a + b) / 2), r3(P0[1] - ux[1] * (a + b) / 2)], th, L1, s:{ms}}; }
+  return {o:[r3(P0[0] - ux[0] * md), r3(P0[1] - ux[1] * md)], th, L1, s:{ms}, pared:s ? s.q.L : 0}; }
+// Un mueble cotizado y suelto que cambió de ancho en Diseño: cuánto se corre su centro para que su pared (la esquina izquierda) quede quieta
+const corrLib = (o, b) => o.b ? (b[0] + b[1] - o.b[0] - o.b[1]) / 2 : 0;
+// Y si al crecer se pasa de los muros del cuarto, se corre hasta caber. Si no cabe, queda desde la esquina izquierda y se avisa
+function encajarLib(cs, o){ const Pi = pisoDe(cs, o); if (!Pi) return; const a = (+o.r || 0) * R2D, n = [Math.sin(a), Math.cos(a)], ux = [n[1], -n[0]], d = (+o.d || .6) / 2, w = (+o.w || 1) / 2, P0 = [o.x - n[0] * d, o.z - n[1] * d], c = grafo(Pi, 'prop').caras.find(x => dentro(o.x, o.z, x.pts)); if (!c) return;
+  let s = null; ladosQ(Pi, c).forEach(q => { if (q.n[0] * n[0] + q.n[1] * n[1] < .99) return; const h = Math.abs((P0[0] - q.Q0[0]) * n[0] + (P0[1] - q.Q0[1]) * n[1]), t = [q.Q0, q.Q1].map(k => (k[0] - o.x) * ux[0] + (k[1] - o.z) * ux[1]).sort((x, y) => x - y); if (h < .3 && t[0] < w && t[1] > -w && (!s || h < s.h)) s = {h, t}; });
+  if (!s) return; const [t0, t1] = s.t, L = t1 - t0, cabe = 2 * w <= L + .02, q = !cabe ? t0 + w : -w < t0 ? t0 + w : w > t1 ? t1 - w : 0; o.x = r3(o.x + ux[0] * q); o.z = r3(o.z + ux[1] * q);
+  if (!cabe) avisoDeshacer(`"${o.n || 'El mueble'}" mide ${cm(2 * w)} cm y la pared de la casa ${cm(L)} cm: no cabe.`); }
 // Un mueble cotizado y suelto que quedó con la espalda dentro de la pared (crecía desde el centro) sale hasta tocarla
 function sacarDePared(cs, o){ const Pi = pisoDe(cs, o); if (!Pi) return; const a = (+o.r || 0) * R2D, n = [Math.sin(a), Math.cos(a)], d = (+o.d || .6) / 2, w = (+o.w || 1) / 2, P0 = [o.x - n[0] * d, o.z - n[1] * d], c = grafo(Pi, ui.fase).caras.find(x => dentro(o.x, o.z, x.pts)); if (!c) return;
   let s = 0; ladosQ(Pi, c).forEach(q => { const h = (P0[0] - q.Q0[0]) * q.n[0] + (P0[1] - q.Q0[1]) * q.n[1], t = (P0[0] - q.Q0[0]) * q.d[0] + (P0[1] - q.Q0[1]) * q.d[1]; if (q.n[0] * n[0] + q.n[1] * n[1] > .99 && h < -.01 && h > -.8 && t > -w && t < q.L + w) s = Math.max(s, -h); });
@@ -16393,16 +16464,22 @@ function pasosCasa(){
   const f = P().fondo, med = f && f.w !== 10 && !f.nm, nm = P().muros.filter(m => ve(m)).length, ca = G ? G.caras : [], sinN = ca.filter(c => !c.q).length, nab = P().muros.reduce((a, m) => a + (m.ab || []).filter(o => ve(o)).length, 0);
   const n = (k, v) => `${v} ${v === 1 ? k[0] : k[1]}`, paso = (i, t, ok, est, ayuda, bot) => `<div class="cs-paso${ok ? ' ok' : ''}"><i>${i}</i><div><b>${t}${est ? `<em>${est}</em>` : ''}</b><small>${ayuda}</small>${bot ? `<div class="cs-b">${bot}</div>` : ''}</div></div>`;
   return `<div class="cs-pasos"><div class="cs-ph"><b>Pasos para dibujar la casa</b>${bt('pasos', 'Ocultar')}</div>`
-    + paso(1, 'Sube el plano', f, f ? 'Listo' : '', 'Una foto o imagen del plano. Si no tienes, sáltate al paso 3 y dibuja a mano.', bt('foto', f ? 'Cambiar la foto' : 'Subir foto del plano', f ? '' : 'class="cs-fu"'))
-    + paso(2, 'Dale la medida real', med, med ? 'Listo' : '', ui.esc && f ? '¿Cuánto mide la línea que tocaste? Escríbelo en cm.' : 'Toca los dos extremos de una cota que conozcas, por ejemplo una de 350 cm, y escribe cuánto mide.',
+    + paso(1, 'Sube el plano', f, f ? 'Listo' : nm ? 'Opcional' : '', nm && !f ? 'Ya tienes muros dibujados. Súbelo solo si quieres calcar el resto.' : 'Una foto o imagen del plano. Si no tienes, sáltate al paso 3 y dibuja a mano.', bt('foto', f ? 'Cambiar la foto' : 'Subir foto del plano', f || nm ? '' : 'class="cs-fu"'))
+    + paso(2, 'Dale la medida real', med, med ? 'Listo' : nm && !f ? 'Opcional' : '', ui.esc && f ? '¿Cuánto mide la línea que tocaste? Escríbelo en cm.' : 'Toca los dos extremos de una cota que conozcas, por ejemplo una de 350 cm, y escribe cuánto mide.',
       ui.esc && f ? `<input id="csEsc" inputmode="decimal" placeholder="Ej: 350" aria-label="Cuánto mide, en cm">${bt('escOk', 'Ajustar', 'class="cs-fu"')}` : bt('paso', med ? 'Volver a medir' : 'Darle la medida', `data-v="escala" class="${f && !med ? 'cs-fu' : ''}"`) + (f ? bt('tool', 'Mover la foto', 'data-v="fmov" title="Para que el plano de este piso quede encima del de abajo"') : ''))
     + paso(3, 'Calca los muros', nm, nm ? n(['muro', 'muros'], nm) : '', 'Toca donde empieza un muro y donde termina, encima de la línea del plano. Sigue tocando para el siguiente; al cerrar un cuarto se suelta solo. Tecla L: muro en cualquier momento (M es Mover, como en SketchUp). Esc: empiezas otro muro en otro sitio. Espacio: terminar. Dibujar espacio: arrastra en diagonal y salen los 4 muros.', bt('paso', 'Calcar muros', `data-v="muro" class="${(!f || med) && !nm ? 'cs-fu' : ''}"`) + bt('paso', 'Dibujar espacio', 'data-v="cuarto"'))
     + paso(4, 'Ponle nombre a cada espacio', ca.length && !sinN, ca.length ? n(['espacio', 'espacios'], ca.length) + (sinN ? ` · ${sinN} sin nombre` : '') : '', 'Cuando los muros cierran un cuarto, el espacio sale solo. Tócalo y escribe su nombre: Sala, Cocina, Baño…', bt('paso', sinN ? 'Nombrar el siguiente' : 'Ver los espacios', `data-v="nombre" class="${sinN ? 'cs-fu' : ''}"`))
     + paso(5, 'Pon puertas y ventanas', nab, nab ? n(['hueco', 'huecos'], nab) : '', 'Escoge Puerta o Ventana y toca el muro donde va. Arrástrala para correrla.', bt('paso', 'Puerta', 'data-v="puerta"') + bt('paso', 'Ventana', 'data-v="ventana"'))
     + paso(6, 'Marca los cambios', false, '', 'Arriba, pasa a La propuesta: tumba, corre o agrega muros y muebles. Lo que se quita sale en rojo y lo nuevo en verde.', bt('paso', 'Ir a La propuesta', 'data-v="prop"'))
+    + pasoMuebles(ca, paso)
     + `<p class="cs-mou"><b>Con el mouse:</b> rueda para acercar, arrastra el fondo para moverte. Teclas como SketchUp: M mover (sin ella nada se mueve), S escala, L muro, T guía, R espacio, Mayús+Z ver todo; escribe la medida y Enter. Esc suelta el muro que va; Espacio o clic derecho terminan. <b>Con el dedo:</b> dos dedos para acercar, uno para moverte.</p></div>`;
 }
+// Paso 7 (29-12-2026): "Diseñar la cocina" solo salía al tocar el cuarto y no se encontraba; aquí hay un botón por cada espacio que se puede amoblar
+const tipoCuarto = n => /cocin/i.test(n) ? 'cocNueva' : RE_EST.test(n) ? 'estNuevo' : RE_CLO.test(n) ? 'cloNuevo' : '';
+function pasoMuebles(ca, paso){ const L = ca.map((c, i) => ({c, i, t:tipoCuarto(c.nom || '')})).filter(x => x.t), h = L.filter(x => cocDe(x.c)).length;
+  return paso(7, 'Diseña los muebles', L.length && h === L.length, h ? `${h} de ${L.length}` : '', L.length ? 'Toca un espacio: sus paredes pasan a Diseño y lo que armes allá aparece aquí.' : 'Ponle a un espacio el nombre Cocina, Habitación, Vestier o Estudio (paso 4) y aquí sale el botón para diseñarlo.', L.map(x => bt('paso', `${cocDe(x.c) ? 'Abrir' : 'Diseñar'} ${esc(x.c.nom)}`, `data-v="mueble:${x.i}"`)).join('')); }
 function pasoCasa(v){
+  if (/^mueble:/.test(v)){ const c = (G ? G.caras : [])[+v.slice(7)]; if (!c) return; if (ui.fase !== 'prop'){ ui.fase = 'prop'; ui.rv = false; G = grafo(P(), 'prop'); } ui.sel = {t:'cuarto', p:[...c.ctr]}; buscarSel(); if (!ui.sel || !ui.sel.c) return pintar(); return cocDe(ui.sel.c) ? AC.cocAbrir() : AC[tipoCuarto(ui.sel.c.nom || '')](); }
   const no = t => avisoDeshacer(t);
   if (v !== 'prop' && ui.fase !== 'hoy'){ ui.fase = 'hoy'; ui.sel = null; G = grafo(P(), 'hoy'); pintar(); if (/^(muro|cuarto|puerta|ventana)$/.test(v)) no('Pasé a Cómo está hoy: lo que calcas es la casa como está. Los cambios van en La propuesta (paso 6).'); }
   const f = P().fondo, nm = P().muros.filter(m => ve(m)).length;
@@ -16777,10 +16854,17 @@ function deSketchup(d){
 function traerSkp(d){
   if (ui.skpP && C){ ui.skpP = false; return skpAlPiso(d); }
   const r = d && d.armoniza_muros ? deSketchup(d) : null; if (!r) return avisoDeshacer(d && d.armoniza_muros ? 'No encontré muros en ese archivo. Cada muro debe ir en su propio grupo y con altura.' : 'Ese archivo no es de muros. Debe salir del botón de muros en SketchUp.');
-  const otra = C; ui.fase = 'hoy'; ui.vista = 'plano'; usar(r.c); marca(); guardarCasas();
+  const otra = C; if (!C) ponDatosIni(r.c); ui.fase = 'hoy'; ui.vista = 'plano'; usar(r.c); marca(); guardarCasas();
   avisoDeshacer(`Llegaron ${r.n} muros y ${r.ab} puertas, ventanas o huecos.${r.niv.length ? ' Hay muros a otra altura del piso: quedaron al mismo nivel.' : ''}${r.av.curvos ? ` ${r.av.curvos} muro(s) curvos no pasaron.` : ''}${r.av.bordes ? ' Los muros inclinados por encima quedaron rectos.' : ''}`, () => { casas = casas.filter(x => x.id !== r.c.id); store.set('cotizador.casas', casas); if (otra) usar(otra); else { C = null; pintarIni(); pintar(); } });
 }
-function pintarIni(){ const h = $('#csIni'); h.hidden = !!C; if (C) return; h.innerHTML = `<div class="cs-ini">${nomProyC() ? `<h2>La casa de ${nomProyC().replace(/[<>&]/g, '')}</h2><p>Este proyecto todavía no tiene casa. Dibújala aquí y queda unida a él.</p>` : '<h2>Casa completa</h2><p>Dibuja la casa como está hoy, marca los cambios y muéstraselos al cliente en 3D.</p>'}<div class="cs-op"><button type="button" data-cs="ini" data-v="ej"><b>Ver una casa de ejemplo</b><small>Dos pisos con varios cambios ya hechos</small></button><button type="button" data-cs="ini" data-v="cero"><b>Empezar desde cero</b><small>Con el ancho y el fondo de abajo</small></button><button type="button" data-cs="ini" data-v="foto"><b>Calcar un plano</b><small>Subes la foto y dibujas encima</small></button><button type="button" data-cs="skp"><b>Traer de SketchUp</b><small>Los muros con sus medidas exactas</small></button></div><div class="cs-2">${aj('Ancho (cm)', '<input id="csAn" inputmode="decimal" value="700">')}${aj('Fondo (cm)', '<input id="csFo" inputmode="decimal" value="1000">')}</div>${casas.length ? `<div class="cs-b">${bt('volverC', 'Volver a mis casas')}</div>` : ''}</div>`; }
+const iniD = {n:'', cl:''};   // lo que se escribió en "Empecemos": llega puesto a la casa nueva
+function pintarIni(){ const h = $('#csIni'); h.hidden = !!C; if (C) return; const e = t => String(t || '').replace(/[<>&"]/g, ''), py = nomProyC();
+  h.innerHTML = `<div class="cs-ini"><h2>${py ? `La casa de ${e(py)}` : 'Casa nueva'}</h2><p>${py ? 'Este proyecto todavía no tiene casa. Dibújala aquí y queda unida a él.' : 'Dibuja la casa como está hoy, marca los cambios y muéstraselos al cliente en 3D.'}</p>
+    <div class="cs-2">${aj('Nombre de la casa', `<input id="csNo" type="text" placeholder="Ej: Apto 502" value="${e(iniD.n || (py ? pr.proyecto : ''))}">`)}${aj('Cliente', `<input id="csCl" type="text" placeholder="Nombre del cliente" value="${e(iniD.cl || (py ? pr.cliente : ''))}">`)}</div>
+    <b class="cs-t">¿Cómo la vas a dibujar?</b>
+    <div class="cs-cero"><div><b>Con sus medidas</b><small>Sale un rectángulo con sus 4 muros y adentro lo divides</small></div><label>Ancho (cm)<input id="csAn" inputmode="decimal" value="700"></label><label>Fondo (cm)<input id="csFo" inputmode="decimal" value="1000"></label><button type="button" class="pri" data-cs="ini" data-v="cero">Empezar</button></div>
+    <div class="cs-op"><button type="button" data-cs="ini" data-v="foto"><b>Calcar un plano</b><small>Subes la foto y dibujas encima</small></button><button type="button" data-cs="skp"><b>Traer de SketchUp</b><small>Los muros con sus medidas exactas</small></button><button type="button" data-cs="ini" data-v="ej"><b>Ver un ejemplo</b><small>Una casa ya hecha, para mirar cómo es</small></button></div>${casas.length ? `<div class="cs-b">${bt('volverC', 'Volver a mis casas')}</div>` : ''}</div>`; }
+function ponDatosIni(c){ const n = $('#csNo'), l = $('#csCl'); if (!n) return c; if (n.value.trim()) c.nombre = libreN(n.value.trim()); if (l.value.trim()) c.cliente = l.value.trim(); iniD.n = iniD.cl = ''; return c; }
 async function pintar(){
   pintarIni(); if (!C) return; G = grafo(P(), ui.fase); buscarSel(); try { REV = ui.cli ? [] : revisar(); } catch(e){ console.error(e); REV = []; } pintarBarra(); pintarPanel(); pintarFicha(); if (ui.vista === 'plano') return pintarPlano();
   try { await iniciar3D(); } catch(e){ console.error(e); return avisoDeshacer('No se pudo abrir el 3D en este navegador. El plano sí funciona.'); }
@@ -16950,7 +17034,7 @@ const AC = {
   delC:v => { const c = casas.find(x => x.id === v); if (!c) return; const antes = [...casas], g = grp(c), abierta = C && grp(C) === g;   // se va la casa con todas sus propuestas
     casas = casas.filter(x => grp(x) !== g); store.set('cotizador.casas', casas); if (abierta){ C = null; if (casas.length) usar(casas[0]); else pintar(); } else pintar();
     avisoDeshacer(`Se eliminó ${c.nombre}.`, () => { casas = antes; store.set('cotizador.casas', casas); usar(c); if (typeof renderProyectos === 'function') renderProyectos(); }); },
-  ini:v => { if (v === 'ej'){ ui.vista = '3d'; ui.fase = 'prop'; const j = ejemplo(); j.nombre = libreN(j.nombre); return usar(j); } const c = casaNueva(libreN('Casa nueva')); ui.fase = 'hoy'; ui.vista = 'plano'; ui.piso = 0;
+  ini:v => { if (v === 'ej'){ ui.vista = '3d'; ui.fase = 'prop'; const j = ejemplo(); j.nombre = libreN(j.nombre); return usar(j); } const c = ponDatosIni(casaNueva(libreN('Casa nueva'))); ui.fase = 'hoy'; ui.vista = 'plano'; ui.piso = 0;
     if (v === 'cero'){ const w = num($('#csAn').value) / 100, d = num($('#csFo').value) / 100; if (!(w > 1 && d > 1)) return avisoDeshacer('Escribe el ancho y el fondo en cm.'); C = c; G = grafo(P(), ui.fase); agregarCuarto(0, 0, w + .12, d + .12, 'Espacio', true); usar(c); } else { ui.panel = 'casa'; usar(c); $('#csFoto').click(); } }
 };
 function usarTool(v, arg){
@@ -17093,8 +17177,10 @@ function conectar(){
 conectar();
 return {cliente, estado:() => C && !ui.cli ? {id:C.id, piso:ui.piso, v:ui.vista, ...Object.fromEntries(UI_V.map(k => [k, ui[k]])), vb:vb.lista ? {...vb} : null, ...(T.cam && T.ctl ? {p:T.cam.position.toArray(), t:T.ctl.target.toArray(), r:[T.cam.rotation.x, T.cam.rotation.y]} : {})} : vuelve, volver:v => { vuelve = v; }, com:() => flotantes(), copia:() => ({casas, obra}), costo:(k, v) => { if (v !== undefined){ obra.p[k] = v; store.set('cotizador.obra', obra); } return +obra.p[k] || 0; }, fotos:() => casas.flatMap(c => [c.guia, ...c.pisos.map(p => p.fondo && p.fondo.k)]).filter(Boolean),
   abrir(){ const q = casaAbierta(); if (!q){ if (C && ui.vista === 'andar') AC.vista('3d'); C = null; return pintarIni(); } if (!C || C.id !== q.id) usar(q); else pintar(); sincCoc().then(ch => { if (ch) pintar(); }); },   // la casa del proyecto abierto, como en SketchUp (pedido del usuario 22-12-2026)
+  nueva(d = {}){ iniD.n = d.n || ''; iniD.cl = d.cl || ''; store.set('cotizador.casaId', ''); store.set('cotizador.abierto', 'casa'); mostrarTab('casa'); },   // casa nueva en blanco, con el nombre y el cliente ya puestos
   nombre(v){ if (v === undefined) return C ? C.nombre : ''; if (v && v !== C.nombre) cambiar(() => { C.nombre = v; }); else pintarPanel(); },
   contexto(p, e){ const q = enCasa(p, e); return q ? casaCtx(q.cs, q.o, q.F) : null; },
+  paredLib(p, e){ const q = enCasa(p, e); return q && !q.o.coc && q.F && q.F.pared ? Math.round(q.F.pared * 1000) : 0; },   // largo, en mm, de la pared de la casa donde está puesto un mueble suelto
   // Puertas y ventanas de la casa en la pared del fondo de un mueble de Diseño: [{t, a, b}] en mm desde la izquierda
   huecosCoc(p, e){ const q = enCasa(p, e); if (q && q.F){ const F = q.F; const dx = Math.cos(F.th), dz = -Math.sin(F.th);
     return [...new Set(F.s.ms)].flatMap(m => (m.ab || []).filter(a => ve(a, 'prop')).map(a => { const u = dirM(m), c = ((m.a[0] + u[0] * a.p - F.o[0]) * dx + (m.a[1] + u[1] * a.p - F.o[1]) * dz) * 1000, w = a.w * 500; return {t:/ventana|alta/.test(a.t) ? 'ventana' : 'puerta', a:Math.max(0, Math.round(c - w)), b:Math.min(Math.round(F.L1 * 1000), Math.round(c + w))}; })).filter(q => q.b > q.a); } return []; },
