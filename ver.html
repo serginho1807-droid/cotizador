@@ -12674,6 +12674,10 @@ function pintarDeco3D(){
 }
 $$('[data-deco]').forEach(c => c.addEventListener('change', () => { pr.decor3D = {...(pr.decor3D || {}), [c.dataset.deco]:c.checked}; guardar(); abrir3D(); }));
 $('#v3dSalp').addEventListener('change', () => { pr.salp3D = $('#v3dSalp').value; guardar(); abrir3D(); });
+// Al actualizar el enlace 3D de un mueble queda igual: desde dónde mira, qué espacio y qué tiene abierto (pedido del usuario 29-12-2026)
+const LUG_3 = 'cotizador.lugar3D', firma3 = () => location.hash.length + '|' + location.hash.slice(-60); let vuelve3 = null, listo3 = false;
+function anotar3(){ if (!listo3 || !V3.camera || !V3.controls) return; try { sessionStorage.setItem(LUG_3, JSON.stringify({h:firma3(), e:$('#v3dEsp').value, p:V3.camera.position.toArray(), t:V3.controls.target.toArray(), ab:pr.abiertos3D || [], off:pr.lucesOff3D || [], med:!!DIS.med, mu:!!DIS.murosC})); } catch(e){} }
+if (SOLO3D && !SOLOCASA){ addEventListener('pagehide', anotar3); document.addEventListener('visibilitychange', () => { if (document.hidden) anotar3(); }); setInterval(anotar3, 2000); }
 async function escenaCliente(){
   await construirEscena($('#v3dEsp').value);
   if (SOLO3D && V3.scene){ const e = pr.espacios.find(x => x.id === $('#v3dEsp').value); if (e && enDis(e) && e.obra){ DIS.eid = e.id; dibujarObra(V3.scene, e); V3.obra = e; } if (e && enDis(e)) tomasCliente(e); cotasCliente(e); }   // muros, puertas y ventanas de Diseño en el enlace (pedido del usuario 19-12-2026)
@@ -12695,7 +12699,7 @@ async function abrir3D(){
   msg.style.display = 'flex'; msg.textContent = 'Cargando el visor 3D…';
   try {
     await escenaCliente();
-    msg.style.display = 'none'; ajustarVisor(); ponerVista(V3.vista || 'arriba');
+    msg.style.display = 'none'; ajustarVisor(); ponerVista(V3.vista || 'arriba'); if (vuelve3){ V3.camera.position.fromArray(vuelve3.p); V3.controls.target.fromArray(vuelve3.t); V3.controls.update(); if (DIS.murosC){ const b = $('#c3dBar [data-c3d=muros]'); b.classList.add('pri'); b.textContent = 'Bajar muros'; bajarMuros(); } vuelve3 = null; } listo3 = true;
   } catch (err){
     msg.style.display = 'flex';
     msg.textContent = 'No se pudo cargar el visor 3D. Necesita conexión a internet la primera vez que se abre.';
@@ -14844,6 +14848,7 @@ function ponerCliente(d, otra){
   llenarSelector3D(); if ([...$('#v3dEsp').options].some(o => o.value === d.s)) $('#v3dEsp').value = d.s;
   if (otra) return;
   const e0 = pr.espacios.find(e => e.id === $('#v3dEsp').value);   // en L se mira desde el lado contrario a la esquina
+  try { const o = JSON.parse(sessionStorage.getItem(LUG_3) || 'null'); if (o && o.h === firma3()){ vuelve3 = o; pr.abiertos3D = o.ab || []; pr.lucesOff3D = o.off || []; DIS.med = !!o.med; DIS.murosC = !!o.mu; if ([...$('#v3dEsp').options].some(x => x.value === o.e)) $('#v3dEsp').value = o.e; } } catch(e){}
   V3.vista = esL(e0) ? (e0.esquina === 'izq' ? 'der' : 'izq') : 'frente'; mostrarTab('v3d');
 }
 // Enlace en tiempo real: cada cambio llega solo; se conserva desde dónde mira y lo que tiene abierto
@@ -16041,10 +16046,12 @@ function abanicoRec(p, ms){ const b = ms.flatMap(m => [-.4, 0, .4].map(k => [m.p
 function seguirRec(){ const R = T.rec, g = rejaRec(), c = T.cam.position, yo = [c.x, c.z], i0 = g.cerca(yo), cm0 = i0 < 0 ? null : caminosRec(g, i0), falta = planRec(g).filter(x => x && x.t !== 'cruza' && !R.vis.has(recLlave(x.q)));
   const ir = (i, l, mas) => { R.cola.push({c:rutaRec(g, cm0, i, yo), k:0, v:0, ...mas}, ...l); }, salto = (p, a, l) => { R.cola.push({f:async () => { await velo(true); if (T.rec === R) mirarRec(p, a); await velo(false); }}, ...l); }, ver = x => [{g:x}, {f:() => R.vis.add(recLlave(x.q))}];
   const hayMas = C.pisos[ui.piso + 1] && !(ui.fase === 'hoy' && C.pisos[ui.piso + 1].e === 'n'), pie = hayMas ? P().cosas.filter(c => ve(c) && /^fix-stair/.test(c.k)).map(e => g.cerca(puntaEsc(e).pie)).filter(i => i >= 0)[0] : -1, l = cm0 ? falta.filter(x => cm0.da[x.i] < Infinity) : [], x = l.length ? ordenRec(g, cm0, l, pie === undefined ? -1 : pie) : null;
+  const ya = R.ya && falta.find(x => recLlave(x.q) === R.ya.k); if (ya && !R.ya.p && dist(yo, R.ya.yo) < .3) return R.cola.push(...(ya.t === 'asoma' ? [{a:ya}, {f:() => R.vis.add(recLlave(ya.q))}] : ver(ya)));   // ya estaba mirando ese espacio: no vuelve a caminar
+  if (ya && R.ya.p && ya.largo && cm0 && dentro(yo[0], yo[1], ya.q.pts)){ const b = g.cerca(R.ya.p), m = ya.largo, al = p => (p[0] - m.p[0]) * m.u[0] + (p[1] - m.p[1]) * m.u[1], s = Math.sign(al(R.ya.p) - al(yo)); if (b >= 0 && cm0.da[b] < Infinity) return ir(b, ver(ya), {en:ya.q, vm:.75, ya:R.ya, foco:p => { const t = Math.max(-m.w / 2 + .3, Math.min(m.w / 2 - .3, al(p) + s * .7)); return [m.p[0] + m.u[0] * t, m.p[1] + m.u[1] * t]; }}); }   // iba a mitad de la cocina: sigue hacia el mismo lado
   if (x && x.t === 'asoma') return ir(x.i, [{a:x}, {f:() => R.vis.add(recLlave(x.q))}]);
   if (x && x.t === 'mira') return ir(paradaRec(g, cm0, x.k, x.i), ver(x));
   if (x && x.largo){ const m = x.largo, [a, b] = cm0.da[x.i] <= cm0.da[x.j] ? [x.i, x.j] : [x.j, x.i], pa = g.en(a), pb = g.en(b), s = Math.sign((pb[0] - pa[0]) * m.u[0] + (pb[1] - pa[1]) * m.u[1]), en = t => { t = Math.max(-m.w / 2 + .3, Math.min(m.w / 2 - .3, t)); return [m.p[0] + m.u[0] * t, m.p[1] + m.u[1] * t]; }, al = p => (p[0] - m.p[0]) * m.u[0] + (p[1] - m.p[1]) * m.u[1];
-    return ir(a, [{c:rutaRec(g, cmRec(g, a), b, pa), k:0, v:0, en:x.q, vm:.75, foco:p => en(al(p) + s * .7)}, ...ver(x)], {en:x.q, foco:() => en(al(pa) + s * .7)}); }   // a lo largo del mueble, mirándolo
+    return ir(a, [{c:rutaRec(g, cmRec(g, a), b, pa), k:0, v:0, en:x.q, vm:.75, ya:{k:recLlave(x.q), p:pb}, foco:p => en(al(p) + s * .7)}, ...ver(x)], {en:x.q, foco:() => en(al(pa) + s * .7)}); }   // a lo largo del mueble, mirándolo
   if (x) return ir(x.i, ver(x), {en:x.q, foco:() => x.ms[0].p});
   const sal = salidas(), y = falta.filter(x => x.t !== 'asoma' && (sal.get(x.q) || []).length).sort((a, b) => b.q.area - a.q.area)[0]; if (y) return salto(g.en(y.i), y.ms.length ? Math.atan2(-(y.ms[0].p[0] - g.en(y.i)[0]), -(y.ms[0].p[1] - g.en(y.i)[1])) : T.cam.rotation.y, ver(y));   // hay puerta pero un mueble no deja pasar: aparece adentro
   const np = ui.piso + 1, o = C.pisos[np]; if (!o || (ui.fase === 'hoy' && o.e === 'n') || !o.muros.some(m => ve(m))) return R.cola.push({f:async () => { await new Promise(q => setTimeout(q, 700)); if (T.rec !== R) return; await velo(true); terminarRec(); AC.vista('3d'); }});
@@ -16054,6 +16061,7 @@ function pasoRec(dt){ const R = T.rec; if (R.ocupado || R.pausa) return; if (!R.
   const gira = (a, v) => { const d = angRec(a - c.rotation.y), w = Math.sign(d) * Math.min(v, Math.abs(d) * 2.2); R.w = (R.w || 0) + Math.max(-1.6 * dt, Math.min(1.6 * dt, w - (R.w || 0))); c.rotation.y += R.w * dt; return Math.abs(d); };   // arranca y frena suave
   if (q.f){ R.ocupado = true; return Promise.resolve().then(q.f).catch(e => { console.error(e); if (T.rec === R) terminarRec(); }).then(() => { R.ocupado = false; if (R.cola[0] === q) fin(); velo(false); }); }
   if (q.h){ if (gira(Math.atan2(-(q.h[0] - p.x), -(q.h[1] - p.z)), .85) < .08) fin(); return; }
+  if (q.ya) R.ya = q.ya; else if ((q.a || q.g) && !q.vi){ q.vi = 1; R.ya = {k:recLlave((q.a || q.g).q), yo:[p.x, p.z]}; }
   if (q.a){ const e = q.a.pu, o = T.movs[e.id], t = fijRec(q.a.q), b = [e.p[0] + (t[0] - e.p[0]) * .2, e.p[1] + (t[1] - e.p[1]) * .2]; T.abiertos.add(e.id); const f = gira(Math.atan2(-(b[0] - p.x), -(b[1] - p.z)), .85); if (f < .08 && (!o || o.k > .85)) q.t = (q.t || 0) + dt; q.tt = (q.tt || 0) + dt; if (q.t > 1.6 || q.tt > 8) fin(); return; }   // baño pequeño: abre y mira desde la puerta
   if (q.g && q.g.ms.length && !q.l){ q.l = abanicoRec([p.x, p.z], q.g.ms); if (q.l && q.l.length > 1 && Math.abs(angRec(q.l[1] - c.rotation.y)) < Math.abs(angRec(q.l[0] - c.rotation.y))) q.l.reverse(); q.t = q.s = 0; }
   if (q.g && q.l && q.l.length === 1 && q.g.ms.length && q.s < .9 && q.t < 9){ q.t += dt; if (gira(q.l[0], .6) < .06) q.s += dt; return; }   // se queda un momento en los muebles
@@ -17011,7 +17019,7 @@ async function pintar(){
   pintarIni(); if (!C) return; G = grafo(P(), ui.fase); buscarSel(); try { REV = ui.cli ? [] : revisar(); } catch(e){ console.error(e); REV = []; } pintarBarra(); pintarPanel(); pintarFicha(); if (ui.vista === 'plano') return pintarPlano();
   try { await iniciar3D(); } catch(e){ console.error(e); return avisoDeshacer('No se pudo abrir el 3D en este navegador. El plano sí funciona.'); }
   if (ui.encaja){ ui.encaja = false; medir3D(); if (ui.vista === 'andar') entrar(); else encajar();
-    if (vuelve && vuelve.v === ui.vista && vuelve.p){ T.cam.position.fromArray(vuelve.p); if (ui.vista === 'andar') T.cam.rotation.set(vuelve.r[0], vuelve.r[1], 0); else { T.ctl.target.fromArray(vuelve.t); T.ctl.update(); } T.sucio = true; } vuelve = null; } await construir();
+    if (vuelve && vuelve.v === ui.vista && vuelve.p){ T.cam.position.fromArray(vuelve.p); if (ui.vista === 'andar') T.cam.rotation.set(vuelve.r[0], vuelve.r[1], 0); else { T.ctl.target.fromArray(vuelve.t); T.ctl.update(); } if (vuelve.ab) abrirL(vuelve); T.sucio = true; } vuelve = null; } await construir();
 }
 // Planos de la casa para el cliente (pedido del usuario 27-12-2026): una hoja carta horizontal por piso, a escala, con muros, puertas, muebles, nombres, m² y medidas.
 // Afuera van las cotas a ejes de muro; dentro de cada espacio, la medida libre entre muros. Los nombres buscan un sitio sin muebles debajo
@@ -17109,6 +17117,15 @@ function obraPiso(pi, i){ const T = [], F = [], H = +pi.alto || 2.4, mat = m => 
 async function imprimirPlanta(){ const p = $('#print'), old = [...p.childNodes], t = document.title; p.innerHTML = plantaHojas(); document.title = archivo('Planos ' + (C.nombre || 'casa'));
   const fin = () => { removeEventListener('afterprint', fin); p.replaceChildren(...old); document.title = t; }; addEventListener('afterprint', fin); await new Promise(r => setTimeout(r, 300)); print(); }
 let vuelve = null;   // dónde estaba la casa antes de actualizar la página
+/* El enlace del cliente también queda en el mismo lugar al actualizar (pedido del usuario 29-12-2026): piso, vista, cámara, puertas abiertas y por dónde iba el recorrido automático.
+   Solo en esa pestaña (sessionStorage). Las ids cambian en cada carga: las puertas se anotan por su puesto en la casa */
+const LUG_C = 'cotizador.lugarCasa', firmaL = () => location.hash.length + '|' + location.hash.slice(-60), idsL = () => { const m = new Map(); C.pisos.forEach((p, i) => { p.muros.forEach((w, j) => (w.ab || []).forEach((a, n) => m.set(a.id, `a${i}.${j}.${n}`))); p.cosas.forEach((c, j) => m.set('coc' + c.id, `c${i}.${j}`)); }); return m; };
+const cambiaL = (l, m) => l.map(k => { const i = k.indexOf(':'), q = m.get(i < 0 ? k : k.slice(0, i)); return q === undefined ? null : q + (i < 0 ? '' : k.slice(i)); }).filter(Boolean);
+let listoL = false; function anotarL(){ if (!ui.cli || !listoL || !C || !T.cam || vuelve || (T.rec && T.rec.ocupado)) return; try { const m = idsL(), R = T.rec; sessionStorage.setItem(LUG_C, JSON.stringify({h:firmaL(), piso:ui.piso, v:ui.vista, ...Object.fromEntries(UI_V.map(k => [k, ui[k]])), vb:vb.lista ? {...vb} : null, p:T.cam.position.toArray(), t:T.ctl.target.toArray(), r:[T.cam.rotation.x, T.cam.rotation.y], ab:cambiaL([...T.abiertos], m), ab3:T.ab3 ? [...T.ab3].map(([k, v]) => [cambiaL([k], m)[0], v]).filter(x => x[0]) : [], rec:R ? {vis:[...R.vis], pausa:!!R.pausa, ya:R.ya, and:R.and} : null})); } catch(e){} }
+function traerL(){ try { const o = JSON.parse(sessionStorage.getItem(LUG_C) || 'null'); if (!o || o.h !== firmaL()) return null; UI_V.forEach(k => { if (o[k] !== undefined) ui[k] = o[k]; }); ui.piso = Math.max(0, Math.min(o.piso || 0, C.pisos.length - 1)); if (o.vb) Object.assign(vb, o.vb); vuelve = o; return o; } catch(e){ return null; } }
+function abrirL(o){ const m = new Map([...idsL()].map(([a, b]) => [b, a])); cambiaL(o.ab || [], m).forEach(k => T.abiertos.add(k)); (o.ab3 || []).forEach(([k, v]) => { const q = cambiaL([k], m)[0]; if (q) (T.ab3 ||= new Map()).set(q, v); }); }
+function seguirL(o){ if (!o || !o.rec || ui.vista !== 'andar' || T.rec || !T.r) return; const R = T.rec = {vis:new Set(o.rec.vis), cola:[], pausa:o.rec.pausa, ya:o.rec.ya, and:o.rec.and || {}}; pintarBarra(); if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (T.rec === R) R.luz = l; else l.release(); }).catch(() => 0); }
+addEventListener('pagehide', anotarL); document.addEventListener('visibilitychange', () => { if (document.hidden) anotarL(); }); setInterval(anotarL, 2000);   // también cada 2 s: el teléfono puede cerrar la pestaña sin avisar
 const UI_V = ['fase', 'vista', 'toda', 'color', 'techo', 'med', 'muros', 'panel', 'gr'];
 const libreN = n => { let k = 1, t = n; while (casas.some(c => c.nombre === t)) t = `${n} ${++k}`; return t; };   // sin dos casas con el mismo nombre
 function usar(c){ C = c; try { repMov(C); vigaPareja(C); } catch(x){} C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []; fut = []; ui.sel = null; ui.piso = 0; ui.tool = 'sel'; vb.lista = false; ui.encaja = true; if (vuelve && vuelve.id === c.id){ UI_V.forEach(k => { if (vuelve[k] !== undefined) ui[k] = vuelve[k]; }); ui.piso = Math.min(vuelve.piso || 0, C.pisos.length - 1); if (vuelve.vb) Object.assign(vb, vuelve.vb); } marca(); guardarCasas(); store.set('cotizador.abierto', 'casa'); pintar(); }
@@ -17251,7 +17268,7 @@ async function ponerC(t, otra){
       placas:(p.placas || []).map(([a, b, e, ps]) => ({id:uid(), a:a.map(N), b:b.map(N), e:e0(e), piso:PISOS[ps] ? ps : undefined})), cuartos:p.cuartos.map(q => ({id:uid(), x:N(q.x), z:N(q.z), e:e0(q.e), ...ac(q), N:q.N ? Object.fromEntries(Object.entries(ac(q.N)).filter(([, v]) => v !== undefined)) : undefined})),
       cosas:p.cosas.map(c => ({id:uid(), k:K(c.k), x:N(c.x), z:N(c.z), y:c.y === undefined ? undefined : N(c.y), r:N(c.r) || 0, w:N(c.w) || undefined, d:N(c.d) || undefined, h:N(c.h) || undefined, e:e0(c.e), esp:!!c.esp, mov:c.mov ? 1 : undefined, col:X(c.col), pm:c.pm ? K(c.pm) : undefined, bt:c.bt ? K(c.bt) : undefined, pas:c.pas == null ? undefined : Math.max(0, Math.min(2, N(c.pas) || 0)), ...(c.k === 'cot' ? {pid:N(c.pid), eid:'e' + N(c.eid)} : {})}))}))};
     document.title = [C.nombre, S(d.n)].filter(Boolean).join(' · '); $('#csNom').innerHTML = `<b>${esc(S(d.n))}</b> ${esc(C.nombre)}`; $('#csNom').hidden = false; ui.color = false;
-    if (otra){ ui.sel = null; ui.piso = Math.min(ui.piso, C.pisos.length - 1); } else ui.encaja = true; pintar();
+    if (otra){ ui.sel = null; ui.piso = Math.min(ui.piso, C.pisos.length - 1); } else ui.encaja = true; const lug = otra ? null : traerL(); if (lug && ui.vista === 'plano') vuelve = null; const pt = pintar(); if (!otra) pt.then(() => { seguirL(lug); listoL = true; });
   } }
 async function antesDespues(){
   const a = {f:ui.fase, v:ui.vista, c:ui.color}; if (a.v === 'andar' && T.r) salir(); ui.vista = '3d'; ui.sel = null; ui.color = false; pintarBarra(); pintarFicha(); await iniciar3D(); medir3D(); ui.fase = 'prop'; if (a.v !== '3d') encajar(); const ims = [];
