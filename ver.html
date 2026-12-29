@@ -7520,8 +7520,12 @@ const abrS = async (L, s) => { const [iv, c] = s.split('.').map(deB64u); return 
 const compartido = p => !!cfg.socios && p.socio === true;   // cada uno trabaja lo suyo: solo se comparte el proyecto que el dueño marque (pedido del usuario)
 const ponerClaveS = c => { cfg.socios = c; store.set('cotizador.config', cfg); SOC.k = null; };
 const rutaS = async (L, q) => `${VIVO.url}/s/${L.g}/${q}.json?auth=${(await permisoVivo()).id}`;
+const menosCosto = CP => CP ? sum(concProy(), c => c.v) - sum(CP, c => c.v) : 0;   // lo que baja el costo con esos precios: sube la utilidad
+const presProy = () => hayPreciosP() ? conRP(() => conVendido(concProy)) : null;   // gastos con los precios de este proyecto
+// Cambiar un valor en Cotización actualiza solo la página de Cuentas (pedido del usuario 29-12-2026)
+function tocaSocio(){ if (SOLO3D || !compartido(pr)) return; clearTimeout(SOC.t); SOC.t = setTimeout(socioSync, 1500); }
 async function socioSync(){
-  if (SOC.va || !compartido(pr) || !R || R.costo === undefined) return; const L = await llaveSocio().catch(() => null); if (!L) return; SOC.va = true; const p = pr;
+  if (SOC.va) return tocaSocio(); if (!compartido(pr) || !R || R.costo === undefined) return; const L = await llaveSocio().catch(() => null); if (!L) return; SOC.va = true; const p = pr;
   try {
     const cu = p.cuentas = p.cuentas || {abonos:[]}, fs = cu.fs = cu.fs || {}; let cambio = false;
     // 1. lo que anotó el socio
@@ -7536,8 +7540,9 @@ async function socioSync(){
       const v = await fotosDB.get(x.foto).catch(() => null); if (!v) continue; await pideVivo((await rutaS(L, 'f/' + fk)).replace('.json?', '.json?print=silent&'), {method:'PUT', body:JSON.stringify(await cifS(L, v))}); fs[fk] = 1; cambio = true; }
     // 3. el resumen del proyecto
     const eq = ((p.compras || {}).it || []).map(x => ({id:x.id, cc:ccDe(x.cc), t:(x.q ? x.q + ' ' : '') + x.t, v:x.pago, lugar:x.lugar, por:x.por, en:x.en, foto:x.foto, eq:1}));
-    const res = conVendido(() => ({id:p.id, cliente:p.cliente || '', proyecto:p.proyecto || '', numero:p.numero || '', valor:valorCerrado() || Math.round(R.total || 0), plan:R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0,
-      C:concProy().map(c => ({k:c.k, t:c.t, v:c.v})), pagos:[...(p.pagos || []).map(x => ({...x, cc:ccDe(x.cc)})), ...eq], abonos:cu.abonos || [], fal:(p.compras || {}).fal || 0}));
+    if (p !== pr){ if (cambio) guardar(); return; }   // se abrió otro proyecto mientras tanto: sus valores no son de este
+    const CP = presProy(), res = conVendido(() => ({id:p.id, cliente:p.cliente || '', proyecto:p.proyecto || '', numero:p.numero || '', valor:valorCerrado() || Math.round(R.total || 0), plan:R.total ? Math.round(100 * ((R.utilidad || 0) + menosCosto(CP)) / R.total) : 0,
+      C:(CP || concProy()).map(c => ({k:c.k, t:c.t, v:c.v})), pagos:[...(p.pagos || []).map(x => ({...x, cc:ccDe(x.cc)})), ...eq], abonos:cu.abonos || [], fal:(p.compras || {}).fal || 0}));
     const h = huellaN(res); if (h !== cu.sh){ await pideVivo((await rutaS(L, 'p/' + p.id)).replace('.json?', '.json?print=silent&'), {method:'PUT', body:JSON.stringify(await cifS(L, {...res, t:Date.now()}))}); cu.sh = h; cambio = true; }
     if (cambio){ guardar(); if (p === pr) renderPagos(); }
     const e = $('#socEst'); if (e) e.textContent = 'Compartido · al día';
@@ -7716,7 +7721,7 @@ function renderPagos0(kP = 'todo', VV = null, CP = null){
   const de = k => [...eq.filter(x => ccDe(x.cc) === k).map(x => ({...x, v:x.pago, d:(x.q ? x.q + ' ' : '') + x.t, src:'Equipo'})), ...tu.filter(x => ccDe(x.cc) === k).map(x => ({...x, d:x.t, src:'Tú'}))].sort((a, b) => b.en - a.en);
   const filas = C.map(c => ({...c, ps:de(c.k)})).map(c => ({...c, pg:sum(c.ps, x => x.v)})).filter(c => c.v > 0 || c.ps.length);
   const pres = sum(filas, c => c.v), pag = sum(filas, c => c.pg), falta = sum(filas, c => Math.max(0, c.v - c.pg));
-  const vCer = kP === 'todo' ? valorCerrado() : +(cu.valorP || {})[kP] || 0, tot0 = VV ? VV.tot : Math.round(R.total || 0), tot = vCer || tot0, ab = sum(abs, x => x.v), debe = tot - ab, ut = tot - pag - falta, pct = tot ? Math.round(100 * ut / tot) : 0, plan = VV ? VV.plan : R.total ? Math.round(100 * (R.utilidad || 0) / R.total) : 0;
+  const vCer = kP === 'todo' ? valorCerrado() : +(cu.valorP || {})[kP] || 0, tot0 = VV ? VV.tot : Math.round(R.total || 0), tot = vCer || tot0, ab = sum(abs, x => x.v), debe = tot - ab, ut = tot - pag - falta, pct = tot ? Math.round(100 * ut / tot) : 0, plan = VV ? Math.round(VV.plan + (VV.tot ? 100 * menosCosto(CP) / VV.tot : 0)) : R.total ? Math.round(100 * ((R.utilidad || 0) + menosCosto(CP)) / R.total) : 0;
   if (!catElegida || !C.some(c => c.k === catElegida)) catElegida = 'mo';
   const lin = x => `<div class="muted" style="font-size:12px">${fmt(x.v)} · ${esc(x.d)}${tP(x)}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.por || x.src)}${x.en ? ' · ' + esc(f(x.en)) : ''}${x.anoto && x.anoto !== x.por ? ' · anotó ' + esc(x.anoto) : ''}${sopHTML(x.foto)}${x.src === 'Tú' ? ` <a href="#" data-pgdel="${esc(x.id)}">Quitar</a>` : ''}</div>`;
   box.innerHTML = `<p class="muted" style="margin-top:-6px">Lo contable del proyecto ya cerrado. Solo para ti (y tu socio, si lo compartes): no sale en el PDF del cliente.</p>${socioHTML()}
@@ -7942,7 +7947,7 @@ $('#utilBox').addEventListener('click', ev => { const b = ev.target.closest('[da
 $('#utilNor').onclick = () => ponerUtil(R.mob ? null : +cfg.utilMeta || null);
 function recalc(){
   if (pr.preciosCambio) pasarCambiosAlProyecto();
-  tocaLista();   // la lista del equipo se pone al día sola
+  tocaLista(); tocaSocio();   // la lista del equipo y la página de Cuentas se ponen al día solas
   sincL(pr); R = calcular(pr); { const b = $('#resumen'); if (b) b._orig = null; } pintarUtil(); pintarAntes(); if (!SOLO3D) pintarNav3D(); if (document.body.classList.contains('en-dis')) refrescarDis();
   $$('[data-hsp]').forEach(d => { const e = pr.espacios.find(x => x.id === d.dataset.hsp), h = e ? herrajesEsp(e) : ''; if (d._h !== h){ d._h = h; d.innerHTML = h; } });   // precios según la medida de los muebles
   R.mods.forEach(x => {
