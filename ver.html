@@ -2300,6 +2300,7 @@ const CIEGO_ESQ = 435, UNION_ESQ = 65, RETORNO_ESQ = 50;
 const ciegoDe = m => +m.ciegoFijo > 0 ? Math.max(100, +m.ciegoFijo) : Math.max(100, CIEGO_ESQ + (+m._ciegoExtra || 0));   // puede crecer (bajo de 58,5 enfrente) o achicarse (superior de 35 enfrente)
 const puertaEsq = m => (+m.ancho || 0) - ciegoDe(m) - UNION_ESQ - GAP;
 const magicaEsq = m => m.interior === 'magica';
+const condMel = m => m.interior === 'melamina';   // condimentero: por defecto lleva el riel con canastas metálicas; 'melamina' = las bandejas de antes (pedido del usuario 29-12-2026)
 // Lado del frente ciego visto de frente: el que eligió el usuario (m.ladoCiego) o, en automático, hacia la esquina
 const ciegoIzqEsq = m => m.ladoCiego === 'izq' || m.ladoCiego === 'der' ? m.ladoCiego === 'izq' : m._ciegoLado === 'izq';
 // Separación de la pared de los esquineros inferiores del lado 1 que quedan en una esquina de L/U: lo que tapan los muebles
@@ -3746,9 +3747,11 @@ function generarPiezas(m){
     if (!sinFondo(m)) pz.push(P('Fondo', 'FON', H - 8, W - 16, 1, 0, 0));
     if (m.tipo === 'condGola'){                 // MBAJ1ESP002 — canasta extraíble
       const Wb = W - 56, Lb = largoRiel(D) - 30, nb = Math.max(1, Math.floor(+m.bandejas || 3));
-      pz.push(P('Frente/trasera canasta', 'M15', H - 88, Wb, 2, 1, 0)); // FrontalCajon / PosteriorCajon
-      pz.push(P('Bandeja', 'M15', Lb, Wb, nb, 1, 0));                 // FondoCajon
-      pz.push(P('Baranda', 'M15', Lb, 80, 2*nb, 1, 0));               // CostadoCajon
+      if (condMel(m)){   // con el riel de canastas metálicas no hay canasta en melamina: el frente se atornilla al herraje
+        pz.push(P('Frente/trasera canasta', 'M15', H - 88, Wb, 2, 1, 0)); // FrontalCajon / PosteriorCajon
+        pz.push(P('Bandeja', 'M15', Lb, Wb, nb, 1, 0));                 // FondoCajon
+        pz.push(P('Baranda', 'M15', Lb, 80, 2*nb, 1, 0));               // CostadoCajon
+      }
       add('rielExtraible', 1); add('rielCond', 1);   // par de rieles de montaje bajo + el riel condimentero (Excel del usuario)
       if (Wb < 80) avisos.push('Canasta muy angosta para este ancho.');
     }
@@ -5058,7 +5061,7 @@ function descripcion0(m, mm){
   } else if (m.tipo === 'cajonPuerta'){
     d.push(m.cajonAbajo ? `Mueble bajo con ${pl(puertasBajo(m), 'puerta abatible', 'puertas abatibles')} arriba y 1 gaveta abajo` : `Mueble bajo con 1 cajón arriba y ${pl(puertasBajo(m), 'puerta abatible', 'puertas abatibles')} abajo`, pl(+m.entrepanos || 0, 'entrepaño', 'entrepaños'), 'correderas ocultas', bisTxt(m), 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'condGola'){
-    d.push(`Condimentero extraíble con ${pl(+m.bandejas || 3, 'bandeja', 'bandejas')}`, 'correderas telescópicas de 55 cm', 'apertura con gola en melamina (sin tirador)');
+    d.push(condMel(m) ? `Condimentero extraíble con ${pl(+m.bandejas || 3, 'bandeja', 'bandejas')}` : `Condimentero extraíble con riel y ${pl(+m.bandejas || 3, 'canasta metálica', 'canastas metálicas')}`, ...(condMel(m) ? ['correderas telescópicas de 55 cm'] : []), 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'poceta'){
     d.push('Mueble para poceta con 2 cajones de extracción total; el superior en U para dar paso al desagüe y las llaves', 'correderas ocultas de 55 cm', 'apertura con gola en melamina (sin tirador)');
   } else if (m.tipo === 'cubiertaCub'){
@@ -5364,7 +5367,10 @@ function editorHTML(m){
     <span class="muted" style="grid-column:span 2;align-self:end;padding-bottom:6px">2 cajones${m.tipo === 'cubiertaCub' ? ' + cubiertero' : ''} · mínimo 60 cm de ancho (por la cubierta)</span>`;
   else if (m.tipo === 'basurero') campos = `${campo(m, 'zocalo', nomBase(m), 'cm')}
     <label class="chk" style="grid-column:span 2"><input type="checkbox" data-f="canecas" ${m.canecas ? 'checked' : ''}> Incluir canecas (las cotizamos nosotros)</label>`;
-  else if (m.tipo === 'condimentero' || m.tipo === 'condGola') campos = `${campo(m, 'zocalo', nomBase(m), 'cm')}${campo(m, 'bandejas', 'Bandejas')}`;
+  else if (m.tipo === 'condimentero' || m.tipo === 'condGola') campos = `${campo(m, 'zocalo', nomBase(m), 'cm')}${campo(m, 'bandejas', m.tipo === 'condGola' && !condMel(m) ? 'Canastas' : 'Bandejas')}${m.tipo === 'condGola' ? `
+    <label class="f"><span>Por dentro</span><select data-f="interior">
+      <option value="riel" ${!condMel(m) ? 'selected' : ''}>Riel con canastas</option>
+      <option value="melamina" ${condMel(m) ? 'selected' : ''}>Bandejas en melamina</option></select></label>` : ''}`;
   else if (m.tipo === 'esquinero') campos = `
     ${campo(m, 'zocalo', nomBase(m), 'cm')}
     <label class="f"><span>Frente ciego (cm, 0 = automático)</span><input type="number" min="0" step="0.1" data-cm="1" data-f="ciego" value="${cmVal(m.ciego)}" placeholder="auto"></label>
@@ -11229,6 +11235,18 @@ function rielesGaveta(add, g, xb, yb, zb, bw, Lc){
   add(g, 'Riel oculto', 'TIR', xb + 4, yb, zb - 14, 14, Lc, 12);
   add(g, 'Riel oculto', 'TIR', xb + bw - 18, yb, zb - 14, 14, Lc, 12);
 }
+// Condimentero con riel: riel fijo sobre la base, corredera que sale con el frente y canastas de varilla (solo dibujo; pedido del usuario 29-12-2026)
+function canastasCond(add, g, X, Dc, zc, W, H, L, nb, mover){
+  const v = 5, hc = 80, x0 = X + 30, x1 = X + W - 30, y0 = Dc - L, y1 = Dc - 2, z0 = zc + 50, alto = H - 57 - 30, paso = nb > 1 ? (alto - 50 - hc) / (nb - 1) : 0, xs = [X + 34, X + W - 52];
+  const V = (x, y, z, dx, dy, dz) => add(g, 'Varilla canasta', 'CROMO', x, y, z, dx, dy, dz);
+  mover(false); xs.forEach(x => add(g, 'Riel fijo condimentero', 'ACERO', x, y0, zc + T, 18, L, 14));
+  mover(true); xs.forEach(x => add(g, 'Riel condimentero', 'ACERO', x + 3, y0, zc + T + 14, 12, L, 14));
+  [x0, x1 - 12].forEach(x => { add(g, 'Parante condimentero', 'ACERO', x, y0, zc + T + 28, 12, 12, alto - T - 28); add(g, 'Parante condimentero', 'ACERO', x, y1 - 12, zc + T + 28, 12, 12, alto - T - 28); });   // los de adelante se atornillan al frente
+  for (let i = 0; i < nb; i++){ const z = z0 + i * paso;
+    [0, hc / 2, hc - v].forEach(h => { [x0, x1 - v].forEach(x => V(x, y0, z + h, v, L - 2, v)); [y0, y1 - v].forEach(y => V(x0, y, z + h, x1 - x0, v, v)); });   // aros
+    for (let k = 1, n = Math.round(L / 45); k < n; k++){ const y = y0 + k * L / n; V(x0, y, z, x1 - x0, 3, 3); [x0, x1 - 3].forEach(x => V(x, y, z, 3, 3, hc)); }   // piso y costados
+    [1, 2, 3].forEach(k => V(x0 + k * (x1 - x0) / 4, y0, z, 3, L - 2, 3)); }
+}
 // Caja de una gaveta (costados, frontal/posterior, fondo de 15 mm) + sus rieles
 function cajaGaveta(add, g, est, xb, yb, zb, bw, Lc, hc){
   add(g, 'Costado cajón', est, xb, yb, zb, T, Lc, hc);
@@ -11302,7 +11320,7 @@ function cajas3D(p, e, conMeson){
       const c = aMundo(e, lado, {grupo, nombre, mat, x, y, z, dx, dy, dz, veta:FRENTES_VETA.has(nombre) ? 'v' : VETA_ANCHO.has(nombre) ? 'w' : '', muro}, ig);
       if (movAct){ const pv = pM(movAct.px || 0, movAct.py || 0); c.mov = {key:movAct.key, tipo:movAct.tipo, piv:[pv[0], pv[1], movAct.pz || 0], out:movAct.cor ? dirMuro.map(v => v * Math.sign(movAct.cor)) : afuera, dir:dirMuro, ...(movAct.cor ? {rec:Math.abs(movAct.cor) / 1000} : {})};
         if (movAct.pz2 != null) c.mov.piv2 = [pv[0], pv[1], movAct.pz2]; }   // segunda bisagra (hoja de abajo de la puerta plegable)
-      if (rotAct) c.rot = copiaRot(rotAct); B.push(c); } };
+      if (rotAct) c.rot = copiaRot(rotAct); if (nombre === 'Varilla canasta') c.sinBorde = true; B.push(c); } };
     [...disposicion(p, e, lado), ...detrasDe(p, e, lado).map(m => ({m, x:+m.desde || 0, z0:zDetras(e, m), f:'completo', lado})), ...libresDe(p, e, lado)].forEach(it => {   // el mueble y encima, si lleva, sus listones (ocupan los tramos que dejan libres sus propias piezas)
       const m = it.m; if (!conAl(m)) return mueble3D(it); if (AL_CAP && AL_CAP.m !== m) return; alLoc = []; alX = it.x; alZ0 = it.z0; mueble3D(it); const zs = zonasAl(m, alLoc); alLoc = null; if (AL_CAP){ AL_CAP.z = zs; return; }
       const {a, s} = alMed(m), mat = matAl(m, materialesDe(p, m)), gA = `${m.nombre} (${m.id.slice(0, 4)}-${Math.round(it.x)})`;
@@ -11665,9 +11683,11 @@ function cajas3D(p, e, conMeson){
         if (m.tipo === 'condGola' || m.tipo === 'basurero') movAct = {key:llave('g0'), tipo:'gaveta'};
         if (m.tipo === 'condGola'){
           const Wb = W - 56, Lb = largoRiel(D) - 30, nb = Math.max(1, Math.floor(+m.bandejas || 3)), y0 = Dc - Lb - T;
-          add(g, 'Trasera canasta', est, X + 28, y0 - T, zc + 40, Wb, T, H - 88);
-          for (let i = 0; i < nb; i++) add(g, 'Bandeja', est, X + 28, y0, zc + 40 + i * (H - 140) / nb, Wb, Lb, T);
-          add(g, 'Riel oculto', 'TIR', X + 28, y0, zc + 28, 12, Lb, 10); add(g, 'Riel oculto', 'TIR', X + 28 + Wb - 12, y0, zc + 28, 12, Lb, 10);
+          if (condMel(m)){
+            add(g, 'Trasera canasta', est, X + 28, y0 - T, zc + 40, Wb, T, H - 88);
+            for (let i = 0; i < nb; i++) add(g, 'Bandeja', est, X + 28, y0, zc + 40 + i * (H - 140) / nb, Wb, Lb, T);
+            add(g, 'Riel oculto', 'TIR', X + 28, y0, zc + 28, 12, Lb, 10); add(g, 'Riel oculto', 'TIR', X + 28 + Wb - 12, y0, zc + 28, 12, Lb, 10);
+          } else canastasCond(add, g, X, Dc, zc, W, H, Lb + 20, nb, on => { movAct = on ? {key:llave('g0'), tipo:'gaveta'} : null; });
         }
         if (m.tipo === 'basurero'){   // cajón bajo, de 15 cm de alto, sobre correderas ocultas
           const Lc = largoRiel(D) - 10, hc = 150, bw = Wi - holgRiel(m), xb = X + T + holgRiel(m) / 2, yb = Dc - Lc, zb = zc + T + 10;
@@ -12999,6 +13019,7 @@ function pintarEdDis(){
   else if (vid) o += F('Luz interior', ops('luzInt', m.luzInt ? 1 : '', [['', 'No'], [1, 'Sí']]));
   if (m.tipo === 'cajonPuerta') o += F('Alto de la gaveta', ops('cajonMitad', m.cajonMitad ? 1 : '', [['', 'Medida'], [1, 'Mitad y mitad']]));
   if (m.tipo === 'esqGola') o += F('Adentro', ops('interior', magicaEsq(m) ? 'magica' : 'entrepano', [['entrepano', 'Entrepaño'], ['magica', 'Canasta']]));
+  if (m.tipo === 'condGola') o += F('Adentro', ops('interior', condMel(m) ? 'melamina' : 'riel', [['riel', 'Riel con canastas'], ['melamina', 'Melamina']]));
   if (m.tipo === 'basurero') o += F('Canecas', ops('canecas', m.canecas ? 1 : 0, [[1, 'Con'], [0, 'Sin']]));
   if (m.tipo === 'torreHornos') o += F('Incluir', `<div class="ds-op"><button type="button" data-ded="hornoGas" class="${m.hornoGas ? 'on' : ''}">Horno</button><button type="button" data-ded="microondas" class="${m.microondas ? 'on' : ''}">Microondas</button></div>`);
   if (e && conLados(e)) o += F('Pared', ops('lado', m.lado || 1, ladosTodos(e).filter(l => l < 4 || filaDe(m) !== 'arriba').map(l => [l, l === 4 ? 'Isla' : l === 5 ? 'Isla, otro lado' : l])));
