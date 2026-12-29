@@ -3752,7 +3752,7 @@ function generarPiezas(m){
         pz.push(P('Bandeja', 'M15', Lb, Wb, nb, 1, 0));                 // FondoCajon
         pz.push(P('Baranda', 'M15', Lb, 80, 2*nb, 1, 0));               // CostadoCajon
       }
-      add('rielExtraible', 1); add('rielCond', 1);   // par de rieles de montaje bajo + el riel condimentero (Excel del usuario)
+      if (condMel(m)) add('rielExtraible', 1); add('rielCond', 1);   // el riel condimentero ya trae sus rieles (usuario 29-12-2026); el par de montaje bajo solo va con bandejas en melamina
       if (Wb < 80) avisos.push('Canasta muy angosta para este ancho.');
     }
     if (m.tipo === 'basurero'){                 // MBAJ1CAJ002 — 1 cajón (100 %) con correderas ocultas
