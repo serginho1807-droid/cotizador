@@ -15705,6 +15705,10 @@ function bordesC(o){   // lo redondo (matas, lámparas) va sin rayas
  if (o.userData.sinB || o.userData.real || o.userData.esB) return; o.children.slice().forEach(bordesC);
   if (!o.isMesh || !o.visible || !o.geometry || /Shape|Sphere|Icosa|Dodeca|Octa|Tetra|Torus/.test(o.geometry.type)) return; const mt = Array.isArray(o.material) ? o.material[0] : o.material, n = o.geometry.attributes.position;
   if (!mt || mt.transparent || mt.side === THREE.BackSide || !n || n.count > 3e4) return; const eg = new THREE.EdgesGeometry(o.geometry, 25), ne = eg.attributes.position.count / 2, nt = (o.geometry.index ? o.geometry.index.count : n.count) / 3; if (ne > 40 && ne > nt * .6){ eg.dispose(); return; } o.add(lineaC(eg)); }
+// Un pasillo sin cerrar no es un espacio, y sus paredes parecían fachada: "Muros: automáticos" las bajaba (pedido del usuario 29-12-2026).
+// Si hacia afuera hay otro muro alto a menos de 3 m, en casi todo el largo, el muro es de adentro y no se baja
+function muroEnfrente(e, A, B, n, alto, Gr){ const da = t => { const p = [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; return Gr.edges.some(o => { if (o === e || (altM(o.m) || alto) < 1.4) return false; const a = Gr.nodos[o.i], b = Gr.nodos[o.j], v = [b[0] - a[0], b[1] - a[1]], den = n[0] * v[1] - n[1] * v[0]; if (Math.abs(den) < .5 * Math.hypot(...v)) return false;
+    const w = [a[0] - p[0], a[1] - p[1]], d = (w[0] * v[1] - w[1] * v[0]) / den, k = (w[0] * n[1] - w[1] * n[0]) / den; return d > .1 && d < 3 && k > -.001 && k < 1.001; }); }; return [.15, .5, .85].filter(da).length > 1; }
 function muro3D(e, gr, alto, Gr, y0, grupo){   // un tramo de muro con sus huecos; cada cara toma el color del cuarto que mira
   const m = e.m, A = Gr.nodos[e.i], B = Gr.nodos[e.j], L = dist(A, B), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], g = +m.g || .12, H = Math.min(altM(m) || alto, 12);
   const ext = (n, h) => { const s = Gr.sal[n]; if (s.length !== 2) return 0; const o = s.find(x => x !== h); const c = Math.abs(Math.cos(o.an - h.an)); return c > .5 ? 0 : (+o.e.m.g || .12) / 2 * (h === s[0] ? 1 : -1); }, x0 = -ext(e.i, e.h), x1 = L + ext(e.j, e.g);
@@ -15727,7 +15731,7 @@ function muro3D(e, gr, alto, Gr, y0, grupo){   // un tramo de muro con sus hueco
     alta.add(lineaC(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)))); }
   // versión baja: se usa cuando el muro tapa la vista
   let y = x0; ab.filter(q => (q.a.s || 0) < .3).forEach(q => { caja(y, q.x0, 0, .3, baja); y = q.x1; }); caja(y, x1, 0, .3, baja); baja.visible = false;
-  T.muros.push({alta, baja, mid:[(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], ext:caraI && caraD ? null : caraI ? [u[1], -u[0]] : caraD ? [-u[1], u[0]] : null, grupo, bajo:H < 1.4});
+  T.muros.push({alta, baja, mid:[(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], ext:(n => n && muroEnfrente(e, A, B, n, alto, Gr) ? null : n)(caraI && caraD ? null : caraI ? [u[1], -u[0]] : caraD ? [-u[1], u[0]] : null), grupo, bajo:H < 1.4});
 }
 function rejaAb(gr, q, Hg, rm, inv, mid){   // puerta de reja: barrotes del mismo alto que la reja, abre como puerta
   const a = q.a, w = q.x1 - q.x0, id = {t:'ab', id:a.id}, pon = (dx, dy, dz, x, y, z, p) => { const b = new THREE.Mesh(new THREE.BoxGeometry(dx, dy, dz), rm); b.position.set(x, y, z); b.castShadow = true; b.userData.sel = id; p.add(b); };
