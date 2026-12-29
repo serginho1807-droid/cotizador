@@ -855,6 +855,7 @@ body.en-casa main{max-width:none}
 .pj-et{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 10px;margin:0 6px 5px 0;background:#f3ead9;color:#7a5a2c}.pj-et.on{background:#1c1b19;color:#fff}.pc.pj-on,.pj-r.pj-on{border-color:#b08a5a;box-shadow:0 0 0 1px #b08a5a}.pj-mu{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.pj-mu span{background:#f5f2ec;border-radius:99px;padding:2px 10px;font-size:12.5px}
 .pj-bt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.pj-bt>b{margin-right:auto;font-size:16px}.pj-mas{margin-top:8px;border-top:1px solid #f1ece4;padding-top:8px}.pj-mas>summary{cursor:pointer;color:#7d776d;font-size:13px}.pj-mas>.bar{flex-wrap:wrap;margin-top:8px}.pj-r{background:#fff;border:1px solid #ece6dc;border-radius:18px;padding:12px 16px}.pj-no{display:none!important}
 #listaProy .pc-g{align-items:start}
+.fs-ad{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;background:#fbf3e4;border-radius:12px;padding:10px 12px;margin:2px 0 10px;font-size:13px}.fs-ad.ya{display:block;background:none;padding:0 0 6px;margin:0;color:#7a756c;font-size:12px}
 .pc-t{margin:6px 0 8px;font-size:15px}.pc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:12px;margin-bottom:18px}.pc{background:#fff;border:1px solid #ece6dc;border-radius:18px;padding:14px 16px}.pc-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}.pc-h small{display:block;color:#8a857c;font-size:12px}.pc-i{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #f1ece4;font-size:13.5px}.pc-i span{flex:1}.pc-i{padding-left:44px}.pc-s{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0 2px 30px;font-size:13.5px;font-weight:600}.pc-s small{display:block;font-weight:400;color:#8a857c;font-size:12px}.pc-c{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding:8px 0 4px;border-top:1px solid #e4ddd1;font-weight:600;font-size:14px}.pc-c i{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#b08a5a;color:#fff;font-size:12px;margin-right:8px}.pc-fs{margin-top:12px;border-top:1px solid #e4ddd1;padding-top:8px}.pc-fs>summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}.fs-r{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-top:1px solid #f1ece4;font-size:13px}.fs-r>span{flex:1;min-width:150px}.fs-r small{display:block;color:#8a857c;font-size:12px}.fs-r input{width:130px;padding:6px 8px}.fs-r .fs-n{text-align:right;min-width:110px;font-size:12px;color:#8a857c}.fs-r .fs-n b{display:block;color:#1d1d1b;font-size:13px}.fs-v{border:1px solid #d9d2c6;background:#fff;border-radius:20px;padding:4px 12px;font-size:12px;cursor:pointer}.fs-v.on{background:#1d1d1b;color:#fff;border-color:#1d1d1b}.fs-no{opacity:.6}.pc-fs .pg-t{margin-top:8px}.pc-fs .grid{margin-top:8px}.pc-f{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:2px solid #111;font-size:15px;font-weight:600}
 .cs-seg button{border:0;background:none;border-radius:999px;padding:7px 13px;font-size:13px;white-space:nowrap}.cs-seg button:hover{background:#f1ede5}.cs-seg button.on{background:var(--ink);color:#fff}.cs-seg button:disabled{opacity:.35}
 .cs-fix{margin:-4px 0 10px}.cs-vcb{display:flex;align-items:center;gap:6px;font-size:12px;color:#e2cfae;flex:none}.cs-vcb input{width:78px;border:1px solid #b08a5a;border-radius:999px;background:#2a2723;color:#fff;padding:6px 10px;font-size:14px;font-weight:700;text-align:right}
@@ -7808,7 +7809,7 @@ function renderPagos0(kP = 'todo', VV = null, CP = null){
   const lin = x => `<div class="muted" style="font-size:12px">${fmt(x.v)} · ${esc(x.d)}${tP(x)}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.por || x.src)}${x.en ? ' · ' + esc(f(x.en)) : ''}${x.anoto && x.anoto !== x.por ? ' · anotó ' + esc(x.anoto) : ''}${sopHTML(x.foto)}${x.src === 'Tú' ? ` <a href="#" data-pgdel="${esc(x.id)}">Quitar</a>` : ''}</div>`;
   box.innerHTML = `<p class="muted" style="margin-top:-6px">Lo contable del proyecto ya cerrado. Solo para ti (y tu socio, si lo compartes): no sale en el PDF del cliente.</p>${socioHTML()}
     <h3>Cliente</h3>
-    ${kP === 'todo' ? vendHtml() : ''}${kP === 'todo' && partesCu().length ? valoresParteHtml() : `<div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" type="number" min="0" value="${vCer || ''}" placeholder="${tot0} (el de la cotización)"></label></div>`}
+    ${kP === 'todo' ? vendHtml() : ''}${kP === 'todo' && partesCu().length ? valoresParteHtml() : `<div class="grid"><label class="f"><span>Valor cerrado con el cliente</span><input id="cuValor" type="number" min="0" value="${vCer || ''}" placeholder="${tot0} (el de la cotización)"></label></div>${kP === 'todo' ? adicHtml(pr, Math.round(calcular(pr).total)) : ''}`}
     <div class="pg-t" style="margin-top:8px"><div><small>Valor del proyecto</small><b>${fmt(tot)}</b></div><div><small>Ha abonado</small><b>${fmt(ab)}</b></div><div><small>Debe el cliente</small><b style="color:${debe > 0 ? '#b3261e' : 'inherit'}">${fmt(debe)}</b></div></div>
     ${abs.length ? `<div style="margin-top:8px">${abs.slice().sort((a, b) => b.en - a.en).map(x => `<div class="muted" style="font-size:13px">${fmt(x.v)} · ${esc(x.t || 'Abono')}${tP(x)}${x.por ? ' · ' + esc(x.por) : ''} · ${esc(f(x.en))}${sopHTML(x.foto)} <a href="#" data-abdel="${esc(x.id)}">Quitar</a></div>`).join('')}</div>` : ''}
     <div class="grid" style="margin-top:8px"><label class="f"><span>Valor del abono</span><input id="abV" type="number" min="0" placeholder="0"></label><label class="f"><span>Descripción</span><input id="abT" type="text" placeholder="Ej: Anticipo 50 %, transferencia"></label><label class="f"><span>Quién recibió</span><input id="abP" type="text" placeholder="Ej: Sergio"></label><label class="f"><span>Fecha</span><input id="abF" type="date" value="${new Date().toLocaleDateString('en-CA')}"></label></div>${queParteHtml()}
@@ -7829,7 +7830,7 @@ document.addEventListener('input', ev => {
   if (ev.target.id === 'pgT'){ const C = concProy(); catElegida = catDe(ev.target.value, C); $$('[data-pgcat]').forEach(b => b.classList.toggle('on', b.dataset.pgcat === catElegida)); }
 });
 document.addEventListener('change', ev => { const vk = ev.target.dataset && ev.target.dataset.cuvp; if (vk){ const cu = pr.cuentas = pr.cuentas || {abonos:[]}, vp = cu.valorP = cu.valorP || {}; vp[vk] = +ev.target.value || 0; if (!vp[vk]) delete vp[vk]; delete cu.valor; delete cu.sh; guardar(); renderPagos(); return; }
-  if (ev.target.id === 'cuValor'){ const cu = pr.cuentas = pr.cuentas || {abonos:[]}, k = partePg(); if (k === 'todo') cu.valor = +ev.target.value || 0; else (cu.valorP = cu.valorP || {})[k] = +ev.target.value || 0; guardar(); renderPagos(); } });
+  if (ev.target.id === 'cuValor'){ const cu = pr.cuentas = pr.cuentas || {abonos:[]}, k = partePg(); if (k === 'todo'){ cu.valor = +ev.target.value || 0; delete cu.auto; if (!cu.valor) delete cu.base; else if (!+cu.base) cu.base = Math.round(calcular(pr).total); } else (cu.valorP = cu.valorP || {})[k] = +ev.target.value || 0; guardar(); renderPagos(); } });
 document.addEventListener('click', ev => {
   const a = ev.target.closest('[data-pgadd]'), q = ev.target.closest('[data-pgdel]'), tr = ev.target.closest('[data-pgtraer]'), ct = ev.target.closest('[data-pgcat]'), aa = ev.target.closest('[data-abadd]'), ad = ev.target.closest('[data-abdel]');
   const fecha = id => $(id).value ? new Date($(id).value + 'T12:00').getTime() : Date.now();
@@ -8696,14 +8697,25 @@ function fasesCasa(c, ps, ob){
     L.push({k:'obra', n:'Obra civil', cot:Math.round(ob.obra), vend:!!cu.vende, vc:+cu.valor || 0, ab:sum(cu.abonos || [], a => +a.v || 0), pag:sum(cu.pagos || [], a => +a.v || 0)});
   return L.map(f => ({...f, val:f.vc || f.cot}));
 }
+/* Vendido = valor quieto (pedido del usuario 29-12-2026): al marcar Vendida queda el valor de ese día (cu.valor) y con cuánto se cotizó (cu.base).
+   Si el diseño cambia después, se pregunta: adicional para el cliente (sube el valor cerrado) o sin cobro (lo asume el margen). Todo queda anotado en cu.adic */
+function venderP(p, cot){ const cu = p.cuentas = p.cuentas || {abonos:[]}; conPr(p, () => { const ps = partesCu(); if (ps.length){ if (!+cu.valor){ cu.valorP = cu.valorP || {}; vendidas().forEach(q => { if (!+cu.valorP[q.k]) cu.valorP[q.k] = Math.round(valParte(q.k)); }); } } else { if (!+cu.valor){ cu.valor = cot; cu.auto = 1; } if (!+cu.base) cu.base = cot; } }); }
+function noVenderP(p){ const cu = p.cuentas || {}; if ((cu.adic || []).length) return; if (cu.auto) delete cu.valor; delete cu.auto; delete cu.base; }
+function adicHtml(p, cot){ const cu = p.cuentas || {}, d = +cu.base && +cu.valor ? Math.round(cot - cu.base) : 0, b = (k, t, c = '') => `<button type="button" data-adic="${k}" data-pid="${p.id}"${c}>${t}</button>`;
+  return (cu.adic || []).map(a => `<div class="fs-ad ya">${a.cobra ? (a.v > 0 ? 'Adicional cobrado' : 'Descuento') : 'Cambio sin cobro'} · <b>${fmt(Math.abs(a.v))}</b> · ${new Date(a.en).toLocaleDateString('es-CO', {day:'numeric', month:'short'})}</div>`).join('')
+    + (Math.abs(d) < 1000 ? '' : `<div class="fs-ad"><span>Después de vender, la cotización <b>${d > 0 ? 'subió' : 'bajó'} ${fmt(Math.abs(d))}</b>. El valor cerrado no ha cambiado.</span><span class="bar">${b('si', d > 0 ? 'Cobrar adicional' : 'Descontarlo', ' class="pri"')}${b('no', d > 0 ? 'No cobrarlo' : 'Dejar el valor igual')}</span></div>`); }
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-adic]'); if (!b) return; const p = proyectos.find(x => x.id === b.dataset.pid) || pr, cu = p.cuentas; if (!cu || !+cu.base) return;
+  const cot = conPr(p, () => Math.round(R.total)), v = cot - cu.base, si = b.dataset.adic === 'si', an = clone(cu), ver = () => { guardaP(p); if ($('#t-proy').classList.contains('on')) renderProyectos(); else renderPagos(); if (p === pr && typeof socioSync === 'function') socioSync(); };
+  (cu.adic = cu.adic || []).push({v, cobra:si, en:Date.now()}); if (si) cu.valor = Math.round(+cu.valor + v); cu.base = cot; delete cu.auto; delete cu.sh; ver();
+  avisoDeshacer(si ? `Valor cerrado: ${fmt(cu.valor)}.` : `Quedó sin cobro. El valor cerrado sigue en ${fmt(cu.valor)}.`, () => { p.cuentas = an; delete an.sh; ver(); }); });
 function fasesHtml(c, ps, ob){
   const L = fasesCasa(c, ps, ob); if (!L.length) return ''; const si = L.filter(f => f.vend), fI = c.id, q = FS.q[fI] || 'ab';
   if (!si.some(f => f.k === FS.k[fI])) FS.k[fI] = si.length ? si[0].k : '';
   const fila = f => `<div class="fs-r${f.vend ? '' : ' fs-no'}"><button type="button" class="fs-v${f.vend ? ' on' : ''}" data-fsv="${f.k}">${f.vend ? 'Vendida' : 'No vendida'}</button><span><b>${esc(f.n)}</b><small>Cotizado ${fmt(f.cot)}</small></span>
-    ${f.vend ? (f.pp ? `<span class="fs-n">Valor cerrado<b>${fmt(f.val)}</b>por partes, en sus Cuentas</span>` : `<input type="number" min="0" data-plata data-fsval="${f.k}" value="${f.vc || ''}" placeholder="${f.cot}" title="Valor cerrado con el cliente">`) + `<span class="fs-n">Abonó ${fmt(f.ab)}<b style="color:${f.val - f.ab > 0 ? '#b3261e' : 'inherit'}">Debe ${fmt(f.val - f.ab)}</b>Pagado ${fmt(f.pag)}</span>` : ''}</div>`;
+    ${f.vend ? (f.pp ? `<span class="fs-n">Valor cerrado<b>${fmt(f.val)}</b>por partes, en sus Cuentas</span>` : `<input type="number" min="0" data-plata data-fsval="${f.k}" value="${f.vc || ''}" placeholder="${f.cot}" title="Valor cerrado con el cliente">`) + `<span class="fs-n">Abonó ${fmt(f.ab)}<b style="color:${f.val - f.ab > 0 ? '#b3261e' : 'inherit'}">Debe ${fmt(f.val - f.ab)}</b>Pagado ${fmt(f.pag)}</span>` : ''}</div>${f.vend && f.p && !f.pp ? adicHtml(f.p, f.cot) : ''}`;
   const tv = sum(si, f => f.val), ta = sum(si, f => f.ab), tp = sum(si, f => f.pag);
   return `<details class="pc-fs" data-fsd="${fI}"${FS.abiertas.has(fI) ? ' open' : ''}><summary>Cuentas por fase${si.length ? ` · vendido ${fmt(tv)}` : ''}</summary>
-    <small class="muted" style="display:block">Marca lo que el cliente ya compró y escribe en cuánto cerraste. Lo no vendido sigue cotizado pero no cuenta aquí. Cada fase lleva sus abonos, pagos y su lista de compras (la de cada cotización, en su Plano taller).</small>
+    <small class="muted" style="display:block">Marca lo que el cliente ya compró. El valor queda quieto con el de ese día; si cerraste en otro, escríbelo. Lo no vendido sigue cotizado pero no cuenta aquí. Cada fase lleva sus abonos, pagos y su lista de compras (la de cada cotización, en su Plano taller).</small>
     ${L.map(fila).join('')}
     ${si.length ? `<div class="pg-t"><div><small>Vendido</small><b>${fmt(tv)}</b></div><div><small>Ha abonado</small><b>${fmt(ta)}</b></div><div><small>Debe el cliente</small><b style="color:${tv - ta > 0 ? '#b3261e' : 'inherit'}">${fmt(tv - ta)}</b></div><div><small>Pagado</small><b>${fmt(tp)}</b></div></div>
     <div class="pg-cat" style="margin-top:10px"><button type="button" class="pill${q === 'ab' ? ' on' : ''}" data-fsq="ab">Abono del cliente</button><button type="button" class="pill${q === 'pg' ? ' on' : ''}" data-fsq="pg">Pago (gasto)</button></div>
@@ -8719,11 +8731,11 @@ function faseAccion(e, cc){   // clics y cambios del bloque "Cuentas por fase" d
   if (d.fsk){ FS.k[id] = d.fsk; cc.querySelectorAll('[data-fsk]').forEach(b => b.classList.toggle('on', b === t)); return true; }
   if (d.fsv){ const k = d.fsv; let ya;
     if (k === 'obra') CASA.cuObra(id, cu => { ya = cu.vende = !cu.vende; });
-    else { const p = pDe(k); if (!p) return true; const cu = p.cuentas = p.cuentas || {abonos:[]}; ya = cu.vendida = !cu.vendida; if (!ya) delete cu.vendida; delete cu.sh; guardaP(p); }
+    else { const p = pDe(k); if (!p) return true; const cu = p.cuentas = p.cuentas || {abonos:[]}; ya = cu.vendida = !cu.vendida; if (!ya){ delete cu.vendida; noVenderP(p); } else venderP(p, conPr(p, () => Math.round(R.total))); delete cu.sh; guardaP(p); }
     if (ya) FS.k[id] = k; renderProyectos(); if (ya) setTimeout(() => { const n = document.querySelector(`[data-casa="${id}"] [data-fsval="${k}"]`); if (n) n.focus(); }, 60); return true; }
   if (d.fsval !== undefined && e.type === 'change'){ const k = d.fsval, v = +t.value || 0;
     if (k === 'obra') CASA.cuObra(id, cu => { if (v) cu.valor = v; else delete cu.valor; });
-    else { const p = pDe(k); const cu = p.cuentas = p.cuentas || {abonos:[]}; if (v) cu.valor = v; else delete cu.valor; delete cu.sh; guardaP(p); }
+    else { const p = pDe(k); const cu = p.cuentas = p.cuentas || {abonos:[]}; delete cu.auto; if (v){ cu.valor = v; if (!+cu.base) cu.base = conPr(p, () => Math.round(R.total)); } else { delete cu.valor; delete cu.base; } delete cu.sh; guardaP(p); }
     renderProyectos(); return true; }
   if (t.closest('[data-fsadd]')){ const g = n => cc.querySelector(`[data-fsi="${n}"]`), v = +g('v').value || 0; if (!v){ g('v').focus(); return true; }
     const k = FS.k[id], q = FS.q[id] || 'ab', tx = g('t').value.trim(), qu = g('p').value.trim(), en = g('f').value ? new Date(g('f').value + 'T12:00').getTime() : Date.now();
@@ -8771,7 +8783,8 @@ function verResCasa(id){
   addEventListener('keydown', tec); pintar(); document.body.appendChild(v);
 }
 function renderProyectos(){
-  const cs = (() => { try { return CASA.lista(); } catch (e){ return []; } })(), deC = {}; cs.forEach(c => CASA.cotsDe(c.id).forEach(i => { deC[i] = deC[i] || CASA.prinDe(c); }));
+  const cs = (() => { try { return CASA.lista(); } catch (e){ return []; } })(), deC = {}, deP = {}; cs.forEach(c => CASA.cotsDe(c.id).forEach(i => { deC[i] = deC[i] || CASA.prinDe(c); deP[i] = deP[i] || c; }));
+  const totP = p => p.modulos.length || itemsMob(p).length || (p.items || []).length || (p.espacios || []).some(e => ((e.obra || {}).it || []).some(a => a.pu)) ? calcular(p).total : 0;   // sin muebles no vale transporte ni gasolina
   const ORD = Object.keys(TIPOS_ESP), tipoDe = p => { const e = (p.espacios || []).find(e => p.modulos.some(m => m.espacio === e.id)) || (p.espacios || [])[0]; return e && TIPOS_ESP[tipoEsp(e)] ? tipoEsp(e) : ''; };
   // Jerarquía de la casa (dibujo del usuario 22-12-2026): Mobiliario (arquitectónico: cocina, closet… / móvil), Obra civil (muros / enchape), Iluminación (directa / indirecta)
   const OB_SUB = [['Muros', ['Demoliciones', 'Obra nueva', 'Muros y vanos', 'Puertas y ventanas']], ['Enchape', ['Pisos', 'Acabados']], ['Puntos y otros', ['Puntos eléctricos y de agua', 'Muebles y aparatos por comprar']]];
@@ -8785,17 +8798,19 @@ function renderProyectos(){
   const mini = c => { const l = ((c.pisos[0] || {}).muros || []).filter(m => m.e !== 'q' && m.a && m.b); if (!l.length) return '<div class="pj-min"></div>'; const xs = l.flatMap(m => [m.a[0], m.b[0]]), ys = l.flatMap(m => [m.a[1], m.b[1]]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1, h = Math.max(...ys) - y0 || 1, g = Math.max(w, h) / 34;
     return `<div class="pj-min"><svg viewBox="${x0 - g} ${y0 - g} ${w + 2 * g} ${h + 2 * g}" aria-hidden="true"><path d="${l.map(m => `M${m.a[0]} ${m.a[1]}L${m.b[0]} ${m.b[1]}`).join('')}" fill="none" stroke="#3b3833" stroke-width="${g}" stroke-linecap="square"/></svg></div>`; };
   const hc = cs.length ? `<h3 class="pc-t">Casas</h3><div class="pc-g">${prs.map(c => {
-    const ps = proyectos.filter(p => deC[p.id] === c).map(p => ({p, t:tipoDe(p), v:calcular(p).total})).sort((a, b) => (a.t ? ORD.indexOf(a.t) : 99) - (b.t ? ORD.indexOf(b.t) : 99));
-    const arq = ps.filter(x => x.t !== 'mob'), mov = ps.filter(x => x.t === 'mob'), mob = sum(ps, x => x.v), ob = CASA.obraDe(c.id) || {obra:0, falta:0, n:0, g:{}};
+    const ps = proyectos.filter(p => deC[p.id] === c).map(p => ({p, t:tipoDe(p), v:totP(p)})).sort((a, b) => (a.t ? ORD.indexOf(a.t) : 99) - (b.t ? ORD.indexOf(b.t) : 99));
+    // con varias propuestas el total es el de una sola, la que se está viendo (29-12-2026: antes sumaba las dos cocinas)
+    const gP = cs.filter(x => CASA.prinDe(x) === c), pA = gP.find(x => x.id === idA) || gP.find(x => ps.some(q => deP[q.p.id] === x)) || c, psA = gP.length > 1 ? ps.filter(x => deP[x.p.id] === pA) : ps, psO = ps.filter(x => !psA.includes(x));
+    const arq = psA.filter(x => x.t !== 'mob'), mov = psA.filter(x => x.t === 'mob'), mob = sum(psA, x => x.v), ob = CASA.obraDe(pA.id) || {obra:0, falta:0, n:0, g:{}};
     const obs = OB_SUB.map(([n, gs]) => { const z = gs.map(g => ob.g[g]).filter(Boolean); return {n, v:sum(z, x => x.v), c:sum(z, x => x.n), f:sum(z, x => x.falta)}; }).filter((s, i) => i < 2 || s.c);
-    const orig = prs.find(x => x !== c && base(x.nombre) === base(c.nombre) && nOp(x) < nOp(c)), nPr = cs.filter(x => CASA.prinDe(x) === c).length, ab = abierta(c), cu = {}; ps.forEach(x => { const n = x.t ? TIPOS_ESP[x.t] : 'Sin escoger'; cu[n] = (cu[n] || 0) + 1; });
-    return `<div class="pc${ab ? ' pj-on' : ''}" data-casa="${c.id}" data-q="${esc([c.nombre, c.cliente, ...ps.map(x => x.p.numero)].join(' ').toLowerCase())}"><div class="pj-top">${mini(c)}<div class="pj-tx">${ab ? '<span class="pj-et on">Abierta ahora</span>' : ''}${orig ? '<span class="pj-et">Copia</span>' : ''}<b>${esc(c.nombre)}</b><small>${esc(c.cliente || 'Sin cliente')}${nPr > 1 ? ` · ${nPr} propuestas` : ''}</small><small>${horaCambio(modC(c)).replace(/^<br>/, '')}</small><div class="pj-mu">${Object.entries(cu).map(([n, k]) => `<span>${n}${k > 1 ? ' × ' + k : ''}</span>`).join('') || '<span>Sin muebles</span>'}</div></div></div>
+    const orig = prs.find(x => x !== c && base(x.nombre) === base(c.nombre) && nOp(x) < nOp(c)), nPr = cs.filter(x => CASA.prinDe(x) === c).length, ab = abierta(c), cu = {}; psA.forEach(x => { const n = x.t ? TIPOS_ESP[x.t] : 'Sin escoger'; cu[n] = (cu[n] || 0) + 1; });
+    return `<div class="pc${ab ? ' pj-on' : ''}" data-casa="${c.id}" data-q="${esc([c.nombre, c.cliente, ...ps.map(x => x.p.numero)].join(' ').toLowerCase())}"><div class="pj-top">${mini(c)}<div class="pj-tx">${ab ? '<span class="pj-et on">Abierta ahora</span>' : ''}${orig ? '<span class="pj-et">Copia</span>' : ''}<b>${esc(c.nombre)}</b><small>${esc(c.cliente || 'Sin cliente')}${nPr > 1 ? ` · ${nPr} propuestas · el valor es de ${esc(pA.pn || 'Propuesta 1')}` : ''}</small><small>${horaCambio(modC(c)).replace(/^<br>/, '')}</small><div class="pj-mu">${Object.entries(cu).map(([n, k]) => `<span>${n}${k > 1 ? ' × ' + k : ''}</span>`).join('') || '<span>Sin muebles</span>'}</div></div></div>
       <div class="pj-bt"><b>${mob + ob.obra ? fmt(mob + ob.obra) : ''}</b><button data-pa="pestCasa" title="La abre en otra pestaña del navegador, para trabajar en varias a la vez">Otra pestaña</button><button data-pa="casa" class="pri">Abrir</button></div>
       <details class="pj-mas" data-fsd="m|${c.id}"${FS.abiertas.has('m|' + c.id) ? ' open' : ''}><summary>Guardar, duplicar o eliminar</summary><div class="bar"><button data-pa="guardaCasa" title="Escribe la casa en un archivo, en la carpeta que escojas">Guardar</button><button data-pa="guardaCasaComo">Guardar como</button><button data-pa="dupCasa" title="Hace otra casa igual, con copia de sus muebles, para probar cambios. Esta queda como está">Duplicar</button><button data-pa="delCasa" class="danger" title="Quitar esta casa con sus propuestas. Se puede deshacer">Eliminar</button></div></details>
       <details class="pj-mas" data-fsd="v|${c.id}"${FS.abiertas.has('v|' + c.id) ? ' open' : ''}><summary>Cotizaciones y valores</summary>
       ${cap(1, 'Mobiliario', mob)}
       ${sub('Arquitectónico', sum(arq, x => x.v), 'Cocina, closets, escritorios, mueble de TV')}${arq.map(fila).join('')}
-      ${sub('Móvil', sum(mov, x => x.v), 'Sofás, sillas y mesas')}${mov.map(fila).join('')}
+      ${sub('Móvil', sum(mov, x => x.v), 'Sofás, sillas y mesas')}${mov.map(fila).join('')}${psO.length ? gP.filter(x => x !== pA).map(x => { const q = psO.filter(y => deP[y.p.id] === x); return q.length ? sub(esc(x.pn || 'Propuesta 1'), sum(q, y => y.v), 'Otra propuesta: no suma en el total') + q.map(fila).join('') : ''; }).join('') : ''}
       <div class="pc-i"><button data-pa="nuevaC">+ Cotización para esta casa</button></div>
       ${cap(2, 'Obra civil', ob.obra)}
       ${obs.map(s => sub(s.n, s.v, s.c ? `${s.c} ${s.c === 1 ? 'renglón' : 'renglones'}${s.f ? ` · falta el costo de ${s.f}` : ''}` : 'Sin cambios')).join('')}
@@ -8807,7 +8822,7 @@ function renderProyectos(){
   const sueltas = proyectos.filter(p => !deC[p.id]).sort((a, b) => editadoP(b) - editadoP(a));   // las que son de una casa ya salen en su tarjeta
   $('#listaProy').innerHTML = hc + (sueltas.length ? `<h3 class="pc-t">Cotizaciones sin casa</h3><div class="pc-g">${sueltas.map(p => { const t = tipoDe(p), tt = t ? TIPOS_ESP[t] : 'Sin escoger', nom = p.cliente || p.proyecto, n = p.modulos.length + sum(itemsMob(p), x => qty(x.it)), ab = !enCasaA && p === pr;
     return `<div class="pj-r${ab ? ' pj-on' : ''}" data-id="${p.id}" data-q="${esc([p.numero, p.cliente, p.proyecto, tt].join(' ').toLowerCase())}"><div class="pj-tx">${ab ? '<span class="pj-et on">Abierta ahora</span>' : ''}<b>${tt} · ${nom ? esc(nom) : 'sin nombre'}</b><small>${[p.cliente && p.proyecto ? esc(p.proyecto) : '', esc(p.numero), n + (n === 1 ? ' mueble' : ' muebles')].filter(Boolean).join(' · ')}</small><small>${horaCambio(editadoP(p)).replace(/^<br>/, '')}</small>${compartido(p) ? `<small>${delSocio(p) ? 'Compartido por ' + esc(p.socioDe) : 'Compartido con mi socio'}</small>` : ''}</div>
-      <div class="pj-bt"><b>${fmt(calcular(p).total)}</b><button data-pa="pest" title="La abre en otra pestaña del navegador, para trabajar en varias a la vez">Otra pestaña</button><button data-pa="abrir" class="pri">Abrir</button></div>${masP(p)}</div>`; }).join('')}</div>` : '') + '<p class="muted" id="pjNada" hidden>No hay ningún proyecto con ese nombre.</p>';
+      <div class="pj-bt"><b>${fmt(totP(p))}</b><button data-pa="pest" title="La abre en otra pestaña del navegador, para trabajar en varias a la vez">Otra pestaña</button><button data-pa="abrir" class="pri">Abrir</button></div>${masP(p)}</div>`; }).join('')}</div>` : '') + '<p class="muted" id="pjNada" hidden>No hay ningún proyecto con ese nombre.</p>';
   filtrarProy();
 }
 function filtrarProy(){ const t = $('#buscaProy').value.trim().toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
@@ -10842,10 +10857,19 @@ function planoLista(e, hoja, nh){
 }
 $('#plHojas').addEventListener('click', ev => { const b = ev.target.closest('[data-li]'); if (!b) return; const L = pr.lista = pr.lista || {}, k = b.dataset.li; if (L[k]) delete L[k]; else L[k] = 1; b.classList.toggle('on', !!L[k]); b.setAttribute('aria-pressed', !!L[k]); guardar(); });
 function renderPlano(){ return conParte(renderPlano0); }
+async function prepararPlano(){   // pasa por Diseño, espera a que termine de dibujar este mueble y vuelve
+  if (DIS.prepPl) return; DIS.prepPl = true; const p = pr; $('#plHojas').innerHTML = '<div class="card"><p class="muted">Preparando el dibujo…</p></div>';
+  try { DIS.dib = null; mostrarTab('dis'); avisoDeshacer('Preparando el plano taller de este mueble…');
+    for (let i = 0; i < 150 && (DIS.busy || DIS.otra || !DIS.dib); i++) await new Promise(q => setTimeout(q, 100));
+    if (pr !== p || !$('#t-dis').classList.contains('on')) return;   // la persona se fue a otra parte
+    if (!DIS.dib){ $('#plHojas').innerHTML = '<div class="card"><p class="muted">No se pudo preparar el dibujo de este mueble. Ábrelo en Diseño y vuelve.</p></div>'; return avisoDeshacer('No se pudo preparar el plano. Mira el mueble aquí y vuelve a Plano taller.'); }
+    DIS.planoYa = true; mostrarTab('plano');
+  } finally { DIS.planoYa = false; DIS.prepPl = false; }
+}
 function renderPlano0(){
   const box = $('#plHojas'); if (!box) return; const e = espDis();
   if (!e || !e.id){ box.innerHTML = '<div class="card"><p class="muted">Primero arma la cocina en la pestaña Diseño.</p></div>'; return; }
-  if (!V3.scene || !(DIS.cajas || []).length){ box.innerHTML = '<div class="card"><p class="muted">Preparando el dibujo…</p></div>'; mostrarTab('dis'); setTimeout(() => mostrarTab('plano'), 1500); return; }   // la foto sale del Diseño
+  if (!DIS.planoYa && (!V3.scene || !(DIS.cajas || []).length || DIS.dib !== claveDib(e))){ prepararPlano(); return; }   // la foto sale del Diseño, y debe ser la de este mueble
   const ls = ladosTodos(e).filter(l => largoLado(e, l) > 0 && disposicion(pr, e, l).length);
   let nl = 0; try { nl = perfilesPlano(e).length ? 1 : 0; } catch (x) { console.warn('lado', x); }
   const mvP = Object.values(V3.movs || {}), tP = mvP.map(q => q.t); mvP.forEach(q => { q.t = 0; aplicarMov(q); });   // el plano sale con todo cerrado aunque en Diseño estén abiertas
@@ -12188,7 +12212,7 @@ function topesMov(cajas, meson, muros, deco){
   return topes;
 }
 async function construirEscena(sel){
-  V3.sel = sel;
+  V3.sel = sel; DIS.dib = null;
   await cargarThree(); iniciarVisor();
   const {cajas, meson, muros, deco} = cajasDe(sel, $('#v3dMeson').checked);
   if (V3.scene) V3.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
@@ -12636,7 +12660,7 @@ function delProy(p = pr){ const en = new Map(), k = q => String(q.cliente || '')
   const g = en.get(p.id) || ''; return q => { const h = en.get(q.id) || ''; if (g && h) return g === h; return cl ? k(q) === cl : !g && !h && !k(q); }; }
 function pintarProyDis(){
   const suya = delProy(), l = proyectos.filter(p => p !== pr && cotEnDis(p) && p.modulos.length && suya(p)), n0 = p => esc([p.cliente, p.proyecto].filter(Boolean).join(' · ') || [(p.espacios[0] || {}).nombre || 'Cocina', p.numero].filter(Boolean).join(' · ')), nn = [pr, ...l].map(n0), n = p => { const t = n0(p); return p.numero && nn.filter(x => x === t).length > 1 && !t.includes(esc(p.numero)) ? `${t} · ${esc(p.numero)}` : t; };   // dos con el mismo nombre: con su número
-  document.querySelectorAll('[data-pnv="dis"]').forEach(h => { h.innerHTML = `<select data-dproy aria-label="Cocina abierta" title="Los muebles de este proyecto. Los de otros están en Proyectos">${[pr, ...l].map(p => `<option value="${p.id}" ${p === pr ? 'selected' : ''}>${n(p)}</option>`).join('')}</select>${lapizN('Ponerle el nombre del cliente')}<button type="button" class="pri" data-dis="nueva" title="Empezar un mueble nuevo. Este queda guardado">+ Nuevo</button><div class="ds-op ds-tn" hidden>${TN_DIS}</div>`; });
+  document.querySelectorAll('[data-pnv="dis"]').forEach(h => { h.innerHTML = `<select data-dproy aria-label="Cocina abierta" title="Los muebles de este proyecto. Los de otros están en Proyectos">${[pr, ...l].map(p => `<option value="${p.id}" ${p === pr ? 'selected' : ''}>${n(p)}</option>`).join('')}</select>${lapizN('Ponerle el nombre del cliente')}<button type="button" class="pri" data-dis="nueva" title="Empezar un mueble nuevo. Este queda guardado">+ Nuevo</button>${casaDe(pr) ? '<button type="button" data-dis="dupCasa" title="Copia la casa con todos sus muebles. Los cambios van en la copia y la original queda como está">Duplicar para un cambio</button>' : ''}<div class="ds-op ds-tn" hidden>${TN_DIS}</div>`; });
 }
 function pintarBarrasDis(){
   const e = espDis(); if (!e) return; pintarProyDis();
@@ -12767,9 +12791,11 @@ function cajasTablero(e){   // dónde quedó cada tablero frontal, para tocarlo;
   DIS.tabs = tableroMel(e) && !DIS.hoy ? tablerosDe(pr, e).map(q => { const c = aMundo(e, q.l, {x:q.x0, y:0, z:q.z, dx:q.x1 - q.x0, dy:q.fo, dz:q.h}, null), X = c.x + (V3.corr || 0); return {...q, box:new THREE.Box3(new THREE.Vector3(X / 1000, c.z / 1000, c.y / 1000), new THREE.Vector3((X + c.dx) / 1000, (c.z + c.dz) / 1000, (c.y + c.dy) / 1000))}; }) : [];
   (DIS.deco || []).forEach(d => { if (d.tipo !== 'pared') return; const c = new THREE.Box3().setFromObject(d.G).getCenter(new THREE.Vector3()), t = DIS.tabs.find(q => q.fo > T && q.box.clone().expandByVector((o => new THREE.Vector3(Math.abs(o.x), 0, Math.abs(o.z)).multiplyScalar(.06))(ejesPared(e, q.l).out)).containsPoint(c)); if (t){ d.G.position.addScaledVector(ejesPared(e, t.l).out, (t.fo - T) / 1000); d.G.updateMatrixWorld(true); } });
 }
+// Con qué se dibujó el 3D de Diseño (29-12-2026): el plano taller sacaba las fotos del último mueble visto cuando la cotización se abría desde Proyectos
+const claveDib = e => { const {cuentas, pagos, compras, actualizado, _ed, _nr, _nh, _sr, _sh, vivo, socio, ...q} = pr; return pr.id + '|' + (e && e.id) + '|' + JSON.stringify(q); };
 async function escenaDis(){
   if (DIS.busy){ DIS.otra = true; return; }
-  const e = espDis(); if (!e) return; DIS.busy = true;
+  const e = espDis(); if (!e) return; DIS.busy = true; const cl0 = claveDib(e);
   const msg = $('#v3dMsg'); if (!V3.renderer){ msg.style.display = 'flex'; msg.textContent = `Preparando tu ${nomDis(e)}…`; }
   try {
     await construirEscena(e.id);
@@ -12785,7 +12811,7 @@ async function escenaDis(){
     if (ladosDe(e).some(l => l < 4 && chocaCol(e, l).length)) setTimeout(() => { try { librarCol(espDis()); } catch(x){ console.error(x); } }, 0);
     DIS.cajas.filter(c => esVacio(c.m)).forEach(c => V3.scene.add(marco3D(c.box, 0xb9b2a6)));
     if (!esSepD(e)) bordesPared(V3.scene, e); else DIS.paredes = []; dibujarObra(V3.scene, e); decorarDis(V3.scene, e); cajasTablero(e); if (DIS.par){ pintarPanOb(); pintarEdOb(); }
-    marcarDis(); pintarMedidas(); if (DIS.dsel || DIS.sel === 'isla' || !$('#disEd').hidden) pintarEdDis(); if (!DIS.otra) mostrarApertura();
+    marcarDis(); pintarMedidas(); if (DIS.dsel || DIS.sel === 'isla' || !$('#disEd').hidden) pintarEdDis(); if (!DIS.otra) mostrarApertura(); DIS.dib = cl0;
   } catch(err){ console.warn(err); msg.style.display = 'flex'; msg.textContent = window.THREE ? `No se pudo dibujar ${esCloD(e) ? 'el ' + nomDis(e) : 'la cocina'}. Recarga la página.` : 'Sin internet no se puede mostrar el 3D la primera vez. Conéctate y recarga la página.'; }
   DIS.busy = false; if (DIS.otra){ DIS.otra = false; escenaDis(); }
 }
@@ -14310,9 +14336,10 @@ function accionDis(a, e){
   if (a === 'esquina') return paredDis('esquina', e.esquina === 'izq' ? 'der' : 'izq');
   if (a === 'cotizar'){ mostrarTab('cot'); const b = $('#antesBox'); if (!b.hidden){ b.open = true; b.scrollIntoView({block:'center'}); } return; }
   if (a === 'avisos'){ const x = DIS.av[DIS.iAv = ((DIS.iAv ?? -1) + 1) % DIS.av.length]; if (x.m){ DIS.sel = x.m.id; marcarDis(); pintarEdDis(); } return avisoDeshacer(x.t); }
+  if (a === 'dupCasa'){ const c = casaDe(pr); if (!c) return; guardar(); duplicarCasa(c.id); return mostrarTab('dis'); }
   if (a === 'nueva') return document.querySelectorAll('.ds-tn').forEach(x => { x.hidden = !x.hidden; });
-  if (a.startsWith('nueva-')){ const ant = pr, e0 = espDis(), tn = a.slice(6), vac = !pr.modulos.length; if (e0 && vac && nomDis(e0) === tn) return avisoDeshacer(`Est${tn !== 'cocina' ? 'e ' + tn + ' ya está vacío' : 'a cocina ya está vacía'}: escribe las paredes y empieza.`);
-    if (DIS.par) DIS.par = false; DIS.sel = DIS.dsel = null; DIS.lado = 1; DIS.firma = null; if (!vac) guardar(); store.set('cotizador.abierto', 'cot'); pr = nuevoProyecto(); renderTodo(); if (tn !== 'cocina') cocinaEnDis(tn === 'estudio' ? 'escritorio' : tn); else mostrarTab('dis'); const q = vac ? '' : ' Lo que tenías abierto quedó guardado.'; avisoDeshacer((tn !== 'cocina' ? 'Empezaste un ' + tn + ' nuevo.' : 'Empezaste una cocina nueva.') + q, () => { abrir(ant); mostrarTab('dis'); }); return; }
+  if (a.startsWith('nueva-')){ const ant = pr, cA = casaDe(pr), e0 = espDis(), tn = a.slice(6), vac = !pr.modulos.length; if (e0 && vac && nomDis(e0) === tn) return avisoDeshacer(`Est${tn !== 'cocina' ? 'e ' + tn + ' ya está vacío' : 'a cocina ya está vacía'}: escribe las paredes y empieza.`);
+    if (DIS.par) DIS.par = false; DIS.sel = DIS.dsel = null; DIS.lado = 1; DIS.firma = null; if (!vac) guardar(); store.set('cotizador.abierto', 'cot'); pr = nuevoProyecto(); if (cA){ pr.casa = cA.id; pr.cliente = cA.cliente || ''; pr.proyecto = `${tn[0].toUpperCase() + tn.slice(1)} · ${cA.nombre || 'Casa'}`; } renderTodo(); if (tn !== 'cocina') cocinaEnDis(tn === 'estudio' ? 'escritorio' : tn); else mostrarTab('dis'); const q = cA ? ` Queda en "${cA.nombre || 'la casa'}". Para que tome las paredes de un espacio ya dibujado: en Casa, toca el espacio y luego "Diseñar".` : vac ? '' : ' Lo que tenías abierto quedó guardado.'; avisoDeshacer((tn !== 'cocina' ? 'Empezaste un ' + tn + ' nuevo.' : 'Empezaste una cocina nueva.') + q, () => { abrir(ant); mostrarTab('dis'); }); return; }
 }
 // Cómo abre el mueble, para el cuadro de Diseño (pedido del usuario 16-12-2026): cuántas hojas o hacia arriba, y de qué lado va la bisagra
 function hojaDe(m){
@@ -16126,7 +16153,7 @@ function cajaMedida(){ const t = ui.tool, d = dedo(), ph = t === 'cuarto' ? '400
 function pintarBarra(){
   const tg = (a, t, v) => bt(a, t, `class="${v ? 'on' : ''}" aria-pressed="${!!v}"`), en3 = ui.vista === '3d';
   $('#csTop').innerHTML = seg('fase', [['hoy', 'Cómo está hoy'], ['prop', 'La propuesta'], ...(ui.cli ? [] : [['rev', 'Revisada']])], ui.rv ? 'rev' : ui.fase)
-    + (ui.fase === 'prop' && !ui.cli ? `<span class="cs-seg">${props().map(x => bt('prop', esc(x.pn || 'Propuesta 1'), `data-v="${x.id}" class="${x === C ? 'on' : ''}"`)).join('')}${bt('propE', '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/></svg>', 'title="Ponerle nombre a esta propuesta: qué idea es o quién la hace" aria-label="Cambiar el nombre de la propuesta"')}${bt('propN', '+ Otra', 'title="Otra propuesta que empieza con la casa como está hoy. La de ahora no cambia"')}${props().length > 1 ? bt('propQ', 'Quitar esta', 'title="Quita esta propuesta (con Deshacer)"') : ''}</span>` : '') + seg('vista', [['plano', 'Plano'], ['3d', '3D'], ['andar', 'Recorrer']], ui.vista)
+    + (ui.fase === 'prop' && !ui.cli ? `<span class="cs-seg">${props().map(x => bt('prop', esc(x.pn || 'Propuesta 1'), `data-v="${x.id}" class="${x === C ? 'on' : ''}"`)).join('')}${bt('propE', '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/></svg>', 'title="Ponerle nombre a esta propuesta: qué idea es o quién la hace" aria-label="Cambiar el nombre de la propuesta"')}${bt('dupl', 'Duplicar para un cambio', 'title="Hace una copia de la casa con todos sus muebles. Los cambios van en la copia y esta queda como está"')}${props().length > 1 ? bt('propQ', 'Quitar esta', 'title="Quita esta propuesta (con Deshacer)"') : ''}</span>` : '') + seg('vista', [['plano', 'Plano'], ['3d', '3D'], ['andar', 'Recorrer']], ui.vista)
     + (C.pisos.length > 1 ? `<span class="cs-seg">${C.pisos.map((p, i) => bt('piso', esc(p.n), `data-v="${i}" class="${i === ui.piso && !(ui.toda && en3) ? 'on' : ''}"`)).join('')}${en3 ? bt('toda', 'Toda la casa', `class="${ui.toda ? 'on' : ''}"`) : ''}</span>` : en3 ? `<span class="cs-seg">${tg('toda', 'Con cubierta', ui.toda)}</span>` : '');
   $('#csBot').innerHTML = ui.tool !== 'sel' ? `${/^(mover|tam)$/.test(ui.tool) ? `<span class="cs-seg">${bt('parar', 'Escoger')}${bt('tool', 'Mover', `data-v="mover"${ui.tool === 'mover' ? ' class="on"' : ''}`)}${bt('tool', 'Escala', `data-v="tam"${ui.tool === 'tam' ? ' class="on"' : ''}`)}</span>` : ''}<span class="cs-avi"><span>${(dedo() && TXT_DEDO[ui.tool === 'cuarto' && ui.arg === 'Vacío' ? 'vacio' : ui.tool === 'cuarto' && ui.arg === 'Techo' ? 'techo' : ui.tool === 'cuarto' && ui.arg === 'Placa' ? 'placa' : ui.tool]) || (ui.tool === 'cuarto' && ui.arg === 'Vacío' ? TXT.vacio : ui.tool === 'cuarto' && ui.arg === 'Techo' ? TXT.techo : ui.tool === 'cuarto' && ui.arg === 'Placa' ? TXT.placa : TXT[ui.tool]) || ''}${!dedo() && tipDe() ? `<small>${tipDe()}</small>` : ''}</span>${VCB_T.test(ui.tool) ? cajaMedida() : ''}${bt('parar', 'Terminar')}</span>`
     : `${ui.cli || ui.vista === 'andar' ? '' : `<span class="cs-seg">${bt('parar', 'Escoger', 'class="on"')}${bt('tool', 'Mover', 'data-v="mover" title="Tecla M: mover, como en SketchUp"')}${bt('tool', 'Escala', 'data-v="tam" title="Tecla S: cambiar el tamaño, como en SketchUp"')}</span>`}<span class="cs-seg">${ui.cli ? '' : bt('des', 'Deshacer', hist.length ? '' : 'disabled') + bt('reh', 'Rehacer', fut.length ? '' : 'disabled')}${ui.vista !== 'andar' ? bt('encajar', 'Centrar') : bt('vista', 'Volver al 3D', 'data-v="3d" class="on"') + tg('luzReal', 'Luz real', REAL.quiere)}</span>${ui.vista === 'andar' ? '<span class="cs-nota" id="csReal" hidden></span><span class="cs-nota">Toca una flecha o el piso para caminar; toca una puerta, ventana o portón para abrirla o cerrarla</span>' : ''}<span class="cs-seg">${ui.vista === 'plano' ? tg('techos', 'Techos', ui.techos) : ''}${ui.vista !== 'andar' && !(ui.toda && en3) ? tg('med', 'Medidas', ui.med) : ''}${ui.fase === 'prop' && ui.vista !== 'andar' ? tg('color', 'Ver cambios', ui.color) : ''}${en3 ? bt('muros', 'Muros: ' + {auto:'automáticos', altos:'altos', bajos:'bajos'}[ui.muros]) : ''}</span>`;
@@ -16713,6 +16740,7 @@ const AC = {
   skp:() => { ui.skpP = false; $('#csSkp').click(); }, skpP:() => { ui.skpP = true; $('#csSkp').click(); }, volverC:() => usar(casas.find(c => c.id === store.get('cotizador.casaId')) || casas[0]),
   prop(id){ const c = casas.find(x => x.id === id); if (!c || c === C) return; const k = {fase:ui.fase, vista:ui.vista, piso:ui.piso, toda:ui.toda}; if (ui.vista === 'andar') k.vista = '3d';
     usar(c); Object.assign(ui, k); ui.piso = Math.min(k.piso, C.pisos.length - 1); pintar(); },
+  dupl:() => duplicarCasa(C.id),   // los cambios del cliente van en una copia completa (pedido del usuario 29-12-2026); reemplaza a "+ Otra", que empezaba sin muebles
   propN(){ const a = C, g = grp(a); a.pg = g; a.pn = a.pn || 'Propuesta 1'; guardarCasas();
     const n = JSON.parse(JSON.stringify(a)); let i = props().length + 1;
     n.pisos = soloHoy(n.pisos); while (props().some(x => x.pn === 'Propuesta ' + i)) i++; n.id = uid(); delete n.vivo; n.pg = g; n.pn = 'Propuesta ' + i;   // la propuesta nueva arranca con la casa como está hoy (pedido del usuario 23-12-2026)
