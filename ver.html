@@ -2643,7 +2643,7 @@ function guardar(){
   { const t = SINC.txt(pr), ya = new Date().toISOString(); if (EDI.id === pr.id ? EDI.t !== t : !pr.actualizado) pr._ed = ya; else if (!pr._ed) pr._ed = pr.actualizado || ya; EDI.id = pr.id; EDI.t = t; }
   pr.actualizado = new Date().toISOString();
   store.set('cotizador.proyectos', proyectos);
-  store.set('cotizador.actualId', pr.id); programarVivo();
+  store.set('cotizador.actualId', pr.id); programarVivo(); casaAlDia(pr.id);
 }
 
 /* ---------- Espacios: filas, lados (cocina en L) y ajuste de anchos ---------- */
@@ -8759,7 +8759,7 @@ function casaDe(p){ try { return p && CASA.lista().find(c => CASA.cotsDe(c.id).h
 // La cotización usa sus propias cuentas (cu.vendida, valor cerrado, abonos, pagos y su lista de compras); la obra civil va en la casa (c.cu, CASA.cuObra).
 const FS = {k:{}, q:{}, ps:{}, ob:{}, abiertas:new Set(store.get('cotizador.fsAb', []) || [])};   // fase elegida y si se anota abono o pago, por casa
 function conPr(p, fn){ const p0 = pr, R0 = R; pr = p; try { R = calcular(p); return fn(); } finally { pr = p0; R = R0; } }
-const guardaP = p => { if (p === pr) return guardar(); p._ed = p.actualizado = new Date().toISOString(); store.set('cotizador.proyectos', proyectos); programarVivo(); };
+const guardaP = p => { if (p === pr) return guardar(); p._ed = p.actualizado = new Date().toISOString(); store.set('cotizador.proyectos', proyectos); programarVivo(); casaAlDia(p.id); };
 function fasesCasa(c, ps, ob){
   const L = ps.map(x => { const p = x.p, cu = p.cuentas || {}, q = conPr(p, () => ({vc:valorCerrado(), pp:partesCu().length > 0}));
     return {k:p.id, n:(x.t ? TIPOS_ESP[x.t] : 'Sin escoger') + ' · ' + p.numero, p, lu:lugarDe(p, x.cid).t, cot:Math.round(x.v), vend:!!cu.vendida, vc:q.vc, pp:q.pp, ab:sum(cu.abonos || [], a => +a.v || 0), pag:sum(p.pagos || [], a => +a.v || 0) + sum((p.compras || {}).it || [], a => +a.pago || 0)}; });
@@ -14792,6 +14792,7 @@ async function escribirVivo(c, v){
   try { await pon(k); } catch(e){ if (!sinPermiso(e) || !cuentaVivo() || !store.get('cotizador.vivoTok', null)) throw e;   // lo creó este navegador antes de tener cuenta: pasa a la cuenta con el mismo código
     const a = await llaveVivo(); await pideVivo(`${VIVO.url}/d/${c}.json?print=silent&auth=${a.id}`, {method:'DELETE'}); await pon(k); }
 }
+const casaAlDia = id => { if (!SOLO3D) try { CASA.alDia(id); } catch(e){} };   // al arrancar, Casa todavía no existe
 async function pasarVivos(){   // los enlaces de antes quedan en la cotización y en la cuenta; se llama con todo ya sincronizado
   const v = vivosG(); if (!cuentaVivo()) return;
   for (const id of Object.keys(v)){ const p = proyectos.find(x => x.id === id), w = v[id]; if (!p) continue;
@@ -15144,7 +15145,7 @@ async function subirCasasN(){
 }
 async function cicloN(){
   if (!NU.n.on || !NU.listo || !NU.k) return; if (NU.va){ NU.mas = true; return; } NU.va = true; let otra = 0;
-  try { do { NU.mas = false; await bajarN(); await subirN(); } while (NU.mas); await subirSopN().catch(e => console.warn('sop nube', e)); if (!NU.espera){ await pasarVivos(); programarVivo(); }
+  try { do { NU.mas = false; await bajarN(); await subirN(); } while (NU.mas); await subirSopN().catch(e => console.warn('sop nube', e)); if (!NU.espera){ await pasarVivos(); programarVivo(); casaAlDia(); }
     NU.fallos = 0; if (NU.espera) otra = 2000; estadoN(NU.conf ? 'Falta escoger los precios' : 'Al día'); }
   catch(e){ console.error(e); otra = 15000;
     if (e.salir){ NU.n.on = false; store.set('cotizador.nube', NU.n); cerrarN(); otra = 0; estadoN('Vuelve a entrar con tu contraseña.'); }
@@ -15696,7 +15697,7 @@ function movCoc(o, c){ o.traverse(x => { const d = x.userData.mv; if (!d) return
 function abrirCoc(id){ const ab = metaAb(id) ? 0 : 1, pon = (q, v) => { if (ui.vista === 'andar') v ? T.abiertos.add(q) : T.abiertos.delete(q); else (T.ab3 ||= new Map()).set(q, v); };
   if (ab && baseCor(id)) Object.keys(T.movs).forEach(q => { if (q !== id && baseCor(q) === baseCor(id)) pon(q, 0); });
   pon(id, ab); const gv = T.movs[id] && T.movs[id].gav; if (ab && gv) pon(gv, 1); if (!ab) Object.entries(T.movs).forEach(([q, o]) => { if (o.gav === id) pon(q, 0); }); T.sucio = true; return true; }   // el cubiertero va dentro de la gaveta de arriba
-const cotP = c => (C.cots && C.cots[c.pid]) || proyectos.find(p => p.id === c.pid);
+const cotP = c => (C && C.cots && C.cots[c.pid]) || proyectos.find(p => p.id === c.pid);
 /* Cocina de la casa enlazada con Diseño (pedido del usuario 22-12-2026): el espacio "Cocina" lleva sus paredes a una cotización nueva
    y lo que se diseña allá se ve aquí, pegado a esas paredes. La cosa k:'cot' lleva coc = {q: id del espacio, x, z, w: pared del fondo}. */
 function ladosQ(Pi, c){
@@ -17241,11 +17242,15 @@ async function textoC(C){
 }
 /* Enlace de la casa en tiempo real (pedido del usuario 26-12-2026): como el de la cotización, C.vivo = {c: código, on}; en Firebase d/CÓDIGO = {u, v: 'K' + el mismo texto del enlace}.
    Cada vez que se guarda la casa se sube sola; el cliente la ve cambiar con el mismo enlace (3d/#casa=CÓDIGO). Si no cabe (veinte mil letras) o no hay internet, sale el enlace largo de antes. */
-let vivoCT = 0;
+const vivoCT = {}, vivoNo = {};
 function subirC(cs){ return vivoCola = vivoCola.catch(() => 0).then(async () => { const w = cs.vivo; if (!w || !w.on) return; const v = 'K' + await textoC(cs);
   if (v.length >= 2e4){ const e = new Error('casa grande'); e.st = 413; throw e; } if (vivoIdo[w.c] !== v){ await escribirVivo(w.c, v); vivoIdo[w.c] = v; } }); }
-function programarC(ms = 900){ if (!VIVO.url || ui.cli || !C || !C.vivo || !C.vivo.on) return; const cs = C; clearTimeout(vivoCT);
-  vivoCT = setTimeout(() => subirC(cs).catch(e => { console.error(e); if (!e.st && C === cs) programarC(15000); }), ms); }   // sin internet: vuelve a intentar
+function programarC(ms = 900, cs = C){ if (!VIVO.url || ui.cli || !cs || !cs.vivo || !cs.vivo.on) return; clearTimeout(vivoCT[cs.id]);
+  vivoCT[cs.id] = setTimeout(() => { const c = C && C.id === cs.id ? C : casas.find(x => x.id === cs.id); if (!c) return; subirC(c).then(() => { delete vivoNo[c.id]; }).catch(e => { console.error(e); if (!e.st) return programarC(15000, c); const ya = vivoNo[c.id]; vivoNo[c.id] = e.st;   // sin internet: vuelve a intentar
+    if (e.st === 413 && ya !== 413) avisoDeshacer(`La casa "${c.nombre}" ya es muy grande para actualizarse sola en el enlace del cliente. Envíale un enlace nuevo.`); }); }, ms); }
+/* Cambiar un mueble en Diseño también actualiza el enlace de la casa donde está puesto (aviso del usuario 29-12-2026: cambió las puertas y el recorrido seguía con las viejas).
+   Sin id, revisa todas las casas con enlace; solo sube si algo cambió (vivoIdo). vivoNo: las que no se pueden subir desde este equipo */
+function alDia(id){ casas.forEach(c => { if (c.vivo && c.vivo.on && (id || !vivoNo[c.id]) && (!id || c.pisos.some(p => (p.cosas || []).some(o => esCot(o) && o.pid === id)))) programarC(1500, c); }); }
 async function enlaceVivoC(){   // el mismo código siempre para la misma casa
   const cs = C, A = 'abcdefghjkmnpqrstuvwxyz23456789', nuevo = () => [...crypto.getRandomValues(new Uint8Array(10))].map(n => A[n % A.length]).join(''), w0 = cs.vivo; cs.vivo = {c:w0 ? w0.c : nuevo(), on:true};
   try { await subirC(cs); } catch(e){ if (!sinPermiso(e)){ if (!w0) delete cs.vivo; throw e; } cs.vivo = {c:nuevo(), on:true}; try { await subirC(cs); } catch(x){ delete cs.vivo; throw x; } }   // el de antes es de otro equipo
@@ -17348,8 +17353,8 @@ function conectar(){
   const pad = $('#csPad'); pad.addEventListener('pointerdown', ev => { const k = ev.target.dataset.pad; if (k){ ev.preventDefault(); tecla[k] = 1; } }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(e => pad.addEventListener(e, suelta));
 }
 conectar();
-return {cliente, estado:() => C && !ui.cli ? {id:C.id, piso:ui.piso, v:ui.vista, ...Object.fromEntries(UI_V.map(k => [k, ui[k]])), vb:vb.lista ? {...vb} : null, ...(T.cam && T.ctl ? {p:T.cam.position.toArray(), t:T.ctl.target.toArray(), r:[T.cam.rotation.x, T.cam.rotation.y]} : {})} : vuelve, volver:v => { vuelve = v; }, com:() => flotantes(), copia:() => ({casas, obra}), costo:(k, v) => { if (v !== undefined){ obra.p[k] = v; store.set('cotizador.obra', obra); } return +obra.p[k] || 0; }, fotos:() => casas.flatMap(c => [c.guia, ...c.pisos.map(p => p.fondo && p.fondo.k)]).filter(Boolean),
-  abrir(){ const q = casaAbierta(); if (!q){ if (C && ui.vista === 'andar') AC.vista('3d'); C = null; return pintarIni(); } if (!C || C.id !== q.id) usar(q); else pintar(); sincCoc().then(ch => { if (ch) pintar(); }); },   // la casa del proyecto abierto, como en SketchUp (pedido del usuario 22-12-2026)
+return {cliente, alDia, estado:() => C && !ui.cli ? {id:C.id, piso:ui.piso, v:ui.vista, ...Object.fromEntries(UI_V.map(k => [k, ui[k]])), vb:vb.lista ? {...vb} : null, ...(T.cam && T.ctl ? {p:T.cam.position.toArray(), t:T.ctl.target.toArray(), r:[T.cam.rotation.x, T.cam.rotation.y]} : {})} : vuelve, volver:v => { vuelve = v; }, com:() => flotantes(), copia:() => ({casas, obra}), costo:(k, v) => { if (v !== undefined){ obra.p[k] = v; store.set('cotizador.obra', obra); } return +obra.p[k] || 0; }, fotos:() => casas.flatMap(c => [c.guia, ...c.pisos.map(p => p.fondo && p.fondo.k)]).filter(Boolean),
+  abrir(){ const q = casaAbierta(); if (!q){ if (C && ui.vista === 'andar') AC.vista('3d'); C = null; return pintarIni(); } if (!C || C.id !== q.id) usar(q); else pintar(); if (!NU.n.on) alDia(); sincCoc().then(ch => { if (ch) pintar(); }); },   // la casa del proyecto abierto, como en SketchUp (pedido del usuario 22-12-2026)
   nueva(d = {}){ iniD.n = d.n || ''; iniD.cl = d.cl || ''; store.set('cotizador.casaId', ''); store.set('cotizador.abierto', 'casa'); mostrarTab('casa'); },   // casa nueva en blanco, con el nombre y el cliente ya puestos
   nombre(v){ if (v === undefined) return C ? C.nombre : ''; if (v && v !== C.nombre) cambiar(() => { C.nombre = v; }); else pintarPanel(); },
   contexto(p, e){ const q = enCasa(p, e); return q ? casaCtx(q.cs, q.o, q.F) : null; },
