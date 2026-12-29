@@ -8912,12 +8912,13 @@ function renderProyectos(){
   const hc = cs.length ? `<h3 class="pc-t">Casas</h3><div class="pc-g">${prs.map(c => {
     const ps = proyectos.filter(p => deC[p.id] === c).map(p => ({p, t:tipoDe(p), v:totP(p)})).sort((a, b) => (a.t ? ORD.indexOf(a.t) : 99) - (b.t ? ORD.indexOf(b.t) : 99));
     // con varias propuestas el total es el de una sola, la que se está viendo (29-12-2026: antes sumaba las dos cocinas)
-    const gP = cs.filter(x => CASA.prinDe(x) === c), pA = gP.find(x => x.id === idA) || gP.find(x => ps.some(q => deP[q.p.id] === x)) || c, psA = gP.length > 1 ? ps.filter(x => deP[x.p.id] === pA) : ps, psO = ps.filter(x => !psA.includes(x));
+    // Un mueble puesto en el plano de la que se ve es de esa, aunque se haya cotizado en otra; de las otras no salen las vacías (29-12-2026: salían dos cocinas y faltaba el mueble de TV)
+    const gP = cs.filter(x => CASA.prinDe(x) === c), suyas = x => { const s = CASA.cotsDe(x.id); return ps.filter(q => s.has(q.p.id)); }, pA = gP.find(x => x.id === idA) || gP.map(x => [x, suyas(x).filter(q => q.v).length]).sort((a, b) => b[1] - a[1])[0][0], psA = gP.length > 1 ? suyas(pA) : ps, psO = ps.filter(x => !psA.includes(x) && x.v);
     const arq = psA.filter(x => x.t !== 'mob'), mov = psA.filter(x => x.t === 'mob'), mob = sum(psA, x => x.v), ob = CASA.obraDe(pA.id) || {obra:0, falta:0, n:0, g:{}};
     const obs = OB_SUB.map(([n, gs]) => { const z = gs.map(g => ob.g[g]).filter(Boolean); return {n, v:sum(z, x => x.v), c:sum(z, x => x.n), f:sum(z, x => x.falta)}; }).filter((s, i) => i < 2 || s.c);
     const orig = prs.find(x => x !== c && base(x.nombre) === base(c.nombre) && nOp(x) < nOp(c)), nPr = cs.filter(x => CASA.prinDe(x) === c).length, ab = abierta(c), cu = {}; psA.forEach(x => { const n = x.t ? TIPOS_ESP[x.t] : 'Sin escoger'; cu[n] = (cu[n] || 0) + 1; });
     return `<div class="pc${ab ? ' pj-on' : ''}" data-casa="${c.id}" data-q="${esc([c.nombre, c.cliente, ...ps.map(x => x.p.numero)].join(' ').toLowerCase())}"><div class="pj-top">${mini(c)}<div class="pj-tx">${ab ? '<span class="pj-et on">Abierta ahora</span>' : ''}${orig ? '<span class="pj-et">Copia</span>' : ''}<b>${esc(c.nombre)}</b><small>${esc(c.cliente || 'Sin cliente')}${nPr > 1 ? ` · ${nPr} propuestas · el valor es de ${esc(pA.pn || 'Propuesta 1')}` : ''}</small><small>${horaCambio(modC(c)).replace(/^<br>/, '')}</small><div class="pj-mu">${Object.entries(cu).map(([n, k]) => `<span>${n}${k > 1 ? ' × ' + k : ''}</span>`).join('') || '<span>Sin muebles</span>'}</div></div></div>
-      <div class="pj-bt"><b>${mob + ob.obra ? fmt(mob + ob.obra) : ''}</b><button data-pa="pestCasa" title="La abre en otra pestaña del navegador, para trabajar en varias a la vez">Otra pestaña</button><button data-pa="casa" class="pri">Abrir</button></div>${fasesHtml(c, ps, ob)}
+      <div class="pj-bt"><b>${mob + ob.obra ? fmt(mob + ob.obra) : ''}</b><button data-pa="pestCasa" title="La abre en otra pestaña del navegador, para trabajar en varias a la vez">Otra pestaña</button><button data-pa="casa" class="pri">Abrir</button></div>${fasesHtml(c, [...psA, ...ps.filter(x => !psA.includes(x) && (x.p.cuentas || {}).vendida)], ob)}
       <details class="pj-mas" data-fsd="m|${c.id}"${FS.abiertas.has('m|' + c.id) ? ' open' : ''}><summary>Guardar, duplicar o eliminar</summary><div class="bar"><button data-pa="guardaCasa" title="Escribe la casa en un archivo, en la carpeta que escojas">Guardar</button><button data-pa="guardaCasaComo">Guardar como</button><button data-pa="dupCasa" title="Hace otra casa igual, con copia de sus muebles, para probar cambios. Esta queda como está">Duplicar</button><button data-pa="delCasa" class="danger" title="Quitar esta casa con sus propuestas. Se puede deshacer">Eliminar</button></div></details>
       <details class="pj-mas" data-fsd="v|${c.id}"${FS.abiertas.has('v|' + c.id) ? ' open' : ''}><summary>Cotizaciones y valores</summary>
       ${cap(1, 'Mobiliario', mob)}
@@ -8929,7 +8930,7 @@ function renderProyectos(){
       <div class="pc-i"><button data-pa="casa">Ver cantidades en la casa</button></div>
       ${cap(3, 'Iluminación', 0)}${sub('Directa', 0, 'Por cotizar')}${sub('Indirecta', 0, 'Por cotizar')}
       ${cap(4, 'Supervisión de obra', 0)}
-      <div class="pc-f"><span>Total de la casa</span><b>${fmt(mob + ob.obra)}</b></div>${ps.length || ob.n ? '<div class="bar" style="margin-top:8px"><button data-pa="resCasa" class="pri">Ver resumen en una hoja</button></div>' : ''}</details></div>`; }).join('')}</div>` : '';
+      <div class="pc-f"><span>Total de la casa</span><b>${fmt(mob + ob.obra)}</b></div>${ps.length || ob.n ? '<div class="bar" style="margin-top:8px"><button data-pa="resCasa" data-v="' + pA.id + '" class="pri">Ver resumen en una hoja</button></div>' : ''}</details></div>`; }).join('')}</div>` : '';
   if (!proyectos.length){ $('#listaProy').innerHTML = hc + (hc ? '' : '<p class="muted">Aquí van quedando solas las casas y cotizaciones que hagas. Empieza con "+ Nueva cotización" para un mueble, o "+ Casa nueva" para una casa completa.</p><div class="bar"><button type="button" data-guia>Aprender a usarlo</button></div>'); return; }
   const sueltas = proyectos.filter(p => !deC[p.id]).sort((a, b) => editadoP(b) - editadoP(a));   // las que son de una casa ya salen en su tarjeta
   $('#listaProy').innerHTML = hc + (sueltas.length ? `<h3 class="pc-t">Cotizaciones de un solo mueble</h3><div class="pc-g">${sueltas.map(p => { const t = tipoDe(p), tt = t ? TIPOS_ESP[t] : 'Sin escoger', nom = p.cliente || p.proyecto, n = p.modulos.length + sum(itemsMob(p), x => qty(x.it)), ab = !enCasaA && p === pr;
@@ -8990,7 +8991,7 @@ $('#listaProy').addEventListener('click', e => {
   const a = e.target.dataset.pa; if (!a) return;
   const cc = e.target.closest('[data-casa]');
   if (a === 'casa') return abrirCasa(cc.dataset.casa);
-  if (a === 'resCasa') return verResCasa(cc.dataset.casa);
+  if (a === 'resCasa') return verResCasa(e.target.dataset.v || cc.dataset.casa);
   if (a === 'pestCasa') return otraPest('casa', cc.dataset.casa);
   if (a === 'dupCasa') return duplicarCasa(cc.dataset.casa);
   if (a === 'delCasa'){ CASA.borrar(cc.dataset.casa); return renderProyectos(); }   // eliminar desde Proyectos (pedido del usuario 25-12-2026)
