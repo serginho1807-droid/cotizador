@@ -7593,7 +7593,7 @@ async function socioSync(){
     const cu = p.cuentas = p.cuentas || {abonos:[]}, fs = cu.fs = cu.fs || {}; let cambio = false;
     // 1. lo que anotó el socio
     const Q = await pideVivo(await rutaS(L, 'q')) || {};
-    for (const [id, s] of Object.entries(Q)){ let e; try { e = await abrS(L, s); } catch (x) { continue; } if (e.pid !== p.id) continue;
+    for (const [id, s] of Object.entries(Q)){ let e; try { e = await abrS(L, s); } catch (x) { continue; } if (e.pid !== p.id && !(cu.antes || []).includes(e.pid)) continue;
       if (e.f){ try { const fv = await pideVivo(await rutaS(L, 'f/' + id)); if (fv){ await fotosDB.set('sop_' + id, await abrS(L, fv)); fs[id] = 1; } } catch (x) {} }
       const o = {id, ...e.o, ...(e.f ? {foto:'sop_' + id} : {}), anoto:e.quien || ''};
       if (e.tipo === 'abono'){ if (!(cu.abonos = cu.abonos || []).some(x => x.id === id)) cu.abonos.push(o); } else if (!(p.pagos = p.pagos || []).some(x => x.id === id)) p.pagos.push(o);
@@ -7612,11 +7612,26 @@ async function socioSync(){
   } catch (x) { console.warn('socio', x); const e = $('#socEst'); if (e) e.textContent = 'No se pudo compartir: revisa internet.'; }
   finally { SOC.va = false; }
 }
+// El socio veía una versión vieja mientras se trabajaba en otra sin compartir (caso del usuario 29-12-2026): Cuentas avisa y con un botón pasa a ver la abierta
+const mismoProy = (a, b) => a.id !== b.id && !!a.numero && a.numero === b.numero && String(a.cliente || '').trim().toLowerCase() === String(b.cliente || '').trim().toLowerCase();
+async function quitarS(x){ const cx = x.cuentas = x.cuentas || {abonos:[]}; x.socio = false; delete cx.sh; delete x._sh; delete cx.fs; const L = await llaveSocio().catch(() => null); if (!L) return;
+  await pideVivo(await rutaS(L, 'p/' + x.id), {method:'DELETE'}).catch(e => console.warn('socio quitar', e)); await sxQuitar(L, x).catch(e => console.warn('socio quitar', e)); }
+function pintarSocOtra(){ const b = $('#socOtra'); if (!b) return; const o = SOC.ot && SOC.ot.id === pr.id ? SOC.ot.l : []; if (!o.length){ b.innerHTML = ''; return; } const si = compartido(pr), n = sum(o, x => (x.pagos || []).filter(y => !y.eq).length + (x.abonos || []).length);
+  b.innerHTML = `<div style="background:#fbe9e7;border-radius:12px;padding:10px 12px;margin:0 0 10px"><b style="color:#b3261e">${si ? `Tu socio ve también otra versión de ${esc(pr.numero)}` : `Tu socio está viendo otra versión de ${esc(pr.numero)}, no esta`}</b><div class="muted" style="margin:2px 0 8px">${o.map(x => `${esc(x.proyecto || 'Sin nombre')}: ${fmt(x.valor)}`).join(' · ')}. ${si ? 'Los cambios que haces aquí no llegan a esa.' : 'Por eso no le llegan los cambios que haces aquí.'}${n ? ' Los pagos y abonos anotados allá pasan a esta.' : ''}</div><button type="button" data-socesta>${si ? 'Dejar solo esta' : 'Que vea esta'}</button></div>`; }
+async function mirarSocOtra(){ if (SOLO3D || !cfg.socios || !VIVO.url) return; const p = pr; pintarSocOtra(); if (SOC.ot && SOC.ot.id === p.id && Date.now() - SOC.ot.t < 2e4) return; SOC.ot = {id:p.id, t:Date.now(), l:SOC.ot && SOC.ot.id === p.id ? SOC.ot.l : []};
+  try { const L = await llaveSocio(), l = []; for (const s of Object.values(await pideVivo(await rutaS(L, 'p')) || {})){ try { const x = await abrS(L, s); if (mismoProy(x, p)) l.push(x); } catch (e) {} }
+    if (pr === p){ SOC.ot = {id:p.id, t:Date.now(), l}; pintarSocOtra(); } } catch (e) { console.warn('socio otras', e); SOC.ot = null; } }
+async function verEstaSocio(){ const p = pr; SOC.ot = null; await mirarSocOtra(); if (pr !== p) return; const o = SOC.ot && SOC.ot.id === p.id ? SOC.ot.l : []; if (!String(p.cliente || '').trim() || !o.length) return; const cu = p.cuentas = p.cuentas || {abonos:[]};
+  const suma = (A, B) => { (B || []).forEach(x => { if (!x.eq && !A.some(y => y.id === x.id)) A.push(x); }); return A; };
+  for (const x of o){ p.pagos = suma(p.pagos || [], x.pagos); cu.abonos = suma(cu.abonos || [], x.abonos); }
+  cu.antes = [...new Set([...(cu.antes || []), ...o.map(x => x.id)])];   // lo que el socio alcanzó a anotar en la otra también entra aquí
+  p.socio = true; if (!p.socioDe) p.socioDe = miNombreS(); delete cu.sh; delete p._sh; SOC.ot = {id:p.id, t:Date.now(), l:[]}; guardar(); renderPagos(); renderProyectos();
+  for (const x of o) await quitarS(proyectos.find(y => y.id === x.id) || {id:x.id}); guardar(); renderProyectos(); }
 function socioHTML(){
   const clave = cfg.socios;
   if (!clave) return `<div class="soc"><b>Compartir con mi socio</b><p class="muted" style="margin:2px 0 8px">Pon una clave que acuerden los dos (no es tu contraseña). Se pone una sola vez. Después, en cada proyecto que hagan juntos, marcas "Compartir" y los dos ven y anotan sus cuentas en la página de cuentas.</p><div class="bar"><input id="socClave" type="password" placeholder="Clave de socios (mínimo 8)" autocomplete="new-password" style="max-width:16em"><button type="button" data-socclave>Guardar clave</button></div></div>`;
   const pp = cfg.socPre || '', op = (v, t) => `<button type="button" class="pill${pp === v ? ' on' : ''}" data-socpre="${v}">${t}</button>`;
-  return `<div class="soc"><label class="chk"><input type="checkbox" data-socon ${compartido(pr) ? 'checked' : ''}> <b>Compartir este proyecto con mi socio</b></label>
+  return `<div class="soc"><div id="socOtra"></div><label class="chk"><input type="checkbox" data-socon ${compartido(pr) ? 'checked' : ''}> <b>Compartir este proyecto con mi socio</b></label>
     <p class="muted" style="margin:2px 0 6px">${delSocio(pr) ? `Te lo compartió ${esc(pr.socioDe)}. ` : ''}Los dos lo ven y lo cambian todo: diseño, cotización, cuentas y fotos de los espacios. Los cambios pasan solos en unos segundos. Si los dos cambian lo mismo a la vez, quedan las dos versiones en Proyectos.</p>
     <div class="grid"><label class="f"><span>Tu nombre</span><input id="socNom" type="text" value="${esc(cfg.socNombre || '')}" placeholder="${esc(miNombreS())}"><small class="muted">Así le aparece a tu socio</small></label></div>
     <div style="margin:8px 0 4px"><span class="muted" style="font-size:12px">Precios:</span> ${op('mando', 'Mis precios van a mi socio')}${op('recibo', 'Uso los precios de mi socio')}${op('', 'Cada uno los suyos')} <span class="muted" id="sxEst" style="font-size:12px">${esc(SX.txt)}</span></div>
@@ -7631,13 +7646,13 @@ document.addEventListener('click', async ev => {
     // En la página del socio no puede salir una cotización sin cliente ni dos versiones del mismo proyecto (pedido del usuario 22-12-2026)
     if (on.checked && !String(p.cliente || '').trim()){ on.checked = false; return avisoDeshacer('Ponle el nombre del cliente antes de compartirla, para que tu socio sepa de cuál es.'); }
     const otras = on.checked ? proyectos.filter(x => x !== p && x.numero === p.numero && compartido(x)) : [];
-    const quitarS = async x => { const cx = x.cuentas = x.cuentas || {abonos:[]}; x.socio = false; delete cx.sh; delete x._sh; delete cx.fs; const L = await llaveSocio().catch(() => null); if (L){ pideVivo(await rutaS(L, 'p/' + x.id), {method:'DELETE'}).catch(() => {}); sxQuitar(L, x).catch(e => console.warn('socio quitar', e)); } };
     p.socio = on.checked; const cu = p.cuentas = p.cuentas || {abonos:[]}; delete cu.sh; delete p._sh;
     if (on.checked && !p.socioDe) p.socioDe = miNombreS();
     if (!on.checked) await quitarS(p);
     for (const x of otras) await quitarS(x);
     if (otras.length) avisoDeshacer(`La otra versión de ${p.numero} dejó de estar compartida: en la página de tu socio queda solo esta.`);
-    guardar(); renderPagos(); renderProyectos(); }
+    SOC.ot = null; guardar(); renderPagos(); renderProyectos(); }
+  if (ev.target.closest('[data-socesta]')) return verEstaSocio();
   const sp = ev.target.closest('[data-socpre]');
   if (sp){ cfg.socPre = sp.dataset.socpre; delete cfg.socCt; store.set('cotizador.config', cfg); localStorage.removeItem('cotizador.socPh'); renderPagos(); sxToca(); }
 });
@@ -7804,7 +7819,7 @@ function renderPagos0(kP = 'todo', VV = null, CP = null){
     <div class="bar" style="margin-top:8px"><button type="button" data-sopsel="pg">Foto de soporte</button><button type="button" data-pgadd>+ Agregar pago</button>${listasPr(pr).length ? '<button type="button" data-pgtraer>Traer compras del equipo</button>' : ''}<span class="muted" id="pgEst">${pr.compras ? 'Lista del equipo leída: ' + esc(f(pr.compras.leido)) : ''}</span></div><div class="sop-e muted" id="pgSop">${SOP.pend && SOP.pend.q === 'pg' ? `<img src="${SOP.pend.v}" class="sop-m" alt="Soporte"> Foto lista: se guarda con el pago` : ''}</div>
     <div class="scroll" style="margin-top:12px"><table class="tb"><tr><th>Categoría</th><th class="n">Presupuestado</th><th class="n">Pagado</th><th class="n">Se pasó</th></tr>${filas.map(c => { const df = c.pg - c.v;
       return `<tr><td><b>${esc(c.t)}</b>${c.ps.map(lin).join('')}</td><td class="n">${fmt(c.v)}</td><td class="n">${c.pg ? fmt(c.pg) + (c.ps.length > 1 ? `<div class="muted" style="font-size:12px">${c.ps.length} pagos</div>` : '') + (c.v > c.pg ? `<div class="muted" style="font-size:12px">falta ${fmt(c.v - c.pg)}</div>` : '') : '—'}</td><td class="n" style="${df > 0 ? 'color:#b3261e;font-weight:600' : ''}">${df > 0 ? '+' + fmt(df) : c.pg ? '<span class="muted">Va bien</span>' : ''}</td></tr>`; }).join('')}</table></div><input type="file" id="sopFile" accept="image/*" hidden>`;
-  pintarSop(); clearTimeout(SOC.t); SOC.t = setTimeout(socioSync, 1500);
+  pintarSop(); mirarSocOtra(); clearTimeout(SOC.t); SOC.t = setTimeout(socioSync, 1500);
 }
 document.addEventListener('input', ev => {
   if (ev.target.id === 'pgT'){ const C = concProy(); catElegida = catDe(ev.target.value, C); $$('[data-pgcat]').forEach(b => b.classList.toggle('on', b.dataset.pgcat === catElegida)); }
@@ -8866,6 +8881,7 @@ $('#listaProy').addEventListener('click', e => {
     proyectos.splice(i, 1); borroNube(p); store.set('cotizador.proyectos', proyectos);
     if (eraActual){ pr = proyectos[0] || nuevoProyecto(); renderTodo(); }
     renderProyectos();
+    if (compartido(p) && !delSocio(p)) setTimeout(async () => { if (proyectos.some(x => x.id === p.id)) return; const L = await llaveSocio().catch(() => null); if (L) pideVivo(await rutaS(L, 'p/' + p.id), {method:'DELETE'}).catch(() => {}); }, 15000);   // la eliminada también sale de la página de Cuentas (si no se deshizo)
     avisoDeshacer(`Se eliminó la cotización ${p.numero}.`, () => {
       volvioNube(p); proyectos.splice(i, 0, p); store.set('cotizador.proyectos', proyectos);
       if (eraActual){ pr = p; renderTodo(); }
