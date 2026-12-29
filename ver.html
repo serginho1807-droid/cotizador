@@ -9464,6 +9464,8 @@ async function datosPropuesta(btn){
   try {
     try { v3.pu = await fotosPuertas(); } catch (err){ console.warn('foto puerta', err); v3.pu = {}; }
     try { for (const es of grupos) if (!es.id || tipoEsp(es) !== 'mob') v3[es.id] = await capturas(es.id); } catch (err){ /* sin internet: sale sin las vistas 3D */ }
+    // si el mueble está puesto en una casa, la imagen grande sale del recorrido con la luz real (pedido del usuario 29-12-2026)
+    for (const es of grupos) if (es.id && !es.foto && !(pr.imgsProp || {}).hero && (v3[es.id] || []).length){ if (btn) btn.textContent = 'Tomando la foto con luz real…'; try { const f = await CASA.fotoLuz(pr, es.id); if (f){ v3[es.id][3] = f; break; } } catch (err){ console.warn('foto con luz real', err); } }
     for (const es of grupos) if (es.foto){ try { fotos[es.id] = await fotosDB.get(es.foto); } catch(err){} }
   } finally { if (btn){ btn.textContent = txtBtn; btn.disabled = false; } }
   return prevDatos = {pid:pr.id, grupos, v3, fotos};
@@ -11235,17 +11237,30 @@ function rielesGaveta(add, g, xb, yb, zb, bw, Lc){
   add(g, 'Riel oculto', 'TIR', xb + 4, yb, zb - 14, 14, Lc, 12);
   add(g, 'Riel oculto', 'TIR', xb + bw - 18, yb, zb - 14, 14, Lc, 12);
 }
+// Canastas de varilla cromada, una encima de otra (solo dibujo): nb canastas de alto hc desde z0, cada una a "paso" de la anterior; nl = varillas a lo largo del piso
+function canastasVarilla(add, g, x0, x1, y0, y1, z0, paso, nb, hc, nl){
+  const v = 5, L = y1 - y0, V = (x, y, z, dx, dy, dz) => add(g, 'Varilla canasta', 'CROMO', x, y, z, dx, dy, dz);
+  for (let i = 0; i < nb; i++){ const z = z0 + i * paso;
+    [0, hc / 2, hc - v].forEach(h => { [x0, x1 - v].forEach(x => V(x, y0, z + h, v, L, v)); [y0, y1 - v].forEach(y => V(x0, y, z + h, x1 - x0, v, v)); });   // aros
+    for (let k = 1, n = Math.round(L / 45); k < n; k++){ const y = y0 + k * L / n; V(x0, y, z, x1 - x0, 3, 3); [x0, x1 - 3].forEach(x => V(x, y, z, 3, 3, hc)); }   // piso y costados
+    for (let k = 1; k <= nl; k++){ const x = x0 + k * (x1 - x0) / (nl + 1); V(x, y0, z, 3, L, 3); if (nl > 3) [y0, y1 - 3].forEach(y => V(x, y, z, 3, 3, hc)); } }
+}
+// Torre extraíble de 5 canastas de la alacena: rieles abajo y arriba, marco adelante y atrás y las canastas (solo dibujo; pedido del usuario 29-12-2026)
+function torreAlacena3D(add, g, X, Dc, zb, W, ht, L, mover){
+  const cx = X + W / 2, x0 = X + T + 40, x1 = X + W - T - 40, y1 = Dc - 25, y0 = y1 - L, hc = 110, zt = zb + ht;
+  mover(false); [zb, zt - 16].forEach(z => add(g, 'Riel fijo de la torre', 'ACERO', cx - 25, y0, z, 50, L, 16));
+  mover(true); [zb + 16, zt - 32].forEach(z => add(g, 'Riel de la torre', 'ACERO', cx - 16, y0, z, 32, L, 16));
+  [y0, y1 - 16].forEach(y => add(g, 'Marco de la torre', 'ACERO', cx - 16, y, zb + 32, 32, 16, ht - 64));
+  canastasVarilla(add, g, x0, x1, y0 + 18, y1 - 18, zb + 60, (ht - 64 - 60 - hc - 60) / 4, 5, hc, Math.max(4, Math.round((x1 - x0) / 60)));
+  mover(false);
+}
 // Condimentero con riel: riel fijo sobre la base, corredera que sale con el frente y canastas de varilla (solo dibujo; pedido del usuario 29-12-2026)
 function canastasCond(add, g, X, Dc, zc, W, H, L, nb, mover){
-  const v = 5, hc = 80, x0 = X + 30, x1 = X + W - 30, y0 = Dc - L, y1 = Dc - 2, z0 = zc + 50, alto = H - 57 - 30, paso = nb > 1 ? (alto - 50 - hc) / (nb - 1) : 0, xs = [X + 34, X + W - 52];
-  const V = (x, y, z, dx, dy, dz) => add(g, 'Varilla canasta', 'CROMO', x, y, z, dx, dy, dz);
+  const hc = 80, x0 = X + 30, x1 = X + W - 30, y0 = Dc - L, y1 = Dc - 2, z0 = zc + 50, alto = H - 57 - 30, paso = nb > 1 ? (alto - 50 - hc) / (nb - 1) : 0, xs = [X + 34, X + W - 52];
   mover(false); xs.forEach(x => add(g, 'Riel fijo condimentero', 'ACERO', x, y0, zc + T, 18, L, 14));
   mover(true); xs.forEach(x => add(g, 'Riel condimentero', 'ACERO', x + 3, y0, zc + T + 14, 12, L, 14));
   [x0, x1 - 12].forEach(x => { add(g, 'Parante condimentero', 'ACERO', x, y0, zc + T + 28, 12, 12, alto - T - 28); add(g, 'Parante condimentero', 'ACERO', x, y1 - 12, zc + T + 28, 12, 12, alto - T - 28); });   // los de adelante se atornillan al frente
-  for (let i = 0; i < nb; i++){ const z = z0 + i * paso;
-    [0, hc / 2, hc - v].forEach(h => { [x0, x1 - v].forEach(x => V(x, y0, z + h, v, L - 2, v)); [y0, y1 - v].forEach(y => V(x0, y, z + h, x1 - x0, v, v)); });   // aros
-    for (let k = 1, n = Math.round(L / 45); k < n; k++){ const y = y0 + k * L / n; V(x0, y, z, x1 - x0, 3, 3); [x0, x1 - 3].forEach(x => V(x, y, z, 3, 3, hc)); }   // piso y costados
-    [1, 2, 3].forEach(k => V(x0 + k * (x1 - x0) / 4, y0, z, 3, L - 2, 3)); }
+  canastasVarilla(add, g, x0, x1, y0, y1, z0, paso, nb, hc, 3);
 }
 // Caja de una gaveta (costados, frontal/posterior, fondo de 15 mm) + sus rieles
 function cajaGaveta(add, g, est, xb, yb, zb, bw, Lc, hc){
@@ -11607,6 +11622,7 @@ function cajas3D(p, e, conMeson){
         if (riel){   // repisa fija justo encima de la torre (máx. 195 por dentro)
           const ht = Math.min(ALTO_TORRE[1], H - 3*T);
           add(g, 'Repisa fija', est, X + T, m.fondo !== false ? YF : 0, zc + T + ht, Wi, D - 26 - YF, T);
+          torreAlacena3D(add, g, X, Dc, zc + T, W, ht, Math.min(500, Dc - 60), on => { movAct = on && np === 1 ? {key:llave('t'), tipo:'gaveta'} : null; });   // con 1 puerta la torre también sale con un clic
         } else for (let i = 1; i <= ne; i++) add(g, 'Repisa', est, X + T, m.fondo !== false ? YF : 0, zc + T + i * (H - 2*T) / (ne + 1) - T/2, Wi, D - 26 - YF, T);
         if (m.fondo !== false) add(g, 'Fondo', 'FON', X + T, RET_F, zc + T, Wi, F, H - 2*T);
         if (m.luzInt) [X + T, X + W - T - 8].forEach(x => add(g, 'Luz LED interior', 'LED', x, Dc / 2 - 6, zc + T + 5, 8, 12, H - 2*T - 10));
@@ -12620,7 +12636,8 @@ function animarMovs(){
   });
 }
 // El cubiertero (':c') va dentro de la gaveta de arriba de su mueble: no puede quedar abierto con esa gaveta cerrada
-const gavetaDeCub = k => k.endsWith(':c') ? Object.keys(V3.movs || {}).filter(x => x.startsWith(k.slice(0, -1) + 'g')).sort().pop() : null;
+// La torre de la alacena (':t') sale solo con la puerta abierta, y si se cierra la puerta la torre entra
+const gavetaDeCub = k => k.endsWith(':t') ? k.slice(0, -1) + 'p0' : k.endsWith(':c') ? Object.keys(V3.movs || {}).filter(x => x.startsWith(k.slice(0, -1) + 'g')).sort().pop() : null;
 const baseCor = k => (/^(.*):k\d$/.exec(k) || [])[1] || '';
 function marcarAbiertos(keys, abrir){
   const s = new Set(pr.abiertos3D || []);
@@ -15677,7 +15694,7 @@ async function cotG(c){ const p = cotP(c); if (!p) return null; const k = c.pid 
     par.add(m); if (!x.sinBorde && x.mat !== 'LED'){ const eg = new THREE.EdgesGeometry(ge); raya(par, eg.attributes.position.array, m.position); eg.dispose(); } });
   Object.values(movs).forEach(mv => { const d = mv.d, ce = mv.suma.divideScalar(Math.max(1, mv.n)), eje = /^(arriba|abajo|plegable)$/.test(d.tipo) ? new THREE.Vector3(d.dir[0], 0, d.dir[1]).normalize() : new THREE.Vector3(0, 1, 0);
     d.eje = eje.toArray(); d.signo = d.tipo === 'gaveta' ? 1 : ce.clone().applyAxisAngle(eje, .3).sub(ce).dot(new THREE.Vector3(d.out[0], 0, d.out[1])) > 0 ? 1 : -1;
-    const gv = d.key.endsWith(':c') && Object.keys(movs).filter(q => q.startsWith(d.key.slice(0, -1) + 'g')).sort().pop(); if (gv){ d.gav = gv; d.tope = Math.min(d.tope || .38, topes[gv] || .38); } mv.gr.userData.mv = d; });
+    const gv = d.key.endsWith(':t') ? d.key.slice(0, -1) + 'p0' : d.key.endsWith(':c') && Object.keys(movs).filter(q => q.startsWith(d.key.slice(0, -1) + 'g')).sort().pop(); if (gv){ d.gav = gv; d.tope = Math.min(d.tope || .38, topes[gv] || .38); } mv.gr.userData.mv = d; });
   g.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(g);   // lo que de verdad ocupa, también con muebles girados (un escritorio en L)
   cont.forEach(q => raya(g, [q[0] / 1000, q[2] / 1000, q[1] / 1000], {x:0, y:0, z:0}));
   try { for (const d of r.deco || []) await ponerDeco(hostRot(g, d.rot), d); } catch(err){ console.error(err); }   // estufa, poceta, campana, nevera, hornos
@@ -17290,6 +17307,42 @@ async function antesDespues(){
   const a = {f:ui.fase, v:ui.vista, c:ui.color}; if (a.v === 'andar' && T.r) salir(); ui.vista = '3d'; ui.sel = null; ui.color = false; pintarBarra(); pintarFicha(); await iniciar3D(); medir3D(); ui.fase = 'prop'; if (a.v !== '3d') encajar(); const ims = [];
   for (const f of ['hoy', 'prop']){ ui.fase = f; G = grafo(P(), f); await construir(); verMuros(); T.r.render(T.sc, T.cam); const c = document.createElement('canvas'); c.width = T.r.domElement.width; c.height = T.r.domElement.height; c.getContext('2d').drawImage(T.r.domElement, 0, 0); ims.push(c); }
   const w = ims[0].width, h = ims[0].height, c = document.createElement('canvas'), hor = w < h * 1.1, t = Math.round(Math.min(w, h) * .055); c.width = hor ? w * 2 + t : w; c.height = hor ? h + t * 2 : (h + t * 2) * 2; const x = c.getContext('2d'); x.fillStyle = '#f6f4ef'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#1c1c1c'; x.font = `600 ${Math.round(t * .8)}px Georgia,serif`;
+/* Foto de un mueble dentro de su casa, con la Luz real del recorrido, para la imagen grande de la propuesta (pedido del usuario 29-12-2026).
+   Se pone de pie en ese espacio, busca desde dónde se ve completo y sin nada por delante, y deja la casa como estaba. '' = no está puesto en ninguna casa. */
+async function fotoLuz(p, eid){
+  const busca = c => { if (!c) return null; for (let i = 0; i < c.pisos.length; i++){ const o = (c.pisos[i].cosas || []).find(o => esCot(o) && o.pid === p.id && o.eid === eid && o.e !== 'q'); if (o) return {c, i, o}; } return null; };
+  const ab = casaAbierta(), h = busca(C) || busca(ab) || casas.map(busca).find(Boolean); if (!h) return '';
+  const kf = JSON.stringify([h.c.pisos, h.c.cub, p.espacios, p.modulos, p.abiertos3D, p.cobros, p.lucesOff3D]); if (fotoLuz.k === kf) return fotoLuz.v;
+  const C0 = C, a = {fase:ui.fase, vista:ui.vista, piso:ui.piso, toda:ui.toda, sel:ui.sel, color:ui.color}, q0 = REAL.quiere, len = REAL.lento, abi = new Set(T.abiertos); let url = '', tam = null, pr0 = 1;
+  try {
+    C = h.c; Object.assign(ui, {fase:'prop', vista:'andar', piso:h.i, toda:false, sel:null, color:false}); G = grafo(P(), ui.fase); REAL.quiere = 0; await iniciar3D(); T.abiertos.clear(); await construir();
+    (p.abiertos3D || []).forEach(k => { const id = 'coc' + h.o.id + ':' + k; if (T.movs[id]) T.abiertos.add(id); }); pasoAb(true); T.mundo.updateMatrixWorld(true);
+    const caja = T.cosas[h.o.id], W = 1900, H = 1040; if (!caja) return '';
+    tam = T.r.getSize(new THREE.Vector2()); pr0 = T.r.getPixelRatio();
+    if (!verDesde(h.o, W / H)) return '';
+    T.r.setPixelRatio(1); T.r.setSize(W, H, false); const inf = await REAL.encender(); if (!REAL.on) return '';
+    REAL.lento = false; if (T.fl) T.fl.visible = false; if (T.aro) T.aro.visible = false; T.r.toneMappingExposure *= 1.3; T.r.render(T.sc, T.cam); url = T.r.domElement.toDataURL('image/jpeg', .92); fotoLuz.k = kf; fotoLuz.v = url;
+  } finally {
+    REAL.apagar(); REAL.quiere = q0; REAL.lento = len; if (tam){ T.r.setPixelRatio(pr0); T.r.setSize(tam.x || 1, tam.y || 1); } T.abiertos.clear(); abi.forEach(k => T.abiertos.add(k));
+    C = C0; Object.assign(ui, a); if (C) G = grafo(P(), ui.fase); T.cam.fov = a.vista === 'andar' ? fovA() : 36; T.cam.updateProjectionMatrix(); T.ctl.enabled = a.vista !== 'andar'; ui.encaja = true;   // al volver a Casa se arma otra vez
+  }
+  return url;
+}
+// Pone la cámara de pie dentro del cuarto, un poco de lado, donde el mueble cabe completo con el lente más cerrado
+function verDesde(o, asp){
+  const c = G.caras.find(q => dentro(o.x, o.z, q.pts)) || G.caras.find(q => alasDe(o).some(l => dentro(l.p[0] + l.n[0] * (l.d / 2 + .4), l.p[1] + l.n[1] * (l.d / 2 + .4), q.pts))); if (!c) return false;
+  const as = alasDe(o), alto = Math.min(2.4, medC(o).h), pts = as.flatMap(l => [-1, 1].flatMap(k => [-1, 1].flatMap(d => [0, alto].map(y => new THREE.Vector3(l.p[0] + l.u[0] * l.w / 2 * k + l.n[0] * l.d / 2 * d, y, l.p[1] + l.u[1] * l.w / 2 * k + l.n[1] * l.d / 2 * d)))));
+  const ctr = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()), L = as.reduce((b, l) => l.w > b.w ? l : b), co = solidas(P()), cam = new THREE.PerspectiveCamera(60, asp, .05, 200), v = new THREE.Vector3(), l = [], bx = new THREE.Box3(), alt = [];
+  T.cosas[o.id].traverse(m => { if (!m.isMesh || m.userData.esB) return; bx.setFromObject(m); if (bx.max.y > 1.7 && bx.min.y < 1.3 && bx.max.y - bx.min.y > .5) alt.push(bx.getCenter(new THREE.Vector3())); });   // torres y nevera: mejor al fondo, que no tapen el mesón
+  const tor = alt.length ? alt.reduce((a, q) => a.add(q), new THREE.Vector3()).divideScalar(alt.length) : null;
+  for (let i = 1; i < 24; i++) for (let j = 1; j < 24; j++){ const x = c.bb[0] + (c.bb[2] - c.bb[0]) * i / 24, z = c.bb[1] + (c.bb[3] - c.bb[1]) * j / 24; if (!dentro(x, z, c.pts) || tapa([x, z], G, co, .22)) continue;
+    const dx = x - L.p[0], dz = z - L.p[1], n = dx * L.n[0] + dz * L.n[1], u = dx * L.u[0] + dz * L.u[1]; if (n < .9) continue; cam.position.set(x, 1.55, z); let my = 0, mira = ctr.clone();
+    for (let t = 0; t < 4; t++){ cam.lookAt(mira.x, 1.12, mira.z); cam.updateMatrixWorld(); let a = 1e9, b = -1e9; my = 0; for (const q of pts){ v.copy(q).applyMatrix4(cam.matrixWorldInverse); if (v.z > -.15){ my = 9; break; } const X = v.x / -v.z, Y = Math.abs(v.y / v.z); a = Math.min(a, X); b = Math.max(b, X); my = Math.max(my, Y, Math.abs(X) / asp); } if (my > 8) break; const m = (a + b) / 2, d = new THREE.Vector3(m, 0, -1).applyQuaternion(cam.quaternion); mira = cam.position.clone().addScaledVector(d, 4); }   // centra el mueble de lado a lado
+    if (my > 8) continue; const fov = 2 * Math.atan(my * 1.1) * 180 / Math.PI, an = Math.abs(Math.atan2(u, n)) * 180 / Math.PI; l.push({x, z, mira, fov:Math.max(34, Math.min(74, fov)), p:Math.max(0, fov - 52) * .8 + Math.max(0, fov - 72) * 5 + Math.abs(an - 35) * .6 + (tor ? Math.max(0, Math.hypot(x - ctr.x, z - ctr.z) - Math.hypot(x - tor.x, z - tor.z)) * 14 : 0)}); }
+  l.sort((a, b) => a.p - b.p); const ry = new THREE.Raycaster(), ob = [], prop = T.cosas[o.id]; T.mundo.traverseVisible(m => { if (!m.isMesh || m.userData.esB) return; for (let q = m; q; q = q.parent) if (q === prop) return; ob.push(m); });
+  let mj = null; for (const q of l.slice(0, 40)){ const de = new THREE.Vector3(q.x, 1.55, q.z); let t = 0; as.forEach(w => [-.45, -.2, .1, .3, .45].forEach(k => [.7, 1.8].forEach(y => { if (y > alto) return; const a = new THREE.Vector3(w.p[0] + w.u[0] * w.w * k + w.n[0] * (w.d / 2 + .06), y, w.p[1] + w.u[1] * w.w * k + w.n[1] * (w.d / 2 + .06)), d = a.distanceTo(de); ry.set(de, a.sub(de).normalize()); ry.far = d; if (ry.intersectObjects(ob, false).length) t++; }))); q.p += t * 9; if (!mj || q.p < mj.p) mj = q; if (!t) break; }
+  if (!mj) return false; T.cam.position.set(mj.x, 1.55, mj.z); T.cam.rotation.order = 'YXZ'; T.cam.lookAt(mj.mira.x, 1.12, mj.mira.z); T.cam.aspect = asp; T.cam.fov = mj.fov; T.cam.updateProjectionMatrix(); T.cam.updateMatrixWorld(); return true;
+}
   ims.forEach((im, i) => { const X = hor ? i * (w + t) : 0, Y = hor ? 0 : i * (h + t * 2); x.fillText(i ? 'La propuesta' : 'Cómo está hoy', X + t * .6, Y + t * 1.35); x.drawImage(im, X, Y + t * 2); });
   ui.fase = a.f; ui.vista = a.v; ui.color = a.c; ui.encaja = a.v === 'andar'; pintar(); c.toBlob(async b => descargar(archivo(`${C.nombre} antes y despues.png`), new Uint8Array(await b.arrayBuffer()), 'image/png'));
 }
@@ -17381,7 +17434,7 @@ return {cliente, alDia, estado:() => C && !ui.cli ? {id:C.id, piso:ui.piso, v:ui
     quitar(id){ const i = casas.findIndex(x => x.id === id); if (i < 0) return; casas.splice(i, 1); store.set('cotizador.casas', casas); if (C && C.id === id){ C = null; if (casas.length) usar(casas[0]); } try { pintar(); } catch(x){} },
     ponerObra(p){ obra.p = p; store.set('cotizador.obra', obra); try { pintar(); } catch(x){} } },
   sumar(d){ if (Array.isArray(d.casas)){ d.casas.forEach(c => { if (c && c.id && Array.isArray(c.pisos) && !casas.some(x => x.id === c.id)) casas.push(c); }); store.set('cotizador.casas', casas); } if (d.obra && d.obra.p){ obra.p = {...d.obra.p, ...obra.p}; store.set('cotizador.obra', obra); } },
-  _:{elecLay, techoC, ui, T, get C(){ return C; }, get G(){ return G; }, cantidades, losaEn, cuentas, agregarMuro, huecosCol, listaObra, cambiar, caminarA, rutaPaso, rejaRec, caminosRec, pisoTocado, revisar, get REV(){ return REV; }, AC, grafo, usar, enlaceC, ejemplo, vb}};
+  fotoLuz, _:{elecLay, techoC, ui, T, get C(){ return C; }, get G(){ return G; }, cantidades, losaEn, cuentas, agregarMuro, huecosCol, listaObra, cambiar, caminarA, rutaPaso, rejaRec, caminosRec, pisoTocado, revisar, get REV(){ return REV; }, AC, grafo, usar, enlaceC, ejemplo, vb}};
 })();
 /* ---------- Recorrido realista de Casa (pedido del usuario 27-12-2026) ----------
    Al entrar a Recorrer: la luz de las ventanas, las lámparas y las cintas rebota por la casa (se calcula en segundo plano y queda en una
