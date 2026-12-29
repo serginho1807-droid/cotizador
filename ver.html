@@ -8694,7 +8694,7 @@ function renderProyectos(){
     const ps = proyectos.filter(p => deC[p.id] === c).map(p => ({p, t:tipoDe(p), v:calcular(p).total})).sort((a, b) => (a.t ? ORD.indexOf(a.t) : 99) - (b.t ? ORD.indexOf(b.t) : 99));
     const arq = ps.filter(x => x.t !== 'mob'), mov = ps.filter(x => x.t === 'mob'), mob = sum(ps, x => x.v), ob = CASA.obraDe(c.id) || {obra:0, falta:0, n:0, g:{}};
     const obs = OB_SUB.map(([n, gs]) => { const z = gs.map(g => ob.g[g]).filter(Boolean); return {n, v:sum(z, x => x.v), c:sum(z, x => x.n), f:sum(z, x => x.falta)}; }).filter((s, i) => i < 2 || s.c);
-    return `<div class="pc" data-casa="${c.id}"><div class="pc-h"><div><b>${esc(c.nombre)}</b><small>${esc(c.cliente || 'Sin cliente')}${horaCambio(Math.max(0, ...cs.filter(x => CASA.prinDe(x) === c).map(x => x.mod || 0)))}</small></div><span class="bar" style="flex-wrap:wrap;justify-content:flex-end"><button data-pa="guardaCasa">Guardar</button><button data-pa="guardaCasaComo">Guardar como</button><button data-pa="delCasa" title="Quitar esta casa con sus propuestas. Se puede deshacer">Eliminar</button><button data-pa="casa" class="pri">Abrir casa</button></span></div>
+    return `<div class="pc" data-casa="${c.id}"><div class="pc-h"><div><b>${esc(c.nombre)}</b><small>${esc(c.cliente || 'Sin cliente')}${horaCambio(Math.max(0, ...cs.filter(x => CASA.prinDe(x) === c).map(x => x.mod || 0)))}</small></div><span class="bar" style="flex-wrap:wrap;justify-content:flex-end"><button data-pa="guardaCasa">Guardar</button><button data-pa="guardaCasaComo">Guardar como</button><button data-pa="dupCasa" title="Hace otra casa igual, con copia de sus muebles, para probar cambios. Esta queda como está">Duplicar</button><button data-pa="delCasa" title="Quitar esta casa con sus propuestas. Se puede deshacer">Eliminar</button><button data-pa="casa" class="pri">Abrir casa</button></span></div>
       ${cap(1, 'Mobiliario', mob)}
       ${sub('Arquitectónico', sum(arq, x => x.v), 'Cocina, closets, escritorios, mueble de TV')}${arq.map(fila).join('')}
       ${sub('Móvil', sum(mov, x => x.v), 'Sofás, sillas y mesas')}${mov.map(fila).join('')}
@@ -8712,6 +8712,24 @@ function renderProyectos(){
       <td class="n">${p.modulos.length + sum(itemsMob(p), x => qty(x.it))}</td><td class="n">${fmt(calcular(p).total)}</td>
       <td class="bar" style="justify-content:flex-end"><button data-pa="abrir">Abrir</button><button data-pa="guardaArch">Guardar</button><button data-pa="guardaArchComo">Guardar como</button><button data-pa="dup">Duplicar</button><button data-pa="del" class="danger">Eliminar</button></td></tr>`).join('')}</table>`;
 }
+/* Duplicar una casa (pedido del usuario 29-12-2026: "hacer modificaciones en otro proyecto para dejar el que llevo igual"): copia todas sus propuestas y todas sus cotizaciones,
+   cada una con su id y su número, sin nada compartido con la primera (ni enlaces del cliente, ni marcas de la nube o del socio, ni abonos, pagos y compras). Abre la copia */
+function duplicarCasa(id){
+  const todas = CASA.lista(), c0 = todas.find(x => x.id === id); if (!c0) return;
+  const g = CASA.prinDe(c0), cs = todas.filter(x => CASA.prinDe(x) === g), ids = new Set(cs.flatMap(c => [...CASA.cotsDe(c.id), ...c.pisos.flatMap(q => (q.cosas || []).flatMap(o => [o.pid, o.cot]))]).filter(Boolean));
+  const base = (g.nombre || 'Casa').replace(/ · opción \d+$/, ''); let k = 2; while (todas.some(x => x.nombre === `${base} · opción ${k}`)) k++; const nom = `${base} · opción ${k}`;
+  const nid = new Map(cs.map(c => [c.id, uid()])), pid = new Map(), pg = nid.get(g.id), antes = pr, abAntes = store.get('cotizador.abierto', 'cot'), casaAntes = store.get('cotizador.casaId', null), cot = proyectos.filter(p => ids.has(p.id));
+  const nuevas = cot.map(p => { const c = sinMarcaN(clone(p)), sn = siguienteNumero(); for (const x of ['vivo', '_sr', '_sh', 'socio', 'cuentas', 'pagos', 'compras']) delete c[x];
+    c.id = uid(); pid.set(p.id, c.id); c._n = sn.n; c.numero = sn.txt; store.set('cotizador.consecutivo', sn.n); if (p.casa) c.casa = nid.get(p.casa) || pg; if (c.proyecto && g.nombre) c.proyecto = c.proyecto.replace(g.nombre, () => nom); return c; });
+  const casasN = cs.map(c => { const n = clone(c); delete n.vivo; delete n.cu; n.id = nid.get(c.id); n.nombre = nom; n.mod = Date.now(); if (cs.length > 1 || n.pg) n.pg = pg;
+    n.pisos.forEach(q => (q.cosas || []).forEach(o => { if (pid.has(o.pid)) o.pid = pid.get(o.pid); if (pid.has(o.cot)) o.cot = pid.get(o.cot); })); return n; });
+  proyectos.unshift(...nuevas); store.set('cotizador.proyectos', proyectos); casasN.forEach(n => CASA.nube.agregar(n));
+  if (nuevas.length){ pr = nuevas[Math.max(0, cot.indexOf(antes))]; store.set('cotizador.actualId', pr.id); renderTodo(); }   // que Diseño y Cotización no se queden en un mueble de la primera
+  abrirCasa(pg); renderProyectos();
+  avisoDeshacer(`Estás en la copia: "${nom}"${nuevas.length ? `, con ${nuevas.length} ${nuevas.length === 1 ? 'mueble' : 'muebles'}` : ''}. "${g.nombre}" queda como estaba.`, () => {
+    nuevas.forEach(n => { const i = proyectos.indexOf(n); if (i >= 0) proyectos.splice(i, 1); borroNube(n); }); store.set('cotizador.proyectos', proyectos); casasN.forEach(n => CASA.nube.quitar(n.id));
+    pr = proyectos.includes(antes) ? antes : proyectos[0] || nuevoProyecto(); store.set('cotizador.actualId', pr.id); store.set('cotizador.abierto', abAntes); store.set('cotizador.casaId', casaAntes); renderTodo(); renderProyectos(); mostrarTab('proy'); });
+}
 function abrir(p){ pr = p; store.set('cotizador.actualId', p.id); store.set('cotizador.abierto', 'cot'); renderTodo(); mostrarTab('cot'); }
 $('#listaProy').addEventListener('change', e => { const cc = e.target.closest('[data-casa]'); if (cc && e.target.dataset.fsval !== undefined) faseAccion(e, cc); });
 $('#listaProy').addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.fsd; if (!d) return; e.target.open ? FS.abiertas.add(d) : FS.abiertas.delete(d); store.set('cotizador.fsAb', [...FS.abiertas]); }, true);
@@ -8721,6 +8739,7 @@ $('#listaProy').addEventListener('click', e => {
   const cc = e.target.closest('[data-casa]');
   if (a === 'casa') return abrirCasa(cc.dataset.casa);
   if (a === 'resCasa') return verResCasa(cc.dataset.casa);
+  if (a === 'dupCasa') return duplicarCasa(cc.dataset.casa);
   if (a === 'delCasa'){ CASA.borrar(cc.dataset.casa); return renderProyectos(); }   // eliminar desde Proyectos (pedido del usuario 25-12-2026)
   if (a === 'guardaCasa' || a === 'guardaCasaComo') return ARCH.guardar('casa', cc.dataset.casa, a === 'guardaCasaComo');
   if (a === 'nuevaC'){ const c = CASA.lista().find(x => x.id === cc.dataset.casa); pr = nuevoProyecto(); pr.casa = c.id; pr.cliente = c.cliente || ''; pr.proyecto = c.nombre; store.set('cotizador.abierto', 'cot'); guardar(); renderTodo(); mostrarTab('cot'); return; }
@@ -12340,7 +12359,7 @@ function abrirDis(){
   const e = espDis(), ini = $('#disIni');
   ini.hidden = !!e; document.querySelector('.ds').classList.toggle('ini', !e);
   if (!e){ DIS.sel = null; $('#disEd').hidden = true; ['#disMed', '#disCol', '#disPie', '#disCat', '#disGr'].forEach(s => { $(s).innerHTML = ''; });
-const cs = proyectos.filter(p => p !== pr && cotEnDis(p) && p.modulos.length).slice(0, 4);   // la pestaña está siempre, aunque lo abierto no sea cocina
+const cs = proyectos.filter(p => p !== pr && cotEnDis(p) && p.modulos.length).filter(delProy()).slice(0, 4);   // la pestaña está siempre, aunque lo abierto no sea cocina
     ini.innerHTML = `<div><h2>¿Qué vas a diseñar?</h2><p class="muted" style="margin-top:0">Lo que tienes abierto no se arma aquí. Queda guardado en Proyectos.</p><div class="ds-op" style="justify-content:center">${TN_DIS}</div>${cs.length ? `<p class="muted" style="margin:18px 0 6px">O sigue con una que ya tienes:</p><div style="display:flex;flex-direction:column;gap:6px">${cs.map(p => `<button type="button" data-dcoc="${p.id}" style="text-align:left">${esc([p.numero, p.cliente, p.proyecto].filter(Boolean).join(' · '))}</button>`).join('')}</div>` : ''}</div>`;
     return; }
   document.querySelector('.ds').classList.toggle('par', !!DIS.par); if (DIS.par){ DIS.sel = DIS.dsel = null; if (!objOb()) DIS.ob = null; }
@@ -12480,9 +12499,13 @@ document.addEventListener('click', ev => { const b = ev.target.closest('[data-no
   i.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); }); i.addEventListener('change', e => e.stopPropagation()); i.addEventListener('blur', () => fin(true)); });
 // Arriba del panel: qué cocina está abierta, cambiar a otra o empezar una nueva (pedido del usuario 17-12-2026)
 const TN_DIS = [['cocina', 'Cocina'], ['closet', 'Closet'], ['estudio', 'Estudio'], ['separador', 'Separador']].map(([k, n]) => `<button type="button" data-dis="nueva-${k}">${n}</button>`).join('');   // qué se empieza (27-12-2026: desde una cocina no había cómo llegar al estudio)
+// Solo lo del mismo proyecto (pedido del usuario 28-12-2026: "están hasta los que hice para otro proyecto"): lo de la misma casa (con sus propuestas) o del mismo cliente.
+// Sin casa ni cliente, solo las que tampoco tienen. Lo de otros proyectos se abre desde Proyectos
+function delProy(p = pr){ const en = new Map(), k = q => String(q.cliente || '').trim().toLowerCase().replace(/\s+/g, ' '), cl = k(p); try { CASA.lista().forEach(c => { const g = CASA.prinDe(c).id; CASA.cotsDe(c.id).forEach(i => { if (!en.has(i)) en.set(i, g); }); }); } catch(x){}
+  const g = en.get(p.id) || ''; return q => { const h = en.get(q.id) || ''; if (g && h) return g === h; return cl ? k(q) === cl : !g && !h && !k(q); }; }
 function pintarProyDis(){
-  const l = proyectos.filter(p => p !== pr && cotEnDis(p) && p.modulos.length), n = p => esc([p.cliente, p.proyecto].filter(Boolean).join(' · ') || [(p.espacios[0] || {}).nombre || 'Cocina', p.numero].filter(Boolean).join(' · '));
-  document.querySelectorAll('[data-pnv="dis"]').forEach(h => { h.innerHTML = `<select data-dproy aria-label="Cocina abierta" title="Cambiar a otra cocina">${[pr, ...l].map(p => `<option value="${p.id}" ${p === pr ? 'selected' : ''}>${n(p)}</option>`).join('')}</select>${lapizN('Ponerle el nombre del cliente')}<button type="button" class="pri" data-dis="nueva" title="Empezar un mueble nuevo. Este queda guardado">+ Nuevo</button><div class="ds-op ds-tn" hidden>${TN_DIS}</div>`; });
+  const suya = delProy(), l = proyectos.filter(p => p !== pr && cotEnDis(p) && p.modulos.length && suya(p)), n0 = p => esc([p.cliente, p.proyecto].filter(Boolean).join(' · ') || [(p.espacios[0] || {}).nombre || 'Cocina', p.numero].filter(Boolean).join(' · ')), nn = [pr, ...l].map(n0), n = p => { const t = n0(p); return p.numero && nn.filter(x => x === t).length > 1 && !t.includes(esc(p.numero)) ? `${t} · ${esc(p.numero)}` : t; };   // dos con el mismo nombre: con su número
+  document.querySelectorAll('[data-pnv="dis"]').forEach(h => { h.innerHTML = `<select data-dproy aria-label="Cocina abierta" title="Los muebles de este proyecto. Los de otros están en Proyectos">${[pr, ...l].map(p => `<option value="${p.id}" ${p === pr ? 'selected' : ''}>${n(p)}</option>`).join('')}</select>${lapizN('Ponerle el nombre del cliente')}<button type="button" class="pri" data-dis="nueva" title="Empezar un mueble nuevo. Este queda guardado">+ Nuevo</button><div class="ds-op ds-tn" hidden>${TN_DIS}</div>`; });
 }
 function pintarBarrasDis(){
   const e = espDis(); if (!e) return; pintarProyDis();
