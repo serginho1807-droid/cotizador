@@ -1439,10 +1439,52 @@ const qty = m => Math.max(1, Math.floor(+m.cant || 1));
 // Vista 3D para el cliente (pedido del usuario 05-12-2026): ver.html (copia que hace publicar.ps1) o #c3d=… → solo el visor, sin precios a la vista y sin tocar lo guardado
 const SOLO3D = document.documentElement.hasAttribute('data-solo3d') || /^#(c3d|3d|casa)=/.test(location.hash), SOLOCASA = /^#casa=/.test(location.hash);
 if (SOLO3D) document.body.classList.add(SOLOCASA ? 'solocasa' : 'solo3d');
+/* Varias pestañas a la vez (pedido del usuario 29-12-2026): qué está abierto es de cada pestaña (POR_PEST, en sessionStorage). Las listas (proyectos y casas) son de todas:
+   antes de guardar se junta lo que otra pestaña haya escrito, pieza por pieza (SINC), y lo que cambia en una llega solo a las otras (evento storage). */
+const POR_PEST = new Set(['cotizador.actualId', 'cotizador.abierto', 'cotizador.casaId']), LISTAS = new Set(['cotizador.proyectos', 'cotizador.casas']);
+if (!SOLO3D) try { const m = /^#abrir=(casa|cot):([\w-]+)$/.exec(location.hash);   // "Otra pestaña" en Proyectos
+  if (m){ sessionStorage.removeItem('cotizador.hist'); sessionStorage.setItem('cotizador.abierto', JSON.stringify(m[1])); sessionStorage.setItem(m[1] === 'casa' ? 'cotizador.casaId' : 'cotizador.actualId', JSON.stringify(m[2]));
+    sessionStorage.setItem('cotizador.lugar', JSON.stringify({t:m[1]})); history.replaceState(null, '', location.pathname + location.search); } } catch(e){}
+if (!SOLO3D) try { POR_PEST.forEach(k => { const v = localStorage.getItem(k); if (sessionStorage.getItem(k) === null && v !== null) sessionStorage.setItem(k, v); }); } catch(e){}   // la pestaña nueva arranca en lo último, y de ahí sigue por su cuenta
 const store = {
-  get(k, d){ if (SOLO3D) return d; try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
-  set(k, v){ if (SOLO3D) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} if (k === 'cotizador.proyectos' || k === 'cotizador.config') tocoNube(); }
+  get(k, d){ if (SOLO3D) return d; try { const v = (POR_PEST.has(k) ? sessionStorage.getItem(k) : null) ?? localStorage.getItem(k); if (LISTAS.has(k)) SINC.ult[k] = v; return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ if (SOLO3D) return; try { LISTAS.has(k) ? SINC.guardar(k, v) : localStorage.setItem(k, JSON.stringify(v)); if (POR_PEST.has(k)) sessionStorage.setItem(k, JSON.stringify(v)); } catch(e){} if (k === 'cotizador.proyectos' || k === 'cotizador.config') tocoNube(); }
 };
+const SINC = {ult:{},   // ult[lista]: lo último que esta pestaña leyó o escribió
+  txt:o => JSON.stringify(o, (k, v) => k === 'actualizado' || k === '_nr' || k === '_nh' || k === '_sr' || k === '_sh' ? undefined : v),
+  marcas(a, b){ for (const [r, h] of [['_nr', '_nh'], ['_sr', '_sh']]) if ((+b[r] || 0) > (+a[r] || 0)){ a[r] = b[r]; if (b[h] === undefined) delete a[h]; else a[h] = b[h]; } return a; },   // hasta qué versión va en la nube: siempre la más nueva
+  abierto:(k, id) => k === 'cotizador.casas' ? CASA.nube.abierta() === id : pr.id === id,
+  // Junta "mia" con lo que hay guardado. Deja en su sitio los objetos de esta pestaña y devuelve lo que llegó de otra
+  juntar(k, mia, hay, deFuera){
+    const de = t => new Map((JSON.parse(t || '[]') || []).map(o => [o.id, o])), B = de(this.ult[k]), D = de(hay), ids = new Set(mia.map(o => o.id)), q = {cambio:[], fuera:[], nuevos:[]};
+    for (let i = mia.length - 1; i >= 0; i--){ const o = mia[i], b = B.get(o.id), d = D.get(o.id), abre = !deFuera && this.abierto(k, o.id);
+      if (!d){ if (b && !(abre && this.txt(o) !== this.txt(b))){ mia.splice(i, 1); q.fuera.push(o.id); } continue; }   // la eliminaron en otra pestaña
+      const td = this.txt(d); if ((b && this.txt(b) === td) || this.txt(o) === td || (abre && b && this.txt(o) !== this.txt(b))){ this.marcas(o, d); continue; }
+      this.marcas(d, o); Object.keys(o).forEach(x => delete o[x]); Object.assign(o, d); if (k === 'cotizador.proyectos') migrar(o); q.cambio.push(o.id); }
+    const n = [...D.values()].filter(d => !ids.has(d.id) && !B.has(d.id)); if (k === 'cotizador.proyectos') n.forEach(migrar); mia.unshift(...n); q.nuevos = n.map(o => o.id);
+    return q; },
+  guardar(k, v){ const hay = localStorage.getItem(k); let q = null;
+    if (hay !== null && this.ult[k] !== undefined && hay !== this.ult[k]) try { q = this.juntar(k, v, hay, false); } catch(e){ console.warn('sinc', e); }
+    const t = JSON.stringify(v); localStorage.setItem(k, t); this.ult[k] = t; if (q) setTimeout(() => this.ver(k, q), 0); },
+  llego(k){ const hay = localStorage.getItem(k); if (hay === null || hay === this.ult[k]) return;
+    const q = this.juntar(k, k === 'cotizador.casas' ? CASA.nube.lista() : proyectos, hay, true); this.ult[k] = hay; this.ver(k, q); if (k === 'cotizador.proyectos') tocoNube(); else if (window.NUBE_LISTA && NU.n.on) programarN(1500); },
+  ver(k, q){   // vuelve a pintar solo si cambió algo que está a la vista
+    if (!q.cambio.length && !q.fuera.length && !q.nuevos.length) return; const t = (document.querySelector('.tab.on') || {}).id;
+    if (k === 'cotizador.casas') CASA.nube.llego(q);
+    else { if (q.fuera.includes(pr.id)){ pr = proyectos[0] || nuevoProyecto(); store.set('cotizador.actualId', pr.id); q.cambio.push(pr.id); avisoDeshacer('Lo que tenías abierto aquí se eliminó en otra pestaña.'); }
+      if (q.cambio.includes(pr.id)){ HIST.restaurando = true; try { verCambioN(); } finally { HIST.restaurando = false; } Object.assign(HIST, {pila:[], rehacer:[], pid:pr.id, ultimo:textoHist(), t:0}); }
+      if (t === 't-casa') CASA.nube.llego({cambio:[], fuera:[]}); }
+    if (t === 't-proy') renderProyectos(); }
+};
+if (!SOLO3D){
+  const LL = {'cotizador.proyectos':k => SINC.llego(k), 'cotizador.casas':k => SINC.llego(k),
+    'cotizador.obra':() => CASA.nube.ponerObra((store.get('cotizador.obra', null) || {}).p || {}), 'cotizador.disenos':() => { DISENOS = store.get('cotizador.disenos', []); }, 'cotizador.fotosHerr':() => { FOTOS_H = store.get('cotizador.fotosHerr', {}) || {}; },
+    'cotizador.config':() => { const c = store.get('cotizador.config', null); if (!c || JSON.stringify(c) === JSON.stringify(cfg)) return; cfg = ponerMC(migrarCfg(mergeDeep(clone(DEFAULT_CONFIG), c))); renderCfg(); renderGrupos(); tocoNube(); },
+    'cotizador.nubeDel':() => { NU.del = store.get('cotizador.nubeDel', {}) || {}; tocoNube(); },
+    'cotizador.nube':() => { const n = store.get('cotizador.nube', {}) || {}; if (!NU.candado) NU.n = n; else if (!n.on && NU.n.on){ NU.n = n; cerrarN(); } pintarN(); }};
+  addEventListener('storage', e => { if (e.storageArea === localStorage && e.newValue !== null && LL[e.key]) try { LL[e.key](e.key); } catch(x){ console.warn('sinc', x); } });
+  addEventListener('focus', () => LISTAS.forEach(k => { try { SINC.llego(k); } catch(x){} }));   // por si el aviso no alcanzó a llegar
+}
 function mergeDeep(t, s){
   for (const k in s){
     if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) && t[k] && typeof t[k] === 'object') mergeDeep(t[k], s[k]);
@@ -2553,6 +2595,7 @@ function guardar(){
   anotarHistorial();
   if (!proyectos.includes(pr)){
     if (!pr.modulos.length && !pr.otros.length && !pr.espacios.some(e => !e.auto) && !pr.cliente && !pr.proyecto) return;   // no guardar cotizaciones vacías
+    if (pr._n && proyectos.some(p => p.numero === pr.numero)){ const sn = siguienteNumero(); pr._n = sn.n; pr.numero = sn.txt; setTimeout(renderDatos, 0); }   // otra pestaña ya usó ese número
     proyectos.unshift(pr);
     if (pr._n) store.set('cotizador.consecutivo', Math.max(pr._n, store.get('cotizador.consecutivo', 0) || 0));
   }
@@ -8699,7 +8742,7 @@ function renderProyectos(){
     const ps = proyectos.filter(p => deC[p.id] === c).map(p => ({p, t:tipoDe(p), v:calcular(p).total})).sort((a, b) => (a.t ? ORD.indexOf(a.t) : 99) - (b.t ? ORD.indexOf(b.t) : 99));
     const arq = ps.filter(x => x.t !== 'mob'), mov = ps.filter(x => x.t === 'mob'), mob = sum(ps, x => x.v), ob = CASA.obraDe(c.id) || {obra:0, falta:0, n:0, g:{}};
     const obs = OB_SUB.map(([n, gs]) => { const z = gs.map(g => ob.g[g]).filter(Boolean); return {n, v:sum(z, x => x.v), c:sum(z, x => x.n), f:sum(z, x => x.falta)}; }).filter((s, i) => i < 2 || s.c);
-    return `<div class="pc" data-casa="${c.id}"><div class="pc-h"><div><b>${esc(c.nombre)}</b><small>${esc(c.cliente || 'Sin cliente')}${horaCambio(Math.max(0, ...cs.filter(x => CASA.prinDe(x) === c).map(x => x.mod || 0)))}</small></div><span class="bar" style="flex-wrap:wrap;justify-content:flex-end"><button data-pa="guardaCasa">Guardar</button><button data-pa="guardaCasaComo">Guardar como</button><button data-pa="dupCasa" title="Hace otra casa igual, con copia de sus muebles, para probar cambios. Esta queda como está">Duplicar</button><button data-pa="delCasa" title="Quitar esta casa con sus propuestas. Se puede deshacer">Eliminar</button><button data-pa="casa" class="pri">Abrir casa</button></span></div>
+    return `<div class="pc" data-casa="${c.id}"><div class="pc-h"><div><b>${esc(c.nombre)}</b><small>${esc(c.cliente || 'Sin cliente')}${horaCambio(Math.max(0, ...cs.filter(x => CASA.prinDe(x) === c).map(x => x.mod || 0)))}</small></div><span class="bar" style="flex-wrap:wrap;justify-content:flex-end"><button data-pa="guardaCasa">Guardar</button><button data-pa="guardaCasaComo">Guardar como</button><button data-pa="dupCasa" title="Hace otra casa igual, con copia de sus muebles, para probar cambios. Esta queda como está">Duplicar</button><button data-pa="delCasa" title="Quitar esta casa con sus propuestas. Se puede deshacer">Eliminar</button><button data-pa="pestCasa" title="La abre en otra pestaña del navegador, para trabajar en varias a la vez">Otra pestaña</button><button data-pa="casa" class="pri">Abrir casa</button></span></div>
       ${cap(1, 'Mobiliario', mob)}
       ${sub('Arquitectónico', sum(arq, x => x.v), 'Cocina, closets, escritorios, mueble de TV')}${arq.map(fila).join('')}
       ${sub('Móvil', sum(mov, x => x.v), 'Sofás, sillas y mesas')}${mov.map(fila).join('')}
@@ -8715,7 +8758,7 @@ function renderProyectos(){
     ${proyectos.map(p => `<tr data-id="${p.id}" ${p === pr ? 'style="background:#f2f8f5"' : ''}>
       <td>${esc(p.numero)}</td><td>${esc(p.cliente) || '<span class="muted">—</span>'}</td><td>${esc(p.proyecto)}${deC[p.id] ? `<div class="muted" style="font-size:12px">Casa: ${esc(deC[p.id].nombre)}</div>` : ''}${compartido(p) ? `<div class="muted" style="font-size:12px">${delSocio(p) ? 'Compartido por ' + esc(p.socioDe) : 'Compartido con mi socio'}</div>` : ''}</td><td>${esc(p.fecha)}</td>
       <td class="n">${p.modulos.length + sum(itemsMob(p), x => qty(x.it))}</td><td class="n">${fmt(calcular(p).total)}</td>
-      <td class="bar" style="justify-content:flex-end"><button data-pa="abrir">Abrir</button><button data-pa="guardaArch">Guardar</button><button data-pa="guardaArchComo">Guardar como</button><button data-pa="dup">Duplicar</button><button data-pa="del" class="danger">Eliminar</button></td></tr>`).join('')}</table>`;
+      <td class="bar" style="justify-content:flex-end"><button data-pa="abrir">Abrir</button><button data-pa="pest" title="La abre en otra pestaña del navegador, para trabajar en varias a la vez">Otra pestaña</button><button data-pa="guardaArch">Guardar</button><button data-pa="guardaArchComo">Guardar como</button><button data-pa="dup">Duplicar</button><button data-pa="del" class="danger">Eliminar</button></td></tr>`).join('')}</table>`;
 }
 /* Duplicar una casa (pedido del usuario 29-12-2026: "hacer modificaciones en otro proyecto para dejar el que llevo igual"): copia todas sus propuestas y todas sus cotizaciones,
    cada una con su id y su número, sin nada compartido con la primera (ni enlaces del cliente, ni marcas de la nube o del socio, ni abonos, pagos y compras). Abre la copia */
@@ -8767,6 +8810,7 @@ $('#listaProy').addEventListener('click', e => {
   const cc = e.target.closest('[data-casa]');
   if (a === 'casa') return abrirCasa(cc.dataset.casa);
   if (a === 'resCasa') return verResCasa(cc.dataset.casa);
+  if (a === 'pestCasa') return otraPest('casa', cc.dataset.casa);
   if (a === 'dupCasa') return duplicarCasa(cc.dataset.casa);
   if (a === 'delCasa'){ CASA.borrar(cc.dataset.casa); return renderProyectos(); }   // eliminar desde Proyectos (pedido del usuario 25-12-2026)
   if (a === 'guardaCasa' || a === 'guardaCasaComo') return ARCH.guardar('casa', cc.dataset.casa, a === 'guardaCasaComo');
@@ -8774,6 +8818,7 @@ $('#listaProy').addEventListener('click', e => {
   const p = proyectos.find(x => x.id === e.target.closest('[data-id]').dataset.id);
   if (a === 'guardaArch' || a === 'guardaArchComo') return ARCH.guardar('cot', p.id, a === 'guardaArchComo');
   if (a === 'abrir') abrir(p);
+  if (a === 'pest') return otraPest('cot', p.id);
   if (a === 'dup'){
     const c = clone(p), sn = siguienteNumero(); delete c.resCostos; delete c.preciosP;   // los precios especiales son de ese cliente
     sinMarcaN(c); delete c.vivo; c.id = uid(); c._n = sn.n; c.numero = sn.txt; c.fecha = new Date().toISOString().slice(0,10);
@@ -8805,6 +8850,7 @@ $('#exportar').onclick = async () => {
 // ---- Proyectos como en SketchUp (pedido del usuario 22-12-2026): un proyecto = un archivo ----
 function casaAbierta(){ const cs = CASA.lista(); if (store.get('cotizador.abierto', 'cot') === 'casa') return cs.find(x => x.id === store.get('cotizador.casaId', null)) || null;
   return casaDe(pr) || (pr && pr.casa && cs.find(x => x.id === pr.casa)) || null; }
+const otraPest = (t, id) => { window.open(location.href.split('#')[0] + `#abrir=${t}:${id}`, '_blank', 'noopener'); };
 function abrirCasa(id){ store.set('cotizador.casaId', id); store.set('cotizador.abierto', 'casa'); mostrarTab('casa'); }
 const nomProyC = () => pr && proyectos.includes(pr) && store.get('cotizador.abierto', 'cot') !== 'casa' ? (pr.proyecto || pr.cliente || pr.numero) : '';
 function ligarCasaNueva(c){   // la casa que se dibuja desde un proyecto queda unida a él
@@ -14658,7 +14704,7 @@ const rutaN = async q => `${VIVO.url}/c/${NU.n.u}${q}.json?auth=${await tokenN()
 async function traerN(k){ const t = await pideVivo(await rutaN('/d/' + k)); if (!t) return null; try { return await abrirN(k, t); } catch(e){ e.clave = true; throw e; } }
 const ponerN = async o => pideVivo((await rutaN('')) + '&print=silent', {method:'PATCH', body:JSON.stringify(o)});
 function guardarN(){   // directo, para saber si cupo
-  try { localStorage.setItem('cotizador.proyectos', JSON.stringify(proyectos)); localStorage.setItem('cotizador.nubeDel', JSON.stringify(NU.del)); localStorage.setItem('cotizador.nube', JSON.stringify(NU.n)); }
+  try { SINC.guardar('cotizador.proyectos', proyectos); localStorage.setItem('cotizador.nubeDel', JSON.stringify(NU.del)); localStorage.setItem('cotizador.nube', JSON.stringify(NU.n)); }
   catch(e){ e.lleno = true; throw e; }
 }
 const ocupadoN = () => { const a = document.activeElement, q = Date.now() - NU.toque; return NU.abajo || q < (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) ? 5000 : 1500); };
@@ -14781,7 +14827,7 @@ async function arrancarN(){
   if (!NU.n.on) return pintarN(); if (!NU.k) try { NU.k = await fotosDB.get('nube.k'); } catch(e){}
   if (!NU.k){ NU.n.on = false; return estadoN('Vuelve a entrar con tu contraseña.'); }
   if (NU.candado) return escucharN(); estadoN('Conectando…');
-  const va = () => { NU.candado = true; return escucharN(); }; if (!navigator.locks) return va();   // una sola pestaña sincroniza
+  const va = () => { NU.candado = true; NU.n = store.get('cotizador.nube', NU.n) || {}; NU.del = store.get('cotizador.nubeDel', NU.del) || {}; return escucharN(); }; if (!navigator.locks) return va();   // una sola pestaña sincroniza
   const aviso = setTimeout(() => { if (!NU.candado) estadoN('Está abierto en otra pestaña: desde allá se pone al día.'); }, 1500);
   navigator.locks.request('cotizador.nube', () => { clearTimeout(aviso); va(); return new Promise(() => {}); });
 }
@@ -16762,6 +16808,8 @@ return {cliente, estado:() => C && !ui.cli ? {id:C.id, piso:ui.piso, v:ui.vista,
       if (C && C.id === c.id){ C = c; C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []; fut = []; ui.sel = null; ui.piso = Math.min(ui.piso, C.pisos.length - 1); antes = JSON.stringify(C); }
       store.set('cotizador.casas', casas);
       if (!C && pr && pr.casa === c.id && ($('#t-casa') || {}).classList?.contains('on')) usar(c); else try { pintar(); } catch(x){} },   // estaba esperando esta casa
+    llego(q){ if (C && (q.cambio.includes(C.id) || q.fuera.includes(C.id))){ if (q.fuera.includes(C.id)){ C = null; if (casas.length) usar(casas[0]); return; } C.cub = C.cub || {t:'no', pend:25, alero:.5}; hist = []; fut = []; ui.sel = null; ui.piso = Math.min(ui.piso, C.pisos.length - 1); marca(); }   // cambió en otra pestaña
+      if (($('#t-casa') || {}).classList?.contains('on')) try { pintar(); } catch(x){} },
     agregar(c){ casas.push(c); store.set('cotizador.casas', casas); },
     quitar(id){ const i = casas.findIndex(x => x.id === id); if (i < 0) return; casas.splice(i, 1); store.set('cotizador.casas', casas); if (C && C.id === id){ C = null; if (casas.length) usar(casas[0]); } try { pintar(); } catch(x){} },
     ponerObra(p){ obra.p = p; store.set('cotizador.obra', obra); try { pintar(); } catch(x){} } },
