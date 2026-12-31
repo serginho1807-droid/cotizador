@@ -1132,6 +1132,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
           <label class="f"><span>Fecha</span><input data-p="fecha" type="date"></label>
           <label class="f wide"><span>Cliente</span><input data-p="cliente" type="text" placeholder="Nombre del cliente"></label>
           <label class="f wide"><span>Proyecto</span><input data-p="proyecto" type="text" placeholder="Ej: Cocina apto 502"></label>
+          <label class="f wide" id="sitioF" hidden><span>Dónde va</span><input id="sitio" type="text" maxlength="60" placeholder="Ej: Habitación principal"><small class="muted" id="sitioN"></small></label>
           <label class="f wide"><span>Dirección / ciudad</span><input data-p="direccion" type="text"></label>
           <div class="f wide" id="empDatos"></div>
         </div>
@@ -5477,7 +5478,7 @@ function grupoHTML(e){
   return `<div class="card grupo" data-eid="${e.id}">
     <div class="g-h">
       <button class="chev" data-g="toggle" title="${abierto ? 'Ocultar' : 'Mostrar'}">${abierto ? '▾' : '▸'}</button>
-      ${suelto ? '<b style="flex:1;font-size:16px">Muebles sin espacio</b>' : `<input class="g-nom" data-e="nombre" value="${esc(e.nombre)}" aria-label="Nombre del espacio"><span class="tag gris">${TIPOS_ESP[tipoEsp(e)]}</span>`}
+      ${suelto ? '<b style="flex:1;font-size:16px">Muebles sin espacio</b>' : `<input class="g-nom" data-e="nombre" value="${esc(e.nombre)}" aria-label="Nombre del espacio"><span class="tag gris">${TIPOS_ESP[tipoEsp(e)]}</span>${`<span class="tag gris" data-sitio${enCasaP(pr) ? '' : ' style="display:none"'} title="Dónde va en la casa. Se cambia arriba, en Dónde va">${esc(sitioDe(pr) || 'Sin poner en el plano')}</span>`}`}
       <span class="g-sum" data-gsum></span>
       ${suelto ? '' : e.foto ? `<img class="g-foto" data-foto="${esc(e.foto)}" alt="Foto de ${esc(e.nombre)}" title="Foto para la propuesta (PDF)"><button data-ea="foto">Cambiar foto</button><button data-ea="sinfoto">Quitar foto</button>`
         : '<button data-ea="foto" title="La foto sale grande arriba en la propuesta (PDF)">Foto para la propuesta</button>'}
@@ -7927,6 +7928,7 @@ aplicarPlegado();
 
 /* ---------- Datos del proyecto ---------- */
 function renderDatos(){
+  pintarSitio();
   const ed = $('#empDatos'); if (ed){ ed.innerHTML = empPillsHTML(false); ed.hidden = !ed.innerHTML; }
   $$('[data-p]').forEach(el => {
     const v = pr[el.dataset.p];
@@ -7940,6 +7942,7 @@ function renderDatos(){
     else el.value = k === 'descPct' ? (v ?? cfg.descLaminas) : (v || '');
   });
 }
+$('#sitio').addEventListener('change', e => { const v = e.target.value.trim(); pr.lugar = v && v !== lugarDe(pr, pr.casa).auto ? v : undefined; e.target.blur(); guardar(); pintarSitio(); });
 $$('[data-p]').forEach(el => el.addEventListener('input', () => {
   const k = el.dataset.p;
   pr[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? +el.value || 0 : el.value;
@@ -8887,7 +8890,16 @@ function datosResCasa(c){
 }
 // Espacio de cada mueble: el que escribió el usuario (p.lugar) o el del plano. Si está puesto en dos, los dos. {t: texto, auto, piso, nom: nombres de esa casa}
 let LUGC = null; const lugCasa = id => { if (!LUGC){ LUGC = new Map(); setTimeout(() => { LUGC = null; }); } if (!LUGC.has(id)){ let z = {l:new Map(), nom:[]}; try { z = CASA.lugares(id); } catch(e){ console.error(e); } LUGC.set(id, z); } return LUGC.get(id); };
-function lugarDe(p, id){ const ids = [id, ...CASA.lista().map(c => c.id)].filter(Boolean), k = ids.find(i => lugCasa(i).l.has(p.id)), v = k ? lugCasa(k).l.get(p.id) : [], j = a => { const u = [...new Set(a.filter(Boolean))]; return u.length > 1 ? u.slice(0, -1).join(', ') + ' y ' + u[u.length - 1] : u[0] || ''; }, auto = j(v.map(x => x.n)); return {t:p.lugar || auto, auto, piso:j(v.map(x => x.piso)), en:v.length}; }
+const hayCasas = () => { try { return !!CASA; } catch (e){ return false; } };   // al abrir la página se dibuja antes de que exista CASA
+function lugarDe(p, id){ if (!hayCasas()) return {t:p.lugar || '', auto:'', piso:'', en:0, sn:0}; const ids = [id, ...CASA.lista().map(c => c.id)].filter(Boolean), k = ids.find(i => lugCasa(i).l.has(p.id)), v = k ? lugCasa(k).l.get(p.id) : [], j = a => { const u = [...new Set(a.filter(Boolean))]; return u.length > 1 ? u.slice(0, -1).join(', ') + ' y ' + u[u.length - 1] : u[0] || ''; }, auto = j(v.map(x => x.n)); return {t:p.lugar || auto, auto, piso:j(v.map(x => x.piso)), en:v.length, sn:v.filter(x => !x.n).length}; }
+// Nombre que distingue un mueble de otro igual (pedido del usuario 30-12-2026: "no puedo identificar este closet"): qué es, su medida si es closet recto y dónde va
+function sitioDe(p){ const l = lugarDe(p, p.casa); if (!l.en) return p.lugar || ''; const t = p.lugar || (l.auto ? l.auto + (l.sn ? ' y otro espacio sin nombre' : '') : ''); return [l.piso, t].filter(Boolean).join(' · '); }
+function nomCot(p){ const es = (p.espacios || []).filter(e => tipoEsp(e) !== 'mob' && p.modulos.some(m => m.espacio === e.id));
+  return [...new Set(es.map(e => { const w = tipoEsp(e) === 'closet' && (e.forma || 'recta') === 'recta' ? sum(p.modulos.filter(m => m.espacio === e.id), m => (+m.ancho || 0) * (+m.cant || 1)) : 0; return (e.nombre || TIPOS_ESP[tipoEsp(e)] || 'Mueble') + (w ? ` de ${cm(w)} cm` : ''); }))].join(', '); }
+const enCasaP = p => !!p.casa || lugarDe(p).en > 0;
+function pintarSitio(){ const f = $('#sitioF'); if (!f || !hayCasas()) return; const si = enCasaP(pr); f.hidden = !si; $$('#grupos [data-sitio]').forEach(x => { x.style.display = si ? '' : 'none'; }); if (!si) return; const l = lugarDe(pr, pr.casa), i = $('#sitio'); if (document.activeElement !== i) i.value = l.t;
+  $('#sitioN').textContent = !l.en ? 'Sin poner en el plano de la casa: no está en ningún espacio' : `En el plano: ${[l.piso, l.auto].filter(Boolean).join(' · ')}${l.sn ? (l.auto ? ' y otro espacio' : ', en un espacio') + ' sin nombre' : ''}`;
+  $$('#grupos [data-sitio]').forEach(x => { x.textContent = sitioDe(pr) || 'Sin poner en el plano'; }); }
 function hojaResCasa(c, d){
   const pd = t => `<b class="rc-pd">${t}</b>`, fila = (n, s, v) => `<div class="rc-f"><span>${esc(n)}${s ? `<small>${esc(s)}</small>` : ''}</span>${v}</div>`, sub = (t, v) => `<div class="rc-f rc-sub"><span>${t}</span><b>${fmt(v)}</b></div>`;
   const logo = d.ps.length ? conPr(d.ps[0], () => logoPl()) : logoPl();
@@ -9943,13 +9955,14 @@ function fotoCotas(e){
 }
 /* Costos para el socio (pedido del usuario 22-12-2026, en vez del Excel): una hoja sencilla como la que él usa (cantidad, descripción, unitario, total,
    observaciones) con el costo, la utilidad y el valor, para verla de un vistazo y mandarla en PDF (30-12-2026; antes, imagen). Sale la pestaña que se ve. */
+const nomSocio = () => { const n = nomParte() || nomCot(pr) || pr.proyecto || 'Proyecto'; return [n, ...sitioDe(pr).split(' · ')].filter((x, i) => x && (!i || x !== n)).join(' · '); };
 function hojaSocio(foto){
-  R = calcular(pr); const B = datosVista(), V = parteVista(), n = nomParte() || pr.proyecto || 'Proyecto', fI = 1 + (+cfg.iva || 0) / 100;
+  R = calcular(pr); const B = datosVista(), V = parteVista(), cs = enCasaP(pr), n = cs ? nomSocio() : nomParte() || pr.proyecto || 'Proyecto', casaN = cs ? (CASA.lista().find(c => c.id === pr.casa) || {}).nombre : '', fI = 1 + (+cfg.iva || 0) / 100;
   const q = r => r[1] === '' || r[1] == null ? 1 : +r[1], dsc = t => String(t).replace(/^Herraje: /, ''), obs = r => [r[5], r[4] && !/^\$|c\/u|por (metro|tablero|ml)|mitad \+/.test(r[4]) ? r[4] : ''].filter(Boolean).join(' · ');
   const fila = r => { const c = q(r), u = c ? +r[3] / c : +r[3]; return `<tr><td class="c">${num(c, c % 1 ? 2 : 0)}${r[2] && r[2] !== 'und' ? ' ' + esc(r[2]) : ''}</td><td>${esc(dsc(r[0]))}</td><td class="n">${fmt(Math.round(u))}</td><td class="n">${fmt(Math.round(+r[3]))}</td><td class="o">${esc(obs(r))}</td></tr>`; };
   const filas = B.map(b => (B.length > 1 ? `<tr class="g"><td colspan="5">${esc(b.parte.replace(/^\d+\.\s*/, ''))}</td></tr>` : '') + b.items.filter(r => +r[3] > 0).map(fila).join('')).join('');
   const pct = V.venta ? num(V.utilidad / V.venta * 100, 1) : '0';
-  return `<div class="so-lg">${logoEmp(false)}</div><div class="so-h"><b>${esc(n.toUpperCase())}</b><small>${esc([pr.numero, pr.cliente].filter(Boolean).join(' · '))} · costos al ${new Date().toLocaleDateString('es-CO')}</small></div>
+  return `<div class="so-lg">${logoEmp(false)}</div><div class="so-h"><b>${esc(n.toUpperCase())}</b><small>${esc([pr.numero, pr.cliente, casaN].filter(Boolean).join(' · '))} · costos al ${new Date().toLocaleDateString('es-CO')}</small></div>
     ${foto ? `<div class="so-foto"><img src="${foto}" alt="Lo que se cotiza"></div>` : ''}
     <table class="so-t"><tr class="so-c"><th>Cant.</th><th>Descripción</th><th class="n">Valor unitario</th><th class="n">Total</th><th>Observaciones</th></tr>${filas}
     <tr class="so-f"><td colspan="3">Costo total</td><td class="n">${fmt(Math.round(V.costo))}</td><td></td></tr>
@@ -9989,7 +10002,7 @@ async function pdfSocio(){
     if (hojas.length > 1){ doc.setFontSize(8); doc.setTextColor(140); doc.text(`Hoja ${i + 1} de ${hojas.length}`, M + W, M + H + 5, {align:'right'}); } });
   return doc.output('blob');
 }
-document.addEventListener('click', async ev => { const b = ev.target.closest('[data-so]'); if (!b) return; const k = b.dataset.so, nom = nombreArchivo('costos' + (nomParte() ? '_' + nomParte().replace(/\s+/g, '_') : '')) + '.pdf';
+document.addEventListener('click', async ev => { const b = ev.target.closest('[data-so]'); if (!b) return; const k = b.dataset.so, nom = nombreArchivo('costos ' + (enCasaP(pr) ? nomSocio().replace(/ · /g, ' ') : nomParte())) + '.pdf';
   if (k === 'x'){ $('#socioBox').hidden = true; document.documentElement.style.overflow = ''; return; }
   const t = b.textContent; b.disabled = true; b.textContent = 'Preparando…';
   try { const bl = await pdfSocio(), fl = new File([bl], nom, {type:'application/pdf'});
@@ -17853,6 +17866,7 @@ document.addEventListener('pointerdown', ev => {
   const q = PONER; terminarColocar();
   soltarModulo(q.tipo, q.eid, svg && !svg.dataset.estatico ? svg : null, {clientX:ev.clientX, clientY:ev.clientY});
 }, true);
+if (!SOLO3D) pintarSitio();
 /* ---------- Al actualizar la página queda en el mismo lugar (pedido del usuario 16-12-2026) ----------
    Se anota al salir y solo vale para esta pestaña del navegador (sessionStorage): al abrir el cotizador de nuevo arranca normal. */
 if (!SOLO3D){
