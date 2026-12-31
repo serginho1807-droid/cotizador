@@ -187,6 +187,9 @@ header h1 .hd-logo{display:inline-block;vertical-align:middle;max-height:34px;ma
 .fh{background:#faf8f4;border-radius:12px;padding:8px;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
 .fh-img{height:90px;border-radius:8px;background:#efebe4 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#9a9284;font-size:11.5px}
 .fh-bt{display:flex;flex-wrap:wrap;gap:6px}.fh-bt button{font-size:12px;padding:4px 10px}
+#verNueva{position:fixed;top:12px;width:max-content;left:50%;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);background:#1c1c1c;color:#fff;border-radius:999px;padding:8px 8px 8px 18px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#verNueva button{background:#b08a5a;color:#fff;border:0;border-radius:999px;padding:8px 16px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+@media print{#verNueva{display:none}}
 .aviso-rs{background:#fbe9e7;border-radius:12px;padding:8px 12px;margin:0 0 10px;color:#9b2c1d;font-size:13px}
 .aviso-rs.am{background:#f7ecd4;color:#7d5a1c;margin-top:8px}
 .aviso-rs summary{cursor:pointer;font-weight:600}
@@ -1197,7 +1200,7 @@ body.solocasa{overflow:hidden}body.solocasa>*:not(main):not(#toast),body.solocas
         <div class="bar" id="resBot" style="margin-top:12px">
           <button class="pri" id="btnPdf">Descargar PDF para el cliente</button>
           <button id="btnPrint">Imprimir</button>
-          <button id="btnSocio" title="Una hoja sencilla con los costos de esta pestaña, para mandarla como imagen">Costos para el socio</button>
+          <button id="btnSocio" title="Una hoja sencilla con los costos de esta pestaña, en PDF">Costos para el socio</button>
           <button id="btnHtmlResumen" title="Para el taller: los costos de esta cotización, con precios especiales para este cliente. Se guarda solo">Resumen editable</button>
           <button data-goto="desp">Ver despiece</button>
         </div>
@@ -9608,6 +9611,7 @@ const cargarPdfLibs = () => pdfLibs || (pdfLibs = cargarScript('https://cdnjs.cl
   .catch(err => { pdfLibs = null; throw err; }));
 $('#btnPdf').onclick = async () => {
   const btn = $('#btnPdf');
+  if (!vioNueva && await hayVersionNueva()){ vioNueva = true; avisoDeshacer('Tu cotizador quedó en una versión anterior. Toca "Actualizar" arriba y vuelve a descargar el PDF, para que la foto salga bien.'); return; }   // solo frena la primera vez
   try {
     if (!(await prepararPropuesta(btn))) return;
     btn.textContent = 'Creando el PDF…'; btn.disabled = true;
@@ -9938,7 +9942,7 @@ function fotoCotas(e){
   return `<figure class="gr"><svg class="pl-svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" style="--fs:${fs}px" xmlns="http://www.w3.org/2000/svg"><image href="${f.url}" width="${W}" height="${H}"/>${s}</svg><figcaption>El proyecto completo. Sobre cada mueble va su ancho en cm</figcaption></figure>`;
 }
 /* Costos para el socio (pedido del usuario 22-12-2026, en vez del Excel): una hoja sencilla como la que él usa (cantidad, descripción, unitario, total,
-   observaciones) con el costo, la utilidad y el valor, para verla de un vistazo y mandarla como imagen. Sale la pestaña que se ve. */
+   observaciones) con el costo, la utilidad y el valor, para verla de un vistazo y mandarla en PDF (30-12-2026; antes, imagen). Sale la pestaña que se ve. */
 function hojaSocio(foto){
   R = calcular(pr); const B = datosVista(), V = parteVista(), n = nomParte() || pr.proyecto || 'Proyecto', fI = 1 + (+cfg.iva || 0) / 100;
   const q = r => r[1] === '' || r[1] == null ? 1 : +r[1], dsc = t => String(t).replace(/^Herraje: /, ''), obs = r => [r[5], r[4] && !/^\$|c\/u|por (metro|tablero|ml)|mitad \+/.test(r[4]) ? r[4] : ''].filter(Boolean).join(' · ');
@@ -9967,17 +9971,31 @@ async function abrirSocio(){
   if (!hayCot(pr)) return avisoDeshacer('Agrega al menos un mueble para ver los costos.');
   const b0 = $('#btnSocio'), t0 = b0.textContent; b0.disabled = true; b0.textContent = 'Preparando la foto…'; let foto = ''; try { foto = await fotoSocio(); } finally { b0.disabled = false; b0.textContent = t0; }
   let c = $('#socioBox'); if (!c){ c = document.createElement('div'); c.id = 'socioBox'; document.body.append(c); }
-  c.innerHTML = `<div class="so-in"><div class="bar" style="justify-content:flex-end;margin-bottom:10px"><button type="button" class="pri" data-so="img">Descargar imagen</button><button type="button" data-so="share">Compartir</button><button type="button" data-so="x">Cerrar</button></div><div id="socioHoja">${hojaSocio(foto)}</div><p class="muted" style="margin:8px 0 0;font-size:12px">Solo costos internos: no es para el cliente. Sale lo de la pestaña que tienes abierta (${esc(nomParte() || 'Todo')}).</p></div>`;
+  c.innerHTML = `<div class="so-in"><div class="bar" style="justify-content:flex-end;margin-bottom:10px"><button type="button" class="pri" data-so="pdf">Descargar PDF</button><button type="button" data-so="share">Compartir</button><button type="button" data-so="x">Cerrar</button></div><div id="socioHoja">${hojaSocio(foto)}</div><p class="muted" style="margin:8px 0 0;font-size:12px">Solo costos internos: no es para el cliente. Sale lo de la pestaña que tienes abierta (${esc(nomParte() || 'Todo')}).</p></div>`;
   c.hidden = false; document.documentElement.style.overflow = 'hidden';
 }
-async function imagenSocio(){ await cargarPdfLibs(); const cv = await html2canvas($('#socioHoja'), {scale:2, backgroundColor:'#ffffff', logging:false, scrollX:0, scrollY:-scrollY}); return new Promise(ok => cv.toBlob(ok, 'image/png')); }
-document.addEventListener('click', async ev => { const b = ev.target.closest('[data-so]'); if (!b) return; const k = b.dataset.so, nom = nombreArchivo('costos' + (nomParte() ? '_' + nomParte().replace(/\s+/g, '_') : '')) + '.png';
+// PDF carta: siempre al ancho de computador (también desde el teléfono). Si no cabe en una hoja sigue en otra, sin partir renglones, con los títulos de la tabla repetidos y los totales juntos
+async function pdfSocio(){
+  await cargarPdfLibs(); let filas = [], th = null, alto = 1;
+  const cv = await html2canvas($('#socioHoja'), {scale:2, backgroundColor:'#ffffff', logging:false, windowWidth:1100, scrollX:0, scrollY:0, onclone:(d, el) => {
+    const c = el.closest('#socioBox'); c.style.cssText = 'position:absolute;inset:auto;left:0;top:0;width:1000px;height:auto;max-height:none;overflow:visible'; el.style.width = '860px';
+    const o = el.getBoundingClientRect(), m = t => { const q = t.getBoundingClientRect(); return {y:q.top - o.top, b:q.bottom - o.top, k:t.className}; };
+    filas = [...el.querySelectorAll('.so-t tr')].map(m); th = filas.find(f => /so-c/.test(f.k)); alto = o.height; }});
+  const f = cv.height / alto, doc = new window.jspdf.jsPDF({unit:'mm', format:'letter'}), M = 12, W = doc.internal.pageSize.getWidth() - M * 2, H = doc.internal.pageSize.getHeight() - M * 2 - 5, mm = W / cv.width * f;   // mm por punto de la hoja
+  const cortes = filas.filter((x, i) => i > 1 && !/so-c|\bg\b/.test(filas[i - 1].k) && !(/so-f/.test(x.k) && /so-f/.test(filas[i - 1].k))).map(x => x.y), hojas = []; let y = 0;
+  while (y < alto - 1){ const cabe = H / mm - (y && th ? th.b - th.y : 0); let fin = alto; if (alto - y > cabe + 1){ const c = cortes.filter(v => v > y + 1 && v <= y + cabe); fin = c.length ? c[c.length - 1] : y + cabe; } hojas.push([y, fin]); y = fin; }
+  const pega = (a, b, top) => { const t = document.createElement('canvas'); t.width = cv.width; t.height = Math.max(1, Math.round((b - a) * f)); const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height); g.drawImage(cv, 0, -Math.round(a * f)); doc.addImage(t.toDataURL('image/jpeg', .93), 'JPEG', M, top, W, (b - a) * mm); return top + (b - a) * mm; };
+  hojas.forEach(([a, b], i) => { if (i) doc.addPage(); pega(a, b, i && th ? pega(th.y, th.b, M) : M);
+    if (hojas.length > 1){ doc.setFontSize(8); doc.setTextColor(140); doc.text(`Hoja ${i + 1} de ${hojas.length}`, M + W, M + H + 5, {align:'right'}); } });
+  return doc.output('blob');
+}
+document.addEventListener('click', async ev => { const b = ev.target.closest('[data-so]'); if (!b) return; const k = b.dataset.so, nom = nombreArchivo('costos' + (nomParte() ? '_' + nomParte().replace(/\s+/g, '_') : '')) + '.pdf';
   if (k === 'x'){ $('#socioBox').hidden = true; document.documentElement.style.overflow = ''; return; }
   const t = b.textContent; b.disabled = true; b.textContent = 'Preparando…';
-  try { const bl = await imagenSocio(), fl = new File([bl], nom, {type:'image/png'});
+  try { const bl = await pdfSocio(), fl = new File([bl], nom, {type:'application/pdf'});
     if (k === 'share' && navigator.canShare && navigator.canShare({files:[fl]})) await navigator.share({files:[fl], title:'Costos'}).catch(() => {});
-    else { descargar(nom, bl, 'image/png'); avisoDeshacer(k === 'share' ? 'Este equipo no deja compartir directo: la imagen quedó en Descargas para mandarla.' : 'La imagen quedó en tu carpeta de Descargas.'); } }
-  catch (err){ avisoDeshacer('No se pudo hacer la imagen (se necesita internet la primera vez).'); }
+    else { descargar(nom, bl, 'application/pdf'); avisoDeshacer(k === 'share' ? 'Este equipo no deja compartir directo: el PDF quedó en Descargas para mandarlo.' : 'El PDF quedó en tu carpeta de Descargas.'); } }
+  catch (err){ console.warn(err); avisoDeshacer('No se pudo hacer el PDF (se necesita internet la primera vez).'); }
   finally { b.disabled = false; b.textContent = t; } });
 $('#btnSocio').onclick = () => abrirSocio().catch(err => { console.warn(err); avisoDeshacer('No se pudo abrir la hoja de costos.'); });
 // Cada pestaña de Cotización tiene su propio resumen de costos (pedido del usuario 22-12-2026): "Todo" sigue en pr.resCostos; cada parte en pr.resCostosP[k]
@@ -15045,6 +15063,25 @@ function avisoDeshacer(msg, deshacer, otra){   // otra = [texto, acción]: un se
   if (otra) t.querySelector('[data-otra]').onclick = () => { t.classList.remove('on'); otra[1](); };
   clearTimeout(avisoTimer); avisoTimer = setTimeout(() => t.classList.remove('on'), 8000);
 }
+
+// Página abierta desde antes de publicar una mejora: avisa para que no salga un PDF con lo viejo (pedido del usuario 29-12-2026)
+const FECHA_PAG = Math.floor(new Date(window.fechaPag || document.lastModified).getTime() / 1000);
+let vioNueva = false;
+async function hayVersionNueva(){
+  if (!/^http/.test(location.protocol) || /ver\.html$/.test(location.pathname) || window.top !== window || !FECHA_PAG) return false;
+  try {
+    const r = await fetch(location.pathname, {method:'HEAD', cache:'no-store', signal:AbortSignal.timeout(5000)}), t = Math.floor(new Date(r.headers.get('last-modified')).getTime() / 1000);
+    if (!r.ok || !t || t <= FECHA_PAG) return false;
+  } catch (err){ return false; }   // sin internet: se sigue trabajando igual
+  if (!$('#verNueva')){
+    const d = document.createElement('div'); d.id = 'verNueva'; d.setAttribute('role', 'status');
+    d.innerHTML = '<span>Hay una versión nueva</span><button type="button">Actualizar</button>';
+    d.querySelector('button').onclick = () => { guardar(); location.reload(); }; document.body.append(d);
+  }
+  return true;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) hayVersionNueva(); });
+setInterval(() => { if (!document.hidden) hayVersionNueva(); }, 10 * 60e3);
 
 /* ---------- NUBE: los mismos proyectos y precios en todos los equipos (pedido del usuario 19-12-2026) ----------
    Firebase c/UID = {r:{clave:versión}, d:{clave:texto cifrado}}; claves: p_ID (cada cotización) y cfg (Precios). Cifrado aquí con la contraseña (AES-GCM):
